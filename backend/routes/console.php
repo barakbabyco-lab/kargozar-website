@@ -15,7 +15,7 @@ Artisan::command('farazsms:inspect-account', function () {
     if ($apiKey === '') {
         $this->error('FARAZSMS_API_KEY is not configured in the server environment.');
 
-        return self::FAILURE;
+        return 1;
     }
 
     foreach ([
@@ -34,7 +34,7 @@ Artisan::command('farazsms:inspect-account', function () {
             $this->error('FarazSMS API request failed with HTTP '.$response->status().'.');
             $this->line((string) $response->body());
 
-            return self::FAILURE;
+            return 1;
         }
 
         $this->line(json_encode(
@@ -43,7 +43,7 @@ Artisan::command('farazsms:inspect-account', function () {
         ));
     }
 
-    return self::SUCCESS;
+    return 0;
 })->purpose('Inspect FarazSMS sender lines and approved pattern variables without exposing the API key');
 
 Schedule::command('kargozar:cleanup-expired')->dailyAt('02:30')->withoutOverlapping();
