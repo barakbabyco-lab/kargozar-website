@@ -57,7 +57,7 @@ php artisan kargozar:staff-create --name="Administrator" --email="admin@example.
 
 ## OTP delivery
 
-The `OtpDelivery` interface isolates the SMS provider. The default binding is deliberately disabled and returns HTTP 503; no OTP is logged or returned to the client. Select and configure a real SMS provider, implement the adapter, and test delivery before enabling production login.
+The `OtpDelivery` interface isolates SMS providers. Select the provider with `OTP_PROVIDER=farazsms` or `OTP_PROVIDER=ippanel`; the default is `disabled`. FarazSMS uses its current IranPayamak pattern API and requires the API key, an approved OTP pattern, and an account-authorized sender line in the server environment. See [SMS_SETUP.md](SMS_SETUP.md). No OTP is logged or returned to the client.
 
 OTP codes are stored only as password hashes, expire after five minutes, and are limited to five verification attempts. Customer tokens expire after 30 days; staff tokens expire after 12 hours.
 
@@ -83,13 +83,8 @@ GitHub Actions runs Composer validation, command registration checks, migrations
 Do not expose this API publicly until:
 1. The destination host is confirmed to support PHP 8.3+, Composer 2, required extensions and CLI/cron.
 2. MySQL 8, HTTPS, document root, private storage and backup/restore are configured.
-3. A real SMS provider is selected and the OTP adapter is tested.
+3. A real SMS provider is configured and the OTP adapter is tested end-to-end.
 4. Staff accounts are provisioned securely.
 5. Rate limits, monitoring, logging retention and backup recovery are verified.
 
 Never commit `.env`, API keys, SMS credentials, production data, or staff passwords. Customer documents, payments and e-signatures are not enabled in this MVP.
-
-
-## پیامک ورود یک‌بارمصرف
-
-راهنمای تنظیم امن IPPanel و آزمایش انتهابه‌انتها در [SMS_SETUP.md](SMS_SETUP.md) قرار دارد. مقادیر واقعی API فقط باید در محیط امن سرور نگهداری شوند.
