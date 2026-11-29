@@ -30,7 +30,7 @@ return [
     ],
 
     'otp' => [
-        'provider' => env('OTP_PROVIDER', 'disabled'),
+        'provider' => env('OTP_PROVIDER', 'auto'),
     ],
 
     'farazsms' => [
