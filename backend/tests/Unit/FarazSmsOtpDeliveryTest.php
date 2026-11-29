@@ -1,11 +1,11 @@
 <?php
 
-namespace Tests\\Unit;
+namespace Tests\Unit;
 
-use App\\Services\\FarazSmsOtpDelivery;
-use Illuminate\\Support\\Facades\\Http;
+use App\Services\FarazSmsOtpDelivery;
+use Illuminate\Support\Facades\Http;
 use RuntimeException;
-use Tests\\TestCase;
+use Tests\TestCase;
 
 class FarazSmsOtpDeliveryTest extends TestCase
 {
