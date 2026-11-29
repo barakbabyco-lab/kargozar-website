@@ -69,9 +69,12 @@ class FarazSmsOtpDeliveryTest extends TestCase
 
         Http::fake();
 
-        $this->expectException(RuntimeException::class);
-
-        app(FarazSmsOtpDelivery::class)->send('+989123456789', '123456');
+        try {
+            app(FarazSmsOtpDelivery::class)->send('+989123456789', '123456');
+            $this->fail('Expected invalid mobile number to be rejected.');
+        } catch (RuntimeException $exception) {
+            $this->assertStringContainsString('Invalid Iranian mobile number', $exception->getMessage());
+        }
 
         Http::assertNothingSent();
     }
