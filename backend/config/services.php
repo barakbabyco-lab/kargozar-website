@@ -29,6 +29,16 @@ return [
         ],
     ],
 
+    'otp' => [
+        'provider' => env('OTP_PROVIDER', 'disabled'),
+    ],
+
+    'farazsms' => [
+        'api_key' => env('FARAZSMS_API_KEY'),
+        'pattern_code' => env('FARAZSMS_OTP_PATTERN_CODE'),
+        'line_number' => env('FARAZSMS_LINE_NUMBER'),
+    ],
+
     'ippanel' => [
         'api_key' => env('IPPANEL_API_KEY'),
         'pattern_code' => env('IPPANEL_OTP_PATTERN_CODE'),
