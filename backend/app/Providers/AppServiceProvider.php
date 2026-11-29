@@ -21,11 +21,36 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(SupportAssistant::class, GuidedSupportAssistant::class);
 
         $this->app->bind(OtpDelivery::class, function ($app): OtpDelivery {
-            return match (config('services.otp.provider')) {
-                'farazsms' => $app->make(FarazSmsOtpDelivery::class),
-                'ippanel' => $app->make(IppanelOtpDelivery::class),
-                default => $app->make(DisabledOtpDelivery::class),
-            };
+            $provider = (string) config('services.otp.provider', 'auto');
+
+            if ($provider === 'farazsms') {
+                return $app->make(FarazSmsOtpDelivery::class);
+            }
+
+            if ($provider === 'ippanel') {
+                return $app->make(IppanelOtpDelivery::class);
+            }
+
+            if ($provider === 'disabled') {
+                return $app->make(DisabledOtpDelivery::class);
+            }
+
+            // Backward compatibility for existing deployments without OTP_PROVIDER.
+            $farazConfigured = config('services.farazsms.api_key')
+                && config('services.farazsms.pattern_code')
+                && config('services.farazsms.line_number');
+
+            if ($farazConfigured) {
+                return $app->make(FarazSmsOtpDelivery::class);
+            }
+
+            $ippanelConfigured = config('services.ippanel.api_key')
+                && config('services.ippanel.pattern_code')
+                && config('services.ippanel.from_number');
+
+            return $ippanelConfigured
+                ? $app->make(IppanelOtpDelivery::class)
+                : $app->make(DisabledOtpDelivery::class);
         });
     }
 
