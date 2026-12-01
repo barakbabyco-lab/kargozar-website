@@ -42,7 +42,7 @@ class OtpController extends Controller
         RateLimiter::hit($mobileKey, 60);
         RateLimiter::hit($ipKey, 60);
 
-        $code = (string) random_int(100000, 999999);
+        $code = (string) random_int(10000, 99999);
 
         OtpChallenge::query()
             ->where('mobile', $mobile)
@@ -78,7 +78,7 @@ class OtpController extends Controller
     {
         $validator = Validator::make($request->all(), [
             'mobile' => ['required', 'regex:/^09[0-9]{9}$/'],
-            'code' => ['required', 'string', 'regex:/^[0-9]{4,8}$/'],
+            'code' => ['required', 'string', 'regex:/^[0-9]{5}$/'],
         ]);
 
         if ($validator->fails()) {
