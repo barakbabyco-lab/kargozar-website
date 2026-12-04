@@ -1,15 +1,14 @@
 <?php
 
-use Illuminate\\Database\\Migrations\\Migration;
-use Illuminate\\Database\\Schema\\Blueprint;
-use Illuminate\\Support\\Facades\\Schema;
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
     public function up(): void
     {
-        // Existing installations may not have the original FK (or may use a
-        // different constraint name). Remove only an FK that actually exists.
+        // Remove a customer_id FK only when one is present, regardless of its name.
         foreach (Schema::getForeignKeys('support_conversations') as $foreignKey) {
             if (in_array('customer_id', $foreignKey['columns'] ?? [], true)) {
                 Schema::table('support_conversations', function (Blueprint $table) use ($foreignKey) {
@@ -68,7 +67,7 @@ return new class extends Migration
             });
         }
 
-        // Keep customer_id nullable: guest conversations may already contain NULL.
+        // Guest rows may already have NULL customer_id, so keep the column nullable.
         Schema::table('support_conversations', function (Blueprint $table) {
             $table->foreign('customer_id', 'support_conversations_customer_id_foreign')
                 ->references('id')
