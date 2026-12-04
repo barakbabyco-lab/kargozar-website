@@ -41,7 +41,11 @@ if (!$done && $_SERVER['REQUEST_METHOD'] === 'POST') {
         try {
             $pdo = new PDO('mysql:host='.$host.';dbname='.$db.';charset=utf8mb4', $user, $pass, [PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION]);
             $tables = $pdo->query('SHOW TABLES')->fetchAll(PDO::FETCH_COLUMN);
-            if (count($tables) > 0) throw new RuntimeException('این دیتابیس خالی نیست. برای جلوگیری از حذف یا تغییر اطلاعات، نصب متوقف شد. یک دیتابیس اختصاصی و خالی بسازید.');
+            if (count($tables) > 0 && !in_array('migrations', $tables, true)) {
+                throw new RuntimeException('دیتابیس جدول دارد اما جدول ثبت مهاجرت‌های لاراول در آن وجود ندارد؛ برای جلوگیری از دست‌کاری اطلاعات، نصب متوقف شد.');
+            }
+            // A previous attempt may have completed some migrations before failing.
+            // Resume only when Laravel's own migrations ledger exists; never wipe tables.
             $env = [
                 'APP_NAME'=>'کارگزار','APP_ENV'=>'production','APP_KEY'=>'base64:'.base64_encode(random_bytes(32)),'APP_DEBUG'=>'false','APP_URL'=>$url,
                 'APP_LOCALE'=>'fa','APP_FALLBACK_LOCALE'=>'en','APP_TIMEZONE'=>'Asia/Tehran',
@@ -76,7 +80,12 @@ if (!$done && $_SERVER['REQUEST_METHOD'] === 'POST') {
             @chmod($lockPath, 0600);
             $done = true;
         } catch (Throwable $e) {
-            $errors[] = $e instanceof PDOException ? 'اتصال دیتابیس برقرار نشد؛ مشخصات دیتابیس را بررسی کنید.' : $e->getMessage();
+            $logDir = $appPath.'/storage/logs';
+            if (!is_dir($logDir)) @mkdir($logDir, 0775, true);
+            @file_put_contents($logDir.'/installer.log', '['.date('c').'] '.$e."\\n".$e->getTraceAsString()."\\n\\n", FILE_APPEND | LOCK_EX);
+            $errors[] = ($e instanceof PDOException && !($e instanceof Illuminate\\Database\\QueryException))
+                ? 'خطای اتصال دیتابیس: '.$e->getMessage()
+                : 'نصب در مرحله اجرای برنامه متوقف شد: '.$e->getMessage().' (جزئیات در app/storage/logs/installer.log ثبت شد.)';
         }
     }
 }
@@ -85,7 +94,7 @@ $token = csrf_token_value();
 <!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>نصب کارگزار</title>
 <style>body{font-family:Tahoma,Arial;background:#f4f4f7;color:#222;margin:0;padding:24px}.wrap{max-width:680px;margin:30px auto;background:#fff;padding:26px;border-radius:14px;box-shadow:0 8px 30px #0001}h1{color:#4B0082;margin-top:0}.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}label{display:block;font-size:13px;margin:12px 0 6px}input{box-sizing:border-box;width:100%;padding:12px;border:1px solid #ccc;border-radius:8px;font-size:15px}button{background:#E30613;color:#fff;border:0;border-radius:8px;padding:14px 24px;font-size:16px;margin-top:20px;width:100%}.err{background:#fff0f0;border-right:4px solid #d00;padding:10px;margin:8px 0}.ok{background:#effaf1;padding:16px;border-radius:8px}@media(max-width:560px){.grid{grid-template-columns:1fr}.wrap{margin:0 auto;padding:18px}}</style></head><body><main class="wrap"><h1>راه‌اندازی کارگزار</h1>
 <?php if($done): ?><div class="ok"><h2>نصب انجام شد.</h2><p>پنل کارشناسان از نشانی زیر در دسترس است:</p><p><a href="staff/portal/login">ورود به پنل کارگزار</a></p><p>فایل نصب به‌واسطه قفل نصب غیرفعال شده است. این صفحه را ببندید.</p></div>
-<?php else: ?><p>مشخصات یک دیتابیس اختصاصی و خالی را وارد کنید. دیتابیس دارای جدول یا اطلاعات قبلی پذیرفته نمی‌شود.</p>
+<?php else: ?><p>مشخصات دیتابیس اختصاصی کارگزار را وارد کنید. اگر نصب قبلی نیمه‌کاره مانده باشد، نصب‌کننده فقط در صورت وجود جدول migrations ادامه می‌دهد و هیچ جدولی را حذف نمی‌کند.</p>
 <?php foreach($errors as $error): ?><div class="err"><?=h($error)?></div><?php endforeach; ?>
 <form method="post"><input type="hidden" name="_token" value="<?=h($token)?>"><h3>اتصال دیتابیس</h3><div class="grid">
 <div><label>Database Host</label><input name="db_host" value="<?=h($_POST['db_host']??'localhost')?>" required></div>
