@@ -8,6 +8,7 @@ return new class extends Migration
 {
     public function up(): void
     {
+        if (! Schema::hasTable('service_categories')) {
         Schema::create('service_categories', function (Blueprint $table) {
             $table->id();
             $table->string('name', 120);
@@ -18,7 +19,9 @@ return new class extends Migration
             $table->timestamps();
             $table->index(['is_active', 'sort_order']);
         });
+        }
 
+        if (! Schema::hasTable('services')) {
         Schema::create('services', function (Blueprint $table) {
             $table->id();
             $table->foreignId('category_id')->constrained('service_categories')->restrictOnDelete();
@@ -33,6 +36,7 @@ return new class extends Migration
             $table->timestamps();
             $table->index(['category_id', 'is_active', 'sort_order']);
         });
+        }
     }
 
     public function down(): void
