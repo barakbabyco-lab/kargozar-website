@@ -1,10 +1,11 @@
-name: Build Laravel production bundle for cPanel
+name: Build Laravel production installer for cPanel
 
 on:
   push:
     branches: [main]
     paths:
       - "backend/**"
+      - "installer/**"
       - ".github/workflows/laravel-cpanel-bundle.yml"
   workflow_dispatch:
 
@@ -29,34 +30,43 @@ jobs:
           coverage: none
           extensions: bcmath, ctype, curl, dom, fileinfo, filter, hash, mbstring, openssl, pcre, pdo, pdo_mysql, session, tokenizer, xml
 
-      - name: Validate locked dependencies
-        run: composer validate --strict
-
-      - name: Install production dependencies
-        run: composer install --no-dev --prefer-dist --no-interaction --no-progress --optimize-autoloader
-
-      - name: Verify Laravel bootstrap and package discovery
+      - name: Validate and install production dependencies
         run: |
-          test -f vendor/autoload.php
-          test -f artisan
+          composer validate --strict
+          composer install --no-dev --prefer-dist --no-interaction --no-progress --optimize-autoloader
           php artisan package:discover --ansi
 
-      - name: Create cPanel-ready archive
+      - name: Assemble cPanel installer package
         run: |
-          zip -r ../kargozar-laravel-production.zip . \
-            -x ".env" ".env.*" "tests/*" "phpunit.xml" "node_modules/*" \
-               "storage/logs/*" "storage/framework/cache/data/*"
+          set -euo pipefail
+          test -f vendor/autoload.php
+          test -f artisan
+          test -f ../installer/install.php
+          rm -rf ../kargozar-cpanel-installer
+          mkdir -p ../kargozar-cpanel-installer/app
+          cp -a . ../kargozar-cpanel-installer/app/
+          cp -a public/. ../kargozar-cpanel-installer/
+          rm -f ../kargozar-cpanel-installer/index.php ../kargozar-cpanel-installer/.htaccess
+          cp ../installer/install.php ../kargozar-cpanel-installer/install.php
+          cp ../installer/index.php ../kargozar-cpanel-installer/index.php
+          cp ../installer/.htaccess ../kargozar-cpanel-installer/.htaccess
+          printf '%s\n' 'Require all denied' 'Deny from all' > ../kargozar-cpanel-installer/app/.htaccess
+          rm -f ../kargozar-cpanel-installer/app/.env
+          find ../kargozar-cpanel-installer/app/storage -type f -name '*.log' -delete || true
+          test -f ../kargozar-cpanel-installer/install.php
+          test -f ../kargozar-cpanel-installer/index.php
+          test -f ../kargozar-cpanel-installer/app/vendor/autoload.php
+          cd ..
+          zip -qr kargozar-cpanel-installer.zip kargozar-cpanel-installer
+          sha256sum kargozar-cpanel-installer.zip > kargozar-cpanel-installer.zip.sha256
+          unzip -t kargozar-cpanel-installer.zip
 
-      - name: Generate archive checksum
-        working-directory: .
-        run: sha256sum kargozar-laravel-production.zip > kargozar-laravel-production.zip.sha256
-
-      - name: Upload production bundle
+      - name: Upload cPanel installer
         uses: actions/upload-artifact@v4
         with:
-          name: kargozar-laravel-production-bundle
+          name: kargozar-cpanel-installer
           path: |
-            kargozar-laravel-production.zip
-            kargozar-laravel-production.zip.sha256
+            kargozar-cpanel-installer.zip
+            kargozar-cpanel-installer.zip.sha256
           if-no-files-found: error
           retention-days: 14
