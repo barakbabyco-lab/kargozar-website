@@ -84,9 +84,7 @@ if (!$done && $_SERVER['REQUEST_METHOD'] === 'POST') {
             $logDir = $appPath.'/storage/logs';
             if (!is_dir($logDir)) @mkdir($logDir, 0775, true);
             @file_put_contents($logDir.'/installer.log', '['.date('c').'] '.$e."\\n".$e->getTraceAsString()."\\n\\n", FILE_APPEND | LOCK_EX);
-            $errors[] = ($e instanceof PDOException && !($e instanceof Illuminate\\Database\\QueryException))
-                ? 'خطای اتصال دیتابیس: '.$e->getMessage()
-                : 'نصب در مرحله اجرای برنامه متوقف شد: '.$e->getMessage().' (جزئیات در app/storage/logs/installer.log ثبت شد.)';
+            $errors[] = 'خطا در اتصال یا اجرای پایگاه داده: '.$e->getMessage().' (جزئیات در app/storage/logs/installer.log ثبت شد.)';
         }
     }
 }
