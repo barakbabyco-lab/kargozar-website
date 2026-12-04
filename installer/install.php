@@ -73,9 +73,10 @@ if (!$done && $_SERVER['REQUEST_METHOD'] === 'POST') {
             if ($status !== 0) throw new RuntimeException('اجرای migration ناموفق بود. گزارش خطا را در لاگ خصوصی هاست بررسی کنید.');
             $seedStatus = $kernel->call('db:seed', ['--force'=>true, '--no-interaction'=>true]);
             if ($seedStatus !== 0) throw new RuntimeException('آماده‌سازی فهرست خدمات ناموفق بود.');
-            $staff = new App\Models\StaffUser();
-            $staff->name = $name; $staff->email = $email; $staff->mobile = $mobile !== '' ? $mobile : null;
-            $staff->password = $adminPass; $staff->role = 'admin'; $staff->is_active = true; $staff->save();
+            App\Models\StaffUser::query()->updateOrCreate(
+                ['email' => $email],
+                ['name' => $name, 'mobile' => $mobile !== '' ? $mobile : null, 'password' => $adminPass, 'role' => 'admin', 'is_active' => true]
+            );
             file_put_contents($lockPath, "installed ".gmdate('c')."\n", LOCK_EX);
             @chmod($lockPath, 0600);
             $done = true;
