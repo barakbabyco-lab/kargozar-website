@@ -36,6 +36,9 @@ jobs:
           composer install --no-dev --prefer-dist --no-interaction --no-progress --optimize-autoloader
           php artisan package:discover --ansi
 
+      - name: Lint browser installer
+        run: php -l ../installer/install.php
+
       - name: Assemble cPanel installer package
         run: |
           set -euo pipefail
