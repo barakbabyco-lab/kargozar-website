@@ -44,7 +44,7 @@ jobs:
           test -f ../installer/install.php
           rm -rf ../kargozar-cpanel-installer
           mkdir -p ../kargozar-cpanel-installer/app
-          cp -a . ../kargozar-cpanel-installer/app/
+          cp -a . ../kargozar-cpanel-installer/app/\n          rm -rf ../kargozar-cpanel-installer/app/.git
           cp -a public/. ../kargozar-cpanel-installer/
           rm -f ../kargozar-cpanel-installer/index.php ../kargozar-cpanel-installer/.htaccess
           cp ../installer/install.php ../kargozar-cpanel-installer/install.php
