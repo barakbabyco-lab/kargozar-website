@@ -43,7 +43,7 @@ if (!$done && $_SERVER['REQUEST_METHOD'] === 'POST') {
             $tables = $pdo->query('SHOW TABLES')->fetchAll(PDO::FETCH_COLUMN);
             if (count($tables) > 0) throw new RuntimeException('این دیتابیس خالی نیست. برای جلوگیری از حذف یا تغییر اطلاعات، نصب متوقف شد. یک دیتابیس اختصاصی و خالی بسازید.');
             $env = [
-                'APP_NAME'=>'کارگزار','APP_ENV'=>'production','APP_KEY'=>'','APP_DEBUG'=>'false','APP_URL'=>$url,
+                'APP_NAME'=>'کارگزار','APP_ENV'=>'production','APP_KEY'=>'base64:'.base64_encode(random_bytes(32)),'APP_DEBUG'=>'false','APP_URL'=>$url,
                 'APP_LOCALE'=>'fa','APP_FALLBACK_LOCALE'=>'en','APP_TIMEZONE'=>'Asia/Tehran',
                 'LOG_CHANNEL'=>'stack','LOG_LEVEL'=>'error','DB_CONNECTION'=>'mysql','DB_HOST'=>$host,'DB_PORT'=>'3306',
                 'DB_DATABASE'=>$db,'DB_USERNAME'=>$user,'DB_PASSWORD'=>$pass,
