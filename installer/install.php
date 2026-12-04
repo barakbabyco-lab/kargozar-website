@@ -65,13 +65,6 @@ if (!$done && $_SERVER['REQUEST_METHOD'] === 'POST') {
             $app = require $appPath.'/bootstrap/app.php';
             $app->usePublicPath($base);
             $kernel = $app->make(Illuminate\Contracts\Console\Kernel::class);
-            $key = 'base64:'.base64_encode(random_bytes(32));
-            $contents = str_replace('APP_KEY=""', 'APP_KEY="'. $key .'"', $contents);
-            file_put_contents($appPath.'/.env', $contents, LOCK_EX);
-            Dotenv\Dotenv::createMutable($appPath)->load();
-            $app->make(Illuminate\Foundation\Bootstrap\LoadConfiguration::class)->bootstrap($app);
-            $app->make(Illuminate\Foundation\Bootstrap\RegisterProviders::class)->bootstrap($app);
-            $app->make(Illuminate\Foundation\Bootstrap\BootProviders::class)->bootstrap($app);
             $status = $kernel->call('migrate', ['--force'=>true, '--no-interaction'=>true]);
             if ($status !== 0) throw new RuntimeException('اجرای migration ناموفق بود. گزارش خطا را در لاگ خصوصی هاست بررسی کنید.');
             $seedStatus = $kernel->call('db:seed', ['--force'=>true, '--no-interaction'=>true]);
