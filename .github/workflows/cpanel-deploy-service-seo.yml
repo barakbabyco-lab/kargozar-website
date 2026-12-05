@@ -260,10 +260,9 @@ jobs:
             cron_line=""
           fi
 
-          if ! curl --fail --silent --show-error --max-time 30 "https://kargozarr.ir/service-categories/licenses" --output "$work/category.html"; then
-            echo "::error::The production category page returned an HTTP error. Sanitized Laravel diagnostics follow."
+          print_laravel_error() {
             uapi_call Fileman get_file_content \
-              --data-urlencode "dir=${app}/storage/logs" --data-urlencode "file=laravel.log" \
+              --data-urlencode "dir=\${app}/storage/logs" --data-urlencode "file=laravel.log" \
               --data-urlencode "to_charset=utf-8" > "$work/laravel-error.json" || true
             python3 - "$work/laravel-error.json" <<'PY'
           import json,re,sys
@@ -292,17 +291,38 @@ jobs:
                   if "ServiceSeoController.php" in frame or "service-category.blade.php" in frame:
                       print("Relevant frame:",frame[:300])
           PY
-            exit 1
-          fi
-          grep -q "مجوزهای کسب‌وکار" "$work/category.html"
-          grep -q "مجوزهای صنعتی" "$work/category.html"
-          curl --fail --silent --show-error --max-time 30 "https://kargozarr.ir/robots.txt" --output "$work/robots.txt"
-          grep -q "Sitemap: https://kargozarr.ir/sitemap.xml" "$work/robots.txt"
-          curl --fail --silent --show-error --max-time 30 "https://kargozarr.ir/sitemap.xml" --output "$work/sitemap.xml"
-          grep -q "<urlset" "$work/sitemap.xml"
-          grep -q "/service-categories/licenses" "$work/sitemap.xml"
-          curl --fail --silent --show-error --max-time 30 "https://kargozarr.ir/services/business-license" --output "$work/service.html"
-          grep -q 'name="robots" content="noindex,follow"' "$work/service.html"
+          }
+
+          fetch_smoke() {
+            local label="$1" url="$2" output="$3"
+            echo "Production smoke check: \${label}"
+            if ! curl --fail --silent --show-error --max-time 30 "$url" --output "$output"; then
+              echo "::error::Production smoke check failed: \${label}"
+              print_laravel_error
+              return 1
+            fi
+          }
+
+          assert_contains() {
+            local label="$1" file="$2" needle="$3"
+            if ! grep -Fq "$needle" "$file"; then
+              echo "::error::Production content check failed: \${label}"
+              head -c 1200 "$file" || true
+              print_laravel_error
+              return 1
+            fi
+          }
+
+          fetch_smoke "business license category page" "https://kargozarr.ir/service-categories/licenses" "$work/category.html" || exit 1
+          assert_contains "business license category title" "$work/category.html" "مجوزهای کسب‌وکار" || exit 1
+          assert_contains "industrial permits child category" "$work/category.html" "مجوزهای صنعتی" || exit 1
+          fetch_smoke "robots.txt" "https://kargozarr.ir/robots.txt" "$work/robots.txt" || exit 1
+          assert_contains "robots sitemap directive" "$work/robots.txt" "Sitemap: https://kargozarr.ir/sitemap.xml" || exit 1
+          fetch_smoke "XML sitemap" "https://kargozarr.ir/sitemap.xml" "$work/sitemap.xml" || exit 1
+          assert_contains "sitemap XML root" "$work/sitemap.xml" "<urlset" || exit 1
+          assert_contains "business license category URL in sitemap" "$work/sitemap.xml" "/service-categories/licenses" || exit 1
+          fetch_smoke "service detail page" "https://kargozarr.ir/services/business-license" "$work/service.html" || exit 1
+          assert_contains "draft service noindex directive" "$work/service.html" 'name="robots" content="noindex,follow"' || exit 1
 
           echo "SUCCESS: SEO category pages, service page rendering, sitemap, catalog seed, and robots directive verified on production."
           echo "Backups are retained in the production Laravel application directories."
