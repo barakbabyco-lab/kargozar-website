@@ -14,7 +14,6 @@ on:
       - 'backend/database/migrations/2026_12_05_000004_add_seo_content_fields_to_service_catalog.php'
       - 'backend/database/seeders/ServiceCatalogSeeder.php'
       - 'backend/routes/web.php'
-      - 'backend/resources/views/welcome.blade.php'
       - 'backend/resources/views/service-category.blade.php'
       - 'backend/resources/views/service-detail.blade.php'
       - 'backend/resources/views/service-sitemap.blade.php'
@@ -147,7 +146,6 @@ jobs:
           deploy_file "backend/routes/web.php" "${app}/routes" "web.php"
           deploy_file "backend/database/migrations/2026_12_05_000004_add_seo_content_fields_to_service_catalog.php" "${app}/database/migrations" "2026_12_05_000004_add_seo_content_fields_to_service_catalog.php"
           deploy_file "backend/database/seeders/ServiceCatalogSeeder.php" "${app}/database/seeders" "ServiceCatalogSeeder.php"
-          deploy_file "backend/resources/views/welcome.blade.php" "${app}/resources/views" "welcome.blade.php"
           deploy_file "backend/resources/views/service-category.blade.php" "${app}/resources/views" "service-category.blade.php"
           deploy_file "backend/resources/views/service-detail.blade.php" "${app}/resources/views" "service-detail.blade.php"
           deploy_file "backend/resources/views/service-sitemap.blade.php" "${app}/resources/views" "service-sitemap.blade.php"
