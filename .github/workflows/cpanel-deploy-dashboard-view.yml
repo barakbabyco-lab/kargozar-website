@@ -1,4 +1,4 @@
-name: Deploy KarGozar Dashboard View
+name: Deploy KarGozar Public Four-page Website
 
 on:
   workflow_dispatch:
@@ -16,7 +16,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Back up and deploy the verified dashboard view
+      - name: Back up and deploy the verified public website view
         shell: bash
         env:
           CPANEL_HOST: wphost2.unitedhost.org
@@ -30,7 +30,7 @@ jobs:
           work="$(mktemp -d)"
           trap 'rm -rf "$work"' EXIT
 
-          echo "Downloading the approved dashboard view from the repository."
+          echo "Downloading the approved four-page public website view from the repository."
           curl --fail --silent --show-error --location --max-time 45 \
             "https://raw.githubusercontent.com/barakbabyco-lab/kargozar-website/main/backend/resources/views/welcome.blade.php" \
             --output "$work/welcome.new"
@@ -68,7 +68,7 @@ jobs:
           if o.get("status") != 1: raise SystemExit("Backup failed: "+str(o.get("errors")))
           PY
 
-          echo "Replacing only the live welcome.blade.php view."
+          echo "Replacing only the live public welcome.blade.php view."
           code="$(curl --silent --show-error --connect-timeout 15 --max-time 60 \
             --output "$work/save.json" --write-out "%{http_code}" \
             --request POST --header "Authorization: cpanel ${CPANEL_USERNAME}:${CPANEL_API_TOKEN}" \
