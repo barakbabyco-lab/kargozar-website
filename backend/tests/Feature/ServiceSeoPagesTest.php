@@ -43,6 +43,7 @@ class ServiceSeoPagesTest extends TestCase
             ->assertOk()
             ->assertSee('مجوزهای کسب‌وکار')
             ->assertSee('/service-categories/home-business-permits', false)
+            ->assertSee('id="catalogSearch"', false)
             ->assertSee('name="robots" content="index,follow"', false);
     }
 
