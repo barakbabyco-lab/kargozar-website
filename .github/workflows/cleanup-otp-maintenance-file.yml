@@ -24,7 +24,7 @@ jobs:
           base="https://${CPANEL_HOST}:2083/execute"
           tmp="$(mktemp)"
           trap 'rm -f "$tmp"' EXIT
-          code="$(curl --silent --show-error --connect-timeout 15 --max-time 45 --get --output "$tmp" --write-out "%{http_code}" --header "Authorization: cpanel ${CPANEL_USERNAME}:${CPANEL_API_TOKEN}" "$base/Fileman/delete_file" --data-urlencode "dir=/home/${CPANEL_USERNAME}/apps/kargozar-api-new/public" --data-urlencode "file=otp-maintenance-once.php")"
+          code="$(curl --silent --show-error --connect-timeout 15 --max-time 45 --get --output "$tmp" --write-out "%{http_code}" --header "Authorization: cpanel ${CPANEL_USERNAME}:${CPANEL_API_TOKEN}" "$base/Fileman/delete_file" --data-urlencode "path=/home/${CPANEL_USERNAME}/apps/kargozar-api-new/public/otp-maintenance-once.php")"
           echo "cPanel cleanup HTTP $code"
           python3 - "$tmp" <<'PY'
           import json,sys
