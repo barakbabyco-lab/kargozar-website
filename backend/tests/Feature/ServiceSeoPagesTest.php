@@ -11,6 +11,20 @@ class ServiceSeoPagesTest extends TestCase
 {
     use RefreshDatabase;
 
+
+    public function test_unverified_permit_groups_and_services_are_not_exposed(): void
+    {
+        $this->seed(ServiceCatalogSeeder::class);
+
+        $home = ServiceCategory::query()->where('slug', 'home-business-permits')->firstOrFail();
+        $trade = ServiceCategory::query()->where('slug', 'trade-business-license')->firstOrFail();
+
+        $this->assertFalse($home->children()->firstOrFail()->is_active);
+        $this->assertFalse($trade->children()->firstOrFail()->is_active);
+        $this->assertFalse(Service::query()->where('slug', 'business-license')->firstOrFail()->is_active);
+        $this->assertFalse(Service::query()->where('slug', 'commercial-card-natural-person')->firstOrFail()->is_active);
+    }
+
     public function test_indexable_category_page_is_server_rendered_with_crawlable_child_links(): void
     {
         $root = ServiceCategory::create([
