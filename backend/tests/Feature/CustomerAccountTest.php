@@ -51,6 +51,26 @@ class CustomerAccountTest extends TestCase
             ->assertJsonCount(0, 'data');
     }
 
+
+    public function test_customer_can_skip_name_prompt_and_the_choice_is_persisted(): void
+    {
+        $customer = Customer::create(['mobile' => '09120000015', 'status' => 'active']);
+        $token = $customer->createToken('test')->plainTextToken;
+
+        $this->withToken($token)->getJson('/api/v1/me')
+            ->assertOk()
+            ->assertJsonPath('data.name_prompted', false);
+
+        $this->withToken($token)->patchJson('/api/v1/me/profile', [
+            'skip_name_prompt' => true,
+        ])->assertOk()
+            ->assertJsonPath('data.name_prompted', true);
+
+        $this->withToken($token)->getJson('/api/v1/me')
+            ->assertOk()
+            ->assertJsonPath('data.name_prompted', true);
+    }
+
     public function test_customer_name_is_validated(): void
     {
         $customer = Customer::create(['mobile' => '09120000014', 'status' => 'active']);
