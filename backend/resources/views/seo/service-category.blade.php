@@ -7,7 +7,7 @@
 <link rel="canonical" href="{{ route('seo.category', $category->slug) }}">
 <meta property="og:type" content="website"><meta property="og:title" content="{{ $category->seo_title ?: $category->name }}">
 <meta property="og:description" content="{{ $category->seo_description ?: \Illuminate\Support\Str::limit(strip_tags($category->description ?? $category->name), 155) }}">
-<meta name="robots" content="index,follow">
+<meta name="robots" content="{{ $category->is_indexable ? 'index,follow' : 'noindex,follow' }}">
 <script type="application/ld+json">@json(['@context'=>'https://schema.org','@graph'=>[
  ['@type'=>'Organization','@id'=>url('/').'#organization','name'=>'کارگزار','url'=>url('/')],
  ['@type'=>'CollectionPage','name'=>$category->name,'description'=>$category->seo_description ?: strip_tags($category->description ?? $category->name),'url'=>route('seo.category',$category->slug),'isPartOf'=>['@id'=>url('/').'#website']],
