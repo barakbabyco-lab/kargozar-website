@@ -11,7 +11,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 3
     steps:
-      - name: Diagnose cPanel UAPI access (read-only)
+      - name: Diagnose cPanel UAPI token access (read-only)
         shell: bash
         env:
           CPANEL_HOST: wphost2.unitedhost.org
@@ -21,40 +21,43 @@ jobs:
           set -euo pipefail
 
           if [[ -z "${CPANEL_API_TOKEN}" ]]; then
-            echo "CPANEL_API_TOKEN1 secret is missing or empty."
+            echo "Secret CPANEL_API_TOKEN1 is missing or empty."
             exit 1
           fi
 
-          url="https://${CPANEL_HOST}:2083/execute/DomainInfo/list_domains"
+          url="https://${CPANEL_HOST}:2083/execute/ServerInformation/get_information"
           headers_file="$(mktemp)"
           body_file="$(mktemp)"
-          trap 'rm -f "$headers_file" "$body_file"' EXIT
+          unauth_body="$(mktemp)"
+          trap 'rm -f "$headers_file" "$body_file" "$unauth_body"' EXIT
 
           unauth_code="$(curl --silent --show-error --connect-timeout 15 --max-time 45 \
-            --output /dev/null --write-out "%{http_code}" "$url")"
+            --output "$unauth_body" --write-out "%{http_code}" "$url")"
           echo "Unauthenticated probe: HTTP ${unauth_code}"
+          echo "Unauthenticated content type:"
+          file -b --mime-type "$unauth_body" || true
 
           auth_code="$(curl --silent --show-error --connect-timeout 15 --max-time 45 \
             --dump-header "$headers_file" --output "$body_file" --write-out "%{http_code}" \
             --header "Authorization: cpanel ${CPANEL_USERNAME}:${CPANEL_API_TOKEN}" "$url")"
-          echo "Authenticated probe: HTTP ${auth_code}"
+          echo "Authenticated UAPI probe: HTTP ${auth_code}"
 
           echo "Safe response headers:"
           grep -iE '^(HTTP/|server:|content-type:|www-authenticate:|cf-ray:|x-sucuri-id:|x-mod-security:)' "$headers_file" | head -n 8 || true
 
-          echo "Sanitized cPanel response body (maximum 1200 characters):"
+          echo "Sanitized response body (maximum 1200 characters):"
           python3 -c 'import os,sys; s=sys.stdin.read().replace(os.environ["CPANEL_API_TOKEN"], "[REDACTED]"); print(s[:1200])' < "$body_file"
 
-          if [[ "$auth_code" == "200" ]] && jq -e '(.status == 1) or (.metadata.result == 1)' "$body_file" >/dev/null; then
-            echo "SUCCESS: cPanel API token authenticated and the read-only request succeeded."
+          if [[ "$auth_code" == "200" ]] && jq -e '.result.status == 1' "$body_file" >/dev/null; then
+            echo "SUCCESS: cPanel accepted the API token and the documented read-only UAPI call succeeded."
             exit 0
           fi
 
-          if [[ "$unauth_code" == "403" && "$auth_code" == "403" ]]; then
-            echo "DIAGNOSIS: both requests are blocked with HTTP 403; likely server firewall/WAF or source-IP policy, not a token-format issue."
-          elif [[ "$auth_code" == "403" ]]; then
-            echo "DIAGNOSIS: unauthenticated endpoint is reachable but authenticated API access is forbidden; inspect the cPanel response above for token validity, token restrictions, or account permissions."
+          if [[ "$auth_code" == "403" ]]; then
+            echo "DIAGNOSIS: even the documented read-only ServerInformation UAPI call is forbidden. This points to token/account/server policy or an upstream security rule, not the previously selected API function."
+          elif [[ "$auth_code" == "200" ]]; then
+            echo "DIAGNOSIS: the request reached UAPI, but its JSON result indicates an API-level error. Inspect the sanitized response above."
           else
-            echo "DIAGNOSIS: inspect the status codes and safe response headers above; response body is intentionally withheld."
+            echo "DIAGNOSIS: inspect the status and response headers above."
           fi
           exit 1
