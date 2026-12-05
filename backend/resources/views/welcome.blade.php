@@ -3,13 +3,19 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#E30613">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" type="image/svg+xml" href="/icons/kargozar.svg">
+<link rel="apple-touch-icon" href="/icons/kargozar.svg">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="کارگزار">
+<meta name="application-name" content="کارگزار">
 <meta name="description" content="کارگزار؛ خدمات اداری، تجاری و همراه کسب‌وکار">
 <title>کارگزار | خدمات اداری، تجاری و همراه کسب‌وکار</title>
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&display=swap');
 :root{--red:#E30613;--purple:#4B0082;--ink:#252333;--muted:#777889;--bg:#f7f7fa;--line:#ececf1;--white:#fff;--shadow:0 12px 35px rgba(30,25,60,.08)}
 *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--bg);color:var(--ink);font-family:Vazirmatn,Tahoma,sans-serif;font-size:14px;padding-bottom:88px}button,input,textarea{font:inherit}button{cursor:pointer}a{color:inherit;text-decoration:none}
-.site-head{height:68px;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 max(18px,calc((100vw - 1180px)/2));position:relative;z-index:5}.brand{display:flex;align-items:center;gap:10px}.brand-mark{width:39px;height:39px;border-radius:12px;background:var(--red);color:white;display:grid;place-items:center;font-size:22px;font-weight:800}.brand-name{font-weight:900;font-size:19px}.brand-tag{font-size:10px;color:var(--muted);margin-top:1px}.head-action{border:1px solid #f0d7d9;background:#fff7f7;color:var(--red);border-radius:10px;padding:8px 13px;font-size:11px;font-weight:700}
+.site-head{height:68px;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 max(18px,calc((100vw - 1180px)/2));position:relative;z-index:5}.brand{display:flex;align-items:center;gap:10px}.brand-mark{width:39px;height:39px;border-radius:12px;background:var(--red);color:white;display:grid;place-items:center;font-size:22px;font-weight:800}.brand-name{font-weight:900;font-size:19px}.brand-tag{font-size:10px;color:var(--muted);margin-top:1px}.head-actions{display:flex;align-items:center;gap:7px}.head-action{border:1px solid #f0d7d9;background:#fff7f7;color:var(--red);border-radius:10px;padding:8px 13px;font-size:11px;font-weight:700}.install-action{border:0;background:var(--red);color:#fff;border-radius:9px;padding:8px 11px;font-size:11px;font-weight:800;white-space:nowrap;box-shadow:0 3px 10px #e3061325}.install-action[hidden]{display:none!important}
 .wrap{max-width:1180px;margin:0 auto;padding:18px 18px 32px}.banner-box{position:relative;overflow:hidden;border-radius:18px;background:#eee;box-shadow:var(--shadow);aspect-ratio:16/5;min-height:145px;max-height:300px}.banner-slide{position:absolute;inset:0;opacity:0;transition:opacity .65s ease;pointer-events:none}.banner-slide.active{opacity:1;pointer-events:auto}.banner-slide img{width:100%;height:100%;object-fit:cover;display:block}.banner-dots{position:absolute;bottom:12px;left:0;right:0;display:flex;justify-content:center;gap:7px;z-index:2}.banner-dots button{width:7px;height:7px;padding:0;border:0;border-radius:20px;background:#ffffffa8}.banner-dots button.active{width:23px;background:#fff}.page-intro{display:flex;align-items:end;justify-content:space-between;gap:12px;margin:24px 2px 17px}.eyebrow{font-size:11px;color:var(--red);font-weight:800;margin-bottom:5px}.page-intro h1{font-size:22px;margin:0 0 5px;font-weight:900}.page-intro p{font-size:12px;color:var(--muted);margin:0;line-height:1.9}.intro-note{font-size:10px;color:var(--purple);background:#f2ebf8;border-radius:9px;padding:8px 11px;white-space:nowrap}
 .page{display:none}.page.active{display:block;animation:fade .25s ease}@keyframes fade{from{opacity:.5;transform:translateY(5px)}to{opacity:1;transform:none}}
 .icon-list{display:grid;gap:7px}.icon-row{height:58px;display:flex;align-items:center;background:#fff;border:1px solid #f0b9b9;border-radius:12px;overflow:hidden}.icon-main{flex:1;min-width:0;height:100%;display:flex;align-items:center;gap:12px;padding:0 13px;border:0;background:transparent;text-align:right;color:var(--ink)}.icon-main .simple-ico{width:26px;flex:0 0 26px;text-align:center;color:#C62828;font-size:21px}.icon-main .copy{min-width:0;display:flex;flex-direction:column;gap:2px}.icon-main strong{font-size:12px;font-weight:800}.icon-main small{font-size:10px;color:var(--muted)}.icon-expand{width:43px;height:100%;border:0;background:transparent;color:#64748b;font-size:23px}.icon-expand:active,.icon-main:active{background:#fff4f4}.detail-copy{font-size:12px;line-height:2;color:var(--muted);padding:12px 0}.detail-copy strong{color:var(--ink)}
@@ -20,13 +26,13 @@
 .modal-backdrop{display:none;position:fixed;inset:0;background:#17142180;z-index:30;align-items:center;justify-content:center;padding:16px}.modal-backdrop.show{display:flex}.modal{width:min(560px,100%);max-height:80vh;overflow:auto;background:white;border-radius:17px;padding:18px}.modal-head{display:flex;align-items:center;justify-content:space-between;gap:10px}.modal-head h3{font-size:15px;margin:0}.close{border:0;background:#f4f3f6;border-radius:8px;padding:6px 10px}.service-result{padding:12px 0;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:12px}.service-result:last-child{border:0}.service-result strong{font-size:12px}.service-result small{display:block;color:var(--muted);font-size:10px;margin-top:4px}
 .bottom-nav{position:fixed;z-index:20;bottom:0;left:0;right:0;background:var(--red);box-shadow:0 -7px 25px #5c0b1420;padding:8px  max(8px,calc((100vw - 850px)/2)) calc(8px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(4,1fr);gap:4px}.bottom-nav button{border:0;background:transparent;color:#ffffffc9;border-radius:11px;padding:7px 4px 5px;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10px}.bottom-nav button .nav-ico{font-size:19px;line-height:1.2}.bottom-nav button.active{background:#ffffff24;color:#fff;font-weight:900}.site-footer{font-size:10px;color:#999;text-align:center;padding:25px 0 8px}.toast{position:fixed;z-index:50;bottom:92px;left:16px;right:16px;margin:auto;max-width:420px;background:#262333;color:#fff;padding:12px 15px;border-radius:11px;font-size:11px;text-align:center;opacity:0;transform:translateY(8px);transition:.2s;pointer-events:none}.toast.show{opacity:1;transform:none}
 @media(max-width:900px){.cards{grid-template-columns:repeat(3,minmax(0,1fr))}.wrap{padding:14px 14px 25px}}
-@media(max-width:600px){body{padding-bottom:80px}.site-head{height:58px;padding:0 13px}.brand-mark{width:34px;height:34px}.brand-name{font-size:17px}.brand-tag{font-size:9px}.head-action{font-size:10px;padding:7px 9px}.wrap{padding:11px 11px 22px}.banner-box{aspect-ratio:16/7;border-radius:13px;min-height:118px}.page-intro{margin:19px 2px 13px;align-items:start}.page-intro h1{font-size:19px}.page-intro p{font-size:10px}.intro-note{font-size:9px;padding:7px}.icon-list{gap:7px}.icon-row{height:58px}.icon-main strong{font-size:11px}.icon-main small{font-size:9px}.account-grid,.contact-grid{grid-template-columns:1fr}.panel{padding:15px}.companion-intro{padding:15px}.bottom-nav{padding:6px 5px calc(6px + env(safe-area-inset-bottom))}.bottom-nav button{font-size:9px}.bottom-nav button .nav-ico{font-size:18px}.chat{height:390px}}
+@media(max-width:600px){body{padding-bottom:80px}.site-head{height:58px;padding:0 13px}.brand-mark{width:34px;height:34px}.brand-name{font-size:17px}.brand-tag{font-size:9px}.head-action{font-size:10px;padding:7px 8px}.install-action{font-size:10px;padding:7px 8px}.head-actions{gap:5px}.wrap{padding:11px 11px 22px}.banner-box{aspect-ratio:16/7;border-radius:13px;min-height:118px}.page-intro{margin:19px 2px 13px;align-items:start}.page-intro h1{font-size:19px}.page-intro p{font-size:10px}.intro-note{font-size:9px;padding:7px}.icon-list{gap:7px}.icon-row{height:58px}.icon-main strong{font-size:11px}.icon-main small{font-size:9px}.account-grid,.contact-grid{grid-template-columns:1fr}.panel{padding:15px}.companion-intro{padding:15px}.bottom-nav{padding:6px 5px calc(6px + env(safe-area-inset-bottom))}.bottom-nav button{font-size:9px}.bottom-nav button .nav-ico{font-size:18px}.chat{height:390px}}
 </style>
 </head>
 <body data-kargozar-shell="public-four-page">
 <header class="site-head">
  <a class="brand" href="#" onclick="showPage('services');return false"><span class="brand-mark">ک</span><span><span class="brand-name">کارگزار</span><span class="brand-tag">همراه مطمئن کسب‌وکار شما</span></span></a>
- <button class="head-action" onclick="showPage('support')">گفت‌وگو با پشتیبانی</button>
+ <div class="head-actions"><button id="installAppBtn" class="install-action" type="button">نصب اپلیکیشن</button><button class="head-action" onclick="showPage('support')">گفت‌وگو با پشتیبانی</button></div>
 </header>
 <main class="wrap">
  <section class="banner-box" aria-label="بنرهای کارگزار">
@@ -137,5 +143,41 @@ async function refreshChat(){if(!chatId)return;try{const r=await fetch(API+'/gue
 function renderChat(items){const box=document.getElementById('chatMessages');box.innerHTML=items.map(m=>'<div class="bubble '+(m.sender_type==='customer'?'mine':'')+'">'+escapeHtml(m.body)+'</div>').join('');box.scrollTop=box.scrollHeight}
 async function sendChat(e){e.preventDefault();const input=document.getElementById('chatInput'),error=document.getElementById('chatError'),body=input.value.trim();if(!body)return;error.textContent='';input.disabled=true;try{let r;if(!chatId){r=await fetch(API+'/guest/support-conversations',{method:'POST',headers:{Accept:'application/json','Content-Type':'application/json',...chatHeaders()},body:JSON.stringify({body})})}else{r=await fetch(API+'/guest/support-conversations/'+chatId+'/messages',{method:'POST',headers:{Accept:'application/json','Content-Type':'application/json',...chatHeaders()},body:JSON.stringify({body})})}const data=await r.json();if(!r.ok)throw new Error(data?.error?.message||'ارسال پیام انجام نشد.');if(!chatId&&data?.data?.id){chatId=String(data.data.id);localStorage.setItem('kargozar_guest_conversation_id',chatId)}input.value='';if(data?.data?.messages)renderChat(data.data.messages);else await refreshChat()}catch(err){error.textContent=err.message}finally{input.disabled=false;input.focus()}}
 if(localStorage.getItem('kargozar_access_token'))renderSignedIn();
+
+let deferredInstallPrompt = null;
+const installAppButton = document.getElementById('installAppBtn');
+const isKargozarStandalone = () => window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+if (isKargozarStandalone() && installAppButton) installAppButton.hidden = true;
+window.addEventListener('beforeinstallprompt', (event) => {
+ event.preventDefault();
+ deferredInstallPrompt = event;
+ if (installAppButton) installAppButton.hidden = false;
+});
+window.addEventListener('appinstalled', () => {
+ deferredInstallPrompt = null;
+ if (installAppButton) installAppButton.hidden = true;
+ notify('اپلیکیشن کارگزار با موفقیت نصب شد.');
+});
+if (installAppButton) installAppButton.addEventListener('click', async () => {
+ if (isKargozarStandalone()) { installAppButton.hidden = true; return; }
+ if (deferredInstallPrompt) {
+  deferredInstallPrompt.prompt();
+  const choice = await deferredInstallPrompt.userChoice;
+  deferredInstallPrompt = null;
+  if (choice && choice.outcome === 'accepted') installAppButton.hidden = true;
+  return;
+ }
+ const isAppleMobile = /iphone|ipad|ipod/i.test(navigator.userAgent) && !window.MSStream;
+ if (isAppleMobile) {
+  showInfo('نصب اپلیکیشن کارگزار', 'در مرورگر Safari، دکمه اشتراک‌گذاری (Share) را بزنید و گزینه Add to Home Screen یا «افزودن به صفحه اصلی» را انتخاب کنید.');
+ } else {
+  notify('از منوی مرورگر گزینه «نصب برنامه» یا «افزودن به صفحه اصلی» را انتخاب کنید.');
+ }
+});
+if ('serviceWorker' in navigator && location.protocol === 'https:') {
+ window.addEventListener('load', () => {
+  navigator.serviceWorker.register('/service-worker.js', { scope: '/' }).catch(() => {});
+ });
+}
 </script>
 </body></html>
