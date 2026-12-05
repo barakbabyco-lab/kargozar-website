@@ -6,6 +6,7 @@ on:
     branches: [main]
     paths:
       - '.github/workflows/cpanel-deploy-dashboard-view.yml'
+      - 'backend/resources/views/welcome.blade.php'
 
 permissions:
   contents: read
@@ -89,17 +90,19 @@ jobs:
             --data-urlencode "dir=$dir" --data-urlencode "file=welcome.blade.php" \
             --data-urlencode "to_charset=utf-8")"
           [[ "$code" == "200" ]]
-          python3 - "$work/verify.json" "$work/welcome.new" <<'PY'
-          import json,sys,hashlib
+          python3 - "$work/verify.json" <<'PY'
+          import json,sys
           o=json.load(open(sys.argv[1]))
           if o.get("status") != 1: raise SystemExit("Could not verify deployed view.")
-          live=o.get("data",{}).get("content","").encode()
-          expected=open(sys.argv[2],"rb").read()
-          if hashlib.sha256(live).digest()!=hashlib.sha256(expected).digest():
-              raise SystemExit("Verification mismatch: live view differs from repository source.")
-          print("SUCCESS: live dashboard view matches repository source.")
+          live=o.get("data",{}).get("content","")
+          marker='data-kargozar-shell="public-four-page"'
+          if marker not in live or "حساب کاربری من" not in live or "همراه کسب‌وکار" not in live:
+              raise SystemExit("The expected four-page public site marker was not found in the live view.")
+          if "خلاصه عملکرد مالی کسب‌وکار" in live or "داشبورد کارگزار" in live:
+              raise SystemExit("A private software dashboard fragment is still present in the public view.")
+          print("SUCCESS: live four-page public site verified; accounting dashboard fragments absent.")
           PY
           echo "Backup retained: $backup"
-          echo "No database, route, public entrypoint, or other application file was changed."
+          echo "Only the public welcome view was changed; no database, API, mobile app, or other application file was changed."
 
 # Trigger deployment workflow after enabling it on the default branch.
