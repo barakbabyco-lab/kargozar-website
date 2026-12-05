@@ -14,13 +14,13 @@
   "theme_color": "#E30613",
   "icons": [
     {
-      "src": "/icons/kargozar.svg",
+      "src": "/kargozar-pwa.svg",
       "sizes": "192x192",
       "type": "image/svg+xml",
       "purpose": "any"
     },
     {
-      "src": "/icons/kargozar.svg",
+      "src": "/kargozar-pwa.svg",
       "sizes": "512x512",
       "type": "image/svg+xml",
       "purpose": "any maskable"
