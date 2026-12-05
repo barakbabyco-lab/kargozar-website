@@ -32,9 +32,38 @@ class ServiceCatalogSeeder extends Seeder
                             ['slug' => 'home-services', 'name' => 'خدماتی و خانگی'],
                         ],
                     ],
-                    ['slug' => 'trade-business-license', 'name' => 'جواز کسب‌وکار صنفی'],
-                    ['slug' => 'device-business-license', 'name' => 'جواز کسب‌وکار دستگاهی'],
-                    ['slug' => 'commercial-card', 'name' => 'کارت بازرگانی'],
+                    [
+                        'slug' => 'trade-business-license',
+                        'name' => 'جواز کسب‌وکار صنفی',
+                        'children' => [
+                            ['slug' => 'trade-food-hospitality', 'name' => 'خوراک، مواد غذایی و پذیرایی'],
+                            ['slug' => 'trade-retail-distribution', 'name' => 'فروشگاهی، خرده‌فروشی و توزیع'],
+                            ['slug' => 'trade-production-workshops', 'name' => 'تولیدی، کارگاهی و ساخت'],
+                            ['slug' => 'trade-technical-repair', 'name' => 'فنی، تعمیراتی و خدمات تخصصی'],
+                            ['slug' => 'trade-personal-services', 'name' => 'خدمات عمومی و شخصی'],
+                            ['slug' => 'trade-transport-logistics', 'name' => 'حمل‌ونقل و خدمات وابسته'],
+                        ],
+                    ],
+                    [
+                        'slug' => 'commercial-card',
+                        'name' => 'کارت بازرگانی و عضویت اتاق بازرگانی',
+                        'children' => [
+                            ['slug' => 'commercial-card-natural-person', 'name' => 'صدور کارت بازرگانی اشخاص حقیقی'],
+                            ['slug' => 'commercial-card-legal-person', 'name' => 'صدور کارت بازرگانی اشخاص حقوقی'],
+                            ['slug' => 'commercial-card-renewal', 'name' => 'تمدید کارت بازرگانی'],
+                            ['slug' => 'chamber-of-commerce-membership', 'name' => 'عضویت در اتاق بازرگانی'],
+                        ],
+                    ],
+                    [
+                        'slug' => 'industrial-permits',
+                        'name' => 'مجوزهای صنعتی و تأسیس واحد تولیدی',
+                        'children' => [
+                            ['slug' => 'industrial-establishment-license', 'name' => 'جواز تأسیس واحد صنعتی'],
+                            ['slug' => 'industrial-operation-license', 'name' => 'پروانه بهره‌برداری واحد صنعتی'],
+                            ['slug' => 'industrial-expansion-license', 'name' => 'مجوز توسعه و تکمیل واحد صنعتی'],
+                            ['slug' => 'industrial-location-change', 'name' => 'مجوز تغییر محل یا انتقال واحد صنعتی'],
+                        ],
+                    ],
                 ],
             ],
             [
@@ -169,8 +198,15 @@ class ServiceCatalogSeeder extends Seeder
         // Keep the original seeded service offerings and their stable slugs.
         // Existing rows are updated in place, never deleted or recreated.
         $serviceDefinitions = [
-            ['جواز کسب', 'business-license', 'راهنمایی و پیگیری فرایند دریافت مجوز کسب‌وکار.', 'trade-business-license'],
-            ['کارت بازرگانی', 'commercial-card', 'بررسی شرایط و پیگیری تشکیل پرونده کارت بازرگانی.', 'commercial-card'],
+            ['جواز کسب صنفی', 'business-license', 'بررسی شرایط و پیگیری فرایند دریافت جواز کسب صنفی برای فعالیت انتخاب‌شده.', 'trade-business-license'],
+            ['کارت بازرگانی اشخاص حقیقی', 'commercial-card-natural-person', 'بررسی شرایط و پیگیری تشکیل پرونده صدور کارت بازرگانی برای شخص حقیقی.', 'commercial-card-natural-person'],
+            ['کارت بازرگانی اشخاص حقوقی', 'commercial-card-legal-person', 'بررسی شرایط و پیگیری تشکیل پرونده صدور کارت بازرگانی برای شخص حقوقی.', 'commercial-card-legal-person'],
+            ['تمدید کارت بازرگانی', 'commercial-card-renewal', 'بررسی شرایط و پیگیری تمدید کارت بازرگانی.', 'commercial-card-renewal'],
+            ['عضویت در اتاق بازرگانی', 'chamber-of-commerce-membership', 'راهنمایی و پیگیری فرایند عضویت در اتاق بازرگانی.', 'chamber-of-commerce-membership'],
+            ['جواز تأسیس واحد صنعتی', 'industrial-establishment-license', 'بررسی شرایط و پیگیری درخواست جواز تأسیس واحد صنعتی.', 'industrial-establishment-license'],
+            ['پروانه بهره‌برداری واحد صنعتی', 'industrial-operation-license', 'بررسی شرایط و پیگیری پروانه بهره‌برداری واحد صنعتی.', 'industrial-operation-license'],
+            ['مجوز توسعه و تکمیل واحد صنعتی', 'industrial-expansion-license', 'بررسی شرایط و پیگیری مجوز توسعه یا تکمیل واحد صنعتی.', 'industrial-expansion-license'],
+            ['مجوز تغییر محل یا انتقال واحد صنعتی', 'industrial-location-change', 'بررسی شرایط و پیگیری مجوز تغییر محل یا انتقال واحد صنعتی.', 'industrial-location-change'],
             ['کارت بهداشت', 'health-card', 'راهنمایی درباره مدارک و مراحل دریافت کارت بهداشت.', 'health-card'],
             ['نشان استاندارد', 'standard-mark', 'راهنمایی و پیگیری درخواست نشان استاندارد.', 'standard-mark'],
             ['سیب سلامت', 'sib-salamat', 'راهنمایی و پیگیری فرایندهای مرتبط با سیب سلامت.', 'sib-salamat'],
