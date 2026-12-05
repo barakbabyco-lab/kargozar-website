@@ -153,7 +153,7 @@ jobs:
 
           log_file="customer-account-migration-${RUN_ID}.log"
           log_path="${app}/storage/logs/${log_file}"
-          command="cd ${app} && { php -r 'if (PHP_VERSION_ID < 80300) { fwrite(STDERR, \"PHP 8.3 or newer is required; found \".PHP_VERSION.PHP_EOL); exit(1); }' && php artisan migrate --path=database/migrations/2026_12_05_000001_create_customer_documents_table.php --force; } > ${log_path} 2>&1; rc=\$?; echo EXIT:\$rc >> ${log_path}"
+          command="cd ${app} && { /opt/cpanel/ea-php83/root/usr/bin/php -r 'if (PHP_VERSION_ID < 80300) { fwrite(STDERR, \"PHP 8.3 or newer is required; found \".PHP_VERSION.PHP_EOL); exit(1); }' && /opt/cpanel/ea-php83/root/usr/bin/php artisan migrate --path=database/migrations/2026_12_05_000001_create_customer_documents_table.php --force; } > ${log_path} 2>&1; rc=\$?; echo EXIT:\$rc >> ${log_path}"
           marker="customer-account-migration-${RUN_ID}.log"
 
           echo "Scheduling a one-shot migration command through cPanel Cron."
@@ -208,7 +208,7 @@ jobs:
             if python3 - "$work/migration-log.json" <<'PY'
           import json,sys
           obj=json.load(open(sys.argv[1]))
-          content=obj.get("data",{}).get("content","")
+          content=(obj.get("data") or {}).get("content","")
           if "EXIT:0" in content and ("Migrated:" in content or "Nothing to migrate" in content):
               print(content[-2500:])
               raise SystemExit(0)
