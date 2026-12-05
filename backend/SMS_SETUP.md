@@ -63,3 +63,5 @@ IPPANEL_FROM_NUMBER=
 
 
 > بررسی اولیه پیکربندی تولید با workflow فقط‌خواندنی `KarGozar FarazSMS OTP Preflight` انجام می‌شود؛ این بررسی کلیدها را نمایش نمی‌دهد و هیچ پیامکی ارسال نمی‌کند.
+
+<!-- Preflight trigger: 2026-12-05 -->
