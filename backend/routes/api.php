@@ -50,6 +50,8 @@ Route::prefix('v1')->group(function (): void {
             Route::post('support-conversations/{conversationId}/messages', [SupportChatController::class, 'staffSend'])->middleware('staff.editor:admin,supervisor,expert,support');
             Route::patch('support-conversations/{conversationId}/status', [SupportChatController::class, 'staffUpdateStatus'])->middleware('staff.editor:admin,supervisor,support');
             Route::get('service-requests/{trackingCode}', [StaffServiceRequestController::class, 'show']);
+            Route::post('service-requests/{trackingCode}/documents', [StaffServiceRequestController::class, 'uploadDocument'])
+                ->middleware('staff.editor:admin,supervisor,expert');
             Route::post('service-requests/{trackingCode}/events', [StaffServiceRequestController::class, 'recordEvent'])
                 ->middleware('staff.editor:admin,supervisor,expert');
             Route::patch('service-requests/{trackingCode}/assignment', [StaffServiceRequestController::class, 'assign'])
@@ -70,5 +72,6 @@ Route::prefix('v1')->group(function (): void {
         Route::post('me/support-conversations/{conversationId}/messages', [SupportChatController::class, 'customerSend']);
         Route::get('me/service-requests', [ServiceRequestController::class, 'index']);
         Route::get('me/service-requests/{trackingCode}', [ServiceRequestController::class, 'show']);
+        Route::get('me/service-requests/{trackingCode}/documents/{documentId}', [ServiceRequestController::class, 'downloadDocument']);
     });
 });
