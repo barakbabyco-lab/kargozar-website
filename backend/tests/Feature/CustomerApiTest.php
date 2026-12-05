@@ -171,6 +171,12 @@ class CustomerApiTest extends TestCase
             ->firstOrFail();
         $this->assertSame(9, $homeBusiness->children()->count());
 
+        $licenses = ServiceCategory::query()->where('slug', 'licenses')->firstOrFail();
+        $this->assertSame(4, $licenses->children()->count());
+        $this->assertSame(6, ServiceCategory::query()->where('slug', 'trade-business-license')->firstOrFail()->children()->count());
+        $this->assertSame(4, ServiceCategory::query()->where('slug', 'commercial-card')->firstOrFail()->children()->count());
+        $this->assertSame(4, ServiceCategory::query()->where('slug', 'industrial-permits')->firstOrFail()->children()->count());
+
         $service = Service::query()
             ->where('slug', 'business-license')
             ->firstOrFail();
