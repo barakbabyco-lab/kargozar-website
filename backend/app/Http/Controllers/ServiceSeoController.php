@@ -33,7 +33,7 @@ class ServiceSeoController extends Controller
             ->orderBy('title')
             ->get();
 
-        return view('seo.service-category', compact('category', 'children', 'services'));
+        return view('service-category', compact('category', 'children', 'services'));
     }
 
     public function service(string $slug): View
@@ -51,7 +51,7 @@ class ServiceSeoController extends Controller
             404,
         );
 
-        return view('seo.service', compact('service'));
+        return view('service-detail', compact('service'));
     }
 
     public function sitemap(): Response
@@ -73,7 +73,7 @@ class ServiceSeoController extends Controller
             ->get(['slug', 'category_id', 'updated_at']);
 
         return response()
-            ->view('seo.sitemap', compact('categories', 'services'))
+            ->view('service-sitemap', compact('categories', 'services'))
             ->header('Content-Type', 'application/xml; charset=UTF-8');
     }
 }
