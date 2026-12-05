@@ -18,6 +18,15 @@ class OtpController extends Controller
 {
     public function request(Request $request, OtpDelivery $delivery): JsonResponse
     {
+        $request->merge([
+            'mobile' => is_string($request->input('mobile'))
+                ? strtr($request->input('mobile'), ['۰'=>'0','۱'=>'1','۲'=>'2','۳'=>'3','۴'=>'4','۵'=>'5','۶'=>'6','۷'=>'7','۸'=>'8','۹'=>'9','٠'=>'0','١'=>'1','٢'=>'2','٣'=>'3','٤'=>'4','٥'=>'5','٦'=>'6','٧'=>'7','٨'=>'8','٩'=>'9'])
+                : $request->input('mobile'),
+            'code' => is_string($request->input('code'))
+                ? strtr($request->input('code'), ['۰'=>'0','۱'=>'1','۲'=>'2','۳'=>'3','۴'=>'4','۵'=>'5','۶'=>'6','۷'=>'7','۸'=>'8','۹'=>'9','٠'=>'0','١'=>'1','٢'=>'2','٣'=>'3','٤'=>'4','٥'=>'5','٦'=>'6','٧'=>'7','٨'=>'8','٩'=>'9'])
+                : $request->input('code'),
+        ]);
+
         $validator = Validator::make($request->all(), [
             'mobile' => ['required', 'regex:/^09[0-9]{9}$/'],
         ]);
@@ -76,6 +85,15 @@ class OtpController extends Controller
 
     public function verify(Request $request): JsonResponse
     {
+        $request->merge([
+            'mobile' => is_string($request->input('mobile'))
+                ? strtr($request->input('mobile'), ['۰'=>'0','۱'=>'1','۲'=>'2','۳'=>'3','۴'=>'4','۵'=>'5','۶'=>'6','۷'=>'7','۸'=>'8','۹'=>'9','٠'=>'0','١'=>'1','٢'=>'2','٣'=>'3','٤'=>'4','٥'=>'5','٦'=>'6','٧'=>'7','٨'=>'8','٩'=>'9'])
+                : $request->input('mobile'),
+            'code' => is_string($request->input('code'))
+                ? strtr($request->input('code'), ['۰'=>'0','۱'=>'1','۲'=>'2','۳'=>'3','۴'=>'4','۵'=>'5','۶'=>'6','۷'=>'7','۸'=>'8','۹'=>'9','٠'=>'0','١'=>'1','٢'=>'2','٣'=>'3','٤'=>'4','٥'=>'5','٦'=>'6','٧'=>'7','٨'=>'8','٩'=>'9'])
+                : $request->input('code'),
+        ]);
+
         $validator = Validator::make($request->all(), [
             'mobile' => ['required', 'regex:/^09[0-9]{9}$/'],
             'code' => ['required', 'string', 'regex:/^[0-9]{5}$/'],
