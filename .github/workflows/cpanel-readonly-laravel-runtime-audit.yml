@@ -31,7 +31,7 @@ jobs:
             [[ "$code" == "200" ]] || { echo "File read unavailable"; return 0; }
             python3 - "$body" <<'PY'
           import json,sys
-          obj=json.load(open(sys.argv[1])); r=obj.get("result",{})
+          obj=json.load(open(sys.argv[1])); print("RAW RESPONSE:",json.dumps(obj)[:1600]); r=obj.get("result",{})
           print("UAPI status:",r.get("status"))
           if r.get("status") != 1:
               print("File content unavailable")
