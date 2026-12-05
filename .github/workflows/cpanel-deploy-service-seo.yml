@@ -148,9 +148,9 @@ jobs:
           import difflib,re,sys
           def normalized(path):
               with open(path, encoding="utf-8-sig", newline=None) as handle:
-                  text=handle.read().replace("\\r\\n", "\\n").replace("\\r", "\\n")
-              text=re.sub(r">\\s+<", "><", text)
-              return text.rstrip("\\n")
+                  text=handle.read()
+              text=re.sub(r">\s+<", "><", text)
+              return text.rstrip("\n")
           source=normalized(sys.argv[1])
           live=normalized(sys.argv[2])
           if source != live:
