@@ -7,6 +7,7 @@ on:
     paths:
       - '.github/workflows/cpanel-deploy-dashboard-view.yml'
       - 'backend/resources/views/welcome.blade.php'
+      - 'backend/public/**'
 
 permissions:
   contents: read
@@ -107,5 +108,100 @@ jobs:
           PY
           echo "Backup retained: $backup"
           echo "Only the public welcome view was changed; no database, API, mobile app, or other application file was changed."
+
+
+  deploy-pwa-assets:
+    name: Back up and deploy KarGozar PWA assets
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Publish manifest, service worker and app icon to the cPanel document root
+        shell: bash
+        env:
+          CPANEL_HOST: wphost2.unitedhost.org
+          CPANEL_USERNAME: onnusrbl
+          CPANEL_API_TOKEN: ${{ secrets.CPANEL_API_TOKEN1 }}
+        run: |
+          set -euo pipefail
+          [[ -n "${CPANEL_API_TOKEN}" ]] || { echo "::error::Missing cPanel API token"; exit 1; }
+          base="https://${CPANEL_HOST}:2083/execute"
+          dir="/home/${CPANEL_USERNAME}/apps/kargozar-api-new/public"
+          work="$(mktemp -d)"
+          trap 'rm -rf "$work"' EXIT
+
+          for file in manifest.webmanifest service-worker.js kargozar-pwa.svg; do
+            echo "Downloading and validating $file."
+            curl --fail --silent --show-error --location --max-time 45 \
+              "https://raw.githubusercontent.com/barakbabyco-lab/kargozar-website/main/backend/public/$file" \
+              --output "$work/$file"
+            test -s "$work/$file"
+
+            if [[ "$file" == "manifest.webmanifest" ]]; then
+              grep -q '"name": "کارگزار"' "$work/$file"
+              grep -q '"display": "standalone"' "$work/$file"
+            fi
+            if [[ "$file" == "service-worker.js" ]]; then
+              grep -q "kargozar-pwa-v1" "$work/$file"
+              grep -q "url.pathname.startsWith('/api/')" "$work/$file"
+            fi
+
+            code="$(curl --silent --show-error --connect-timeout 15 --max-time 45 --get \
+              --output "$work/current-$file.json" --write-out "%{http_code}" \
+              --header "Authorization: cpanel ${CPANEL_USERNAME}:${CPANEL_API_TOKEN}" \
+              "$base/Fileman/get_file_content" \
+              --data-urlencode "dir=$dir" --data-urlencode "file=$file" \
+              --data-urlencode "to_charset=utf-8")"
+            [[ "$code" == "200" ]]
+
+            if python3 - "$work/current-$file.json" <<'PY'
+          import json,sys
+          obj=json.load(open(sys.argv[1]))
+          data=obj.get("data",{})
+          raise SystemExit(0 if obj.get("status")==1 and isinstance(data,dict) and data.get("content") else 1)
+          PY
+            then
+              backup="$file.pre-pwa-$(date -u +%Y%m%dT%H%M%SZ)"
+              echo "Backing up existing $file as $backup."
+              code="$(curl --silent --show-error --connect-timeout 15 --max-time 60 \
+                --output "$work/backup-$file.json" --write-out "%{http_code}" \
+                --request POST --header "Authorization: cpanel ${CPANEL_USERNAME}:${CPANEL_API_TOKEN}" \
+                --data-urlencode "dir=$dir" --data-urlencode "file=$backup" \
+                --data-urlencode "content@$work/current-$file.json" --data-urlencode "charset=utf-8" \
+                "$base/Fileman/save_file_content")"
+              [[ "$code" == "200" ]]
+            fi
+
+            echo "Publishing $file."
+            code="$(curl --silent --show-error --connect-timeout 15 --max-time 60 \
+              --output "$work/save-$file.json" --write-out "%{http_code}" \
+              --request POST --header "Authorization: cpanel ${CPANEL_USERNAME}:${CPANEL_API_TOKEN}" \
+              --data-urlencode "dir=$dir" --data-urlencode "file=$file" \
+              --data-urlencode "content@$work/$file" --data-urlencode "charset=utf-8" \
+              "$base/Fileman/save_file_content")"
+            [[ "$code" == "200" ]]
+            python3 - "$work/save-$file.json" <<'PY'
+          import json,sys
+          obj=json.load(open(sys.argv[1]))
+          if obj.get("status") != 1: raise SystemExit("cPanel save failed: "+str(obj.get("errors")))
+          PY
+
+            code="$(curl --silent --show-error --connect-timeout 15 --max-time 45 --get \
+              --output "$work/verify-$file.json" --write-out "%{http_code}" \
+              --header "Authorization: cpanel ${CPANEL_USERNAME}:${CPANEL_API_TOKEN}" \
+              "$base/Fileman/get_file_content" \
+              --data-urlencode "dir=$dir" --data-urlencode "file=$file" \
+              --data-urlencode "to_charset=utf-8")"
+            [[ "$code" == "200" ]]
+            python3 - "$work/verify-$file.json" "$work/live-$file" <<'PY'
+          import json,sys
+          obj=json.load(open(sys.argv[1]))
+          if obj.get("status") != 1: raise SystemExit("Could not verify deployed file.")
+          content=obj.get("data",{}).get("content","")
+          open(sys.argv[2],"w",encoding="utf-8").write(content)
+          PY
+            cmp --silent "$work/$file" "$work/live-$file"
+            echo "Verified: $file"
+          done
+          echo "SUCCESS: PWA manifest, service worker and app icon are live in the public document root."
 
 # Trigger deployment workflow after enabling it on the default branch.
