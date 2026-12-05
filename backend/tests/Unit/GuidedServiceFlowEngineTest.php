@@ -67,7 +67,7 @@ class GuidedServiceFlowEngineTest extends TestCase
     public function test_it_distinguishes_a_lease_without_tracking_code_from_one_with_a_code(): void
     {
         $engine = app(GuidedServiceFlowEngine::class);
-        $parser = new \\ReflectionMethod(GuidedServiceFlowEngine::class, 'parseAnswer');
+        $parser = new \ReflectionMethod(GuidedServiceFlowEngine::class, 'parseAnswer');
 
         $answer = $parser->invoke($engine, [
             'key' => 'premises_document',
