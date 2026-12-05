@@ -50,7 +50,7 @@ class CustomerAccountTest extends TestCase
             ->json('data.0.id');
 
         $this->assertNotNull($documentId, 'The uploaded document must have an identifier.');
-        $this->withHeaders(['Authorization' => 'Bearer '.$otherToken])
+        $this->actingAs($other, 'sanctum')
             ->get('/api/v1/me/documents/'.$documentId)
             ->assertNotFound();
     }
