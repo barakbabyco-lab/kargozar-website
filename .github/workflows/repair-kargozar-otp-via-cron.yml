@@ -61,7 +61,7 @@ jobs:
 
           code="$(api2 listcron)"
           [[ "$code" == "200" ]] || { echo "::error::Cron listcron HTTP $code"; exit 1; }
-          line="$(python3 - "$tmp" <<'PY'
+          found_line="$(python3 - "$tmp" <<'PY'
           import json,sys
           o=json.load(open(sys.argv[1]))["cpanelresult"]
           for x in o.get("data",[]):
@@ -70,6 +70,7 @@ jobs:
                   break
           PY
           )"
+          if [[ -n "$found_line" ]]; then line="$found_line"; fi
           [[ -n "$line" ]] || { echo "::error::Could not identify the temporary cron line for removal"; exit 1; }
           code="$(api2 remove_line --data-urlencode "line=$line")"
           [[ "$code" == "200" ]] || { echo "::error::Cron remove_line HTTP $code"; exit 1; }
@@ -93,7 +94,7 @@ jobs:
           print("=== MIGRATION RESULT ===")
           print(s[-5000:])
           open(sys.argv[2],"w").write(s)
-          if "DONE" not in s and "Nothing to migrate" not in s:
+          if "DONE" not in s:
               raise SystemExit("Migration did not report success; FarazSMS remains disabled.")
           PY
 
