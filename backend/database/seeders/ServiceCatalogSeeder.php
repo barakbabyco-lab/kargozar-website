@@ -220,6 +220,19 @@ class ServiceCatalogSeeder extends Seeder
             $this->storeNode($node, null, $position + 1);
         }
 
+        // Hide provisional home-business and صنفی groupings until each group
+        // is reconciled against the official Mojavez catalog. Never expose
+        // guessed occupational classifications as official permit data.
+        $homeRoot = ServiceCategory::query()->where('slug', 'home-business-permits')->first();
+        $tradeRoot = ServiceCategory::query()->where('slug', 'trade-business-license')->first();
+        foreach ([$homeRoot, $tradeRoot] as $provisionalRoot) {
+            if ($provisionalRoot !== null) {
+                ServiceCategory::query()
+                    ->where('parent_id', $provisionalRoot->id)
+                    ->update(['is_active' => false, 'is_indexable' => false]);
+            }
+        }
+
         // Keep the original seeded service offerings and their stable slugs.
         // Existing rows are updated in place, never deleted or recreated.
         $serviceDefinitions = [
@@ -251,6 +264,15 @@ class ServiceCatalogSeeder extends Seeder
 
         foreach ($serviceDefinitions as $position => [$title, $slug, $description, $categorySlug]) {
             $category = ServiceCategory::query()->where('slug', $categorySlug)->firstOrFail();
+            $cursor = $category;
+            $belongsToPermitCatalog = false;
+            while ($cursor !== null) {
+                if ($cursor->slug === 'licenses') {
+                    $belongsToPermitCatalog = true;
+                    break;
+                }
+                $cursor = $cursor->parent;
+            }
 
             Service::updateOrCreate(
                 ['slug' => $slug],
@@ -261,7 +283,7 @@ class ServiceCatalogSeeder extends Seeder
                     'requirements' => [],
                     'estimated_days' => null,
                     'base_price' => null,
-                    'is_active' => true,
+                    'is_active' => ! $belongsToPermitCatalog,
                     'sort_order' => $position + 1,
                 ],
             );
