@@ -35,4 +35,11 @@ jobs:
               if isinstance(x,dict) and "otp-migration-once.log" in x.get("command",""):
                   print("TEMP_OTP_CRON",x.get("count"),x.get("command"))
           PY
+          code="$(curl --silent --show-error --connect-timeout 15 --max-time 45 --get --output "$tmp" --write-out "%{http_code}" --header "Authorization: cpanel onnusrbl:${CPANEL_API_TOKEN}" "https://wphost2.unitedhost.org:2083/execute/Fileman/get_file_content" --data-urlencode "dir=/home/onnusrbl" --data-urlencode "file=otp-migration-once.log" --data-urlencode "to_charset=utf-8")"
+          echo "MIGRATION LOG HTTP $code"
+          python3 - "$tmp" <<'PY'
+          import json,sys
+          o=json.load(open(sys.argv[1]))
+          print(o.get("data",{}).get("content","")[-5000:])
+          PY
 
