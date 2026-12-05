@@ -70,11 +70,11 @@ class GuidedServiceFlowEngineTest extends TestCase
         $engine = app(GuidedServiceFlowEngine::class);
 
         $answers = [
-            'فروشگاه و خرده‌فروشی',
+            '1',
             'پوشاک',
             'تهران',
-            'به نام خودم',
-            'اجاره‌ای',
+            '1',
+            '2',
             'اجاره‌نامه بدون کد رهگیری',
         ];
 
