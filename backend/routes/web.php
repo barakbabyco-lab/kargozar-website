@@ -1,11 +1,16 @@
 <?php
 
+use App\Http\Controllers\ServiceSeoController;
 use App\Http\Controllers\StaffPortalController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
     return view('welcome');
 });
+
+Route::get('/sitemap.xml', [ServiceSeoController::class, 'sitemap'])->name('seo.sitemap');
+Route::get('/service-categories/{slug}', [ServiceSeoController::class, 'category'])->name('seo.category');
+Route::get('/services/{slug}', [ServiceSeoController::class, 'service'])->name('seo.service');
 
 Route::get('/staff/portal/login', [StaffPortalController::class, 'loginForm'])->name('staff.portal.login');
 Route::post('/staff/portal/login', [StaffPortalController::class, 'authenticate'])->middleware('throttle:10,1')->name('staff.portal.authenticate');
