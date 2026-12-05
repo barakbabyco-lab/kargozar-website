@@ -60,6 +60,31 @@ class ServiceSeoPagesTest extends TestCase
         $this->get('/service-categories/inactive-category')->assertNotFound();
     }
 
+    public function test_draft_service_page_remains_available_but_is_not_indexable(): void
+    {
+        $category = ServiceCategory::create([
+            'name' => 'مجوزهای نمونه',
+            'slug' => 'sample-permits',
+            'is_active' => true,
+            'is_indexable' => true,
+        ]);
+
+        Service::create([
+            'category_id' => $category->id,
+            'title' => 'خدمت در حال تکمیل',
+            'slug' => 'draft-service-page',
+            'description' => 'اطلاعات اولیه',
+            'is_active' => true,
+            'is_indexable' => false,
+        ]);
+
+        $this->get('/services/draft-service-page')
+            ->assertOk()
+            ->assertSee('name="robots" content="noindex,follow"', false);
+
+        $this->get('/sitemap.xml')->assertDontSee('/services/draft-service-page', false);
+    }
+
     public function test_service_page_is_server_rendered_and_sitemap_lists_only_indexable_records(): void
     {
         $category = ServiceCategory::create([
