@@ -42,7 +42,6 @@ class ServiceSeoController extends Controller
             ->with('category')
             ->where('slug', $slug)
             ->where('is_active', true)
-            ->where('is_indexable', true)
             ->firstOrFail();
 
         abort_unless(
