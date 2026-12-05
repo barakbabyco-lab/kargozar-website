@@ -75,6 +75,7 @@ jobs:
           call_file "$app/app/Services/Support" "SupportAssistant.php"
           call_file "$app/app/Services/Support" "GuidedSupportAssistant.php"
           call_file "$app/app/Services/Support" "GuidedServiceFlowEngine.php"
+          call_file "$app/resources/knowledge" "guided_service_flows.json"
           call_file "$app/config" "support_assistant.php"
           call_file "$app/resources/views" "welcome.blade.php"
           call_file "$app/bootstrap" "app.php"
