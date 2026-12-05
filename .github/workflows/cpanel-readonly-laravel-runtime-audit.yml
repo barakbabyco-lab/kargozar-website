@@ -1,0 +1,66 @@
+name: cPanel Read-only Laravel Runtime Audit
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Inspect deployed Laravel routes, views and cache state
+        env:
+          CPANEL_HOST: ${{ secrets.CPANEL_HOST }}
+          CPANEL_USERNAME: ${{ secrets.CPANEL_USERNAME }}
+          CPANEL_API_TOKEN: ${{ secrets.CPANEL_API_TOKEN1 }}
+        run: |
+          set -euo pipefail
+          [[ -n "${CPANEL_API_TOKEN}" ]] || { echo "::error::Missing cPanel API token"; exit 1; }
+          base="https://${CPANEL_HOST}:2083/execute"
+          body="$(mktemp)"
+          trap 'rm -f "$body"' EXIT
+          call_file() {
+            local dir="$1" file="$2" code
+            code="$(curl --silent --show-error --connect-timeout 15 --max-time 45 --get --output "$body" --write-out "%{http_code}" --header "Authorization: cpanel ${CPANEL_USERNAME}:${CPANEL_API_TOKEN}" "$base/Fileman/get_file_content" --data-urlencode "dir=$dir" --data-urlencode "file=$file" --data-urlencode "to_charset=utf-8")"
+            echo
+            echo "=== READ-ONLY FILE: $dir/$file (HTTP $code) ==="
+            [[ "$code" == "200" ]] || { echo "File read unavailable"; return 0; }
+            python3 - "$body" <<'PY'
+          import json,sys
+          obj=json.load(open(sys.argv[1])); r=obj.get("result",{})
+          print("UAPI status:",r.get("status"))
+          if r.get("status") != 1:
+              print("File content unavailable")
+              raise SystemExit(0)
+          d=r.get("data",{})
+          s=d.get("content","") if isinstance(d,dict) else ""
+          print(s[:12000])
+          if len(s)>12000: print("\\n[TRUNCATED]")
+          PY
+          }
+          list_dir() {
+            local dir="$1" code
+            code="$(curl --silent --show-error --connect-timeout 15 --max-time 45 --get --output "$body" --write-out "%{http_code}" --header "Authorization: cpanel ${CPANEL_USERNAME}:${CPANEL_API_TOKEN}" "$base/Fileman/list_files" --data-urlencode "dir=$dir")"
+            echo
+            echo "=== READ-ONLY DIRECTORY: $dir (HTTP $code) ==="
+            [[ "$code" == "200" ]] || { echo "Directory listing unavailable"; return 0; }
+            python3 - "$body" <<'PY'
+          import json,sys
+          obj=json.load(open(sys.argv[1])); r=obj.get("result",{})
+          print("UAPI status:",r.get("status"))
+          d=r.get("data",[])
+          if isinstance(d,list):
+              for x in d[:100]:
+                  if isinstance(x,dict): print(x.get("file"), x.get("type"), x.get("size"))
+          PY
+          }
+          root="/home/${CPANEL_USERNAME}/apps/kargozar-api-new"
+          call_file "$root/routes" "web.php"
+          call_file "$root/resources/views" "welcome.blade.php"
+          call_file "$root/public" "index.php"
+          list_dir "$root/bootstrap/cache"
+          list_dir "$root/storage/framework/views"
+          echo
+          echo "Read-only runtime audit complete; no files, caches, or database records changed."
