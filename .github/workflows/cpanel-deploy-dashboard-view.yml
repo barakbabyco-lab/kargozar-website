@@ -34,7 +34,7 @@ jobs:
           curl --fail --silent --show-error --location --max-time 45 \
             "https://raw.githubusercontent.com/barakbabyco-lab/kargozar-website/main/backend/resources/views/welcome.blade.php" \
             --output "$work/welcome.new"
-          grep -q "داشبورد کارگزار" "$work/welcome.new"
+          grep -q 'data-kargozar-shell="public-four-page"' "$work/welcome.new"
           test -s "$work/welcome.new"
 
           echo "Reading the current live view for backup."
