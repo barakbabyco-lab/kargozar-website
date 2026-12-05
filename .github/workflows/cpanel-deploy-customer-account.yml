@@ -93,7 +93,7 @@ jobs:
             if python3 - "$work/${file}.current.json" "$work/${file}.backup" <<'PY'
           import json,sys
           obj=json.load(open(sys.argv[1]))
-          content=obj.get("data",{}).get("content","")
+          content=(obj.get("data") or {}).get("content","")
           if obj.get("status") == 1 and content:
               open(sys.argv[2],"w",encoding="utf-8").write(content)
               raise SystemExit(0)
