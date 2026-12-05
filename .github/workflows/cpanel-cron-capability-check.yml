@@ -1,0 +1,53 @@
+name: cPanel Cron UAPI Capability Check
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/cpanel-cron-capability-check.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Read cron configuration through cPanel UAPI
+        shell: bash
+        env:
+          CPANEL_HOST: wphost2.unitedhost.org
+          CPANEL_USERNAME: onnusrbl
+          CPANEL_API_TOKEN: ${{ secrets.CPANEL_API_TOKEN1 }}
+        run: |
+          set -euo pipefail
+          [[ -n "${CPANEL_API_TOKEN}" ]] || { echo "::error::Missing cPanel API token"; exit 1; }
+          base="https://${CPANEL_HOST}:2083/execute/Cron"
+          for fn in list_cron list; do
+            body="$(mktemp)"
+            code="$(curl --silent --show-error --connect-timeout 15 --max-time 40 --output "$body" --write-out "%{http_code}" --header "Authorization: cpanel ${CPANEL_USERNAME}:${CPANEL_API_TOKEN}" "$base/$fn")"
+            echo "=== Cron/$fn HTTP $code ==="
+            if [[ "$code" == "200" ]]; then
+              python3 - "$body" <<'PY'
+          import json,sys
+          try:
+              x=json.load(open(sys.argv[1]))
+              print("UAPI status:",x.get("status"))
+              print("Errors:",x.get("errors"))
+              d=x.get("data")
+              if isinstance(d,list):
+                  for row in d[:30]:
+                      if isinstance(row,dict):
+                          print({k:row.get(k) for k in ("command","minute","hour","day","month","weekday") if k in row})
+              else:
+                  print(str(d)[:3000])
+          except Exception as e:
+              print("Non-JSON response:",open(sys.argv[1]).read(1000))
+          PY
+            else
+              head -c 500 "$body"
+              echo
+            fi
+            rm -f "$body"
+          done
