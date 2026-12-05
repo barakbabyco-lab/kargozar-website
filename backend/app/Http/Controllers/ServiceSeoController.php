@@ -60,8 +60,10 @@ class ServiceSeoController extends Controller
 
     public function sitemap(): Response
     {
+        $activeCategoryIds = ServiceCategory::activeHierarchyIds();
+
         $categories = ServiceCategory::query()
-            ->where('is_active', true)
+            ->whereIn('id', $activeCategoryIds)
             ->where('is_indexable', true)
             ->orderBy('updated_at')
             ->get(['slug', 'updated_at']);
@@ -70,7 +72,7 @@ class ServiceSeoController extends Controller
             ->with('category:id,is_active')
             ->where('is_active', true)
             ->where('is_indexable', true)
-            ->whereHas('category', fn ($query) => $query->where('is_active', true))
+            ->whereIn('category_id', $activeCategoryIds)
             ->orderBy('updated_at')
             ->get(['slug', 'category_id', 'updated_at']);
 
