@@ -21,12 +21,22 @@ class CustomerAccountController extends Controller
             'mobile' => $customer->mobile,
             'full_name' => $customer->full_name,
             'mobile_verified' => $customer->mobile_verified_at !== null,
+            'name_prompted' => $customer->full_name !== null || $customer->name_prompted_at !== null,
             'created_at' => $customer->created_at?->toISOString(),
         ]]);
     }
 
     public function update(Request $request): JsonResponse
     {
+        if ($request->boolean('skip_name_prompt')) {
+            $request->user()->forceFill(['name_prompted_at' => now()])->save();
+
+            return response()->json(['data' => [
+                'full_name' => $request->user()->full_name,
+                'name_prompted' => true,
+            ]]);
+        }
+
         $validator = Validator::make($request->all(), [
             'first_name' => ['required', 'string', 'min:2', 'max:80'],
             'last_name' => ['required', 'string', 'min:2', 'max:80'],
@@ -44,10 +54,11 @@ class CustomerAccountController extends Controller
 
         $data = $validator->validated();
         $fullName = trim($data['first_name'].' '.$data['last_name']);
-        $request->user()->forceFill(['full_name' => $fullName])->save();
+        $request->user()->forceFill(['full_name' => $fullName, 'name_prompted_at' => now()])->save();
 
         return response()->json(['data' => [
             'full_name' => $request->user()->full_name,
+            'name_prompted' => true,
         ]]);
     }
 
