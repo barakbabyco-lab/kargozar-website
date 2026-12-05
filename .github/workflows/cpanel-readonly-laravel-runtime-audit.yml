@@ -82,5 +82,6 @@ jobs:
           list_dir "$app/bootstrap/cache"
           list_dir "$app/storage/logs"
           call_file "$app/storage/logs" "laravel.log"
+          call_file "$app/storage/logs" "customer-account-migration-47519297629.log"
           list_dir "$app/storage/framework/views"
           echo "Read-only runtime audit complete."
