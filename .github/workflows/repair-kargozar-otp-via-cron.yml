@@ -24,13 +24,26 @@ jobs:
           base="https://$host:2083"
           tmp="$(mktemp)"
           envtmp="$(mktemp)"
-          trap 'rm -f "$tmp" "$envtmp"' EXIT
+          line=""
+          cleanup() {
+            if [[ -n "$line" ]]; then api2 remove_line --data-urlencode "line=$line" >/dev/null 2>&1 || true; fi
+            rm -f "$tmp" "$envtmp"
+          }
+          trap cleanup EXIT
 
           api2() {
             local fn="$1"; shift
             curl --silent --show-error --connect-timeout 15 --max-time 45 --get --output "$tmp" --write-out "%{http_code}" --header "Authorization: cpanel $user:$CPANEL_API_TOKEN" "$base/json-api/cpanel" --data-urlencode "cpanel_jsonapi_user=$user" --data-urlencode "cpanel_jsonapi_apiversion=2" --data-urlencode "cpanel_jsonapi_module=Cron" --data-urlencode "cpanel_jsonapi_func=$fn" "$@"
           }
 
+          code="$(api2 listcron)"
+          [[ "$code" == "200" ]] || { echo "::error::Could not read current cron entries"; exit 1; }
+          before_count="$(python3 - "$tmp" <<'PY'
+          import json,sys
+          o=json.load(open(sys.argv[1]))["cpanelresult"]
+          print(len(o.get("data",[])))
+          PY
+          )"
           command="cd /home/$user/apps/kargozar-api-new/public/app && /usr/local/bin/ea-php83 artisan migrate --path=database/migrations/2026_11_16_000004_create_otp_and_idempotency_tables.php --force --no-interaction > /home/$user/otp-migration-once.log 2>&1"
           code="$(api2 add_line --data-urlencode "command=$command" --data-urlencode "minute=*" --data-urlencode "hour=*" --data-urlencode "day=*" --data-urlencode "month=*" --data-urlencode "weekday=*")"
           [[ "$code" == "200" ]] || { echo "::error::Cron add_line HTTP $code"; exit 1; }
@@ -42,6 +55,7 @@ jobs:
               raise SystemExit("Could not schedule the one-time migration command.")
           print("One-time migration command scheduled.")
           PY
+          line=$((before_count + 1))
 
           sleep 70
 
@@ -67,6 +81,7 @@ jobs:
               raise SystemExit("Could not remove the temporary cron entry.")
           print("Temporary cron entry removed.")
           PY
+          line=""
 
           code="$(curl --silent --show-error --connect-timeout 15 --max-time 45 --get --output "$tmp" --write-out "%{http_code}" --header "Authorization: cpanel $user:$CPANEL_API_TOKEN" "$base/execute/Fileman/get_file_content" --data-urlencode "dir=/home/$user" --data-urlencode "file=otp-migration-once.log" --data-urlencode "to_charset=utf-8")"
           [[ "$code" == "200" ]] || { echo "::error::Could not read migration result"; exit 1; }
