@@ -122,11 +122,24 @@ class _SupportChatPageState extends State<SupportChatPage> {
             ..addAll(_readMessages(data['messages']));
         }
       } else {
-        await widget.api.sendGuestSupportMessage(_conversationId!, body);
-        response = await widget.api.getGuestSupportMessages(_conversationId!);
-        _messages
-          ..clear()
-          ..addAll(_readMessages(response['data']));
+        final sent = await widget.api.sendGuestSupportMessage(_conversationId!, body);
+        final sentData = sent['data'];
+        final sentMessages = sentData is Map<String, dynamic>
+            ? _readMessages(sentData['messages'])
+            : <Map<String, dynamic>>[];
+
+        if (sentMessages.isNotEmpty) {
+          _messages
+            ..clear()
+            ..addAll(sentMessages);
+        } else {
+          // Compatibility fallback for servers that still return only the
+          // customer's message instead of the completed conversation.
+          response = await widget.api.getGuestSupportMessages(_conversationId!);
+          _messages
+            ..clear()
+            ..addAll(_readMessages(response['data']));
+        }
       }
       if (mounted) {
         setState(() {});
