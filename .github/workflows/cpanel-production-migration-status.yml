@@ -1,0 +1,98 @@
+name: cPanel Production Laravel Migration Status
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/cpanel-production-migration-status.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  migration-status:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Run a one-time authenticated Laravel status probe and remove it
+        shell: bash
+        env:
+          CPANEL_HOST: wphost2.unitedhost.org
+          CPANEL_USERNAME: onnusrbl
+          CPANEL_API_TOKEN: ${{ secrets.CPANEL_API_TOKEN1 }}
+        run: |
+          set -euo pipefail
+          [[ -n "${CPANEL_API_TOKEN}" ]] || { echo "::error::Missing cPanel API token"; exit 1; }
+          base="https://${CPANEL_HOST}:2083/execute"
+          docroot="/home/${CPANEL_USERNAME}/apps/kargozar-api-new/public"
+          app="${docroot}/app"
+          filename=".kg-migration-status-$(openssl rand -hex 16).php"
+          token="$(openssl rand -hex 32)"
+          work="$(mktemp -d)"
+          cleanup() {
+            curl --silent --show-error --connect-timeout 10 --max-time 30 --get               --output "$work/delete.json" --write-out ""               --header "Authorization: cpanel ${CPANEL_USERNAME}:${CPANEL_API_TOKEN}"               "$base/Fileman/delete_file"               --data-urlencode "dir=$docroot" --data-urlencode "file=$filename" >/dev/null 2>&1 || true
+            rm -rf "$work"
+          }
+          trap cleanup EXIT
+
+          cat > "$work/probe.php" <<'PHP'
+          <?php
+          declare(strict_types=1);
+          if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') { http_response_code(405); exit; }
+          $headers = function_exists('getallheaders') ? getallheaders() : [];
+          $auth = $headers['Authorization'] ?? $headers['authorization'] ?? ($_SERVER['HTTP_AUTHORIZATION'] ?? '');
+          $expected = '__TOKEN__';
+          if (!is_string($auth) || !hash_equals('Bearer '.$expected, $auth)) { http_response_code(404); exit; }
+          header('Content-Type: application/json; charset=utf-8');
+          try {
+              require '__APP__/vendor/autoload.php';
+              $app = require '__APP__/bootstrap/app.php';
+              $kernel = $app->make(\Illuminate\Contracts\Console\Kernel::class);
+              $exit = $kernel->call('migrate:status', ['--database' => 'mysql']);
+              echo json_encode(['exit_code'=>$exit,'output'=>$kernel->output()], JSON_UNESCAPED_UNICODE|JSON_INVALID_UTF8_SUBSTITUTE);
+          } catch (Throwable $e) {
+              http_response_code(500);
+              echo json_encode(['error'=>get_class($e),'message'=>$e->getMessage()], JSON_UNESCAPED_UNICODE|JSON_INVALID_UTF8_SUBSTITUTE);
+          }
+          PHP
+          python3 - "$work/probe.php" "$token" "$app" <<'PY'
+          import sys
+          p,t,a=sys.argv[1:]
+          s=open(p,encoding="utf-8").read().replace("__TOKEN__",t).replace("__APP__",a)
+          open(p,"w",encoding="utf-8").write(s)
+          PY
+
+          echo "Uploading a uniquely named, bearer-protected one-time status probe to the KarGozar document root."
+          code="$(curl --silent --show-error --connect-timeout 15 --max-time 60 --output "$work/upload.json" --write-out "%{http_code}" \
+            --request POST --header "Authorization: cpanel ${CPANEL_USERNAME}:${CPANEL_API_TOKEN}" \
+            --data-urlencode "dir=$docroot" --data-urlencode "file=$filename" \
+            --data-urlencode "content@$work/probe.php" --data-urlencode "charset=utf-8" \
+            "$base/Fileman/save_file_content")"
+          [[ "$code" == "200" ]]
+          python3 - "$work/upload.json" <<'PY'
+          import json,sys
+          o=json.load(open(sys.argv[1]))
+          if o.get("status") != 1: raise SystemExit("Probe upload failed: "+str(o.get("errors")))
+          PY
+
+          echo "Calling the one-time probe; only migrate:status is permitted."
+          code="$(curl --silent --show-error --connect-timeout 15 --max-time 60 --output "$work/result.json" --write-out "%{http_code}" \
+            --request POST --header "Authorization: Bearer $token" \
+            --data "action=status" "https://kargozarr.ir/$filename")"
+          echo "Probe HTTP status: $code"
+          python3 - "$work/result.json" <<'PY'
+          import json,sys
+          try:
+              o=json.load(open(sys.argv[1],encoding="utf-8"))
+          except Exception:
+              print(open(sys.argv[1],encoding="utf-8",errors="replace").read(2000))
+              raise SystemExit("Status probe returned a non-JSON response.")
+          if "error" in o:
+              print("Laravel error:",o["error"],o.get("message",""))
+              raise SystemExit(1)
+          print(o.get("output",""))
+          print("Artisan exit code:",o.get("exit_code"))
+          if o.get("exit_code") != 0: raise SystemExit(1)
+          PY
+
+          echo "Status probe completed. Cleanup will remove the temporary PHP file."
