@@ -1,0 +1,133 @@
+name: One-time KarGozar OTP production repair
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/repair-kargozar-otp-once.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  repair:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Enable FarazSMS and apply only the OTP migration
+        env:
+          CPANEL_HOST: wphost2.unitedhost.org
+          CPANEL_USERNAME: onnusrbl
+          CPANEL_API_TOKEN: ${{ secrets.CPANEL_API_TOKEN1 }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          base="https://${CPANEL_HOST}:2083/execute"
+          public="/home/${CPANEL_USERNAME}/apps/kargozar-api-new/public"
+          filename="otp-maintenance-once.php"
+          token="$(openssl rand -hex 32)"
+          tmp_php="$(mktemp)"
+          tmp_response="$(mktemp)"
+          trap 'rm -f "$tmp_php" "$tmp_response"' EXIT
+          cat > "$tmp_php" <<'PHP'
+          <?php
+          declare(strict_types=1);
+          header('Content-Type: application/json; charset=utf-8');
+          $expected = '__TOKEN__';
+          if (!hash_equals($expected, (string) ($_GET['token'] ?? ''))) {
+              http_response_code(404);
+              exit;
+          }
+          $result = ['ok' => false];
+          $envPath = __DIR__.'/app/.env';
+          $backupPath = null;
+          try {
+              require __DIR__.'/app/vendor/autoload.php';
+              $app = require __DIR__.'/app/bootstrap/app.php';
+              $kernel = $app->make(Illuminate\Contracts\Console\Kernel::class);
+              $kernel->bootstrap();
+
+              $schema = Illuminate\Support\Facades\Schema::class;
+              $db = Illuminate\Support\Facades\DB::class;
+              $artisan = Illuminate\Support\Facades\Artisan::class;
+              $migration = '2026_11_16_000004_create_otp_and_idempotency_tables';
+              $migrationFile = __DIR__.'/app/database/migrations/'.$migration.'.php';
+
+              if (!$schema::hasTable('customers') || !$schema::hasTable('migrations')) {
+                  throw new RuntimeException('Required customers or migrations table is missing; no changes made.');
+              }
+              if (!is_file($migrationFile)) {
+                  throw new RuntimeException('OTP migration file is missing; no changes made.');
+              }
+              $recorded = $db::table('migrations')->where('migration', $migration)->exists();
+              $hasOtp = $schema::hasTable('otp_challenges');
+              $hasIdempotency = $schema::hasTable('idempotency_keys');
+              if ($recorded && (!$hasOtp || !$hasIdempotency)) {
+                  throw new RuntimeException('Migration history and table state disagree; no changes made.');
+              }
+              if (!$recorded && ($hasOtp || $hasIdempotency)) {
+                  throw new RuntimeException('One or more migration tables already exist without migration history; no changes made.');
+              }
+
+              $env = file_get_contents($envPath);
+              if ($env === false) throw new RuntimeException('Cannot read production .env.');
+              foreach (['FARAZSMS_API_KEY', 'FARAZSMS_OTP_PATTERN_CODE', 'FARAZSMS_LINE_NUMBER'] as $key) {
+                  if (!preg_match('/^'.preg_quote($key, '/').'=.\S*$/m', $env)) {
+                      throw new RuntimeException($key.' is missing; no changes made.');
+                  }
+              }
+
+              $backupPath = $envPath.'.backup-otp-repair-'.gmdate('YmdHis');
+              if (!copy($envPath, $backupPath)) throw new RuntimeException('Could not create .env backup.');
+              $updated = preg_replace('/^OTP_PROVIDER=.*$/m', 'OTP_PROVIDER=farazsms', $env, -1, $count);
+              if ($count === 0) $updated = rtrim($env)."\nOTP_PROVIDER=farazsms\n";
+              if (file_put_contents($envPath, $updated, LOCK_EX) === false) {
+                  throw new RuntimeException('Could not update OTP_PROVIDER.');
+              }
+
+              try {
+                  if (is_file(__DIR__.'/app/bootstrap/cache/config.php')) {
+                      $artisan::call('config:clear');
+                  }
+                  if (!$recorded) {
+                      $exit = $artisan::call('migrate', [
+                          '--path' => 'database/migrations/'.$migration.'.php',
+                          '--force' => true,
+                          '--no-interaction' => true,
+                      ]);
+                      if ($exit !== 0) throw new RuntimeException('The targeted OTP migration failed: '.substr($artisan::output(), 0, 400));
+                  }
+              } catch (Throwable $e) {
+                  @copy($backupPath, $envPath);
+                  if (is_file(__DIR__.'/app/bootstrap/cache/config.php')) $artisan::call('config:clear');
+                  throw $e;
+              }
+
+              $result = [
+                  'ok' => true,
+                  'otp_provider' => 'farazsms',
+                  'migration' => $recorded ? 'already_applied' : 'applied',
+                  'otp_challenges_table' => $schema::hasTable('otp_challenges'),
+                  'idempotency_keys_table' => $schema::hasTable('idempotency_keys'),
+                  'env_backup_created' => is_file($backupPath),
+              ];
+              if (!$result['otp_challenges_table'] || !$result['idempotency_keys_table']) {
+                  throw new RuntimeException('Post-migration table verification failed.');
+              }
+          } catch (Throwable $e) {
+              $result = ['ok' => false, 'error' => get_class($e).': '.substr($e->getMessage(), 0, 500)];
+          }
+          @unlink(__FILE__);
+          echo json_encode($result, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+          PHP
+          sed -i "s/__TOKEN__/$token/" "$tmp_php"
+          code="$(curl --silent --show-error --connect-timeout 15 --max-time 45 --output "$tmp_response" --write-out "%{http_code}" --header "Authorization: cpanel ${CPANEL_USERNAME}:${CPANEL_API_TOKEN}" --data-urlencode "dir=$public" --data-urlencode "file=$filename" --data-urlencode "content@$tmp_php" "$base/Fileman/save_file_content")"
+          [[ "$code" == "200" ]] || { echo "::error::Could not create temporary protected maintenance endpoint (HTTP $code)"; exit 1; }
+          python3 - "$tmp_response" <<'PY'
+          import json,sys
+          o=json.load(open(sys.argv[1]))
+          if o.get("status") != 1: raise SystemExit("cPanel refused temporary maintenance endpoint creation")
+          print("Temporary protected endpoint created.")
+          PY
+          result="$(curl --silent --show-error --connect-timeout 15 --max-time 90 "https://kargozarr.ir/$filename?token=$token")"
+          echo "$result" | python3 -c 'import json,sys; d=json.load(sys.stdin); print(json.dumps(d,ensure_ascii=False)); raise SystemExit(0 if d.get("ok") else 1)'
+          curl --silent --show-error --connect-timeout 15 --max-time 45 --get --output "$tmp_response" --write-out "Cleanup HTTP %{http_code}\n" --header "Authorization: cpanel ${CPANEL_USERNAME}:${CPANEL_API_TOKEN}" "$base/Fileman/delete_file" --data-urlencode "dir=$public" --data-urlencode "file=$filename" || true
