@@ -43,32 +43,152 @@ class _KargozarAppState extends State<KargozarApp>{
  home:Directionality(textDirection:TextDirection.rtl,child:_loading?const Scaffold(body:Center(child:CircularProgressIndicator())):MainShell(api:_api,requests:_requests,signedIn:_signedIn,onLogin:_login,onLogout:_logout)),
  );
 }
-class OtpDialog extends StatefulWidget{
- const OtpDialog({super.key,required this.session});final CustomerSession session;
- @override State<OtpDialog> createState()=>_OtpDialogState();
-}
-class _OtpDialogState extends State<OtpDialog>{
- final _mobile=TextEditingController(),_code=TextEditingController();bool _requested=false,_busy=false;String? _error;
- @override void dispose(){_mobile.dispose();_code.dispose();super.dispose();}
- Future<void> _submit()async{
- final mobile=_mobile.text.trim();
- if(!RegExp(r'^09\d{9}$').hasMatch(mobile)){setState(()=>_error='شماره موبایل معتبر وارد کن.');return;}
- if(_requested&&!RegExp(r'^\d{4,8}$').hasMatch(_code.text.trim())){setState(()=>_error='کد ورود معتبر نیست.');return;}
- setState(() { _busy = true; _error = null; });
- try{if(!_requested){await widget.session.requestOtp(mobile);if(mounted)setState(()=>_requested=true);}else{await widget.session.verifyOtp(mobile:mobile,code:_code.text.trim());if(mounted)Navigator.pop(context,true);}}
- on KargozarApiException catch(e){if(mounted)setState(()=>_error=e.message);}catch(_){if(mounted)setState(()=>_error='ارتباط با سرور برقرار نشد.');}finally{if(mounted)setState(()=>_busy=false);}
- }
- @override Widget build(BuildContext context)=>AlertDialog(title:const Text('ورود به کارگزار'),content:Column(mainAxisSize:MainAxisSize.min,children:[
- const Text('برای ثبت و پیگیری درخواست‌ها، شماره موبایل خود را تأیید کن.'),
- TextField(controller:_mobile,enabled:!_requested,keyboardType:TextInputType.phone,decoration:const InputDecoration(labelText:'شماره موبایل')),
- if(_requested)TextField(controller:_code,keyboardType:TextInputType.number,decoration:const InputDecoration(labelText:'کد یک‌بارمصرف')),
- if(_error!=null)Text(_error!,style:const TextStyle(color:Colors.red)),
- ]),actions:[
- TextButton(onPressed:_busy?null:()=>Navigator.pop(context,false),child:const Text('انصراف')),
- FilledButton(onPressed:_busy?null:_submit,child:_busy?const SizedBox(width:18,height:18,child:CircularProgressIndicator(strokeWidth:2)):Text(_requested?'تأیید و ورود':'دریافت کد')),
- ]);
+class OtpDialog extends StatefulWidget {
+  const OtpDialog({super.key, required this.session});
+  final CustomerSession session;
+
+  @override
+  State<OtpDialog> createState() => _OtpDialogState();
 }
 
+class _OtpDialogState extends State<OtpDialog> {
+  final _mobile = TextEditingController();
+  final _code = TextEditingController();
+  bool _requested = false;
+  bool _busy = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _mobile.dispose();
+    _code.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    final mobile = _mobile.text.trim();
+    if (!RegExp(r'^09\\d{9}$').hasMatch(mobile)) {
+      setState(() => _error = 'شماره موبایل معتبر وارد کن.');
+      return;
+    }
+    if (_requested && !RegExp(r'^\\d{5}$').hasMatch(_code.text.trim())) {
+      setState(() => _error = 'کد ورود باید پنج رقم باشد.');
+      return;
+    }
+
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+
+    try {
+      if (!_requested) {
+        await widget.session.requestOtp(mobile);
+        if (mounted) setState(() => _requested = true);
+      } else {
+        await widget.session.verifyOtp(
+          mobile: mobile,
+          code: _code.text.trim(),
+        );
+        if (mounted) Navigator.pop(context, true);
+      }
+    } on KargozarApiException catch (e) {
+      if (mounted) {
+        setState(() {
+          // A timeout/disconnect is ambiguous: the API may already have
+          // accepted the request and FarazSMS may have delivered the OTP.
+          if (!_requested && e.code == 'NETWORK_ERROR') {
+            _requested = true;
+            _error = 'ممکن است پیامک ارسال شده باشد؛ کد دریافتی را وارد کن. اگر پیامک نرسیده، «ارسال مجدد کد» را بزن.';
+          } else {
+            _error = e.message;
+          }
+        });
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          if (!_requested) {
+            _requested = true;
+            _error = 'وضعیت ارسال مشخص نیست. اگر پیامک را دریافت کرده‌ای، کد را وارد کن؛ در غیر این صورت ارسال مجدد را بزن.';
+          } else {
+            _error = 'ارتباط با سرور برقرار نشد.';
+          }
+        });
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _resend() async {
+    final mobile = _mobile.text.trim();
+    setState(() {
+      _busy = true;
+      _error = null;
+      _code.clear();
+    });
+    try {
+      await widget.session.requestOtp(mobile);
+      if (mounted) {
+        setState(() => _error = 'کد جدید درخواست شد. پیامک را بررسی کن.');
+      }
+    } on KargozarApiException catch (e) {
+      if (mounted) setState(() => _error = e.message);
+    } catch (_) {
+      if (mounted) setState(() => _error = 'وضعیت ارسال مشخص نیست؛ پیامک را بررسی کن.');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+        title: const Text('ورود به کارگزار'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Text('برای ثبت و پیگیری درخواست‌ها، شماره موبایل خود را تأیید کن.'),
+            TextField(
+              controller: _mobile,
+              enabled: !_requested,
+              keyboardType: TextInputType.phone,
+              decoration: const InputDecoration(labelText: 'شماره موبایل'),
+            ),
+            if (_requested)
+              TextField(
+                controller: _code,
+                keyboardType: TextInputType.number,
+                maxLength: 5,
+                decoration: const InputDecoration(labelText: 'کد یک‌بارمصرف'),
+              ),
+            if (_error != null)
+              Text(_error!, style: const TextStyle(color: Colors.red)),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: _busy ? null : () => Navigator.pop(context, false),
+            child: const Text('انصراف'),
+          ),
+          if (_requested)
+            TextButton(
+              onPressed: _busy ? null : _resend,
+              child: const Text('ارسال مجدد کد'),
+            ),
+          FilledButton(
+            onPressed: _busy ? null : _submit,
+            child: _busy
+                ? const SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : Text(_requested ? 'تأیید و ورود' : 'دریافت کد'),
+          ),
+        ],
+      );
+}
 class ServiceItem {
   const ServiceItem({
     required this.title,
