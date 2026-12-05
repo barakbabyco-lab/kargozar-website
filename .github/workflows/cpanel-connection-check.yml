@@ -15,7 +15,7 @@ jobs:
         shell: bash
         env:
           CPANEL_HOST: wphost2.unitedhost.org
-          CPANEL_USERNAME: onnusrb1
+          CPANEL_USERNAME: onnusrbl
           CPANEL_API_TOKEN: ${{ secrets.CPANEL_API_TOKEN1 }}
         run: |
           set -euo pipefail
