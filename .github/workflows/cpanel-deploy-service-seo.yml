@@ -110,6 +110,7 @@ jobs:
           PY
             then
               backup="${file}.pre-service-seo-${RUN_ID}"
+              echo "Creating backup ${backup}."
               uapi_post_call Fileman save_file_content \
                 --data-urlencode "dir=${dir}" --data-urlencode "file=${backup}" \
                 --data-urlencode "content@$work/${file}.backup" --data-urlencode "charset=utf-8" \
@@ -117,12 +118,15 @@ jobs:
               python3 - "$work/${file}.backup-save.json" <<'PY'
           import json,sys
           obj=json.load(open(sys.argv[1]))
-          if obj.get("status") != 1: raise SystemExit("Could not preserve the current production file.")
+          if obj.get("status") != 1:
+              print(json.dumps(obj, ensure_ascii=False)[:1500])
+              raise SystemExit("Could not preserve the current production file.")
           PY
             else
               echo "No previous production file exists for ${file}; it will be created."
             fi
 
+            echo "Saving production file ${file}."
             uapi_post_call Fileman save_file_content \
               --data-urlencode "dir=${dir}" --data-urlencode "file=${file}" \
               --data-urlencode "content@$work/${file}.new" --data-urlencode "charset=utf-8" \
@@ -130,7 +134,9 @@ jobs:
             python3 - "$work/${file}.save.json" <<'PY'
           import json,sys
           obj=json.load(open(sys.argv[1]))
-          if obj.get("status") != 1: raise SystemExit("Production file deployment failed: "+str(obj.get("errors")))
+          if obj.get("status") != 1:
+              print(json.dumps(obj, ensure_ascii=False)[:1500])
+              raise SystemExit("Production file deployment failed: "+str(obj.get("errors")))
           PY
 
             uapi_call Fileman get_file_content \
