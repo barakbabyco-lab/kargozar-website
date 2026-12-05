@@ -9,6 +9,14 @@ Route::get('/', function () {
 });
 
 Route::get('/sitemap.xml', [ServiceSeoController::class, 'sitemap'])->name('seo.sitemap');
+
+Route::redirect('/service-categories/trade-food-hospitality', '/service-categories/trade-production-general', 301);
+Route::redirect('/service-categories/trade-retail-distribution', '/service-categories/trade-art-products', 301);
+Route::redirect('/service-categories/trade-production-workshops', '/service-categories/trade-handicrafts', 301);
+Route::redirect('/service-categories/trade-technical-repair', '/service-categories/trade-services', 301);
+Route::redirect('/service-categories/trade-personal-services', '/service-categories/trade-distribution', 301);
+Route::redirect('/service-categories/trade-transport-logistics', '/service-categories/trade-retail', 301);
+
 Route::get('/service-categories/{slug}', [ServiceSeoController::class, 'category'])->name('seo.category');
 Route::get('/services/{slug}', [ServiceSeoController::class, 'service'])->name('seo.service');
 
