@@ -2,6 +2,10 @@ name: cPanel Read-only Laravel Runtime Audit
 
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/cpanel-readonly-laravel-runtime-audit.yml'
 
 permissions:
   contents: read
