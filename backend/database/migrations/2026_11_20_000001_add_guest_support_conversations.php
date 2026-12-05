@@ -12,7 +12,7 @@ return new class extends Migration
         foreach (Schema::getForeignKeys('support_conversations') as $foreignKey) {
             if (in_array('customer_id', $foreignKey['columns'] ?? [], true)) {
                 Schema::table('support_conversations', function (Blueprint $table) use ($foreignKey) {
-                    $table->dropForeign($foreignKey['name']);
+                    $table->dropForeign($foreignKey['columns']);
                 });
             }
         }
@@ -47,7 +47,7 @@ return new class extends Migration
         foreach (Schema::getForeignKeys('support_conversations') as $foreignKey) {
             if (in_array('customer_id', $foreignKey['columns'] ?? [], true)) {
                 Schema::table('support_conversations', function (Blueprint $table) use ($foreignKey) {
-                    $table->dropForeign($foreignKey['name']);
+                    $table->dropForeign($foreignKey['columns']);
                 });
             }
         }
