@@ -262,7 +262,7 @@ jobs:
 
           print_laravel_error() {
             uapi_call Fileman get_file_content \
-              --data-urlencode "dir=\${app}/storage/logs" --data-urlencode "file=laravel.log" \
+              --data-urlencode "dir=${app}/storage/logs" --data-urlencode "file=laravel.log" \
               --data-urlencode "to_charset=utf-8" > "$work/laravel-error.json" || true
             python3 - "$work/laravel-error.json" <<'PY'
           import json,re,sys
@@ -295,9 +295,9 @@ jobs:
 
           fetch_smoke() {
             local label="$1" url="$2" output="$3"
-            echo "Production smoke check: \${label}"
+            echo "Production smoke check: ${label}"
             if ! curl --fail --silent --show-error --max-time 30 "$url" --output "$output"; then
-              echo "::error::Production smoke check failed: \${label}"
+              echo "::error::Production smoke check failed: ${label}"
               print_laravel_error
               return 1
             fi
@@ -306,7 +306,7 @@ jobs:
           assert_contains() {
             local label="$1" file="$2" needle="$3"
             if ! grep -Fq "$needle" "$file"; then
-              echo "::error::Production content check failed: \${label}"
+              echo "::error::Production content check failed: ${label}"
               head -c 1200 "$file" || true
               print_laravel_error
               return 1
