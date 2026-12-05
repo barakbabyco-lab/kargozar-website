@@ -46,7 +46,9 @@ class ServiceSeoPagesTest extends TestCase
             'is_indexable' => false,
         ]);
 
-        $this->get('/service-categories/draft-category')->assertNotFound();
+        $this->get('/service-categories/draft-category')
+            ->assertOk()
+            ->assertSee('name="robots" content="noindex,follow"', false);
 
         ServiceCategory::create([
             'name' => 'دسته غیرفعال',
