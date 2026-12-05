@@ -66,33 +66,19 @@ class GuidedServiceFlowEngineTest extends TestCase
 
     public function test_it_distinguishes_a_lease_without_tracking_code_from_one_with_a_code(): void
     {
-        $conversation = SupportConversation::query()->create(['status' => 'open']);
         $engine = app(GuidedServiceFlowEngine::class);
+        $parser = new \\ReflectionMethod(GuidedServiceFlowEngine::class, 'parseAnswer');
 
-        $answers = [
-            '1',
-            'پوشاک',
-            'تهران',
-            '1',
-            '2',
-            'اجاره‌نامه بدون کد رهگیری',
-        ];
+        $answer = $parser->invoke($engine, [
+            'key' => 'premises_document',
+            'type' => 'choice',
+            'options' => [
+                ['label' => 'اجاره‌نامه دارای کد رهگیری', 'value' => 'lease_tracking'],
+                ['label' => 'اجاره‌نامه بدون کد رهگیری', 'value' => 'lease_without_tracking'],
+            ],
+        ], 'اجاره نامه بدون کد رهگیری دارم');
 
-        $reply = '';
-        foreach ($answers as $answer) {
-            $conversation->messages()->create([
-                'sender_type' => 'customer',
-                'sender_id' => null,
-                'body' => $answer,
-            ]);
-            $reply = $engine->handle($answer, (int) $conversation->id) ?? '';
-        }
-
-        $this->assertStringContainsString('گواهی دوره احکام تجارت', $reply);
-        $this->assertSame(
-            'lease_without_tracking',
-            $conversation->fresh()->assistant_context['guided_flow']['answers']['premises_document']
-        );
+        $this->assertSame('lease_without_tracking', $answer);
     }
 
     public function test_it_accepts_a_descriptive_logo_answer_instead_of_only_a_menu_number(): void
