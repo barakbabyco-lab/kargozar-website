@@ -110,7 +110,7 @@ jobs:
           PY
             then
               backup="${file}.pre-service-seo-${RUN_ID}"
-              uapi_call Fileman save_file_content \
+              uapi_post_call Fileman save_file_content \
                 --data-urlencode "dir=${dir}" --data-urlencode "file=${backup}" \
                 --data-urlencode "content@$work/${file}.backup" --data-urlencode "charset=utf-8" \
                 > "$work/${file}.backup-save.json"
@@ -123,7 +123,7 @@ jobs:
               echo "No previous production file exists for ${file}; it will be created."
             fi
 
-            uapi_call Fileman save_file_content \
+            uapi_post_call Fileman save_file_content \
               --data-urlencode "dir=${dir}" --data-urlencode "file=${file}" \
               --data-urlencode "content@$work/${file}.new" --data-urlencode "charset=utf-8" \
               > "$work/${file}.save.json"
