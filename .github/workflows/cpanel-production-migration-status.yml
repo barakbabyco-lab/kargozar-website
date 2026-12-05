@@ -52,6 +52,7 @@ jobs:
               require '__APP__/vendor/autoload.php';
               $app = require '__APP__/bootstrap/app.php';
               $kernel = $app->make(\Illuminate\Contracts\Console\Kernel::class);
+              $kernel->call('migrate:status', ['--database'=>'mysql']);
               $schema = $app->make('db')->connection('mysql')->getSchemaBuilder();
               $tables = ['customers','staff_users','personal_access_tokens','support_conversations','support_messages','support_unanswered_question_events'];
               $exists = [];
