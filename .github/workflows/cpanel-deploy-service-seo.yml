@@ -47,6 +47,7 @@ jobs:
           uapi="${base}/execute"
           api2="${base}/json-api/cpanel"
           app="/home/${CPANEL_USERNAME}/apps/kargozar-api-new/public/app"
+          public_root="/home/${CPANEL_USERNAME}/apps/kargozar-api-new/public"
           work="$(mktemp -d)"
           cron_line=""
           trap 'if [[ -n "${cron_line}" ]]; then api2_call remove_line --data-urlencode "line=${cron_line}" >/dev/null 2>&1 || true; fi; rm -rf "$work"' EXIT
@@ -149,7 +150,7 @@ jobs:
           deploy_file "backend/resources/views/service-category.blade.php" "${app}/resources/views" "service-category.blade.php"
           deploy_file "backend/resources/views/service-detail.blade.php" "${app}/resources/views" "service-detail.blade.php"
           deploy_file "backend/resources/views/service-sitemap.blade.php" "${app}/resources/views" "service-sitemap.blade.php"
-          deploy_file "backend/public/robots.txt" "${app}/public" "robots.txt"
+          deploy_file "backend/public/robots.txt" "${public_root}" "robots.txt"
 
           log_file="service-seo-migration-${RUN_ID}.log"
           log_path="${app}/storage/logs/${log_file}"
