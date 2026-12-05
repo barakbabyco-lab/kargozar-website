@@ -61,5 +61,19 @@ jobs:
           read_file "/home/${CPANEL_USERNAME}/apps/kargozar-api-new/public/app" ".env"
           read_file "/home/${CPANEL_USERNAME}/apps/kargozar-api-new/public/app/storage/logs" "laravel.log"
           read_file "/home/${CPANEL_USERNAME}/apps/kargozar-api-new/public" "error_log"
+          code="$(curl --silent --show-error --connect-timeout 15 --max-time 45 --get --output "$tmp" --write-out "%{http_code}" --header "Authorization: cpanel ${CPANEL_USERNAME}:${CPANEL_API_TOKEN}" "$base/Fileman/list_files" --data-urlencode "dir=/home/${CPANEL_USERNAME}/apps/kargozar-api-new/public/app/database/migrations")"
+          echo "=== MIGRATIONS DIRECTORY HTTP $code ==="
+          if [[ "$code" == "200" ]]; then
+            python3 - "$tmp" <<'PY'
+          import json,sys
+          obj=json.load(open(sys.argv[1]))
+          data=obj.get("data",[])
+          if isinstance(data,dict):
+              for v in data.values():
+                  if isinstance(v,list): data=v; break
+          for item in data if isinstance(data,list) else []:
+              if isinstance(item,dict): print(item.get("file",""),item.get("type",""))
+          PY
+          fi
           echo "Sanitized inspection complete."
 
