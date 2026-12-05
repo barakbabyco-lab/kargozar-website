@@ -11,6 +11,15 @@ class ServiceSeoPagesTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_legacy_provisional_guild_category_urls_redirect_to_the_agreed_groups(): void
+    {
+        $this->get('/service-categories/trade-food-hospitality')
+            ->assertRedirect('/service-categories/trade-production-general');
+
+        $this->get('/service-categories/trade-retail-distribution')
+            ->assertRedirect('/service-categories/trade-art-products');
+    }
+
     public function test_indexable_category_page_is_server_rendered_with_crawlable_child_links(): void
     {
         $root = ServiceCategory::create([
@@ -34,6 +43,7 @@ class ServiceSeoPagesTest extends TestCase
             ->assertOk()
             ->assertSee('مجوزهای کسب‌وکار')
             ->assertSee('/service-categories/home-business-permits', false)
+            ->assertSee('id="catalogSearch"', false)
             ->assertSee('name="robots" content="index,follow"', false);
     }
 
