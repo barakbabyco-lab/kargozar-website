@@ -7,11 +7,13 @@ use App\Http\Resources\StaffServiceRequestResource;
 use App\Models\AuditLog;
 use App\Models\RequestEvent;
 use App\Models\ServiceRequest;
+use App\Models\ServiceRequestDocument;
 use App\Models\StaffUser;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use Illuminate\Support\Str;
@@ -21,7 +23,7 @@ class StaffServiceRequestController extends Controller
     public function index(Request $request)
     {
         $query = ServiceRequest::query()
-            ->with(['customer', 'service', 'assignedStaff', 'events'])
+            ->with(['customer', 'service', 'assignedStaff', 'events', 'documents'])
             ->latest();
 
         if ($request->filled('status')) {
@@ -105,7 +107,7 @@ class StaffServiceRequestController extends Controller
                 'metadata' => ['assigned_staff_id' => $staff->id],
             ]);
 
-            return $record->load(['customer', 'service', 'assignedStaff', 'events']);
+            return $record->load(['customer', 'service', 'assignedStaff', 'events', 'documents']);
         });
 
         return new StaffServiceRequestResource($serviceRequest);
@@ -207,6 +209,57 @@ class StaffServiceRequestController extends Controller
         }
 
         return new StaffServiceRequestResource($serviceRequest);
+    }
+
+    public function uploadDocument(Request $request, string $trackingCode): JsonResponse
+    {
+        $serviceRequest = ServiceRequest::query()
+            ->where('tracking_code', $trackingCode)
+            ->firstOrFail();
+
+        $validator = Validator::make($request->all(), [
+            'document' => ['required', 'file', 'max:20480', 'mimes:pdf,jpg,jpeg,png,webp,doc,docx'],
+            'category' => ['nullable', 'string', Rule::in(['permit', 'license', 'final_document', 'other'])],
+        ]);
+
+        if ($validator->fails()) {
+            return $this->validationError($validator->errors()->toArray());
+        }
+
+        $file = $request->file('document');
+        $path = $file->store('service-request-documents/'.$serviceRequest->id, 'local');
+
+        $document = ServiceRequestDocument::create([
+            'service_request_id' => $serviceRequest->id,
+            'uploaded_by_staff_id' => $request->user()->getAuthIdentifier(),
+            'category' => $validator->validated()['category'] ?? 'final_document',
+            'original_name' => mb_substr($file->getClientOriginalName(), 0, 255),
+            'stored_path' => $path,
+            'mime_type' => $file->getMimeType() ?: 'application/octet-stream',
+            'size_bytes' => $file->getSize(),
+        ]);
+
+        AuditLog::create([
+            'actor_type' => 'staff',
+            'actor_id' => $request->user()->getAuthIdentifier(),
+            'action' => 'service_request.document_uploaded',
+            'subject_type' => ServiceRequest::class,
+            'subject_id' => $serviceRequest->id,
+            'request_id' => $request->header('X-Request-Id', (string) Str::uuid()),
+            'ip_hash' => hash('sha256', (string) $request->ip()),
+            'metadata' => [
+                'document_id' => $document->id,
+                'category' => $document->category,
+            ],
+        ]);
+
+        return response()->json(['data' => [
+            'id' => (string) $document->id,
+            'name' => $document->original_name,
+            'category' => $document->category,
+            'mime_type' => $document->mime_type,
+            'size_bytes' => $document->size_bytes,
+        ]], 201);
     }
 
     private function validationError(array $fields): JsonResponse
