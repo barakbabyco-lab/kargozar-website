@@ -239,6 +239,8 @@ jobs:
           curl --fail --silent --show-error --max-time 30 "https://kargozarr.ir/service-categories/licenses" --output "$work/category.html"
           grep -q "مجوزهای کسب‌وکار" "$work/category.html"
           grep -q "مجوزهای صنعتی" "$work/category.html"
+          curl --fail --silent --show-error --max-time 30 "https://kargozarr.ir/robots.txt" --output "$work/robots.txt"
+          grep -q "Sitemap: https://kargozarr.ir/sitemap.xml" "$work/robots.txt"
           curl --fail --silent --show-error --max-time 30 "https://kargozarr.ir/sitemap.xml" --output "$work/sitemap.xml"
           grep -q "<urlset" "$work/sitemap.xml"
           grep -q "/service-categories/licenses" "$work/sitemap.xml"
