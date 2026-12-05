@@ -144,7 +144,18 @@ jobs:
           if obj.get("status") != 1: raise SystemExit("Could not read back the deployed file.")
           open(sys.argv[2],"w",encoding="utf-8").write(obj.get("data",{}).get("content",""))
           PY
-            cmp --silent "$work/${file}.new" "$work/${file}.live"
+            python3 - "$work/${file}.new" "$work/${file}.live" <<'PY'
+          import difflib,sys
+          def normalized(path):
+              with open(path, encoding="utf-8-sig", newline=None) as handle:
+                  return handle.read().replace("\\r\\n", "\\n").replace("\\r", "\\n").rstrip("\\n")
+          source=normalized(sys.argv[1])
+          live=normalized(sys.argv[2])
+          if source != live:
+              print("Read-back content differs for deployed file:")
+              print("".join(difflib.unified_diff(source.splitlines(True), live.splitlines(True), fromfile="repository", tofile="production"))[:5000])
+              raise SystemExit(1)
+          PY
             echo "Verified: ${dir}/${file}"
           }
 
