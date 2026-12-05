@@ -62,3 +62,4 @@ jobs:
           read_file "/home/${CPANEL_USERNAME}/apps/kargozar-api-new/public/app/storage/logs" "laravel.log"
           read_file "/home/${CPANEL_USERNAME}/apps/kargozar-api-new/public" "error_log"
           echo "Sanitized inspection complete."
+
