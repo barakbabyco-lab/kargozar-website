@@ -131,3 +131,4 @@ jobs:
           result="$(curl --silent --show-error --connect-timeout 15 --max-time 90 "https://kargozarr.ir/$filename?token=$token")"
           echo "$result" | python3 -c 'import json,sys; d=json.load(sys.stdin); print(json.dumps(d,ensure_ascii=False)); raise SystemExit(0 if d.get("ok") else 1)'
           curl --silent --show-error --connect-timeout 15 --max-time 45 --get --output "$tmp_response" --write-out "Cleanup HTTP %{http_code}\n" --header "Authorization: cpanel ${CPANEL_USERNAME}:${CPANEL_API_TOKEN}" "$base/Fileman/delete_file" --data-urlencode "dir=$public" --data-urlencode "file=$filename" || true
+
