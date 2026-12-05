@@ -49,7 +49,7 @@ class StaffServiceRequestController extends Controller
     public function show(Request $request, string $trackingCode): StaffServiceRequestResource
     {
         $serviceRequest = ServiceRequest::query()
-            ->with(['customer', 'service', 'assignedStaff', 'events'])
+            ->with(['customer', 'service', 'assignedStaff', 'events', 'documents'])
             ->where('tracking_code', $trackingCode)
             ->firstOrFail();
 
@@ -193,7 +193,7 @@ class StaffServiceRequestController extends Controller
                 ],
             ]);
 
-            return $record->load(['customer', 'service', 'assignedStaff', 'events']);
+            return $record->load(['customer', 'service', 'assignedStaff', 'events', 'documents']);
         });
 
         if (($serviceRequest['invalid_transition'] ?? false) === true) {
