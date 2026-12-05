@@ -1,0 +1,70 @@
+name: cPanel Read-only Host Inventory
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  inventory:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - name: Inspect cPanel home and Kargozar paths (read-only)
+        shell: bash
+        env:
+          CPANEL_HOST: wphost2.unitedhost.org
+          CPANEL_USERNAME: onnusrbl
+          CPANEL_API_TOKEN: ${{ secrets.CPANEL_API_TOKEN1 }}
+        run: |
+          set -euo pipefail
+          [[ -n "${CPANEL_API_TOKEN}" ]] || { echo "::error::Missing cPanel API token"; exit 1; }
+          base="https://${CPANEL_HOST}:2083/execute"
+          body="$(mktemp)"
+          trap 'rm -f "$body"' EXIT
+
+          call_uapi() {
+            local module="$1" function="$2"
+            shift 2
+            local code
+            code="$(curl --silent --show-error --connect-timeout 15 --max-time 45 \
+              --get --output "$body" --write-out "%{http_code}" \
+              --header "Authorization: cpanel ${CPANEL_USERNAME}:${CPANEL_API_TOKEN}" \
+              "$base/$module/$function" "$@")"
+            echo
+            echo "=== $module/$function : HTTP $code ==="
+            [[ "$code" == "200" ]] || { echo "Request failed; response omitted."; return 1; }
+            python3 - "$body" <<'PY'
+          import json,sys
+          try:
+              obj=json.load(open(sys.argv[1]))
+          except Exception:
+              print("Response was not valid JSON"); raise SystemExit(1)
+          result=obj.get("result",{})
+          status=result.get("status",obj.get("status"))
+          print("UAPI status:",status)
+          if status != 1:
+              print("UAPI returned an error; response details withheld.")
+              raise SystemExit(1)
+          data=result.get("data",obj.get("data"))
+          if isinstance(data,list):
+              for item in data[:80]:
+                  if isinstance(item,dict):
+                      safe={k:item.get(k) for k in ("name","file","type","size","mtime","fullpath","path","permissions") if k in item}
+                      print(json.dumps(safe,ensure_ascii=False))
+          elif isinstance(data,dict):
+              for k,v in data.items():
+                  if any(w in k.lower() for w in ("domain","document","root","home","path")):
+                      print(f"{k}: {str(v)[:300]}")
+          else:
+              print("UAPI call succeeded; no directory data returned.")
+          PY
+          }
+
+          call_uapi DomainInfo list_domains
+          call_uapi Fileman list_files --data-urlencode "dir=/home/${CPANEL_USERNAME}"
+          call_uapi Fileman list_files --data-urlencode "dir=/home/${CPANEL_USERNAME}/apps"
+          call_uapi Fileman list_files --data-urlencode "dir=/home/${CPANEL_USERNAME}/apps/kargozar-api-new"
+          echo
+          echo "Read-only inventory complete. No files, databases, permissions, or settings were changed."
