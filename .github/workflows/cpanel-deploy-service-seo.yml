@@ -65,7 +65,7 @@ jobs:
             shift 2
             curl --silent --show-error --connect-timeout 15 --max-time 90 \
               --request POST --header "Authorization: cpanel ${CPANEL_USERNAME}:${CPANEL_API_TOKEN}" \
-              "${uapi}/${module}/${function}" "$@"
+              "$@" "${uapi}/${module}/${function}"
           }
 
           api2_call() {
