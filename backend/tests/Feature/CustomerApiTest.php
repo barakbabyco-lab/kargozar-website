@@ -164,12 +164,18 @@ class CustomerApiTest extends TestCase
         $seeder->run();
 
         $this->assertSame(10, ServiceCategory::query()->whereNull('parent_id')->count());
-        $this->assertSame(92, ServiceCategory::query()->count());
+        $this->assertSame(106, ServiceCategory::query()->count());
 
         $homeBusiness = ServiceCategory::query()
             ->where('slug', 'home-business-permits')
             ->firstOrFail();
         $this->assertSame(9, $homeBusiness->children()->count());
+
+        $licenses = ServiceCategory::query()->where('slug', 'licenses')->firstOrFail();
+        $this->assertSame(4, $licenses->children()->count());
+        $this->assertSame(6, ServiceCategory::query()->where('slug', 'trade-business-license')->firstOrFail()->children()->count());
+        $this->assertSame(4, ServiceCategory::query()->where('slug', 'commercial-card')->firstOrFail()->children()->count());
+        $this->assertSame(4, ServiceCategory::query()->where('slug', 'industrial-permits')->firstOrFail()->children()->count());
 
         $service = Service::query()
             ->where('slug', 'business-license')
@@ -183,11 +189,11 @@ class CustomerApiTest extends TestCase
         $seeder->run();
 
         $this->assertSame(10, ServiceCategory::query()->whereNull('parent_id')->count());
-        $this->assertSame(92, ServiceCategory::query()->count());
+        $this->assertSame(106, ServiceCategory::query()->count());
         $this->assertSame($originalServiceId, Service::query()
             ->where('slug', 'business-license')
             ->value('id'));
-        $this->assertSame(17, Service::query()->count());
+        $this->assertSame(24, Service::query()->count());
     }
 
     public function test_public_catalog_returns_only_active_services(): void

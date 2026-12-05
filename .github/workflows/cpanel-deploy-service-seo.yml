@@ -1,0 +1,252 @@
+name: Deploy KarGozar business-license SEO foundation to cPanel
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/cpanel-deploy-service-seo.yml'
+      - 'backend/app/Http/Controllers/ServiceSeoController.php'
+      - 'backend/app/Http/Controllers/Api/V1/Staff/StaffCatalogController.php'
+      - 'backend/app/Models/Service.php'
+      - 'backend/app/Models/ServiceCategory.php'
+      - 'backend/app/Http/Resources/ServiceResource.php'
+      - 'backend/app/Http/Resources/ServiceCategoryResource.php'
+      - 'backend/database/migrations/2026_12_05_000004_add_seo_content_fields_to_service_catalog.php'
+      - 'backend/database/seeders/ServiceCatalogSeeder.php'
+      - 'backend/routes/web.php'
+      - 'backend/resources/views/service-category.blade.php'
+      - 'backend/resources/views/service-detail.blade.php'
+      - 'backend/resources/views/service-sitemap.blade.php'
+      - 'backend/public/robots.txt'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cpanel-business-license-seo-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - name: Back up and deploy SEO catalog files, then migrate and seed
+        shell: bash
+        env:
+          CPANEL_HOST: wphost2.unitedhost.org
+          CPANEL_USERNAME: onnusrbl
+          CPANEL_API_TOKEN: ${{ secrets.CPANEL_API_TOKEN1 }}
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          [[ -n "${CPANEL_API_TOKEN}" ]] || { echo "::error::Missing cPanel API token"; exit 1; }
+
+          base="https://${CPANEL_HOST}:2083"
+          uapi="${base}/execute"
+          api2="${base}/json-api/cpanel"
+          app="/home/${CPANEL_USERNAME}/apps/kargozar-api-new/public/app"
+          public_root="/home/${CPANEL_USERNAME}/apps/kargozar-api-new/public"
+          work="$(mktemp -d)"
+          cron_line=""
+          trap 'if [[ -n "${cron_line}" ]]; then api2_call remove_line --data-urlencode "line=${cron_line}" >/dev/null 2>&1 || true; fi; rm -rf "$work"' EXIT
+
+          uapi_call() {
+            local module="$1" function="$2"
+            shift 2
+            curl --silent --show-error --connect-timeout 15 --max-time 60 \
+              --get --header "Authorization: cpanel ${CPANEL_USERNAME}:${CPANEL_API_TOKEN}" \
+              "${uapi}/${module}/${function}" "$@"
+          }
+
+          api2_call() {
+            local function="$1"
+            shift
+            curl --fail --silent --show-error --connect-timeout 15 --max-time 60 \
+              --get --header "Authorization: cpanel ${CPANEL_USERNAME}:${CPANEL_API_TOKEN}" \
+              --data-urlencode "cpanel_jsonapi_apiversion=2" \
+              --data-urlencode "cpanel_jsonapi_module=Cron" \
+              --data-urlencode "cpanel_jsonapi_func=${function}" \
+              "$@" "${api2}"
+          }
+
+          api2_call listcron > "$work/cron-preflight.json"
+          python3 - "$work/cron-preflight.json" <<'PY'
+          import json,sys
+          obj=json.load(open(sys.argv[1])).get("cpanelresult",{})
+          if obj.get("event",{}).get("result") != 1:
+              raise SystemExit("Cron preflight failed; production files were not changed.")
+          PY
+
+          deploy_file() {
+            local source="$1" dir="$2" file="$3"
+            echo "Preparing ${source}"
+            curl --fail --silent --show-error --location --max-time 45 \
+              "https://raw.githubusercontent.com/barakbabyco-lab/kargozar-website/main/${source}" \
+              --output "$work/${file}.new"
+            test -s "$work/${file}.new"
+
+            uapi_call Fileman get_file_content \
+              --data-urlencode "dir=${dir}" --data-urlencode "file=${file}" \
+              --data-urlencode "to_charset=utf-8" > "$work/${file}.current.json"
+
+            if python3 - "$work/${file}.current.json" "$work/${file}.backup" <<'PY'
+          import json,sys
+          obj=json.load(open(sys.argv[1]))
+          content=(obj.get("data") or {}).get("content","")
+          if obj.get("status")==1 and content:
+              open(sys.argv[2],"w",encoding="utf-8").write(content)
+              raise SystemExit(0)
+          raise SystemExit(1)
+          PY
+            then
+              backup="${file}.pre-service-seo-${RUN_ID}"
+              uapi_call Fileman save_file_content \
+                --data-urlencode "dir=${dir}" --data-urlencode "file=${backup}" \
+                --data-urlencode "content@$work/${file}.backup" --data-urlencode "charset=utf-8" \
+                > "$work/${file}.backup-save.json"
+              python3 - "$work/${file}.backup-save.json" <<'PY'
+          import json,sys
+          obj=json.load(open(sys.argv[1]))
+          if obj.get("status") != 1: raise SystemExit("Could not preserve the current production file.")
+          PY
+            else
+              echo "No previous production file exists for ${file}; it will be created."
+            fi
+
+            uapi_call Fileman save_file_content \
+              --data-urlencode "dir=${dir}" --data-urlencode "file=${file}" \
+              --data-urlencode "content@$work/${file}.new" --data-urlencode "charset=utf-8" \
+              > "$work/${file}.save.json"
+            python3 - "$work/${file}.save.json" <<'PY'
+          import json,sys
+          obj=json.load(open(sys.argv[1]))
+          if obj.get("status") != 1: raise SystemExit("Production file deployment failed: "+str(obj.get("errors")))
+          PY
+
+            uapi_call Fileman get_file_content \
+              --data-urlencode "dir=${dir}" --data-urlencode "file=${file}" \
+              --data-urlencode "to_charset=utf-8" > "$work/${file}.verify.json"
+            python3 - "$work/${file}.verify.json" "$work/${file}.live" <<'PY'
+          import json,sys
+          obj=json.load(open(sys.argv[1]))
+          if obj.get("status") != 1: raise SystemExit("Could not read back the deployed file.")
+          open(sys.argv[2],"w",encoding="utf-8").write(obj.get("data",{}).get("content",""))
+          PY
+            cmp --silent "$work/${file}.new" "$work/${file}.live"
+            echo "Verified: ${dir}/${file}"
+          }
+
+          deploy_file "backend/app/Http/Controllers/ServiceSeoController.php" "${app}/app/Http/Controllers" "ServiceSeoController.php"
+          deploy_file "backend/app/Http/Controllers/Api/V1/Staff/StaffCatalogController.php" "${app}/app/Http/Controllers/Api/V1/Staff" "StaffCatalogController.php"
+          deploy_file "backend/app/Models/Service.php" "${app}/app/Models" "Service.php"
+          deploy_file "backend/app/Models/ServiceCategory.php" "${app}/app/Models" "ServiceCategory.php"
+          deploy_file "backend/app/Http/Resources/ServiceResource.php" "${app}/app/Http/Resources" "ServiceResource.php"
+          deploy_file "backend/app/Http/Resources/ServiceCategoryResource.php" "${app}/app/Http/Resources" "ServiceCategoryResource.php"
+          deploy_file "backend/routes/web.php" "${app}/routes" "web.php"
+          deploy_file "backend/database/migrations/2026_12_05_000004_add_seo_content_fields_to_service_catalog.php" "${app}/database/migrations" "2026_12_05_000004_add_seo_content_fields_to_service_catalog.php"
+          deploy_file "backend/database/seeders/ServiceCatalogSeeder.php" "${app}/database/seeders" "ServiceCatalogSeeder.php"
+          deploy_file "backend/resources/views/service-category.blade.php" "${app}/resources/views" "service-category.blade.php"
+          deploy_file "backend/resources/views/service-detail.blade.php" "${app}/resources/views" "service-detail.blade.php"
+          deploy_file "backend/resources/views/service-sitemap.blade.php" "${app}/resources/views" "service-sitemap.blade.php"
+          deploy_file "backend/public/robots.txt" "${public_root}" "robots.txt"
+
+          log_file="service-seo-migration-${RUN_ID}.log"
+          log_path="${app}/storage/logs/${log_file}"
+          command="cd ${app} && { /opt/cpanel/ea-php83/root/usr/bin/php -r 'if (PHP_VERSION_ID < 80300) { fwrite(STDERR, \"PHP 8.3 or newer is required.\\n\"); exit(1); }' && /opt/cpanel/ea-php83/root/usr/bin/php artisan migrate --path=database/migrations/2026_12_05_000004_add_seo_content_fields_to_service_catalog.php --force && /opt/cpanel/ea-php83/root/usr/bin/php artisan db:seed --class='Database\\Seeders\\ServiceCatalogSeeder' --force && echo SEO_CATALOG_SEED_COMPLETE && /opt/cpanel/ea-php83/root/usr/bin/php artisan optimize:clear && /opt/cpanel/ea-php83/root/usr/bin/php artisan route:list --path=service-categories && /opt/cpanel/ea-php83/root/usr/bin/php artisan route:list --path=sitemap; } > ${log_path} 2>&1; rc=\$?; echo EXIT:\$rc >> ${log_path}"
+          marker="service-seo-migration-${RUN_ID}.log"
+
+          api2_call add_line \
+            --data-urlencode "command=${command}" \
+            --data-urlencode "minute=*" --data-urlencode "hour=*" \
+            --data-urlencode "day=*" --data-urlencode "month=*" --data-urlencode "weekday=*" \
+            > "$work/cron-add.json"
+          cron_key="$(python3 - "$work/cron-add.json" <<'PY'
+          import json,sys
+          obj=json.load(open(sys.argv[1])).get("cpanelresult",{})
+          data=obj.get("data",[])
+          if obj.get("event",{}).get("result") != 1 or not data or data[0].get("status") != 1:
+              raise SystemExit("Could not schedule the one-shot production migration.")
+          print(data[0].get("linekey",""))
+          PY
+          )"
+          [[ -n "$cron_key" ]]
+
+          api2_call listcron > "$work/cron-list.json"
+          cron_line="$(python3 - "$work/cron-list.json" "$marker" <<'PY'
+          import json,sys
+          obj=json.load(open(sys.argv[1])).get("cpanelresult",{})
+          matches=[x for x in obj.get("data",[]) if sys.argv[2] in str(x.get("command",""))]
+          if len(matches) != 1 or not matches[0].get("count"):
+              raise SystemExit("Could not uniquely identify the one-shot migration cron entry.")
+          print(matches[0]["count"])
+          PY
+          )"
+          command="${command}; /usr/local/cpanel/bin/cpapi2 --user=${CPANEL_USERNAME} Cron remove_line line=${cron_line} >/dev/null 2>&1 || true"
+          api2_call edit_line \
+            --data-urlencode "linekey=${cron_key}" --data-urlencode "command=${command}" \
+            --data-urlencode "minute=*" --data-urlencode "hour=*" \
+            --data-urlencode "day=*" --data-urlencode "month=*" --data-urlencode "weekday=*" \
+            > "$work/cron-edit.json"
+          python3 - "$work/cron-edit.json" <<'PY'
+          import json,sys
+          obj=json.load(open(sys.argv[1])).get("cpanelresult",{})
+          if obj.get("event",{}).get("result") != 1 or not obj.get("data") or obj["data"][0].get("status") != 1:
+              raise SystemExit("Could not make the migration cron self-cleaning.")
+          PY
+
+          completed=0
+          for attempt in $(seq 1 36); do
+            sleep 5
+            uapi_call Fileman get_file_content \
+              --data-urlencode "dir=${app}/storage/logs" --data-urlencode "file=${log_file}" \
+              --data-urlencode "to_charset=utf-8" > "$work/migration-log.json" || continue
+            if python3 - "$work/migration-log.json" <<'PY'
+          import json,sys
+          obj=json.load(open(sys.argv[1]))
+          content=(obj.get("data") or {}).get("content","")
+          if "EXIT:0" in content and ("Migrated:" in content or "Nothing to migrate") and "SEO_CATALOG_SEED_COMPLETE" in content:
+              print(content[-2500:])
+              raise SystemExit(0)
+          if "EXIT:" in content and "EXIT:0" not in content:
+              print(content[-2500:])
+              raise SystemExit(2)
+          raise SystemExit(1)
+          PY
+            then
+              completed=1
+              break
+            else
+              status=$?
+              if [[ "$status" == "2" ]]; then echo "::error::Production SEO migration or seeding failed."; exit 1; fi
+            fi
+          done
+          [[ "$completed" == "1" ]] || { echo "::error::Timed out waiting for the SEO migration and catalog seed."; exit 1; }
+
+          api2_call listcron > "$work/cron-final.json"
+          cron_line="$(python3 - "$work/cron-final.json" "$marker" <<'PY'
+          import json,sys
+          obj=json.load(open(sys.argv[1])).get("cpanelresult",{})
+          matches=[x for x in obj.get("data",[]) if sys.argv[2] in str(x.get("command",""))]
+          print(matches[0].get("count","") if matches else "")
+          PY
+          )"
+          if [[ -n "$cron_line" ]]; then
+            api2_call remove_line --data-urlencode "line=${cron_line}" > "$work/cron-remove.json"
+            cron_line=""
+          fi
+
+          curl --fail --silent --show-error --max-time 30 "https://kargozarr.ir/service-categories/licenses" --output "$work/category.html"
+          grep -q "مجوزهای کسب‌وکار" "$work/category.html"
+          grep -q "مجوزهای صنعتی" "$work/category.html"
+          curl --fail --silent --show-error --max-time 30 "https://kargozarr.ir/robots.txt" --output "$work/robots.txt"
+          grep -q "Sitemap: https://kargozarr.ir/sitemap.xml" "$work/robots.txt"
+          curl --fail --silent --show-error --max-time 30 "https://kargozarr.ir/sitemap.xml" --output "$work/sitemap.xml"
+          grep -q "<urlset" "$work/sitemap.xml"
+          grep -q "/service-categories/licenses" "$work/sitemap.xml"
+          curl --fail --silent --show-error --max-time 30 "https://kargozarr.ir/services/business-license" --output "$work/service.html"
+          grep -q 'name="robots" content="noindex,follow"' "$work/service.html"
+
+          echo "SUCCESS: SEO category pages, service page rendering, sitemap, catalog seed, and robots directive verified on production."
+          echo "Backups are retained in the production Laravel application directories."

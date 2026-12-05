@@ -8,30 +8,28 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class ServiceCategory extends Model
 {
-    protected $fillable = ['parent_id', 'name', 'slug', 'description', 'is_active', 'sort_order'];
+    protected $fillable = [
+        'parent_id', 'name', 'slug', 'description', 'is_active', 'sort_order',
+        'seo_title', 'seo_description', 'seo_content', 'is_indexable',
+    ];
 
     protected function casts(): array
     {
         return [
             'parent_id' => 'integer',
             'is_active' => 'boolean',
+            'is_indexable' => 'boolean',
         ];
     }
 
     /**
      * Return category IDs whose complete parent chain is active.
      *
-     * Public catalog endpoints use this list so disabling any ancestor
-     * consistently hides the entire branch without deleting its records.
-     *
      * @return array<int, int>
      */
     public static function activeHierarchyIds(): array
     {
-        $categories = static::query()
-            ->get(['id', 'parent_id', 'is_active'])
-            ->keyBy('id');
-
+        $categories = static::query()->get(['id', 'parent_id', 'is_active'])->keyBy('id');
         $activeIds = [];
 
         foreach ($categories as $category) {
