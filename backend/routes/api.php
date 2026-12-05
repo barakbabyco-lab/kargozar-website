@@ -32,7 +32,7 @@ Route::prefix('v1')->group(function (): void {
     Route::middleware(['auth:sanctum', 'staff.role:admin,supervisor,expert,finance,support'])
         ->prefix('staff')
         ->group(function (): void {
-            Route::post('auth/logout', LogoutController::class);
+            Route::post('auth/logout', LogoutController::class);\n        Route::get('me', [CustomerAccountController::class, 'show']);\n        Route::patch('me/profile', [CustomerAccountController::class, 'update']);\n        Route::get('me/documents', [CustomerAccountController::class, 'documents']);\n        Route::post('me/documents', [CustomerAccountController::class, 'uploadDocument'])->middleware('throttle:20,1');\n        Route::get('me/documents/{documentId}', [CustomerAccountController::class, 'downloadDocument']);
             Route::get('catalog/categories', [StaffCatalogController::class, 'categories']);
             Route::get('catalog/services', [StaffCatalogController::class, 'services']);
             Route::post('catalog/categories', [StaffCatalogController::class, 'storeCategory'])
