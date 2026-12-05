@@ -192,6 +192,7 @@ class ServiceRequestController extends Controller
             ->with([
                 'service:id,title',
                 'events' => fn ($events) => $events->whereNull('internal_note'),
+                'documents',
             ])
             ->firstOrFail();
 
