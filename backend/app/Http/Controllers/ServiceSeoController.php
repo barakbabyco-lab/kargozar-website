@@ -14,7 +14,6 @@ class ServiceSeoController extends Controller
         $category = ServiceCategory::query()
             ->where('slug', $slug)
             ->where('is_active', true)
-            ->where('is_indexable', true)
             ->firstOrFail();
 
         $activeIds = ServiceCategory::activeHierarchyIds();
@@ -23,7 +22,6 @@ class ServiceSeoController extends Controller
         $children = ServiceCategory::query()
             ->where('parent_id', $category->id)
             ->where('is_active', true)
-            ->where('is_indexable', true)
             ->orderBy('sort_order')
             ->orderBy('name')
             ->get();
@@ -31,7 +29,6 @@ class ServiceSeoController extends Controller
         $services = Service::query()
             ->where('category_id', $category->id)
             ->where('is_active', true)
-            ->where('is_indexable', true)
             ->orderBy('sort_order')
             ->orderBy('title')
             ->get();
