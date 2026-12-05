@@ -260,7 +260,40 @@ jobs:
             cron_line=""
           fi
 
-          curl --fail --silent --show-error --max-time 30 "https://kargozarr.ir/service-categories/licenses" --output "$work/category.html"
+          if ! curl --fail --silent --show-error --max-time 30 "https://kargozarr.ir/service-categories/licenses" --output "$work/category.html"; then
+            echo "::error::The production category page returned an HTTP error. Sanitized Laravel diagnostics follow."
+            uapi_call Fileman get_file_content \
+              --data-urlencode "dir=${app}/storage/logs" --data-urlencode "file=laravel.log" \
+              --data-urlencode "to_charset=utf-8" > "$work/laravel-error.json" || true
+            python3 - "$work/laravel-error.json" <<'PY'
+          import json,re,sys
+          from pathlib import Path
+          try:
+              obj=json.load(open(sys.argv[1]))
+              content=(obj.get("data") or {}).get("content","")
+          except Exception:
+              content=""
+          lines=content.splitlines()
+          hits=[i for i,line in enumerate(lines) if ".ERROR:" in line]
+          if not hits:
+              print("No ERROR entry found in storage/logs/laravel.log.")
+          else:
+              i=hits[-1]
+              line=lines[i]
+              match=re.search(r"\\.ERROR:\\s*(.*?)\\s+in\\s+(.+?):(\\d+)",line)
+              if match:
+                  message=match.group(1).split(" (SQL:")[0]
+                  message=re.sub(r"'[^']*'|\"[^\"]*\"","[redacted]",message)
+                  print("Latest exception:",message[:220])
+                  print("Source:",Path(match.group(2)).name,"line",match.group(3))
+              else:
+                  print("Latest Laravel error entry found; message withheld.")
+              for frame in lines[i+1:i+45]:
+                  if "ServiceSeoController.php" in frame or "service-category.blade.php" in frame:
+                      print("Relevant frame:",frame[:300])
+          PY
+            exit 1
+          fi
           grep -q "مجوزهای کسب‌وکار" "$work/category.html"
           grep -q "مجوزهای صنعتی" "$work/category.html"
           curl --fail --silent --show-error --max-time 30 "https://kargozarr.ir/robots.txt" --output "$work/robots.txt"
