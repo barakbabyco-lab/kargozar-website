@@ -27,6 +27,15 @@ class ServiceRequestResource extends JsonResource
                     'public_message' => $event->public_message,
                     'created_at' => $event->created_at?->toISOString(),
                 ])),
+            'documents' => $this->whenLoaded('documents', fn () => $this->documents
+                ->map(fn ($document) => [
+                    'id' => (string) $document->id,
+                    'name' => $document->original_name,
+                    'category' => $document->category,
+                    'mime_type' => $document->mime_type,
+                    'size_bytes' => $document->size_bytes,
+                    'created_at' => $document->created_at?->toISOString(),
+                ])),
         ];
     }
 }
