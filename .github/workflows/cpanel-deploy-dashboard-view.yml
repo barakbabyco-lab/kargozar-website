@@ -1,0 +1,103 @@
+name: Deploy KarGozar Dashboard View
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/cpanel-deploy-dashboard-view.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  deploy-view:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Back up and deploy the verified dashboard view
+        shell: bash
+        env:
+          CPANEL_HOST: wphost2.unitedhost.org
+          CPANEL_USERNAME: onnusrbl
+          CPANEL_API_TOKEN: ${{ secrets.CPANEL_API_TOKEN1 }}
+        run: |
+          set -euo pipefail
+          [[ -n "${CPANEL_API_TOKEN}" ]] || { echo "::error::Missing cPanel API token"; exit 1; }
+          base="https://${CPANEL_HOST}:2083/execute"
+          dir="/home/${CPANEL_USERNAME}/apps/kargozar-api-new/public/app/resources/views"
+          work="$(mktemp -d)"
+          trap 'rm -rf "$work"' EXIT
+
+          echo "Downloading the approved dashboard view from the repository."
+          curl --fail --silent --show-error --location --max-time 45 \
+            "https://raw.githubusercontent.com/barakbabyco-lab/kargozar-website/main/backend/resources/views/welcome.blade.php" \
+            --output "$work/welcome.new"
+          grep -q "داشبورد کارگزار" "$work/welcome.new"
+          test -s "$work/welcome.new"
+
+          echo "Reading the current live view for backup."
+          code="$(curl --silent --show-error --connect-timeout 15 --max-time 45 --get \
+            --output "$work/current.json" --write-out "%{http_code}" \
+            --header "Authorization: cpanel ${CPANEL_USERNAME}:${CPANEL_API_TOKEN}" \
+            "$base/Fileman/get_file_content" \
+            --data-urlencode "dir=$dir" --data-urlencode "file=welcome.blade.php" \
+            --data-urlencode "to_charset=utf-8")"
+          [[ "$code" == "200" ]]
+          python3 - "$work/current.json" "$work/welcome.backup" <<'PY'
+          import json,sys
+          obj=json.load(open(sys.argv[1]))
+          if obj.get("status") != 1 or not obj.get("data",{}).get("content"):
+              raise SystemExit("Could not read the existing live view; deployment stopped.")
+          open(sys.argv[2],"w",encoding="utf-8").write(obj["data"]["content"])
+          PY
+
+          backup="welcome.blade.php.pre-dashboard-$(date -u +%Y%m%dT%H%M%SZ)"
+          echo "Creating backup: $backup"
+          code="$(curl --silent --show-error --connect-timeout 15 --max-time 60 \
+            --output "$work/backup.json" --write-out "%{http_code}" \
+            --request POST --header "Authorization: cpanel ${CPANEL_USERNAME}:${CPANEL_API_TOKEN}" \
+            --data-urlencode "dir=$dir" --data-urlencode "file=$backup" \
+            --data-urlencode "content@$work/welcome.backup" --data-urlencode "charset=utf-8" \
+            "$base/Fileman/save_file_content")"
+          [[ "$code" == "200" ]]
+          python3 - "$work/backup.json" <<'PY'
+          import json,sys
+          o=json.load(open(sys.argv[1]))
+          if o.get("status") != 1: raise SystemExit("Backup failed: "+str(o.get("errors")))
+          PY
+
+          echo "Replacing only the live welcome.blade.php view."
+          code="$(curl --silent --show-error --connect-timeout 15 --max-time 60 \
+            --output "$work/save.json" --write-out "%{http_code}" \
+            --request POST --header "Authorization: cpanel ${CPANEL_USERNAME}:${CPANEL_API_TOKEN}" \
+            --data-urlencode "dir=$dir" --data-urlencode "file=welcome.blade.php" \
+            --data-urlencode "content@$work/welcome.new" --data-urlencode "charset=utf-8" \
+            "$base/Fileman/save_file_content")"
+          [[ "$code" == "200" ]]
+          python3 - "$work/save.json" <<'PY'
+          import json,sys
+          o=json.load(open(sys.argv[1]))
+          if o.get("status") != 1: raise SystemExit("View replacement failed: "+str(o.get("errors")))
+          PY
+
+          echo "Verifying the deployed view against the repository source."
+          code="$(curl --silent --show-error --connect-timeout 15 --max-time 45 --get \
+            --output "$work/verify.json" --write-out "%{http_code}" \
+            --header "Authorization: cpanel ${CPANEL_USERNAME}:${CPANEL_API_TOKEN}" \
+            "$base/Fileman/get_file_content" \
+            --data-urlencode "dir=$dir" --data-urlencode "file=welcome.blade.php" \
+            --data-urlencode "to_charset=utf-8")"
+          [[ "$code" == "200" ]]
+          python3 - "$work/verify.json" "$work/welcome.new" <<'PY'
+          import json,sys,hashlib
+          o=json.load(open(sys.argv[1]))
+          if o.get("status") != 1: raise SystemExit("Could not verify deployed view.")
+          live=o.get("data",{}).get("content","").encode()
+          expected=open(sys.argv[2],"rb").read()
+          if hashlib.sha256(live).digest()!=hashlib.sha256(expected).digest():
+              raise SystemExit("Verification mismatch: live view differs from repository source.")
+          print("SUCCESS: live dashboard view matches repository source.")
+          PY
+          echo "Backup retained: $backup"
+          echo "No database, route, public entrypoint, or other application file was changed."
