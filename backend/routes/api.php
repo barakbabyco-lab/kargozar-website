@@ -1,7 +1,8 @@
 <?php
 
 use App\Http\Controllers\Api\V1\Auth\LogoutController;
-use App\Http\Controllers\Api\V1\Auth\OtpController;\nuse App\Http\Controllers\Api\V1\CustomerAccountController;
+use App\Http\Controllers\Api\V1\Auth\OtpController;
+use App\Http\Controllers\Api\V1\CustomerAccountController;
 use App\Http\Controllers\Api\V1\ServiceCategoryController;
 use App\Http\Controllers\Api\V1\ServiceController;
 use App\Http\Controllers\Api\V1\ServiceRequestController;
@@ -32,7 +33,7 @@ Route::prefix('v1')->group(function (): void {
     Route::middleware(['auth:sanctum', 'staff.role:admin,supervisor,expert,finance,support'])
         ->prefix('staff')
         ->group(function (): void {
-            Route::post('auth/logout', LogoutController::class);\n        Route::get('me', [CustomerAccountController::class, 'show']);\n        Route::patch('me/profile', [CustomerAccountController::class, 'update']);\n        Route::get('me/documents', [CustomerAccountController::class, 'documents']);\n        Route::post('me/documents', [CustomerAccountController::class, 'uploadDocument'])->middleware('throttle:20,1');\n        Route::get('me/documents/{documentId}', [CustomerAccountController::class, 'downloadDocument']);
+            Route::post('auth/logout', LogoutController::class);
             Route::get('catalog/categories', [StaffCatalogController::class, 'categories']);
             Route::get('catalog/services', [StaffCatalogController::class, 'services']);
             Route::post('catalog/categories', [StaffCatalogController::class, 'storeCategory'])
@@ -57,6 +58,11 @@ Route::prefix('v1')->group(function (): void {
 
     Route::middleware('auth:sanctum')->group(function (): void {
         Route::post('auth/logout', LogoutController::class);
+        Route::get('me', [CustomerAccountController::class, 'show']);
+        Route::patch('me/profile', [CustomerAccountController::class, 'update']);
+        Route::get('me/documents', [CustomerAccountController::class, 'documents']);
+        Route::post('me/documents', [CustomerAccountController::class, 'uploadDocument'])->middleware('throttle:20,1');
+        Route::get('me/documents/{documentId}', [CustomerAccountController::class, 'downloadDocument']);
         Route::post('service-requests', [ServiceRequestController::class, 'store']);
         Route::get('me/support-conversations', [SupportChatController::class, 'customerIndex']);
         Route::post('support-conversations', [SupportChatController::class, 'customerStart']);
