@@ -161,12 +161,19 @@ jobs:
           PY
             then
               backup="$file.pre-pwa-$(date -u +%Y%m%dT%H%M%SZ)"
+              python3 - "$work/current-$file.json" "$work/backup-content-$file" <<'PY'
+          import json,sys
+          obj=json.load(open(sys.argv[1]))
+          content=obj.get("data",{}).get("content","")
+          if obj.get("status") != 1 or not content: raise SystemExit("Could not extract existing file for backup.")
+          open(sys.argv[2],"w",encoding="utf-8").write(content)
+          PY
               echo "Backing up existing $file as $backup."
               code="$(curl --silent --show-error --connect-timeout 15 --max-time 60 \
                 --output "$work/backup-$file.json" --write-out "%{http_code}" \
                 --request POST --header "Authorization: cpanel ${CPANEL_USERNAME}:${CPANEL_API_TOKEN}" \
                 --data-urlencode "dir=$dir" --data-urlencode "file=$backup" \
-                --data-urlencode "content@$work/current-$file.json" --data-urlencode "charset=utf-8" \
+                --data-urlencode "content@$work/backup-content-$file" --data-urlencode "charset=utf-8" \
                 "$base/Fileman/save_file_content")"
               [[ "$code" == "200" ]]
             fi
