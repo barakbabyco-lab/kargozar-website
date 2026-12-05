@@ -1,0 +1,121 @@
+name: cPanel Production Service Catalog and Request Schema Repair
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/cpanel-production-catalog-repair.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  repair:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Preflight and apply only pending additive catalog migrations
+        shell: bash
+        env:
+          CPANEL_HOST: wphost2.unitedhost.org
+          CPANEL_USERNAME: onnusrbl
+          CPANEL_API_TOKEN: ${{ secrets.CPANEL_API_TOKEN1 }}
+        run: |
+          set -euo pipefail
+          [[ -n "${CPANEL_API_TOKEN}" ]] || { echo "::error::Missing cPanel API token"; exit 1; }
+          base="https://${CPANEL_HOST}:2083/execute"
+          docroot="/home/${CPANEL_USERNAME}/apps/kargozar-api-new/public"
+          app="${docroot}/app"
+          filename=".kg-catalog-repair-$(openssl rand -hex 16).php"
+          token="$(openssl rand -hex 32)"
+          work="$(mktemp -d)"
+          cleanup() {
+            curl --silent --show-error --connect-timeout 10 --max-time 30 --get --output "$work/delete.json" \
+              --header "Authorization: cpanel ${CPANEL_USERNAME}:${CPANEL_API_TOKEN}" \
+              "$base/Fileman/delete_file" --data-urlencode "dir=$docroot" --data-urlencode "file=$filename" >/dev/null 2>&1 || true
+            rm -rf "$work"
+          }
+          trap cleanup EXIT
+
+          cat > "$work/repair.php" <<'PHP'
+          <?php
+          if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') { http_response_code(405); exit; }
+          $h=function_exists('getallheaders')?getallheaders():[];
+          $auth=$h['Authorization']??$h['authorization']??($_SERVER['HTTP_AUTHORIZATION']??'');
+          if (!is_string($auth)||!hash_equals('Bearer __TOKEN__',$auth)) { http_response_code(404); exit; }
+          header('Content-Type: application/json; charset=utf-8');
+          try {
+            require '__APP__/vendor/autoload.php';
+            $app=require '__APP__/bootstrap/app.php';
+            $kernel=$app->make(\Illuminate\Contracts\Console\Kernel::class);
+            $kernel->call('migrate:status',['--database'=>'mysql']);
+            $schema=$app->make('db')->connection('mysql')->getSchemaBuilder();
+            $mustExist=['customers','staff_users'];
+            foreach($mustExist as $t) if(!$schema->hasTable($t)) {
+              http_response_code(409); echo json_encode(['error'=>'missing_prerequisite','table'=>$t]); exit;
+            }
+            $mustBeAbsent=['service_categories','services','service_requests','request_events','audit_logs'];
+            foreach($mustBeAbsent as $t) if($schema->hasTable($t)) {
+              http_response_code(409); echo json_encode(['error'=>'existing_table_requires_reconciliation','table'=>$t]); exit;
+            }
+            $paths=[
+              'database/migrations/2026_11_16_000002_create_service_catalog_tables.php',
+              'database/migrations/2026_11_16_000003_create_service_requests_table.php',
+              'database/migrations/2026_11_16_000006_create_audit_logs_table.php',
+              'database/migrations/2026_11_16_000007_add_staff_assignment_to_service_requests.php',
+              'database/migrations/2026_11_18_000001_add_parent_id_to_service_categories.php',
+            ];
+            $results=[];
+            foreach($paths as $path) {
+              $exit=$kernel->call('migrate',['--database'=>'mysql','--path'=>$path,'--force'=>true]);
+              $results[]=['path'=>$path,'exit_code'=>$exit,'output'=>$kernel->output()];
+              if($exit!==0) { http_response_code(500); echo json_encode(['results'=>$results],JSON_UNESCAPED_UNICODE|JSON_INVALID_UTF8_SUBSTITUTE); exit; }
+            }
+            $tables=['service_categories','services','service_requests','request_events','audit_logs'];
+            $verified=[];
+            foreach($tables as $t) $verified[$t]=$schema->hasTable($t);
+            $columns=[
+              'service_categories_parent_id'=>$schema->hasColumn('service_categories','parent_id'),
+              'service_requests_assigned_staff_id'=>$schema->hasColumn('service_requests','assigned_staff_id'),
+            ];
+            $ok=!in_array(false,$verified,true)&&!in_array(false,$columns,true);
+            echo json_encode(['results'=>$results,'tables'=>$verified,'columns'=>$columns,'verified'=>$ok],JSON_UNESCAPED_UNICODE|JSON_INVALID_UTF8_SUBSTITUTE);
+            if(!$ok) http_response_code(500);
+          } catch(Throwable $e) {
+            http_response_code(500);
+            echo json_encode(['error'=>get_class($e),'message'=>$e->getMessage()],JSON_UNESCAPED_UNICODE|JSON_INVALID_UTF8_SUBSTITUTE);
+          }
+          PHP
+          python3 - "$work/repair.php" "$token" "$app" <<'PY'
+          import sys
+          p,t,a=sys.argv[1:]
+          s=open(p,encoding='utf-8').read().replace('__TOKEN__',t).replace('__APP__',a)
+          open(p,'w',encoding='utf-8').write(s)
+          PY
+          code="$(curl --silent --show-error --connect-timeout 15 --max-time 60 --output "$work/upload.json" --write-out "%{http_code}" \
+            --request POST --header "Authorization: cpanel ${CPANEL_USERNAME}:${CPANEL_API_TOKEN}" \
+            --data-urlencode "dir=$docroot" --data-urlencode "file=$filename" \
+            --data-urlencode "content@$work/repair.php" --data-urlencode "charset=utf-8" "$base/Fileman/save_file_content")"
+          [[ "$code" == "200" ]]
+          python3 - "$work/upload.json" <<'PY'
+          import json,sys
+          o=json.load(open(sys.argv[1]))
+          if o.get('status')!=1: raise SystemExit("Runner upload failed: "+str(o.get('errors')))
+          PY
+          code="$(curl --silent --show-error --connect-timeout 15 --max-time 240 --output "$work/result.json" --write-out "%{http_code}" \
+            --request POST --header "Authorization: Bearer $token" --data "repair=1" "https://kargozarr.ir/$filename")"
+          echo "Repair HTTP: $code"
+          [[ "$code" == "200" ]] || { cat "$work/result.json"; exit 1; }
+          python3 - "$work/result.json" <<'PY'
+          import json,sys
+          o=json.load(open(sys.argv[1],encoding='utf-8'))
+          if 'error' in o: raise SystemExit(str(o))
+          for r in o.get('results',[]):
+              print(r['path'],"exit",r['exit_code'])
+              if r.get('output'): print(r['output'])
+          print("Verified tables:",o.get('tables'))
+          print("Verified columns:",o.get('columns'))
+          if not o.get('verified'): raise SystemExit("Schema verification failed")
+          print("Production service catalog and request schema repair succeeded.")
+          PY
+          echo "Temporary runner cleanup will execute."
