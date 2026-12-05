@@ -43,6 +43,17 @@ class _KargozarAppState extends State<KargozarApp>{
  home:Directionality(textDirection:TextDirection.rtl,child:_loading?const Scaffold(body:Center(child:CircularProgressIndicator())):MainShell(api:_api,requests:_requests,signedIn:_signedIn,onLogin:_login,onLogout:_logout)),
  );
 }
+String _toEnglishDigits(String value) => value.replaceAllMapped(
+      RegExp(r'[۰-۹٠-٩]'),
+      (match) {
+        final digit = match.group(0)!.codeUnitAt(0);
+        if (digit >= 0x06F0 && digit <= 0x06F9) {
+          return String.fromCharCode(digit - 0x06F0 + 0x30);
+        }
+        return String.fromCharCode(digit - 0x0660 + 0x30);
+      },
+    );
+
 class OtpDialog extends StatefulWidget {
   const OtpDialog({super.key, required this.session});
   final CustomerSession session;
@@ -66,7 +77,7 @@ class _OtpDialogState extends State<OtpDialog> {
   }
 
   Future<void> _submit() async {
-    final mobile = _mobile.text.trim();
+    final mobile = _toEnglishDigits(_mobile.text.trim());
     if (!RegExp(r'^09\d{9}$').hasMatch(mobile)) {
       setState(() => _error = 'شماره موبایل معتبر وارد کن.');
       return;
@@ -88,7 +99,7 @@ class _OtpDialogState extends State<OtpDialog> {
       } else {
         await widget.session.verifyOtp(
           mobile: mobile,
-          code: _code.text.trim(),
+          code: _toEnglishDigits(_code.text.trim()),
         );
         if (mounted) Navigator.pop(context, true);
       }
@@ -122,7 +133,7 @@ class _OtpDialogState extends State<OtpDialog> {
   }
 
   Future<void> _resend() async {
-    final mobile = _mobile.text.trim();
+    final mobile = _toEnglishDigits(_mobile.text.trim());
     setState(() {
       _busy = true;
       _error = null;
