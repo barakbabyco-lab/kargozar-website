@@ -39,8 +39,8 @@ jobs:
               print("Errors:",obj.get("errors")); raise SystemExit(0)
           d=obj.get("data",{})
           s=d.get("content","") if isinstance(d,dict) else ""
-          print(s[:10000])
-          if len(s)>10000: print("[TRUNCATED]")
+          print(s[-25000:])
+          if len(s)>25000: print("[SHOWING LAST 25000 CHARACTERS]")
           PY
           }
           list_dir() {
