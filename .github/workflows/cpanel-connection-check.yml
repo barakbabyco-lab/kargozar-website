@@ -48,7 +48,7 @@ jobs:
           echo "Sanitized response body (maximum 1200 characters):"
           python3 -c 'import os,sys; s=sys.stdin.read().replace(os.environ["CPANEL_API_TOKEN"], "[REDACTED]"); print(s[:1200])' < "$body_file"
 
-          if [[ "$auth_code" == "200" ]] && jq -e '.result.status == 1' "$body_file" >/dev/null; then
+          if [[ "$auth_code" == "200" ]] && jq -e '.status == 1 and (.data | type == "array") and (.data | length > 0)' "$body_file" >/dev/null; then
             echo "SUCCESS: cPanel accepted the API token and the documented read-only UAPI call succeeded."
             exit 0
           fi
