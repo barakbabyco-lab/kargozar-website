@@ -37,6 +37,10 @@ class StaffCatalogController extends Controller
             'description' => ['nullable', 'string', 'max:2000'],
             'sort_order' => ['nullable', 'integer', 'min:0', 'max:100000'],
             'is_active' => ['sometimes', 'boolean'],
+            'seo_title' => ['nullable', 'string', 'max:70'],
+            'seo_description' => ['nullable', 'string', 'max:180'],
+            'seo_content' => ['nullable', 'string', 'max:50000'],
+            'is_indexable' => ['sometimes', 'boolean'],
         ]);
 
         if ($validator->fails()) {
@@ -68,6 +72,10 @@ class StaffCatalogController extends Controller
             'description' => ['sometimes', 'nullable', 'string', 'max:2000'],
             'sort_order' => ['sometimes', 'integer', 'min:0', 'max:100000'],
             'is_active' => ['sometimes', 'boolean'],
+            'seo_title' => ['sometimes', 'nullable', 'string', 'max:70'],
+            'seo_description' => ['sometimes', 'nullable', 'string', 'max:180'],
+            'seo_content' => ['sometimes', 'nullable', 'string', 'max:50000'],
+            'is_indexable' => ['sometimes', 'boolean'],
         ]);
 
         $validator->after(function ($validator) use ($request, $category): void {
@@ -152,6 +160,20 @@ class StaffCatalogController extends Controller
             'base_price' => ['nullable', 'numeric', 'min:0', 'max:99999999999'],
             'sort_order' => ['nullable', 'integer', 'min:0', 'max:100000'],
             'is_active' => ['sometimes', 'boolean'],
+            'seo_title' => ['nullable', 'string', 'max:70'],
+            'seo_description' => ['nullable', 'string', 'max:180'],
+            'summary' => ['nullable', 'string', 'max:2000'],
+            'activity_description' => ['nullable', 'string', 'max:20000'],
+            'prerequisites' => ['nullable', 'array', 'max:100'],
+            'prerequisites.*' => ['string', 'max:500'],
+            'required_documents' => ['nullable', 'array', 'max:100'],
+            'required_documents.*' => ['string', 'max:500'],
+            'process_steps' => ['nullable', 'array', 'max:50'],
+            'process_steps.*' => ['string', 'max:1000'],
+            'official_source_name' => ['nullable', 'string', 'max:160'],
+            'official_source_url' => ['nullable', 'url', 'max:2048'],
+            'source_checked_at' => ['nullable', 'date'],
+            'is_indexable' => ['sometimes', 'boolean'],
         ]);
 
         if ($validator->fails()) {
@@ -184,6 +206,20 @@ class StaffCatalogController extends Controller
             'base_price' => ['sometimes', 'nullable', 'numeric', 'min:0', 'max:99999999999'],
             'sort_order' => ['sometimes', 'integer', 'min:0', 'max:100000'],
             'is_active' => ['sometimes', 'boolean'],
+            'seo_title' => ['nullable', 'string', 'max:70'],
+            'seo_description' => ['nullable', 'string', 'max:180'],
+            'summary' => ['nullable', 'string', 'max:2000'],
+            'activity_description' => ['nullable', 'string', 'max:20000'],
+            'prerequisites' => ['nullable', 'array', 'max:100'],
+            'prerequisites.*' => ['string', 'max:500'],
+            'required_documents' => ['nullable', 'array', 'max:100'],
+            'required_documents.*' => ['string', 'max:500'],
+            'process_steps' => ['nullable', 'array', 'max:50'],
+            'process_steps.*' => ['string', 'max:1000'],
+            'official_source_name' => ['nullable', 'string', 'max:160'],
+            'official_source_url' => ['nullable', 'url', 'max:2048'],
+            'source_checked_at' => ['nullable', 'date'],
+            'is_indexable' => ['sometimes', 'boolean'],
         ]);
 
         if ($validator->fails()) {
