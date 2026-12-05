@@ -35,6 +35,9 @@ jobs:
             "https://raw.githubusercontent.com/barakbabyco-lab/kargozar-website/main/backend/resources/views/welcome.blade.php" \
             --output "$work/welcome.new"
           grep -q 'data-kargozar-shell="public-four-page"' "$work/welcome.new"
+          grep -q 'class="icon-row"' "$work/welcome.new"
+          grep -q 'function showCategoryChildren' "$work/welcome.new"
+          grep -q 'const serviceCategoryTree=' "$work/welcome.new"
           test -s "$work/welcome.new"
 
           echo "Reading the current live view for backup."
