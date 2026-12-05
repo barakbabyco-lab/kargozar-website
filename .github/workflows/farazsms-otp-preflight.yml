@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - '.github/workflows/farazsms-otp-preflight.yml'
+      - 'backend/SMS_SETUP.md'
   workflow_dispatch:
 
 permissions:
