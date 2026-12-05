@@ -70,7 +70,8 @@ class SupportChatApiTest extends TestCase
         $this->actingAs($customer, 'sanctum')
             ->postJson('/api/v1/me/support-conversations/'.$id.'/messages', ['body' => 'مدارک لازم چیست؟'])
             ->assertCreated()
-            ->assertJsonPath('data.sender_type', 'customer');
+            ->assertJsonPath('data.messages.2.sender_type', 'customer')
+            ->assertJsonPath('data.messages.3.sender_type', 'assistant');
 
         $this->actingAs($customer, 'sanctum')
             ->getJson('/api/v1/me/support-conversations/'.$id.'/messages')
@@ -99,7 +100,8 @@ class SupportChatApiTest extends TestCase
         $this->withHeader('X-Support-Guest-Token', $guestToken)
             ->postJson('/api/v1/guest/support-conversations/'.$id.'/messages', ['body' => 'مدارک لازم چیست؟'])
             ->assertCreated()
-            ->assertJsonPath('data.sender_type', 'customer');
+            ->assertJsonPath('data.messages.2.sender_type', 'customer')
+            ->assertJsonPath('data.messages.3.sender_type', 'assistant');
 
         $this->withHeader('X-Support-Guest-Token', $guestToken)
             ->getJson('/api/v1/guest/support-conversations/'.$id.'/messages')
