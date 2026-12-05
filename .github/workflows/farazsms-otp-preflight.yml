@@ -1,0 +1,84 @@
+name: KarGozar FarazSMS OTP Preflight
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/farazsms-otp-preflight.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check server configuration and inspect FarazSMS lines/patterns without exposing credentials
+        shell: bash
+        env:
+          CPANEL_HOST: wphost2.unitedhost.org
+          CPANEL_USERNAME: onnusrbl
+          CPANEL_API_TOKEN: ${{ secrets.CPANEL_API_TOKEN1 }}
+        run: |
+          set -euo pipefail
+          [[ -n "${CPANEL_API_TOKEN}" ]] || { echo "::error::Missing cPanel API token"; exit 1; }
+          tmp="$(mktemp -d)"
+          trap 'rm -rf "$tmp"' EXIT
+          curl --fail --silent --show-error --connect-timeout 15 --max-time 45 --get \
+            --output "$tmp/env.json" \
+            --header "Authorization: cpanel ${CPANEL_USERNAME}:${CPANEL_API_TOKEN}" \
+            "https://${CPANEL_HOST}:2083/execute/Fileman/get_file_content" \
+            --data-urlencode "dir=/home/${CPANEL_USERNAME}/apps/kargozar-api-new/public/app" \
+            --data-urlencode "file=.env" \
+            --data-urlencode "to_charset=utf-8"
+          python3 - "$tmp/env.json" <<'PY'
+          import json, re, sys, urllib.request
+          obj=json.load(open(sys.argv[1]))
+          if obj.get("status") != 1:
+              print("RESULT: Could not read the production Laravel .env file.")
+              print("UAPI errors:", obj.get("errors"))
+              raise SystemExit(2)
+          raw=(obj.get("data") or {}).get("content","")
+          if not raw:
+              print("RESULT: Production .env file is empty or unavailable.")
+              raise SystemExit(2)
+          env={}
+          for line in raw.splitlines():
+              m=re.match(r'^\s*([A-Z0-9_]+)\s*=\s*(.*?)\s*$',line)
+              if m:
+                  value=m.group(2).strip()
+                  if len(value)>=2 and value[0]==value[-1] and value[0] in ('"', "'"):
+                      value=value[1:-1]
+                  env[m.group(1)]=value
+          keys=['OTP_PROVIDER','FARAZSMS_API_KEY','FARAZSMS_OTP_PATTERN_CODE','FARAZSMS_LINE_NUMBER']
+          print("Production OTP configuration status (secret values are never printed):")
+          for key in keys:
+              value=env.get(key,'')
+              print(f"{key}: {'SET' if value else 'MISSING'}")
+          if not env.get('FARAZSMS_API_KEY'):
+              print("RESULT: FarazSMS API key is not configured on the production server.")
+              raise SystemExit(0)
+          headers={'Api-Key':env['FARAZSMS_API_KEY'],'Accept':'application/json'}
+          for label,path in [('Authorized sender lines','/ws/v1/lines/accessible'),('Approved SMS patterns','/ws/v1/patterns')]:
+              req=urllib.request.Request('https://api.iranpayamak.com'+path,headers=headers)
+              try:
+                  with urllib.request.urlopen(req,timeout=20) as response:
+                      data=json.loads(response.read().decode('utf-8'))
+              except Exception as exc:
+                  print(label+': API request failed ('+type(exc).__name__+').')
+                  raise SystemExit(3)
+              print('\n'+label+':')
+              def safe(x):
+                  allowed={'id','code','name','title','line_number','number','from_number','status','variables','params','pattern','pattern_code','is_active','active','type','data','items','result','message'}
+                  if isinstance(x,dict):
+                      return {k:safe(v) for k,v in x.items() if k.lower() in allowed}
+                  if isinstance(x,list):
+                      return [safe(v) for v in x]
+                  if isinstance(x,(str,int,float,bool)) or x is None:
+                      return x
+                  return str(type(x).__name__)
+              print(json.dumps(safe(data),ensure_ascii=False,indent=2))
+          print('\nRESULT: Read-only FarazSMS account inspection finished. No SMS was sent and no server files were changed.')
+          PY
