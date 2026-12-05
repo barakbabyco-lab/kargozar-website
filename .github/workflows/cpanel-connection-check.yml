@@ -11,7 +11,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 3
     steps:
-      - name: Verify cPanel UAPI authentication (read-only)
+      - name: Diagnose cPanel UAPI access (read-only)
         shell: bash
         env:
           CPANEL_HOST: wphost2.unitedhost.org
@@ -25,26 +25,33 @@ jobs:
             exit 1
           fi
 
-          response_file="$(mktemp)"
-          trap 'rm -f "$response_file"' EXIT
+          url="https://${CPANEL_HOST}:2083/execute/DomainInfo/list_domains"
+          headers_file="$(mktemp)"
+          body_file="$(mktemp)"
+          trap 'rm -f "$headers_file" "$body_file"' EXIT
 
-          http_code="$(curl --silent --show-error \
-            --connect-timeout 15 --max-time 45 \
-            --output "$response_file" --write-out "%{http_code}" \
-            --header "Authorization: cpanel ${CPANEL_USERNAME}:${CPANEL_API_TOKEN}" \
-            "https://${CPANEL_HOST}:2083/execute/DomainInfo/list_domains")"
+          unauth_code="$(curl --silent --show-error --connect-timeout 15 --max-time 45 \
+            --output /dev/null --write-out "%{http_code}" "$url")"
+          echo "Unauthenticated probe: HTTP ${unauth_code}"
 
-          echo "cPanel HTTPS response: HTTP ${http_code}"
+          auth_code="$(curl --silent --show-error --connect-timeout 15 --max-time 45 \
+            --dump-header "$headers_file" --output "$body_file" --write-out "%{http_code}" \
+            --header "Authorization: cpanel ${CPANEL_USERNAME}:${CPANEL_API_TOKEN}" "$url")"
+          echo "Authenticated probe: HTTP ${auth_code}"
 
-          if [[ "$http_code" != "200" ]]; then
-            echo "cPanel API request did not return HTTP 200. Response body is withheld to avoid exposing account data."
-            exit 1
+          echo "Safe response headers:"
+          grep -iE '^(HTTP/|server:|content-type:|www-authenticate:|cf-ray:|x-sucuri-id:|x-mod-security:)' "$headers_file" | head -n 8 || true
+
+          if [[ "$auth_code" == "200" ]] && jq -e '(.status == 1) or (.metadata.result == 1)' "$body_file" >/dev/null; then
+            echo "SUCCESS: cPanel API token authenticated and the read-only request succeeded."
+            exit 0
           fi
 
-          if ! jq -e '(.status == 1) or (.metadata.result == 1)' "$response_file" >/dev/null; then
-            echo "The server responded, but UAPI did not report success. Response body is withheld."
-            exit 1
+          if [[ "$unauth_code" == "403" && "$auth_code" == "403" ]]; then
+            echo "DIAGNOSIS: both requests are blocked with HTTP 403; likely server firewall/WAF or source-IP policy, not a token-format issue."
+          elif [[ "$unauth_code" != "200" && "$auth_code" == "403" ]]; then
+            echo "DIAGNOSIS: authenticated request is forbidden while unauthenticated request is not; inspect token validity, token restrictions, and cPanel account permissions."
+          else
+            echo "DIAGNOSIS: inspect the status codes and safe response headers above; response body is intentionally withheld."
           fi
-
-          echo "SUCCESS: cPanel API token authenticated and the read-only DomainInfo/list_domains request succeeded."
-          echo "No files, settings, or database records were changed."
+          exit 1
