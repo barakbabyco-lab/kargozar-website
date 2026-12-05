@@ -8,9 +8,12 @@ use App\Models\IdempotencyKey;
 use App\Models\RequestEvent;
 use App\Models\Service;
 use App\Models\ServiceRequest;
+use App\Models\ServiceRequestDocument;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
@@ -25,6 +28,7 @@ class ServiceRequestController extends Controller
             ->with([
                 'service:id,title',
                 'events' => fn ($events) => $events->whereNull('internal_note'),
+                'documents',
             ])
             ->latest()
             ->paginate(20);
@@ -192,5 +196,26 @@ class ServiceRequestController extends Controller
             ->firstOrFail();
 
         return new ServiceRequestResource($serviceRequest);
+    }
+
+    public function downloadDocument(Request $request, string $trackingCode, int $documentId): BinaryFileResponse
+    {
+        $serviceRequest = ServiceRequest::query()
+            ->where('customer_id', $request->user()->getAuthIdentifier())
+            ->where('tracking_code', $trackingCode)
+            ->firstOrFail();
+
+        $document = ServiceRequestDocument::query()
+            ->where('service_request_id', $serviceRequest->id)
+            ->whereKey($documentId)
+            ->firstOrFail();
+
+        abort_unless(Storage::disk('local')->exists($document->stored_path), 404);
+
+        return response()->download(
+            Storage::disk('local')->path($document->stored_path),
+            $document->original_name,
+            ['X-Content-Type-Options' => 'nosniff'],
+        );
     }
 }
