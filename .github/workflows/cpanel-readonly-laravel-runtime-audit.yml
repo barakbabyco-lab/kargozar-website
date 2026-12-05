@@ -73,5 +73,7 @@ jobs:
           call_file "$app/resources/views" "welcome.blade.php"
           call_file "$app/bootstrap" "app.php"
           list_dir "$app/bootstrap/cache"
+          list_dir "$app/storage/logs"
+          call_file "$app/storage/logs" "laravel.log"
           list_dir "$app/storage/framework/views"
           echo "Read-only runtime audit complete."
