@@ -43,6 +43,25 @@ class CustomerApiTest extends TestCase
         ]);
     }
 
+    public function test_otp_login_accepts_persian_and_arabic_indic_digits(): void
+    {
+        $delivery = new TestOtpDelivery;
+        $this->app->instance(OtpDelivery::class, $delivery);
+
+        $this->postJson('/api/v1/auth/otp/request', [
+            'mobile' => '۰۹۱۲۰۰۰۰۰۰۹',
+        ])->assertStatus(202);
+
+        $this->assertNotNull($delivery->lastCode);
+        $persianCode = strtr($delivery->lastCode, ['0'=>'۰','1'=>'۱','2'=>'۲','3'=>'۳','4'=>'۴','5'=>'۵','6'=>'۶','7'=>'۷','8'=>'۸','9'=>'۹']);
+
+        $this->postJson('/api/v1/auth/otp/verify', [
+            'mobile' => '۰۹۱۲۰۰۰۰۰۰۹',
+            'code' => $persianCode,
+        ])->assertOk()
+            ->assertJsonPath('data.customer.mobile', '09120000009');
+    }
+
     public function test_customer_can_create_and_replay_an_idempotent_service_request(): void
     {
         $customer = Customer::create([
