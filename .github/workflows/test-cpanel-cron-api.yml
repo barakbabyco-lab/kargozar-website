@@ -31,5 +31,8 @@ jobs:
           rows=r.get("data",[])
           print("Existing cron entries:",len(rows) if isinstance(rows,list) else "unknown")
           print("API result:",r.get("event",{}).get("result"))
+          for x in rows if isinstance(rows,list) else []:
+              if isinstance(x,dict) and "otp-migration-once.log" in x.get("command",""):
+                  print("TEMP_OTP_CRON",x.get("count"),x.get("command"))
           PY
 
