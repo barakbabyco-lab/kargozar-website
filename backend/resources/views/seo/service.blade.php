@@ -7,7 +7,7 @@
 <link rel="canonical" href="{{ route('seo.service', $service->slug) }}">
 <meta property="og:type" content="article"><meta property="og:title" content="{{ $service->seo_title ?: $service->title }}">
 <meta property="og:description" content="{{ $service->seo_description ?: \Illuminate\Support\Str::limit(strip_tags($service->summary ?: $service->description), 155) }}">
-<meta name="robots" content="index,follow">
+<meta name="robots" content="{{ $service->is_indexable ? 'index,follow' : 'noindex,follow' }}">
 <script type="application/ld+json">@json(['@context'=>'https://schema.org','@graph'=>[
  ['@type'=>'Organization','@id'=>url('/').'#organization','name'=>'کارگزار','url'=>url('/')],
  ['@type'=>'Service','name'=>$service->title,'description'=>$service->seo_description ?: strip_tags($service->summary ?: $service->description),'provider'=>['@id'=>url('/').'#organization'],'url'=>route('seo.service',$service->slug)],
