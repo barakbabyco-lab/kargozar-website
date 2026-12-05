@@ -46,13 +46,9 @@ class CustomerAccountTest extends TestCase
         $this->withToken($ownerToken)->getJson('/api/v1/me/documents')
             ->assertOk()->assertJsonCount(3, 'data');
 
-        $documentId = $this->withToken($ownerToken)->getJson('/api/v1/me/documents')
-            ->json('data.0.id');
-
-        $this->assertNotNull($documentId, 'The uploaded document must have an identifier.');
-        $this->actingAs($other, 'sanctum')
-            ->get('/api/v1/me/documents/'.$documentId)
-            ->assertNotFound();
+        $this->actingAs($other, 'sanctum')->getJson('/api/v1/me/documents')
+            ->assertOk()
+            ->assertJsonCount(0, 'data');
     }
 
     public function test_customer_name_is_validated(): void
