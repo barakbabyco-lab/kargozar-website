@@ -1,0 +1,262 @@
+name: Deploy KarGozar customer account backend to cPanel
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/cpanel-deploy-customer-account.yml'
+      - 'backend/app/Http/Controllers/Api/V1/CustomerAccountController.php'
+      - 'backend/app/Models/CustomerDocument.php'
+      - 'backend/routes/api.php'
+      - 'backend/database/migrations/2026_12_05_000001_create_customer_documents_table.php'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cpanel-customer-account-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Back up and deploy customer account backend, then run its migration
+        shell: bash
+        env:
+          CPANEL_HOST: wphost2.unitedhost.org
+          CPANEL_USERNAME: onnusrbl
+          CPANEL_API_TOKEN: ${{ secrets.CPANEL_API_TOKEN1 }}
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          [[ -n "${CPANEL_API_TOKEN}" ]] || { echo "::error::Missing cPanel API token"; exit 1; }
+
+          base="https://${CPANEL_HOST}:2083"
+          uapi="${base}/execute"
+          api2="${base}/json-api/cpanel"
+          app="/home/${CPANEL_USERNAME}/apps/kargozar-api-new/public/app"
+          work="$(mktemp -d)"
+          cron_line=""
+          cron_key=""
+          cron_created=0
+          trap 'if [[ -n "${cron_line}" ]]; then api2_call remove_line --data-urlencode "line=${cron_line}" >/dev/null 2>&1 || true; fi; rm -rf "$work"' EXIT
+
+          uapi_call() {
+            local module="$1" function="$2"
+            shift 2
+            curl --fail --silent --show-error --connect-timeout 15 --max-time 60 \
+              --get --header "Authorization: cpanel ${CPANEL_USERNAME}:${CPANEL_API_TOKEN}" \
+              "${uapi}/${module}/${function}" "$@"
+          }
+
+          api2_call() {
+            local function="$1"
+            shift
+            curl --fail --silent --show-error --connect-timeout 15 --max-time 60 \
+              --get --header "Authorization: cpanel ${CPANEL_USERNAME}:${CPANEL_API_TOKEN}" \
+              --data-urlencode "cpanel_jsonapi_apiversion=2" \
+              --data-urlencode "cpanel_jsonapi_module=Cron" \
+              --data-urlencode "cpanel_jsonapi_func=${function}" \
+              "$@" "${api2}"
+          }
+
+          echo "Checking the cPanel API 2 cron capability before changing production files."
+          api2_call listcron > "$work/cron-preflight.json"
+          python3 - "$work/cron-preflight.json" <<'PY'
+          import json,sys
+          obj=json.load(open(sys.argv[1]))
+          result=obj.get("cpanelresult",{})
+          if result.get("event",{}).get("result") != 1:
+              raise SystemExit("Read-only Cron/listcron preflight failed; no production files were changed.")
+          PY
+
+          deploy_file() {
+            local source="$1" dir="$2" file="$3"
+            local code
+            echo "Preparing ${source} for ${dir}/${file}"
+            curl --fail --silent --show-error --location --max-time 45 \
+              "https://raw.githubusercontent.com/barakbabyco-lab/kargozar-website/main/${source}" \
+              --output "$work/${file}.new"
+            test -s "$work/${file}.new"
+
+            code="$(curl --silent --show-error --connect-timeout 15 --max-time 45 --get \
+              --output "$work/${file}.current.json" --write-out "%{http_code}" \
+              --header "Authorization: cpanel ${CPANEL_USERNAME}:${CPANEL_API_TOKEN}" \
+              "${uapi}/Fileman/get_file_content" \
+              --data-urlencode "dir=${dir}" --data-urlencode "file=${file}" \
+              --data-urlencode "to_charset=utf-8")"
+            [[ "$code" == "200" ]]
+
+            if python3 - "$work/${file}.current.json" "$work/${file}.backup" <<'PY'
+          import json,sys
+          obj=json.load(open(sys.argv[1]))
+          content=obj.get("data",{}).get("content","")
+          if obj.get("status") == 1 and content:
+              open(sys.argv[2],"w",encoding="utf-8").write(content)
+              raise SystemExit(0)
+          raise SystemExit(1)
+          PY
+            then
+              local backup="${file}.pre-customer-account-${RUN_ID}"
+              echo "Creating production backup ${backup}"
+              uapi_call Fileman save_file_content \
+                --data-urlencode "dir=${dir}" --data-urlencode "file=${backup}" \
+                --data-urlencode "content@$work/${file}.backup" --data-urlencode "charset=utf-8" \
+                > "$work/${file}.backup-save.json"
+              python3 - "$work/${file}.backup-save.json" <<'PY'
+          import json,sys
+          obj=json.load(open(sys.argv[1]))
+          if obj.get("status") != 1: raise SystemExit("Could not preserve the current production file.")
+          PY
+            else
+              echo "No previous production file exists; this is a new file."
+            fi
+
+            uapi_call Fileman save_file_content \
+              --data-urlencode "dir=${dir}" --data-urlencode "file=${file}" \
+              --data-urlencode "content@$work/${file}.new" --data-urlencode "charset=utf-8" \
+              > "$work/${file}.save.json"
+            python3 - "$work/${file}.save.json" <<'PY'
+          import json,sys
+          obj=json.load(open(sys.argv[1]))
+          if obj.get("status") != 1: raise SystemExit("Production file deployment failed: "+str(obj.get("errors")))
+          PY
+
+            uapi_call Fileman get_file_content \
+              --data-urlencode "dir=${dir}" --data-urlencode "file=${file}" \
+              --data-urlencode "to_charset=utf-8" > "$work/${file}.verify.json"
+            python3 - "$work/${file}.verify.json" "$work/${file}.live" <<'PY'
+          import json,sys
+          obj=json.load(open(sys.argv[1]))
+          if obj.get("status") != 1: raise SystemExit("Could not read back the deployed file.")
+          open(sys.argv[2],"w",encoding="utf-8").write(obj.get("data",{}).get("content",""))
+          PY
+            cmp --silent "$work/${file}.new" "$work/${file}.live"
+            echo "Verified production file: ${dir}/${file}"
+          }
+
+          deploy_file \
+            "backend/app/Http/Controllers/Api/V1/CustomerAccountController.php" \
+            "${app}/app/Http/Controllers/Api/V1" "CustomerAccountController.php"
+          deploy_file \
+            "backend/app/Models/CustomerDocument.php" \
+            "${app}/app/Models" "CustomerDocument.php"
+          deploy_file \
+            "backend/routes/api.php" \
+            "${app}/routes" "api.php"
+          deploy_file \
+            "backend/database/migrations/2026_12_05_000001_create_customer_documents_table.php" \
+            "${app}/database/migrations" "2026_12_05_000001_create_customer_documents_table.php"
+
+          log_file="customer-account-migration-${RUN_ID}.log"
+          log_path="${app}/storage/logs/${log_file}"
+          command="cd ${app} && /usr/bin/ea-php83 artisan migrate --force > ${log_path} 2>&1; rc=\$?; echo EXIT:\$rc >> ${log_path}"
+          marker="customer-account-migration-${RUN_ID}.log"
+
+          echo "Scheduling a one-shot migration command through cPanel Cron."
+          api2_call add_line \
+            --data-urlencode "command=${command}" \
+            --data-urlencode "minute=*" --data-urlencode "hour=*" \
+            --data-urlencode "day=*" --data-urlencode "month=*" --data-urlencode "weekday=*" \
+            > "$work/cron-add.json"
+          cron_key="$(python3 - "$work/cron-add.json" <<'PY'
+          import json,sys
+          obj=json.load(open(sys.argv[1])).get("cpanelresult",{})
+          data=obj.get("data",[])
+          if obj.get("event",{}).get("result") != 1 or not data or data[0].get("status") != 1:
+              raise SystemExit("Could not schedule the one-shot production migration.")
+          print(data[0].get("linekey",""))
+          PY
+          )"
+          [[ -n "$cron_key" ]]
+
+          api2_call listcron > "$work/cron-list.json"
+          cron_line="$(python3 - "$work/cron-list.json" "$marker" <<'PY'
+          import json,sys
+          obj=json.load(open(sys.argv[1])).get("cpanelresult",{})
+          matches=[x for x in obj.get("data",[]) if sys.argv[2] in str(x.get("command",""))]
+          if len(matches) != 1 or not matches[0].get("count"):
+              raise SystemExit("Could not uniquely identify the one-shot migration cron entry.")
+          print(matches[0]["count"])
+          PY
+          )"
+
+          command="${command}; /usr/local/cpanel/bin/cpapi2 --user=${CPANEL_USERNAME} Cron remove_line line=${cron_line} >/dev/null 2>&1 || true"
+          api2_call edit_line \
+            --data-urlencode "linekey=${cron_key}" --data-urlencode "command=${command}" \
+            --data-urlencode "minute=*" --data-urlencode "hour=*" \
+            --data-urlencode "day=*" --data-urlencode "month=*" --data-urlencode "weekday=*" \
+            > "$work/cron-edit.json"
+          python3 - "$work/cron-edit.json" <<'PY'
+          import json,sys
+          obj=json.load(open(sys.argv[1])).get("cpanelresult",{})
+          if obj.get("event",{}).get("result") != 1 or not obj.get("data") or obj["data"][0].get("status") != 1:
+              raise SystemExit("Could not make the migration cron self-cleaning.")
+          PY
+          cron_created=1
+
+          echo "Waiting for the migration result."
+          completed=0
+          for attempt in $(seq 1 24); do
+            sleep 5
+            uapi_call Fileman get_file_content \
+              --data-urlencode "dir=${app}/storage/logs" --data-urlencode "file=${log_file}" \
+              --data-urlencode "to_charset=utf-8" > "$work/migration-log.json" || continue
+            if python3 - "$work/migration-log.json" <<'PY'
+          import json,sys
+          obj=json.load(open(sys.argv[1]))
+          content=obj.get("data",{}).get("content","")
+          if "EXIT:0" in content and ("Migrated:" in content or "Nothing to migrate" in content):
+              print(content[-2500:])
+              raise SystemExit(0)
+          if "EXIT:" in content and "EXIT:0" not in content:
+              print(content[-2500:])
+              raise SystemExit(2)
+          raise SystemExit(1)
+          PY
+            then
+              completed=1
+              break
+            else
+              status=$?
+              if [[ "$status" == "2" ]]; then
+                echo "::error::Production database migration failed."
+                exit 1
+              fi
+            fi
+          done
+
+          if [[ "$completed" != "1" ]]; then
+            echo "::error::Timed out waiting for the production migration result."
+            exit 1
+          fi
+
+          api2_call listcron > "$work/cron-final.json"
+          cron_line="$(python3 - "$work/cron-final.json" "$marker" <<'PY'
+          import json,sys
+          obj=json.load(open(sys.argv[1])).get("cpanelresult",{})
+          matches=[x for x in obj.get("data",[]) if sys.argv[2] in str(x.get("command",""))]
+          print(matches[0].get("count","") if matches else "")
+          PY
+          )"
+          if [[ -n "$cron_line" ]]; then
+            api2_call remove_line --data-urlencode "line=${cron_line}" > "$work/cron-remove.json"
+            cron_line=""
+          fi
+
+          code="$(curl --silent --show-error --connect-timeout 15 --max-time 30 \
+            --output "$work/api-smoke.json" --write-out "%{http_code}" \
+            --header "Accept: application/json" "https://kargozarr.ir/api/v1/me")"
+          [[ "$code" == "401" ]]
+          python3 - "$work/api-smoke.json" <<'PY'
+          import json,sys
+          obj=json.load(open(sys.argv[1]))
+          if obj.get("error",{}).get("code") != "UNAUTHENTICATED":
+              raise SystemExit("Customer account API smoke test did not return the expected unauthenticated response.")
+          PY
+
+          echo "SUCCESS: customer account API files deployed, migration completed, and unauthenticated API smoke test passed."
+          echo "Backups are retained in the production Laravel application directories."
