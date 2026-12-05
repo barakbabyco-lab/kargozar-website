@@ -1,0 +1,54 @@
+name: cPanel Read-only Document Root Audit
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - name: Inspect domain roots and Laravel public layout
+        shell: bash
+        env:
+          CPANEL_HOST: wphost2.unitedhost.org
+          CPANEL_USERNAME: onnusrbl
+          CPANEL_API_TOKEN: ${{ secrets.CPANEL_API_TOKEN1 }}
+        run: |
+          set -euo pipefail
+          [[ -n "${CPANEL_API_TOKEN}" ]] || { echo "::error::Missing token"; exit 1; }
+          base="https://${CPANEL_HOST}:2083/execute"
+          body="$(mktemp)"
+          trap 'rm -f "$body"' EXIT
+          call() {
+            local module="$1" fn="$2"; shift 2
+            local code
+            code="$(curl --silent --show-error --connect-timeout 15 --max-time 45 --get --output "$body" --write-out "%{http_code}" --header "Authorization: cpanel ${CPANEL_USERNAME}:${CPANEL_API_TOKEN}" "$base/$module/$fn" "$@")"
+            echo
+            echo "=== $module/$fn HTTP $code ==="
+            [[ "$code" == "200" ]] || { echo "Request failed"; return 1; }
+            python3 - "$body" <<'PY'
+          import json,sys
+          obj=json.load(open(sys.argv[1])); r=obj.get("result",{})
+          print("UAPI status:",r.get("status",obj.get("status")))
+          if r.get("status",obj.get("status")) != 1: raise SystemExit(1)
+          d=r.get("data",obj.get("data"))
+          if isinstance(d,dict):
+              for k,v in d.items():
+                  if any(x in k.lower() for x in ("domain","document","root","home","path")):
+                      print(k+":",str(v)[:500])
+          elif isinstance(d,list):
+              for x in d[:60]:
+                  if isinstance(x,dict):
+                      print(json.dumps({k:x.get(k) for k in ("file","type","size","fullpath","path") if k in x},ensure_ascii=False))
+          else: print(str(d)[:1000])
+          PY
+          }
+          call DomainInfo single_domain_data --data-urlencode "domain=kargozarr.ir"
+          call Fileman list_files --data-urlencode "dir=/home/${CPANEL_USERNAME}/public_html"
+          call Fileman list_files --data-urlencode "dir=/home/${CPANEL_USERNAME}/apps/kargozar-api-new/public"
+          call Fileman list_files --data-urlencode "dir=/home/${CPANEL_USERNAME}/apps/kargozar-api-new/resources/views"
+          echo "Read-only audit complete; no changes made."
