@@ -4,8 +4,8 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#E30613">
 <link rel="manifest" href="/manifest.webmanifest">
-<link rel="icon" type="image/svg+xml" href="/icons/kargozar.svg">
-<link rel="apple-touch-icon" href="/icons/kargozar.svg">
+<link rel="icon" type="image/svg+xml" href="/kargozar-pwa.svg">
+<link rel="apple-touch-icon" href="/kargozar-pwa.svg">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="کارگزار">
 <meta name="application-name" content="کارگزار">
