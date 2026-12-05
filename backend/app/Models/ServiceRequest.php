@@ -44,4 +44,9 @@ class ServiceRequest extends Model
     {
         return $this->hasMany(RequestEvent::class)->latest();
     }
+
+    public function documents(): HasMany
+    {
+        return $this->hasMany(ServiceRequestDocument::class)->latest();
+    }
 }
