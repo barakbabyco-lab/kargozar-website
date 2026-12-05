@@ -46,6 +46,42 @@ class GuidedServiceFlowEngineTest extends TestCase
         $this->assertSame('logo', $conversation->fresh()->assistant_context['guided_flow']['answers']['mark_type']);
     }
 
+    public function test_it_accepts_a_natural_persian_description_for_a_choice_question(): void
+    {
+        $conversation = SupportConversation::query()->create(['status' => 'open']);
+        $engine = app(GuidedServiceFlowEngine::class);
+
+        $engine->handle('برای جواز کسب راهنمایی می‌خوام', (int) $conversation->id);
+        $conversation->messages()->create([
+            'sender_type' => 'customer',
+            'sender_id' => null,
+            'body' => 'من مغازه پوشاک دارم',
+        ]);
+
+        $reply = $engine->handle('من مغازه پوشاک دارم', (int) $conversation->id);
+
+        $this->assertStringContainsString('اسم دقیق شغل یا فعالیتتون چیه؟', $reply);
+        $this->assertSame('retail', $conversation->fresh()->assistant_context['guided_flow']['answers']['activity_group']);
+    }
+
+    public function test_it_accepts_a_descriptive_logo_answer_instead_of_only_a_menu_number(): void
+    {
+        $conversation = SupportConversation::query()->create(['status' => 'open']);
+        $engine = app(GuidedServiceFlowEngine::class);
+
+        $engine->handle('ثبت برند می‌خوام', (int) $conversation->id);
+        $conversation->messages()->create([
+            'sender_type' => 'customer',
+            'sender_id' => null,
+            'body' => 'لوگوی تصویری برند خودم',
+        ]);
+
+        $reply = $engine->handle('لوگوی تصویری برند خودم', (int) $conversation->id);
+
+        $this->assertStringContainsString('برند برای چه کالا یا خدماتی استفاده می‌شه؟', $reply);
+        $this->assertSame('logo', $conversation->fresh()->assistant_context['guided_flow']['answers']['mark_type']);
+    }
+
     public function test_conditional_questions_are_skipped_when_their_activity_group_does_not_apply(): void
     {
         $conversation = SupportConversation::query()->create(['status' => 'open']);

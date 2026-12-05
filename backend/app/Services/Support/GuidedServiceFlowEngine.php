@@ -289,10 +289,132 @@ class GuidedServiceFlowEngine
                 }
             }
 
+            $naturalAnswer = $this->inferNaturalChoice($question, $value);
+            if ($naturalAnswer !== null) {
+                return $naturalAnswer;
+            }
+
             return null;
         }
 
         return mb_substr(trim($message), 0, 500, 'UTF-8');
+    }
+
+    /**
+     * Map common conversational Persian answers to known choices.
+     * Return null when the wording is ambiguous; never force a guess.
+     */
+    private function inferNaturalChoice(array $question, string $value): ?string
+    {
+        $key = (string) ($question['key'] ?? '');
+        $patterns = [
+            'activity_group' => [
+                'retail' => '/فروشگاه|مغازه|خرده ?فروشی|پوشاک|لباس فروشی|لباس|بوتیک|خرازی|سوپرمارکت|فروشندگی/u',
+                'technical' => '/خدمات فنی|تعمیر|تعمیرگاه|برقکاری|برق کشی|تاسیسات|لوله کشی|مکانیک|نجاری/u',
+                'food_health' => '/غذایی|خوراکی|مواد غذایی|رستوران|کافه|فست ?فود|آرایشگاه|پیرایش|زیبایی|آرایشی|بهداشتی/u',
+                'production' => '/تولیدی|تولید|کارگاه|کارخانه/u',
+                'professional' => '/خدمات تخصصی|حرفه ای|مشاوره|مهندسی|پزشکی|حقوقی/u',
+                'other' => '/سایر|متفرقه|هیچکدام/u',
+            ],
+            'applicant_type' => [
+                'legal_person' => '/به نام شرکت|شرکت|موسسه|شخص حقوقی/u',
+                'natural_person' => '/به نام خودم|خودم|شخص حقیقی|شخصی/u',
+                'unknown' => '/هنوز مشخص نیست|نمی دانم|معلوم نیست/u',
+            ],
+            'premises_status' => [
+                'rented' => '/اجاره|مستاجر|استیجاری/u',
+                'owned' => '/ملکی|ملک خودم|مالک هستم|سند به نام خودم/u',
+                'business_right' => '/سرقفلی|حق کسب/u',
+                'not_selected' => '/مغازه ندارم|محل ندارم|هنوز محل|محل مشخص نکردم/u',
+            ],
+            'premises_document' => [
+                'lease_tracking' => '/اجاره نامه.*کد رهگیری|کد رهگیری.*اجاره نامه/u',
+                'lease_without_tracking' => '/اجاره نامه بدون کد|بدون کد رهگیری/u',
+                'deed' => '/سند مالکیت|سند دارم/u',
+                'other_document' => '/مدرک دیگر|مدرک دیگه|سایر مدارک/u',
+                'missing_or_unknown' => '/مدرک ندارم|مدرکی ندارم|مطمئن نیستم|اطلاع ندارم/u',
+            ],
+            'mark_type' => [
+                'combined' => '/نام و لوگو|هردو|هر دو|با هم/u',
+                'word_mark' => '/نام برند|اسم برند|عنوان برند|فقط نام/u',
+                'logo' => '/لوگو|نشان تصویری|فقط تصویر/u',
+            ],
+            'registration_status' => [
+                'renewal' => '/تمدید|قبلا ثبت شده/u',
+                'change' => '/تغییر مالکیت|تغییر مشخصات|انتقال مالکیت/u',
+                'in_progress' => '/در حال انجام|پرونده.*جریان|اقدام کردم/u',
+                'new' => '/اولین بار|تازه می خواهم|جدید ثبت/u',
+            ],
+            'business_type' => [
+                'retail' => '/فروشگاه|مغازه|خرده فروشی/u',
+                'wholesale' => '/عمده فروشی|پخش/u',
+                'services' => '/خدماتی|ارائه خدمات/u',
+                'production' => '/تولیدی|کارگاه|تولید/u',
+                'ecommerce' => '/اینترنتی|آنلاین|فروش آنلاین|فروشگاه اینترنتی/u',
+                'other' => '/ترکیبی|سایر/u',
+            ],
+            'staff_count' => [
+                'one' => '/فقط خودم|تنها|یک نفر/u',
+                '2_5' => '/دو تا پنج|۲ تا ۵|2 تا 5|پنج نفر/u',
+                '6_20' => '/شش تا بیست|۶ تا ۲۰|6 تا 20/u',
+                'over_20' => '/بیشتر از بیست|بالای بیست|بیش از ۲۰/u',
+            ],
+            'inventory' => [
+                'yes' => '/انبار دارم|موجودی کالا دارم|بله/u',
+                'no' => '/انبار ندارم|موجودی ندارم|خیر|نه/u',
+                'later' => '/بعدا|در آینده|فعلا نه/u',
+            ],
+            'payroll' => [
+                'yes' => '/حقوق و دستمزد دارم|پرسنل دارم|بله/u',
+                'no' => '/پرسنل ندارم|کارمند ندارم|خیر|نه/u',
+                'later' => '/در آینده|بعدا|فعلا نه/u',
+            ],
+            'invoice_type' => [
+                'official_tax' => '/فاکتور رسمی|مالیاتی/u',
+                'ordinary' => '/فاکتور معمولی|فاکتور عادی/u',
+                'both' => '/هر دو|هردو/u',
+                'unknown' => '/نمی دانم|مشخص نیست/u',
+            ],
+            'branches' => [
+                'one' => '/یک محل|یک شعبه/u',
+                '2_5' => '/دو تا پنج|۲ تا ۵|2 تا 5/u',
+                'over_5' => '/بیشتر از پنج|بیش از ۵/u',
+                'none' => '/محل ثابت ندارم|بدون محل/u',
+            ],
+            'platform' => [
+                'desktop' => '/کامپیوتر|ویندوز|دسکتاپ/u',
+                'mobile' => '/موبایل|گوشی/u',
+                'web' => '/تحت وب|مرورگر|از هرجا/u',
+                'multi' => '/ترکیبی|همه موارد|چند دستگاه/u',
+            ],
+            'current_system' => [
+                'manual_spreadsheet' => '/دفتر|اکسل|دستی/u',
+                'existing_software' => '/نرم افزار|نرم افزار حسابداری/u',
+                'none' => '/هیچ سیستم|سیستم ندارم|ندارم/u',
+            ],
+        ];
+
+        if (in_array($key, ['trade_rules_certificate', 'vocational_certificate', 'academic_degree'], true)) {
+            if (preg_match('/نمی دانم|اطلاع ندارم|مطمئن نیستم/u', $value) === 1) {
+                return 'unknown';
+            }
+            if (preg_match('/ندارم|خیر|نه|نیست/u', $value) === 1) {
+                return 'no';
+            }
+            if (preg_match('/دارم|بله|گرفتم|موجوده/u', $value) === 1) {
+                return 'yes';
+            }
+        }
+
+        $matches = [];
+        foreach ($patterns[$key] ?? [] as $answer => $pattern) {
+            if (preg_match($pattern, $value) === 1) {
+                $matches[] = $answer;
+            }
+        }
+
+        $matches = array_values(array_unique($matches));
+        return count($matches) === 1 ? $matches[0] : null;
     }
 
     private function matchFlow(string $message, array $flows): ?array

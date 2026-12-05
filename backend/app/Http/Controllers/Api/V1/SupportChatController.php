@@ -109,8 +109,9 @@ class SupportChatController extends Controller
         });
 
         $this->appendAssistantReply($conversation, $validator->validated()['body']);
+        $conversation->load('messages');
 
-        return response()->json(['data' => $this->messagePayload($message)], 201);
+        return response()->json(['data' => $this->conversationPayload($conversation->load('customer'))], 201);
     }
 
     /**
@@ -215,8 +216,15 @@ class SupportChatController extends Controller
         });
 
         $this->appendAssistantReply($conversation, $validator->validated()['body']);
+        $conversation->load('messages');
 
-        return response()->json(['data' => $this->messagePayload($message)], 201);
+        return response()->json(['data' => [
+            'id' => $conversation->id,
+            'status' => $conversation->status,
+            'guest' => true,
+            'last_message_at' => $conversation->last_message_at,
+            'messages' => $conversation->messages->map(fn ($item) => $this->messagePayload($item)),
+        ]], 201);
     }
 
     private function appendAssistantReply(SupportConversation $conversation, string $customerMessage): void
