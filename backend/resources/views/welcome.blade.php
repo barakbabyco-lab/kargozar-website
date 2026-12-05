@@ -45,7 +45,7 @@
   <div class="banner-dots" id="bannerDots"><button class="active" aria-label="بنر ۱"></button><button aria-label="بنر ۲"></button><button aria-label="بنر ۳"></button><button aria-label="بنر ۴"></button><button aria-label="بنر ۵"></button></div>
  </section>
 
- <section class="page active" id="page-services">
+ <section class="page active" id="page-services"><span id="services"></span>
   <div class="page-intro"><div><div class="eyebrow">خدمات اداری و تجاری</div><h1>خدمات ما</h1><p>خدمت موردنیازتان را انتخاب کنید؛ هر خدمت به‌صورت مستقل قابل سفارش است.</p><p><a href="/service-categories/licenses" style="color:#4B0082;text-decoration:underline;font-weight:700">راهنمای کامل مجوزهای کسب‌وکار</a></p></div><span class="intro-note">انتخاب آزادانه خدمات</span></div>
   <div class="icon-list" id="serviceCards">
    <div class="icon-row"><button class="icon-main" type="button" onclick="showInfo('مجوزهای کسب‌وکار','مشاغل خانگی، جواز صنفی، کارت بازرگانی و مجوزهای صنعتی')"><span class="simple-ico" aria-hidden="true">▣</span><span class="copy"><strong>مجوزهای کسب‌وکار</strong><small>جواز کسب، مجوزهای صنفی و کارت بازرگانی</small></span></button><button class="icon-expand" type="button" aria-label="نمایش زیرشاخه‌های مجوزهای کسب‌وکار" onclick="showCategoryChildren(0)">‹</button></div>
