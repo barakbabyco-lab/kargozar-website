@@ -328,7 +328,7 @@ class GuidedServiceFlowEngine
                 'not_selected' => '/مغازه ندارم|محل ندارم|هنوز محل|محل مشخص نکردم/u',
             ],
             'premises_document' => [
-                'lease_tracking' => '/اجاره نامه.*کد رهگیری|کد رهگیری.*اجاره نامه/u',
+                'lease_tracking' => '/اجاره نامه با کد رهگیری|دارای کد رهگیری|کد رهگیری دارد/u',
                 'lease_without_tracking' => '/اجاره نامه بدون کد|بدون کد رهگیری/u',
                 'deed' => '/سند مالکیت|سند دارم/u',
                 'other_document' => '/مدرک دیگر|مدرک دیگه|سایر مدارک/u',

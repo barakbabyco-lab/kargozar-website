@@ -1,0 +1,127 @@
+name: Deploy KarGozar support chat backend
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'backend/app/Http/Controllers/Api/V1/SupportChatController.php'
+      - 'backend/app/Services/Support/GuidedServiceFlowEngine.php'
+      - '.github/workflows/cpanel-deploy-support-chat.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cpanel-support-chat-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Back up, deploy and verify only the support chat backend files
+        shell: bash
+        env:
+          CPANEL_HOST: wphost2.unitedhost.org
+          CPANEL_USERNAME: onnusrbl
+          CPANEL_API_TOKEN: ${{ secrets.CPANEL_API_TOKEN1 }}
+        run: |
+          set -euo pipefail
+          [[ -n "${CPANEL_API_TOKEN}" ]] || { echo "::error::Missing cPanel API token"; exit 1; }
+
+          base="https://${CPANEL_HOST}:2083/execute"
+          app="/home/${CPANEL_USERNAME}/apps/kargozar-api-new/public/app"
+          work="$(mktemp -d)"
+          trap 'rm -rf "$work"' EXIT
+          stamp="$(date -u +%Y%m%dT%H%M%SZ)"
+
+          deploy_file() {
+            local source="$1" dir="$2" file="$3"
+            local code backup
+
+            echo "Preparing ${source} for ${dir}/${file}"
+            curl --fail --silent --show-error --location --max-time 45 \
+              "https://raw.githubusercontent.com/barakbabyco-lab/kargozar-website/main/${source}" \
+              --output "$work/${file}.new"
+            test -s "$work/${file}.new"
+
+            code="$(curl --silent --show-error --connect-timeout 15 --max-time 45 --get \
+              --output "$work/${file}.current.json" --write-out "%{http_code}" \
+              --header "Authorization: cpanel ${CPANEL_USERNAME}:${CPANEL_API_TOKEN}" \
+              "$base/Fileman/get_file_content" \
+              --data-urlencode "dir=${dir}" --data-urlencode "file=${file}" \
+              --data-urlencode "to_charset=utf-8")"
+            [[ "$code" == "200" ]]
+
+            python3 - "$work/${file}.current.json" "$work/${file}.backup" <<'PY'
+          import json,sys
+          obj=json.load(open(sys.argv[1]))
+          content=obj.get("data",{}).get("content","")
+          if obj.get("status") != 1 or not content:
+              raise SystemExit("Could not read the current production file; refusing to overwrite it.")
+          open(sys.argv[2],"w",encoding="utf-8").write(content)
+          PY
+
+            backup="${file}.pre-support-chat-${stamp}"
+            echo "Saving backup ${backup}"
+            code="$(curl --silent --show-error --connect-timeout 15 --max-time 60 \
+              --output "$work/${file}.backup-save.json" --write-out "%{http_code}" \
+              --request POST --header "Authorization: cpanel ${CPANEL_USERNAME}:${CPANEL_API_TOKEN}" \
+              --data-urlencode "dir=${dir}" --data-urlencode "file=${backup}" \
+              --data-urlencode "content@$work/${file}.backup" --data-urlencode "charset=utf-8" \
+              "$base/Fileman/save_file_content")"
+            [[ "$code" == "200" ]]
+            python3 - "$work/${file}.backup-save.json" <<'PY'
+          import json,sys
+          obj=json.load(open(sys.argv[1]))
+          if obj.get("status") != 1:
+              raise SystemExit("Production backup failed: "+str(obj.get("errors")))
+          PY
+
+            echo "Deploying ${file}"
+            code="$(curl --silent --show-error --connect-timeout 15 --max-time 60 \
+              --output "$work/${file}.save.json" --write-out "%{http_code}" \
+              --request POST --header "Authorization: cpanel ${CPANEL_USERNAME}:${CPANEL_API_TOKEN}" \
+              --data-urlencode "dir=${dir}" --data-urlencode "file=${file}" \
+              --data-urlencode "content@$work/${file}.new" --data-urlencode "charset=utf-8" \
+              "$base/Fileman/save_file_content")"
+            [[ "$code" == "200" ]]
+            python3 - "$work/${file}.save.json" <<'PY'
+          import json,sys
+          obj=json.load(open(sys.argv[1]))
+          if obj.get("status") != 1:
+              raise SystemExit("Production file save failed: "+str(obj.get("errors")))
+          PY
+
+            code="$(curl --silent --show-error --connect-timeout 15 --max-time 45 --get \
+              --output "$work/${file}.verify.json" --write-out "%{http_code}" \
+              --header "Authorization: cpanel ${CPANEL_USERNAME}:${CPANEL_API_TOKEN}" \
+              "$base/Fileman/get_file_content" \
+              --data-urlencode "dir=${dir}" --data-urlencode "file=${file}" \
+              --data-urlencode "to_charset=utf-8")"
+            [[ "$code" == "200" ]]
+            python3 - "$work/${file}.verify.json" "$work/${file}.live" <<'PY'
+          import json,sys
+          obj=json.load(open(sys.argv[1]))
+          if obj.get("status") != 1:
+              raise SystemExit("Could not verify the production file.")
+          open(sys.argv[2],"w",encoding="utf-8").write(obj.get("data",{}).get("content",""))
+          PY
+            cmp --silent "$work/${file}.new" "$work/${file}.live"
+            echo "Verified production file: ${dir}/${file}"
+            echo "Backup retained: ${backup}"
+          }
+
+          deploy_file \
+            "backend/app/Http/Controllers/Api/V1/SupportChatController.php" \
+            "${app}/app/Http/Controllers/Api/V1" \
+            "SupportChatController.php"
+
+          deploy_file \
+            "backend/app/Services/Support/GuidedServiceFlowEngine.php" \
+            "${app}/app/Services/Support" \
+            "GuidedServiceFlowEngine.php"
+
+          echo "SUCCESS: support chat controller and guided-flow engine deployed and verified. No database or other application files were changed."

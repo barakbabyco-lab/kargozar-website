@@ -64,6 +64,37 @@ class GuidedServiceFlowEngineTest extends TestCase
         $this->assertSame('retail', $conversation->fresh()->assistant_context['guided_flow']['answers']['activity_group']);
     }
 
+    public function test_it_distinguishes_a_lease_without_tracking_code_from_one_with_a_code(): void
+    {
+        $conversation = SupportConversation::query()->create(['status' => 'open']);
+        $engine = app(GuidedServiceFlowEngine::class);
+
+        $answers = [
+            'فروشگاه و خرده‌فروشی',
+            'پوشاک',
+            'تهران',
+            'به نام خودم',
+            'اجاره‌ای',
+            'اجاره‌نامه بدون کد رهگیری',
+        ];
+
+        $reply = '';
+        foreach ($answers as $answer) {
+            $conversation->messages()->create([
+                'sender_type' => 'customer',
+                'sender_id' => null,
+                'body' => $answer,
+            ]);
+            $reply = $engine->handle($answer, (int) $conversation->id) ?? '';
+        }
+
+        $this->assertStringContainsString('گواهی دوره احکام تجارت', $reply);
+        $this->assertSame(
+            'lease_without_tracking',
+            $conversation->fresh()->assistant_context['guided_flow']['answers']['premises_document']
+        );
+    }
+
     public function test_it_accepts_a_descriptive_logo_answer_instead_of_only_a_menu_number(): void
     {
         $conversation = SupportConversation::query()->create(['status' => 'open']);
