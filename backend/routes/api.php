@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\V1\Auth\LogoutController;
 use App\Http\Controllers\Api\V1\Auth\OtpController;
+use App\Http\Controllers\Api\V1\CustomerAccountController;
 use App\Http\Controllers\Api\V1\ServiceCategoryController;
 use App\Http\Controllers\Api\V1\ServiceController;
 use App\Http\Controllers\Api\V1\ServiceRequestController;
@@ -57,6 +58,11 @@ Route::prefix('v1')->group(function (): void {
 
     Route::middleware('auth:sanctum')->group(function (): void {
         Route::post('auth/logout', LogoutController::class);
+        Route::get('me', [CustomerAccountController::class, 'show']);
+        Route::patch('me/profile', [CustomerAccountController::class, 'update']);
+        Route::get('me/documents', [CustomerAccountController::class, 'documents']);
+        Route::post('me/documents', [CustomerAccountController::class, 'uploadDocument'])->middleware('throttle:20,1');
+        Route::get('me/documents/{documentId}', [CustomerAccountController::class, 'downloadDocument']);
         Route::post('service-requests', [ServiceRequestController::class, 'store']);
         Route::get('me/support-conversations', [SupportChatController::class, 'customerIndex']);
         Route::post('support-conversations', [SupportChatController::class, 'customerStart']);
