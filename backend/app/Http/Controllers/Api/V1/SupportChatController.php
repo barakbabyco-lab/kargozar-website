@@ -252,7 +252,15 @@ class SupportChatController extends Controller
             $normalizedContext = strtr(mb_strtolower($contextText, 'UTF-8'), ['ي' => 'ی', 'ك' => 'ک', '‌' => ' ']);
             $isGuildConversation = preg_match('/جواز کسب|پروانه کسب|مجوز صنفی|مجوز کسب/u', $normalizedContext) === 1;
             $assistantInput = $isGuildConversation ? $contextText : $customerMessage;
-            $answer = app(SupportAssistant::class)->reply($assistantInput, $conversation->id);
+            try {
+                $answer = app(SupportAssistant::class)->reply($assistantInput, $conversation->id);
+            } catch (\Throwable $exception) {
+                \Illuminate\Support\Facades\Log::warning('Support assistant reply failed.', [
+                    'conversation_id' => $conversation->id,
+                    'exception' => get_class($exception),
+                ]);
+                $answer = 'پیامتان دریافت شد، اما پاسخ خودکار در حال حاضر با اختلال روبه‌روست. کارشناس پشتیبانی می‌تواند همین گفت‌وگو را ادامه دهد.';
+            }
         }
 
         $reply = $conversation->messages()->create([
