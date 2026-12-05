@@ -280,7 +280,7 @@ jobs:
           else:
               i=hits[-1]
               line=lines[i]
-              match=re.search(r"\\.ERROR:\\s*(.*?)\\s+in\\s+(.+?):(\\d+)",line)
+              match=re.search(r"\.ERROR:\s*(.*?)\s+in\s+(.+?):(\d+)",line)
               if match:
                   message=match.group(1).split(" (SQL:")[0]
                   message=re.sub(r"'[^']*'|\"[^\"]*\"","[redacted]",message)
