@@ -1,0 +1,50 @@
+name: cPanel API Connection Check
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  cpanel-read-only-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Verify cPanel UAPI authentication (read-only)
+        shell: bash
+        env:
+          CPANEL_HOST: wphost2.unitedhost.org
+          CPANEL_USERNAME: onnusrb1
+          CPANEL_API_TOKEN: ${{ secrets.CPANEL_API_TOKEN }}
+        run: |
+          set -euo pipefail
+
+          if [[ -z "${CPANEL_API_TOKEN}" ]]; then
+            echo "CPANEL_API_TOKEN secret is missing or empty."
+            exit 1
+          fi
+
+          response_file="$(mktemp)"
+          trap 'rm -f "$response_file"' EXIT
+
+          http_code="$(curl --silent --show-error \
+            --connect-timeout 15 --max-time 45 \
+            --output "$response_file" --write-out "%{http_code}" \
+            --header "Authorization: cpanel ${CPANEL_USERNAME}:${CPANEL_API_TOKEN}" \
+            "https://${CPANEL_HOST}:2083/execute/DomainInfo/list_domains")"
+
+          echo "cPanel HTTPS response: HTTP ${http_code}"
+
+          if [[ "$http_code" != "200" ]]; then
+            echo "cPanel API request did not return HTTP 200. Response body is withheld to avoid exposing account data."
+            exit 1
+          fi
+
+          if ! jq -e '(.status == 1) or (.metadata.result == 1)' "$response_file" >/dev/null; then
+            echo "The server responded, but UAPI did not report success. Response body is withheld."
+            exit 1
+          fi
+
+          echo "SUCCESS: cPanel API token authenticated and the read-only DomainInfo/list_domains request succeeded."
+          echo "No files, settings, or database records were changed."
