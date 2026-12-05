@@ -101,3 +101,5 @@ jobs:
           PY
           echo "Backup retained: $backup"
           echo "No database, route, public entrypoint, or other application file was changed."
+
+# Trigger deployment workflow after enabling it on the default branch.
