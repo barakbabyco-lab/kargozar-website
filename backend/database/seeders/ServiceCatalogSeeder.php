@@ -10,6 +10,24 @@ class ServiceCatalogSeeder extends Seeder
 {
     public function run(): void
     {
+        // Preserve category IDs while replacing the earlier provisional guild groups
+        // with the six navigation groups agreed for the صنفی catalogue.
+        $legacyTradeSlugs = [
+            'trade-food-hospitality' => 'trade-production-general',
+            'trade-retail-distribution' => 'trade-art-products',
+            'trade-production-workshops' => 'trade-handicrafts',
+            'trade-technical-repair' => 'trade-services',
+            'trade-personal-services' => 'trade-distribution',
+            'trade-transport-logistics' => 'trade-retail',
+        ];
+        foreach ($legacyTradeSlugs as $oldSlug => $newSlug) {
+            $legacyCategory = ServiceCategory::query()->where('slug', $oldSlug)->first();
+            if ($legacyCategory && ! ServiceCategory::query()->where('slug', $newSlug)->exists()) {
+                $legacyCategory->slug = $newSlug;
+                $legacyCategory->save();
+            }
+        }
+
         // Existing root slugs are intentionally reused where possible so
         // category IDs referenced by existing records remain stable.
         $tree = [
@@ -48,15 +66,15 @@ class ServiceCatalogSeeder extends Seeder
                         'description' => 'مسیر انتخاب رسته و عنوان فعالیت صنفی برای بررسی جواز کسب مرتبط. گروه‌بندی‌ها برای یافتن سریع‌تر رسته مناسب استفاده می‌شوند و عنوان نهایی باید با اطلاعات مرجع رسمی تطبیق داده شود.',
                         'seo_title' => 'جواز کسب صنفی | جست‌وجوی رسته‌ها و مشاغل',
                         'seo_description' => 'دسته‌بندی مشاغل صنفی و انتخاب رسته شغلی برای بررسی شرایط، مدارک و مراحل دریافت جواز کسب.',
-                        'seo_content' => 'در جواز کسب صنفی، عنوان دقیق فعالیت و رسته مربوط اهمیت دارد. ابتدا گروه شغلی را انتخاب کنید و سپس عنوان فعالیت را بیابید. شرایط صدور، اتحادیه یا مرجع صادرکننده، مدارک و الزامات محل فعالیت ممکن است برای هر رسته متفاوت باشد؛ اطلاعات هر رسته باید از مرجع رسمی مربوط بررسی شود.',
+                        'seo_content' => 'گروه‌بندی این بخش برای پیدا کردن سریع‌تر رسته‌ها طراحی شده و جایگزین طبقه‌بندی رسمی اتحادیه‌ها نیست. شش مسیر راهبری شامل تولیدی و کارگاهی، تولید محصولات هنری، تولید و عرضه صنایع‌دستی، خدماتی، توزیعی و پخش و فروشگاهی است. پس از انتخاب گروه، عنوان دقیق فعالیت و مرجع صدور همان رسته باید با اطلاعات رسمی تطبیق داده شود.',
                         'is_indexable' => true,
                         'children' => [
-                            ['slug' => 'trade-food-hospitality', 'name' => 'خوراک، مواد غذایی و پذیرایی'],
-                            ['slug' => 'trade-retail-distribution', 'name' => 'فروشگاهی، خرده‌فروشی و توزیع'],
-                            ['slug' => 'trade-production-workshops', 'name' => 'تولیدی، کارگاهی و ساخت'],
-                            ['slug' => 'trade-technical-repair', 'name' => 'فنی، تعمیراتی و خدمات تخصصی'],
-                            ['slug' => 'trade-personal-services', 'name' => 'خدمات عمومی و شخصی'],
-                            ['slug' => 'trade-transport-logistics', 'name' => 'حمل‌ونقل و خدمات وابسته'],
+                            ['slug' => 'trade-production-general', 'name' => 'تولیدی و کارگاهی'],
+                            ['slug' => 'trade-art-products', 'name' => 'تولید محصولات هنری'],
+                            ['slug' => 'trade-handicrafts', 'name' => 'تولید و عرضه صنایع‌دستی'],
+                            ['slug' => 'trade-services', 'name' => 'خدماتی'],
+                            ['slug' => 'trade-distribution', 'name' => 'توزیعی و پخش'],
+                            ['slug' => 'trade-retail', 'name' => 'فروشگاهی'],
                         ],
                     ],
                     [
