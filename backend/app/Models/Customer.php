@@ -11,7 +11,7 @@ class Customer extends Authenticatable
 {
     use HasApiTokens, HasFactory, Notifiable;
 
-    protected $fillable = ['mobile', 'full_name', 'status'];
+    protected $fillable = ['mobile', 'full_name', 'status', 'profile_prompted_at'];
 
     protected $hidden = ['remember_token'];
 
@@ -19,7 +19,13 @@ class Customer extends Authenticatable
     {
         return [
             'mobile_verified_at' => 'datetime',
+            'profile_prompted_at' => 'datetime',
         ];
+    }
+
+    public function documents()
+    {
+        return $this->hasMany(CustomerDocument::class);
     }
 
     public function serviceRequests()

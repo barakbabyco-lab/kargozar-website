@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\V1\Auth\LogoutController;
 use App\Http\Controllers\Api\V1\Auth\OtpController;
+use App\Http\Controllers\Api\V1\CustomerAccountController;
 use App\Http\Controllers\Api\V1\ServiceCategoryController;
 use App\Http\Controllers\Api\V1\ServiceController;
 use App\Http\Controllers\Api\V1\ServiceRequestController;
@@ -33,6 +34,12 @@ Route::prefix('v1')->group(function (): void {
         ->prefix('staff')
         ->group(function (): void {
             Route::post('auth/logout', LogoutController::class);
+        Route::get('me', [CustomerAccountController::class, 'show']);
+        Route::patch('me/profile', [CustomerAccountController::class, 'updateProfile']);
+        Route::get('me/documents', [CustomerAccountController::class, 'documents']);
+        Route::post('me/documents', [CustomerAccountController::class, 'uploadDocument'])->middleware('throttle:20,1');
+        Route::get('me/documents/{documentId}/download', [CustomerAccountController::class, 'downloadDocument']);
+        Route::delete('me/documents/{documentId}', [CustomerAccountController::class, 'deleteDocument']);
             Route::get('catalog/categories', [StaffCatalogController::class, 'categories']);
             Route::get('catalog/services', [StaffCatalogController::class, 'services']);
             Route::post('catalog/categories', [StaffCatalogController::class, 'storeCategory'])
