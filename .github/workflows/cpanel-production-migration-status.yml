@@ -1,4 +1,4 @@
-name: cPanel Production Laravel Migration Status
+name: cPanel Production Laravel Support and OTP Migrations
 
 on:
   push:
@@ -10,11 +10,11 @@ permissions:
   contents: read
 
 jobs:
-  migration-status:
+  migrate:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 8
     steps:
-      - name: Run a one-time authenticated Laravel status probe and remove it
+      - name: Preflight, apply only required additive migrations, verify, and remove probe
         shell: bash
         env:
           CPANEL_HOST: wphost2.unitedhost.org
@@ -26,11 +26,15 @@ jobs:
           base="https://${CPANEL_HOST}:2083/execute"
           docroot="/home/${CPANEL_USERNAME}/apps/kargozar-api-new/public"
           app="${docroot}/app"
-          filename=".kg-migration-status-$(openssl rand -hex 16).php"
+          filename=".kg-prod-migrate-$(openssl rand -hex 16).php"
           token="$(openssl rand -hex 32)"
           work="$(mktemp -d)"
           cleanup() {
-            curl --silent --show-error --connect-timeout 10 --max-time 30 --get               --output "$work/delete.json" --write-out ""               --header "Authorization: cpanel ${CPANEL_USERNAME}:${CPANEL_API_TOKEN}"               "$base/Fileman/delete_file"               --data-urlencode "dir=$docroot" --data-urlencode "file=$filename" >/dev/null 2>&1 || true
+            curl --silent --show-error --connect-timeout 10 --max-time 30 --get \
+              --output "$work/delete.json" \
+              --header "Authorization: cpanel ${CPANEL_USERNAME}:${CPANEL_API_TOKEN}" \
+              "$base/Fileman/delete_file" \
+              --data-urlencode "dir=$docroot" --data-urlencode "file=$filename" >/dev/null 2>&1 || true
             rm -rf "$work"
           }
           trap cleanup EXIT
@@ -48,8 +52,53 @@ jobs:
               require '__APP__/vendor/autoload.php';
               $app = require '__APP__/bootstrap/app.php';
               $kernel = $app->make(\Illuminate\Contracts\Console\Kernel::class);
-              $exit = $kernel->call('migrate:status', ['--database' => 'mysql']);
-              echo json_encode(['exit_code'=>$exit,'output'=>$kernel->output()], JSON_UNESCAPED_UNICODE|JSON_INVALID_UTF8_SUBSTITUTE);
+              $schema = $app->make('db')->connection('mysql')->getSchemaBuilder();
+              $tables = ['customers','staff_users','personal_access_tokens','support_conversations','support_messages','support_unanswered_question_events'];
+              $exists = [];
+              foreach ($tables as $table) $exists[$table] = $schema->hasTable($table);
+              $action = $_POST['action'] ?? '';
+              if ($action === 'preflight') {
+                  echo json_encode(['tables'=>$exists], JSON_UNESCAPED_UNICODE);
+                  exit;
+              }
+              if ($action !== 'migrate') { http_response_code(400); echo '{"error":"invalid_action"}'; exit; }
+              foreach (['customers','staff_users','personal_access_tokens','support_conversations','support_messages'] as $requiredMissing) {
+                  if ($exists[$requiredMissing]) {
+                      http_response_code(409);
+                      echo json_encode(['error'=>'preexisting_table_requires_reconciliation','table'=>$requiredMissing], JSON_UNESCAPED_UNICODE);
+                      exit;
+                  }
+              }
+              $migrations = [
+                  'database/migrations/2026_11_16_000001_create_customers_table.php',
+                  'database/migrations/2026_11_16_000005_create_staff_users_table.php',
+                  'database/migrations/2026_11_16_052044_create_personal_access_tokens_table.php',
+                  'database/migrations/2026_11_19_000001_create_support_chat_tables.php',
+                  'database/migrations/2026_11_20_000001_add_guest_support_conversations.php',
+                  'database/migrations/2026_11_21_000001_add_support_contact_mobile.php',
+                  'database/migrations/2026_11_21_000002_create_support_unanswered_question_events.php',
+                  'database/migrations/2026_11_24_130000_add_assistant_context_to_support_conversations.php',
+              ];
+              $results = [];
+              foreach ($migrations as $path) {
+                  $exit = $kernel->call('migrate', ['--database'=>'mysql','--path'=>$path,'--force'=>true]);
+                  $results[] = ['path'=>$path,'exit_code'=>$exit,'output'=>$kernel->output()];
+                  if ($exit !== 0) {
+                      http_response_code(500);
+                      echo json_encode(['results'=>$results], JSON_UNESCAPED_UNICODE|JSON_INVALID_UTF8_SUBSTITUTE);
+                      exit;
+                  }
+              }
+              $verified = [];
+              foreach ($tables as $table) $verified[$table] = $schema->hasTable($table);
+              $columns = [];
+              foreach (['customers','support_conversations'] as $table) {
+                  if ($schema->hasTable($table)) $columns[$table] = $schema->getColumnListing($table);
+              }
+              $allExpected = $verified['customers'] && $verified['staff_users'] && $verified['personal_access_tokens']
+                  && $verified['support_conversations'] && $verified['support_messages'] && $verified['support_unanswered_question_events'];
+              echo json_encode(['results'=>$results,'tables_after'=>$verified,'columns'=>$columns,'verified'=>$allExpected], JSON_UNESCAPED_UNICODE|JSON_INVALID_UTF8_SUBSTITUTE);
+              if (!$allExpected) http_response_code(500);
           } catch (Throwable $e) {
               http_response_code(500);
               echo json_encode(['error'=>get_class($e),'message'=>$e->getMessage()], JSON_UNESCAPED_UNICODE|JSON_INVALID_UTF8_SUBSTITUTE);
@@ -62,7 +111,7 @@ jobs:
           open(p,"w",encoding="utf-8").write(s)
           PY
 
-          echo "Uploading a uniquely named, bearer-protected one-time status probe to the KarGozar document root."
+          echo "Uploading a unique, bearer-protected temporary migration runner."
           code="$(curl --silent --show-error --connect-timeout 15 --max-time 60 --output "$work/upload.json" --write-out "%{http_code}" \
             --request POST --header "Authorization: cpanel ${CPANEL_USERNAME}:${CPANEL_API_TOKEN}" \
             --data-urlencode "dir=$docroot" --data-urlencode "file=$filename" \
@@ -72,27 +121,42 @@ jobs:
           python3 - "$work/upload.json" <<'PY'
           import json,sys
           o=json.load(open(sys.argv[1]))
-          if o.get("status") != 1: raise SystemExit("Probe upload failed: "+str(o.get("errors")))
+          if o.get("status") != 1: raise SystemExit("Temporary runner upload failed: "+str(o.get("errors")))
           PY
 
-          echo "Calling the one-time probe; only migrate:status is permitted."
-          code="$(curl --silent --show-error --connect-timeout 15 --max-time 60 --output "$work/result.json" --write-out "%{http_code}" \
-            --request POST --header "Authorization: Bearer $token" \
-            --data "action=status" "https://kargozarr.ir/$filename")"
-          echo "Probe HTTP status: $code"
-          python3 - "$work/result.json" <<'PY'
+          call_probe() {
+            local action="$1" out="$2" code
+            code="$(curl --silent --show-error --connect-timeout 15 --max-time 180 --output "$out" --write-out "%{http_code}" \
+              --request POST --header "Authorization: Bearer $token" \
+              --data-urlencode "action=$action" "https://kargozarr.ir/$filename")"
+            echo "Probe action $action HTTP $code"
+            [[ "$code" == "200" ]] || { cat "$out"; return 1; }
+          }
+
+          echo "Checking existing production tables before any schema change."
+          call_probe preflight "$work/preflight.json"
+          python3 - "$work/preflight.json" <<'PY'
           import json,sys
-          try:
-              o=json.load(open(sys.argv[1],encoding="utf-8"))
-          except Exception:
-              print(open(sys.argv[1],encoding="utf-8",errors="replace").read(2000))
-              raise SystemExit("Status probe returned a non-JSON response.")
-          if "error" in o:
-              print("Laravel error:",o["error"],o.get("message",""))
-              raise SystemExit(1)
-          print(o.get("output",""))
-          print("Artisan exit code:",o.get("exit_code"))
-          if o.get("exit_code") != 0: raise SystemExit(1)
+          o=json.load(open(sys.argv[1]))
+          t=o.get("tables",{})
+          print("Existing tables:",t)
+          for name in ("customers","staff_users","personal_access_tokens","support_conversations","support_messages"):
+              if t.get(name):
+                  raise SystemExit("STOP: pre-existing table "+name+" needs reconciliation; no migrations were run.")
           PY
 
-          echo "Status probe completed. Cleanup will remove the temporary PHP file."
+          echo "Applying only the eight required OTP and support migrations, in dependency order."
+          call_probe migrate "$work/migrate.json"
+          python3 - "$work/migrate.json" <<'PY'
+          import json,sys
+          o=json.load(open(sys.argv[1]))
+          if "error" in o: raise SystemExit(str(o))
+          for r in o.get("results",[]):
+              print(r["path"],"exit",r["exit_code"])
+              if r.get("output"): print(r["output"])
+          print("Tables after:",o.get("tables_after"))
+          print("Verified:",o.get("verified"))
+          if not o.get("verified"): raise SystemExit("Schema verification failed.")
+          print("Production migrations and schema verification succeeded.")
+          PY
+          echo "Temporary runner cleanup will now execute."
