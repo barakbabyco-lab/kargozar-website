@@ -42,6 +42,9 @@ jobs:
           echo "Safe response headers:"
           grep -iE '^(HTTP/|server:|content-type:|www-authenticate:|cf-ray:|x-sucuri-id:|x-mod-security:)' "$headers_file" | head -n 8 || true
 
+          echo "Sanitized cPanel response body (maximum 1200 characters):"
+          python3 -c 'import os,sys; s=sys.stdin.read().replace(os.environ["CPANEL_API_TOKEN"], "[REDACTED]"); print(s[:1200])' < "$body_file"
+
           if [[ "$auth_code" == "200" ]] && jq -e '(.status == 1) or (.metadata.result == 1)' "$body_file" >/dev/null; then
             echo "SUCCESS: cPanel API token authenticated and the read-only request succeeded."
             exit 0
@@ -49,8 +52,8 @@ jobs:
 
           if [[ "$unauth_code" == "403" && "$auth_code" == "403" ]]; then
             echo "DIAGNOSIS: both requests are blocked with HTTP 403; likely server firewall/WAF or source-IP policy, not a token-format issue."
-          elif [[ "$unauth_code" != "200" && "$auth_code" == "403" ]]; then
-            echo "DIAGNOSIS: authenticated request is forbidden while unauthenticated request is not; inspect token validity, token restrictions, and cPanel account permissions."
+          elif [[ "$auth_code" == "403" ]]; then
+            echo "DIAGNOSIS: unauthenticated endpoint is reachable but authenticated API access is forbidden; inspect the cPanel response above for token validity, token restrictions, or account permissions."
           else
             echo "DIAGNOSIS: inspect the status codes and safe response headers above; response body is intentionally withheld."
           fi
