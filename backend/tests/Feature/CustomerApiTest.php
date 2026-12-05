@@ -173,7 +173,16 @@ class CustomerApiTest extends TestCase
 
         $licenses = ServiceCategory::query()->where('slug', 'licenses')->firstOrFail();
         $this->assertSame(4, $licenses->children()->count());
-        $this->assertSame(6, ServiceCategory::query()->where('slug', 'trade-business-license')->firstOrFail()->children()->count());
+        $tradeGroups = ServiceCategory::query()->where('slug', 'trade-business-license')->firstOrFail()->children()->pluck('slug')->all();
+        $this->assertEqualsCanonicalizing([
+            'trade-production-general',
+            'trade-art-products',
+            'trade-handicrafts',
+            'trade-services',
+            'trade-distribution',
+            'trade-retail',
+        ], $tradeGroups);
+        $this->assertDatabaseMissing('service_categories', ['slug' => 'trade-food-hospitality']);
         $this->assertSame(4, ServiceCategory::query()->where('slug', 'commercial-card')->firstOrFail()->children()->count());
         $this->assertSame(4, ServiceCategory::query()->where('slug', 'industrial-permits')->firstOrFail()->children()->count());
 
