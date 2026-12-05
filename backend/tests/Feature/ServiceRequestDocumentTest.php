@@ -78,7 +78,7 @@ class ServiceRequestDocumentTest extends TestCase
             ->get('/api/v1/me/service-requests/'.$serviceRequest->tracking_code.'/documents/'.$documentId)
             ->assertOk();
 
-        $this->withToken($otherToken)
+        $this->actingAs($other, 'sanctum')
             ->get('/api/v1/me/service-requests/'.$serviceRequest->tracking_code.'/documents/'.$documentId)
             ->assertNotFound();
     }
