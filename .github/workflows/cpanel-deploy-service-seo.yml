@@ -55,7 +55,7 @@ jobs:
           uapi_call() {
             local module="$1" function="$2"
             shift 2
-            curl --fail --silent --show-error --connect-timeout 15 --max-time 60 \
+            curl --silent --show-error --connect-timeout 15 --max-time 60 \
               --get --header "Authorization: cpanel ${CPANEL_USERNAME}:${CPANEL_API_TOKEN}" \
               "${uapi}/${module}/${function}" "$@"
           }
