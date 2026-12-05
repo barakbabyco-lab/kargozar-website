@@ -8,15 +8,21 @@
 <meta property="og:type" content="website"><meta property="og:title" content="{{ $category->seo_title ?: $category->name }}">
 <meta property="og:description" content="{{ $category->seo_description ?: \Illuminate\Support\Str::limit(strip_tags($category->description ?? $category->name), 155) }}">
 <meta name="robots" content="{{ $category->is_indexable ? 'index,follow' : 'noindex,follow' }}">
-<script type="application/ld+json">@json(['@context'=>'https://schema.org','@graph'=>[
- ['@type'=>'Organization','@id'=>url('/').'#organization','name'=>'کارگزار','url'=>url('/')],
- ['@type'=>'CollectionPage','name'=>$category->name,'description'=>$category->seo_description ?: strip_tags($category->description ?? $category->name),'url'=>route('seo.category',$category->slug),'isPartOf'=>['@id'=>url('/').'#website']],
- ['@type'=>'BreadcrumbList','itemListElement'=>[
-  ['@type'=>'ListItem','position'=>1,'name'=>'صفحه اصلی','item'=>url('/')],
-  ['@type'=>'ListItem','position'=>2,'name'=>'مجوزهای کسب‌وکار','item'=>route('seo.category','licenses')],
-  ['@type'=>'ListItem','position'=>3,'name'=>$category->name,'item'=>route('seo.category',$category->slug)]
- ]]
-]])</script>
+@php
+$structuredData = [
+    '@context' => 'https://schema.org',
+    '@graph' => [
+        ['@type' => 'Organization', '@id' => url('/') . '#organization', 'name' => 'کارگزار', 'url' => url('/')],
+        ['@type' => 'CollectionPage', 'name' => $category->name, 'description' => $category->seo_description ?: strip_tags($category->description ?? $category->name), 'url' => route('seo.category', $category->slug)],
+        ['@type' => 'BreadcrumbList', 'itemListElement' => [
+            ['@type' => 'ListItem', 'position' => 1, 'name' => 'صفحه اصلی', 'item' => url('/')],
+            ['@type' => 'ListItem', 'position' => 2, 'name' => 'مجوزهای کسب‌وکار', 'item' => route('seo.category', 'licenses')],
+            ['@type' => 'ListItem', 'position' => 3, 'name' => $category->name, 'item' => route('seo.category', $category->slug)],
+        ]],
+    ],
+];
+@endphp
+<script type="application/ld+json">{{ json_encode($structuredData, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) }}</script>
 <style>body{font-family:Tahoma,Arial,sans-serif;background:#f7f7fa;color:#252333;margin:0;line-height:2}main{max-width:920px;margin:36px auto;padding:24px;background:#fff;border-radius:16px}a{color:#4B0082;text-decoration:none}h1{font-size:26px}h2{font-size:18px;margin-top:28px}.crumb{font-size:13px;color:#777}.intro{font-size:16px}.items{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}.item{border:1px solid #eee;border-radius:12px;padding:14px}.item strong{display:block}.item small{color:#777}@media(max-width:600px){main{margin:12px;padding:17px}h1{font-size:21px}}</style>
 </head>
 <body><main>
