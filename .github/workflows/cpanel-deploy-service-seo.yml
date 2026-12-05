@@ -155,7 +155,7 @@ jobs:
 
           log_file="service-seo-migration-${RUN_ID}.log"
           log_path="${app}/storage/logs/${log_file}"
-          command="cd ${app} && { /opt/cpanel/ea-php83/root/usr/bin/php -r 'if (PHP_VERSION_ID < 80300) { fwrite(STDERR, \"PHP 8.3 or newer is required.\\n\"); exit(1); }' && /opt/cpanel/ea-php83/root/usr/bin/php artisan migrate --path=database/migrations/2026_12_05_000004_add_seo_content_fields_to_service_catalog.php --force && /opt/cpanel/ea-php83/root/usr/bin/php artisan db:seed --class='Database\\Seeders\\ServiceCatalogSeeder' --force && echo SEO_CATALOG_SEED_COMPLETE && /opt/cpanel/ea-php83/root/usr/bin/php artisan optimize:clear && /opt/cpanel/ea-php83/root/usr/bin/php artisan route:list --path=service-categories && /opt/cpanel/ea-php83/root/usr/bin/php artisan route:list --path=sitemap; } > ${log_path} 2>&1; rc=\\$?; echo EXIT:\\$rc >> ${log_path}"
+          command="cd ${app} && { /opt/cpanel/ea-php83/root/usr/bin/php -r 'if (PHP_VERSION_ID < 80300) { fwrite(STDERR, \"PHP 8.3 or newer is required.\\n\"); exit(1); }' && /opt/cpanel/ea-php83/root/usr/bin/php artisan migrate --path=database/migrations/2026_12_05_000004_add_seo_content_fields_to_service_catalog.php --force && /opt/cpanel/ea-php83/root/usr/bin/php artisan db:seed --class='Database\\Seeders\\ServiceCatalogSeeder' --force && echo SEO_CATALOG_SEED_COMPLETE && /opt/cpanel/ea-php83/root/usr/bin/php artisan optimize:clear && /opt/cpanel/ea-php83/root/usr/bin/php artisan route:list --path=service-categories && /opt/cpanel/ea-php83/root/usr/bin/php artisan route:list --path=sitemap; } > ${log_path} 2>&1; rc=\$?; echo EXIT:\$rc >> ${log_path}"
           marker="service-seo-migration-${RUN_ID}.log"
 
           api2_call add_line \
