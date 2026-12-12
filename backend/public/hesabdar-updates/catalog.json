@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": null,
+  "products": [
+    {
+      "id": "hesabdar-jame",
+      "name": "حسابدار جامع",
+      "category": "windows",
+      "kind": "نرم‌افزار حسابداری",
+      "platform": "Windows 7 SP1 و نسخه‌های جدیدتر، ۳۲ بیتی",
+      "summary": "نرم‌افزار جامع حسابداری و مدیریت مالی کسب‌وکار؛ دریافت نسخه کامل نصب همراه با تمام قابلیت‌ها و اصلاحات منتشرشده.",
+      "status": "coming-soon",
+      "version": null,
+      "updatedAt": null,
+      "package": {
+        "fileName": "HesabdarJame-Setup.exe",
+        "url": "/hesabdar-updates/stable/HesabdarJame-Setup.exe",
+        "sizeBytes": null,
+        "sha256": null
+      },
+      "notes": "نسخه قابل انتشار عمومی پس از تکمیل آزمون نصب و اجرای واقعی روی ویندوز ۷ منتشر می‌شود."
+    }
+  ]
+}
