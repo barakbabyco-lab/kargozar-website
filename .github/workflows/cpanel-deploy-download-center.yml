@@ -6,6 +6,7 @@ on:
       - 'backend/public/hesabdar-updates/index.html'
       - 'backend/public/hesabdar-updates/app.html'
       - 'backend/public/hesabdar-updates/catalog.json'
+      - 'backend/public/hesabdar-updates/kargozar-logo.svg'
       - '.github/workflows/cpanel-deploy-download-center.yml'
   workflow_dispatch:
 permissions:
@@ -28,7 +29,7 @@ jobs:
           dir="/home/${CPANEL_USERNAME}/apps/kargozar-api-new/public/hesabdar-updates"
           work="$(mktemp -d)"
           trap 'rm -rf "$work"' EXIT
-          for file in index.html app.html catalog.json; do
+          for file in index.html app.html catalog.json kargozar-logo.svg; do
             curl --fail --silent --show-error --location --max-time 45 "https://raw.githubusercontent.com/barakbabyco-lab/kargozar-website/main/backend/public/hesabdar-updates/$file" --output "$work/$file"
             test -s "$work/$file"
             if [[ "$file" == "catalog.json" ]]; then python3 -m json.tool "$work/$file" >/dev/null; fi
