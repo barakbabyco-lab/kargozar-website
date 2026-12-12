@@ -112,7 +112,14 @@ jobs:
           if o.get("status") != 1: raise SystemExit("Could not verify live file.")
           open(sys.argv[2],"w",encoding="utf-8").write(o.get("data",{}).get("content",""))
           PY
-            cmp --silent "$work/$file" "$work/live-$file"
+            python3 - "$work/$file" "$work/live-$file" "$file" <<'PY'
+          import pathlib,sys
+          expected=pathlib.Path(sys.argv[1]).read_text(encoding="utf-8").replace("\r\n","\n").replace("\r","\n")
+          actual=pathlib.Path(sys.argv[2]).read_text(encoding="utf-8").replace("\r\n","\n").replace("\r","\n")
+          if not actual or expected != actual:
+              raise SystemExit("Live content mismatch for "+sys.argv[3])
+          print("Live content matches repository source.")
+          PY
             echo "Verified: $file"
           done
           echo "SUCCESS: Download center page and catalog are live. No application installer or user data was changed."
