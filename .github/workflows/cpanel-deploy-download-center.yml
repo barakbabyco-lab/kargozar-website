@@ -116,7 +116,7 @@ jobs:
           import pathlib,sys
           actual=pathlib.Path(sys.argv[1]).read_text(encoding="utf-8")
           name=sys.argv[2]
-          required=(["مرکز دانلود محصولات کارگزار","catalog.json","hesabdar-jame"] if name=="index.html" else ['"products"','"hesabdar-jame"','"coming-soon"'])
+          required=(["مرکز دانلود محصولات کارگزار","catalog.json","id=\"cards\""] if name=="index.html" else ['"products"','"hesabdar-jame"','"coming-soon"'])
           missing=[x for x in required if x not in actual]
           if missing:
               print("Live response length:",len(actual))
