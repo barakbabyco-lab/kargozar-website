@@ -103,9 +103,36 @@ class WarehouseController extends Controller
                 ->lockForUpdate()
                 ->findOrFail($warehouse);
 
+            if (($data['is_default'] ?? null) === false && $record->is_default) {
+                abort(response()->json([
+                    'error' => [
+                        'code' => 'DEFAULT_WAREHOUSE_REQUIRED',
+                        'message' => 'هر کسب‌وکار باید یک انبار پیش‌فرض داشته باشد؛ ابتدا انبار دیگری را پیش‌فرض کنید.',
+                    ],
+                ], 409));
+            }
+
+            if (($data['is_active'] ?? null) === false && $record->is_default) {
+                abort(response()->json([
+                    'error' => [
+                        'code' => 'DEFAULT_WAREHOUSE_REQUIRED',
+                        'message' => 'انبار پیش‌فرض را نمی‌توان غیرفعال کرد؛ ابتدا انبار دیگری را پیش‌فرض کنید.',
+                    ],
+                ], 409));
+            }
+
             if (($data['is_default'] ?? false) === true) {
+                if (($data['is_active'] ?? $record->is_active) !== true) {
+                    abort(response()->json([
+                        'error' => [
+                            'code' => 'INACTIVE_DEFAULT_WAREHOUSE',
+                            'message' => 'انبار غیرفعال نمی‌تواند انبار پیش‌فرض باشد.',
+                        ],
+                    ], 422));
+                }
+
                 BusinessWarehouse::query()->where('business_id', $businessId)
-                    ->whereKeyNot($record->id)
+                    ->where('id', '<>', $record->id)
                     ->update(['is_default' => false]);
             }
 
