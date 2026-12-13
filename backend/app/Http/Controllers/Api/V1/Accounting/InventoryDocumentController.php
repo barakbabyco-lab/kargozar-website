@@ -200,7 +200,7 @@ class InventoryDocumentController extends Controller
             $posted = $record->fresh()->load(['warehouse:id,name', 'destinationWarehouse:id,name', 'lines']);
             try {
                 $journalEntry = app(InventoryDocumentJournalPostingService::class)->post($posted, $businessId, $sequences);
-            } catch (\\DomainException $exception) {
+            } catch (\DomainException $exception) {
                 abort(response()->json([
                     'error' => ['code' => 'ACCOUNTING_SETUP_INCOMPLETE', 'message' => $exception->getMessage()],
                 ], 409));
