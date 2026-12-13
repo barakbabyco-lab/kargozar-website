@@ -186,7 +186,7 @@ class JournalEntryController extends Controller
         ]);
     }
 
-    private function partyBalanceRows(int $businessId, string $type): \\Illuminate\\Support\\Collection
+    private function partyBalanceRows(int $businessId, string $type): \Illuminate\\Support\\Collection
     {
         $model = $type === 'receivable' ? SalesInvoice::class : PurchaseInvoice::class;
         $invoiceType = $type === 'receivable' ? 'sales' : 'purchase';
