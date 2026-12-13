@@ -12,6 +12,7 @@ use App\Models\PurchaseInvoiceLine;
 use App\Models\SalesInvoice;
 use App\Models\SalesInvoiceLine;
 use App\Services\Accounting\BusinessSequenceService;
+use App\Services\Accounting\InventoryCostingService;
 use App\Services\Accounting\InvoiceJournalPostingService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -276,7 +277,7 @@ class InvoiceController extends Controller
                 }
                 ksort($quantities);
 
-                $costing = app(\\App\\Services\\Accounting\\InventoryCostingService::class);
+                $costing = app(InventoryCostingService::class);
                 $costByItem = [];
 
                 if ($kind === 'sales') {
