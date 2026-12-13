@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Api\V1\Accounting;
 
 use App\Http\Controllers\Controller;
 use App\Models\BusinessItem;
+use App\Models\PurchaseInvoiceLine;
+use App\Models\SalesInvoiceLine;
 use App\Services\Accounting\BusinessSequenceService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -76,7 +78,17 @@ class ItemController extends Controller
 
     public function destroy(Request $request, int $item): JsonResponse
     {
-        $this->findForBusiness($request, $item)->delete();
+        $record = $this->findForBusiness($request, $item);
+        $inUse = SalesInvoiceLine::where('item_id', $record->id)->exists()
+            || PurchaseInvoiceLine::where('item_id', $record->id)->exists();
+
+        if ($inUse) {
+            return response()->json([
+                'error' => ['code' => 'ITEM_IN_USE', 'message' => 'این کالا یا خدمت در فاکتورهای ثبت‌شده استفاده شده و قابل حذف نیست.'],
+            ], 409);
+        }
+
+        $record->delete();
 
         return response()->json(['data' => ['deleted' => true]]);
     }
