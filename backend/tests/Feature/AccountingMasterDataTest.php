@@ -7,6 +7,7 @@ use App\Models\BusinessMembership;
 use App\Models\Customer;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
 class AccountingMasterDataTest extends TestCase
@@ -74,18 +75,19 @@ class AccountingMasterDataTest extends TestCase
         $outsider = Customer::create(['mobile' => '09121110013', 'status' => 'active']);
         $business = $this->workspace($owner, 'فضای خصوصی');
         $ownerToken = $owner->createToken('owner')->plainTextToken;
-        $outsiderToken = $outsider->createToken('outsider')->plainTextToken;
 
         $created = $this->withToken($ownerToken)->withHeader('X-Business-Id', (string) $business->id)
             ->postJson('/api/v1/accounting/parties', ['name' => 'مشتری محرمانه'])
             ->assertCreated();
         $partyId = $created->json('data.id');
 
-        $this->actingAs($outsider)->withHeader('X-Business-Id', (string) $business->id)
+        Sanctum::actingAs($outsider);
+        $this->withHeader('X-Business-Id', (string) $business->id)
             ->getJson('/api/v1/accounting/parties/'.$partyId)
             ->assertNotFound();
 
-        $this->actingAs($outsider)->withHeader('X-Business-Id', (string) $business->id)
+        Sanctum::actingAs($outsider);
+        $this->withHeader('X-Business-Id', (string) $business->id)
             ->patchJson('/api/v1/accounting/parties/'.$partyId, ['name' => 'دستکاری'])
             ->assertNotFound();
     }
