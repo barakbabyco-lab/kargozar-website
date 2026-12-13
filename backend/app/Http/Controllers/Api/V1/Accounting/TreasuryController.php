@@ -1,19 +1,19 @@
 <?php
 
-namespace App\\Http\\Controllers\\Api\\V1\\Accounting;
+namespace App\Http\Controllers\Api\V1\Accounting;
 
-use App\\Http\\Controllers\\Controller;
-use App\\Models\\BusinessAccount;
-use App\\Models\\BusinessCashAccount;
-use App\\Models\\BusinessParty;
-use App\\Models\\PurchaseInvoice;
-use App\\Models\\SalesInvoice;
-use App\\Models\\TreasuryDocument;
-use App\\Services\\Accounting\\BusinessSequenceService;
-use Illuminate\\Http\\JsonResponse;
-use Illuminate\\Http\\Request;
-use Illuminate\\Support\\Facades\\DB;
-use Illuminate\\Support\\Facades\\Validator;
+use App\Http\Controllers\Controller;
+use App\Models\BusinessAccount;
+use App\Models\BusinessCashAccount;
+use App\Models\BusinessParty;
+use App\Models\PurchaseInvoice;
+use App\Models\SalesInvoice;
+use App\Models\TreasuryDocument;
+use App\Services\Accounting\BusinessSequenceService;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Validator;
 
 class TreasuryController extends Controller
 {
@@ -121,8 +121,7 @@ class TreasuryController extends Controller
             return response()->json(['error' => ['code' => 'ALLOCATION_TOTAL_MISMATCH', 'message' => 'جمع تخصیص‌ها باید دقیقاً برابر مبلغ دریافت یا پرداخت باشد.']], 422);
         }
 
-        try {
-            $record = DB::transaction(function () use ($businessId, $data, $sequences, $model, $invoiceType): TreasuryDocument {
+        $record = DB::transaction(function () use ($businessId, $data, $sequences, $model, $invoiceType): TreasuryDocument {
                 $invoiceIds = collect($data['allocations'])->pluck('invoice_id')->map(fn ($id) => (int) $id)->sort()->values();
                 $invoices = $model::query()->where('business_id', $businessId)->where('status', 'posted')
                     ->where('party_id', $data['party_id'])->whereIn('id', $invoiceIds)->lockForUpdate()->get()->keyBy('id');
@@ -154,7 +153,7 @@ class TreasuryController extends Controller
 
                 return $record->load(['party:id,name', 'cashAccount:id,name,type', 'allocations']);
             });
-        } catch (\\Throwable $exception) {
+        } catch (\Throwable $exception) {
             throw $exception;
         }
 
@@ -207,7 +206,7 @@ class TreasuryController extends Controller
             }
 
             $amount = $this->toMoney($this->toCents($record->amount));
-            $entry = \\App\\Models\\JournalEntry::create([
+            $entry = \App\Models\JournalEntry::create([
                 'business_id' => $businessId,
                 'number' => $sequences->next($businessId, 'journal'),
                 'entry_date' => $record->document_date,
