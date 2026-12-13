@@ -129,7 +129,7 @@ jobs:
           work="$(mktemp -d)"
           trap 'rm -rf "$work"' EXIT
 
-          for file in manifest.webmanifest service-worker.js kargozar-pwa.svg favicon.svg; do
+          for file in manifest.webmanifest service-worker.js kargozar-pwa.svg kargozar-logo-transparent.svg favicon.svg; do
             echo "Downloading and validating $file."
             curl --fail --silent --show-error --location --max-time 45 \
               "https://raw.githubusercontent.com/barakbabyco-lab/kargozar-website/main/backend/public/$file" \
