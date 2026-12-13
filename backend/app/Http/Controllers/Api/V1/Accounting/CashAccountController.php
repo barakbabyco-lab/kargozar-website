@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1\Accounting;
 use App\Http\Controllers\Controller;
 use App\Models\BusinessAccount;
 use App\Models\BusinessCashAccount;
+use App\Models\JournalEntry;
 use App\Services\Accounting\BusinessSequenceService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
