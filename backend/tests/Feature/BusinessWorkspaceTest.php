@@ -32,6 +32,19 @@ class BusinessWorkspaceTest extends TestCase
             'sequence_key' => 'sales_invoice',
             'next_value' => 1,
         ]);
+
+        $this->assertDatabaseHas('business_warehouses', [
+            'business_id' => $response->json('data.id'),
+            'code' => 1,
+            'name' => 'انبار اصلی',
+            'is_default' => true,
+            'is_active' => true,
+        ]);
+        $this->assertDatabaseHas('business_sequences', [
+            'business_id' => $response->json('data.id'),
+            'sequence_key' => 'warehouse',
+            'next_value' => 2,
+        ]);
     }
 
     public function test_business_context_rejects_a_customer_without_membership(): void
