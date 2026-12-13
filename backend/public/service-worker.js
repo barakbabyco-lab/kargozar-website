@@ -1,5 +1,5 @@
-const CACHE_NAME = 'kargozar-pwa-v1';
-const APP_SHELL = ['/', '/manifest.webmanifest', '/kargozar-pwa.svg'];
+const CACHE_NAME = 'kargozar-pwa-v2';
+const APP_SHELL = ['/', '/manifest.webmanifest', '/favicon.svg', '/kargozar-pwa.svg'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(APP_SHELL)).then(() => self.skipWaiting()));
