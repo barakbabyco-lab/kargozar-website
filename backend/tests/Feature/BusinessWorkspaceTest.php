@@ -45,6 +45,13 @@ class BusinessWorkspaceTest extends TestCase
             'sequence_key' => 'warehouse',
             'next_value' => 2,
         ]);
+        $this->assertDatabaseHas('business_accounts', [
+            'business_id' => $response->json('data.id'),
+            'code' => '1100',
+            'name' => 'حساب‌های دریافتنی',
+            'is_system' => true,
+            'allow_posting' => true,
+        ]);
     }
 
     public function test_business_context_rejects_a_customer_without_membership(): void
