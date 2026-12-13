@@ -120,7 +120,7 @@ class InvoiceController extends Controller
             return $header->load(['party:id,name', 'lines']);
         });
 
-        } catch (\\InvalidArgumentException $exception) {
+        } catch (\InvalidArgumentException $exception) {
             return response()->json(['error'=>['code'=>'INVALID_INVOICE_LINE','message'=>$exception->getMessage()]], 422);
         }
 
