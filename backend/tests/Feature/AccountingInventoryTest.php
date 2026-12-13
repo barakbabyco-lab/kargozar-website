@@ -29,7 +29,7 @@ class AccountingInventoryTest extends TestCase
             'status' => 'active',
             'joined_at' => now(),
         ]);
-        foreach (['warehouse_receipt', 'warehouse_issue', 'warehouse_transfer'] as $key) {
+        foreach (['warehouse_receipt', 'warehouse_issue', 'warehouse_transfer', 'journal'] as $key) {
             DB::table('business_sequences')->insert([
                 'business_id' => $business->id,
                 'sequence_key' => $key,
@@ -38,6 +38,11 @@ class AccountingInventoryTest extends TestCase
                 'updated_at' => now(),
             ]);
         }
+        $now = now();
+        DB::table('business_accounts')->insert([
+            ['business_id'=>$business->id,'code'=>'1200','name'=>'موجودی کالا','category'=>'asset','normal_balance'=>'debit','is_system'=>true,'is_active'=>true,'allow_posting'=>true,'created_at'=>$now,'updated_at'=>$now],
+            ['business_id'=>$business->id,'code'=>'3900','name'=>'مانده افتتاحیه و تعدیلات موجودی','category'=>'equity','normal_balance'=>'credit','is_system'=>true,'is_active'=>true,'allow_posting'=>true,'created_at'=>$now,'updated_at'=>$now],
+        ]);
         $first = BusinessWarehouse::create([
             'business_id' => $business->id, 'code' => 1, 'name' => 'انبار مرکزی',
             'is_default' => true, 'is_active' => true,
@@ -79,6 +84,10 @@ class AccountingInventoryTest extends TestCase
         $this->assertDatabaseHas('inventory_balances', [
             'business_id' => $business->id, 'warehouse_id' => $warehouse->id, 'item_id' => $item->id, 'quantity' => 10,
         ]);
+        $receiptEntry = DB::table('journal_entries')->where('business_id', $business->id)->where('source_type', 'inventory_receipt')->first();
+        $this->assertNotNull($receiptEntry);
+        $this->assertDatabaseHas('journal_entry_lines', ['journal_entry_id'=>$receiptEntry->id,'debit'=>'5000.00','business_account_id'=>DB::table('business_accounts')->where('business_id',$business->id)->where('code','1200')->value('id')]);
+        $this->assertDatabaseHas('journal_entry_lines', ['journal_entry_id'=>$receiptEntry->id,'credit'=>'5000.00','business_account_id'=>DB::table('business_accounts')->where('business_id',$business->id)->where('code','3900')->value('id')]);
 
         $issue = $this->withToken($token)->withHeaders($headers)
             ->postJson('/api/v1/accounting/inventory-documents', [
@@ -163,4 +172,38 @@ class AccountingInventoryTest extends TestCase
             ->deleteJson('/api/v1/accounting/inventory-documents/'.$doc->json('data.id'))
             ->assertStatus(409);
     }
+
+    public function test_manual_issue_posts_balanced_inventory_adjustment_journal(): void
+    {
+        $owner = Customer::create(['mobile' => '09121114004', 'status' => 'active']);
+        [$business, $warehouse, , $item] = $this->setupBusiness($owner);
+        $token = $owner->createToken('inventory-journal-test')->plainTextToken;
+        $headers = ['X-Business-Id' => (string) $business->id];
+
+        $receipt = $this->withToken($token)->withHeaders($headers)->postJson('/api/v1/accounting/inventory-documents', [
+            'type'=>'receipt','warehouse_id'=>$warehouse->id,'document_date'=>now()->toDateString(),
+            'lines'=>[['item_id'=>$item->id,'quantity'=>10,'unit_cost'=>50]],
+        ])->assertCreated();
+        $this->withToken($token)->withHeaders($headers)->postJson('/api/v1/accounting/inventory-documents/'.$receipt->json('data.id').'/post')->assertOk();
+
+        $issue = $this->withToken($token)->withHeaders($headers)->postJson('/api/v1/accounting/inventory-documents', [
+            'type'=>'issue','warehouse_id'=>$warehouse->id,'document_date'=>now()->toDateString(),
+            'lines'=>[['item_id'=>$item->id,'quantity'=>3]],
+        ])->assertCreated();
+        $response = $this->withToken($token)->withHeaders($headers)
+            ->postJson('/api/v1/accounting/inventory-documents/'.$issue->json('data.id').'/post')
+            ->assertOk()->assertJsonPath('data.journal_entry.source_type','inventory_issue');
+
+        $entryId = $response->json('data.journal_entry.id');
+        $inventoryAccount = DB::table('business_accounts')->where('business_id',$business->id)->where('code','1200')->value('id');
+        $adjustmentAccount = DB::table('business_accounts')->where('business_id',$business->id)->where('code','3900')->value('id');
+        $this->assertDatabaseHas('journal_entry_lines',['journal_entry_id'=>$entryId,'business_account_id'=>$adjustmentAccount,'debit'=>'150.00']);
+        $this->assertDatabaseHas('journal_entry_lines',['journal_entry_id'=>$entryId,'business_account_id'=>$inventoryAccount,'credit'=>'150.00']);
+        $this->assertEquals(
+            DB::table('journal_entry_lines')->where('journal_entry_id',$entryId)->sum('debit'),
+            DB::table('journal_entry_lines')->where('journal_entry_id',$entryId)->sum('credit')
+        );
+    }
+
+
 }
