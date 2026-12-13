@@ -107,7 +107,7 @@ class PartyController extends Controller
 
             $existingEntry = DB::table('journal_entries')
                 ->where('business_id', $businessId)
-                ->where('source_type', 'party_opening_balance')
+                ->whereIn('source_type', ['party_opening_balance', 'party_opening_balance_legacy'])
                 ->where('source_id', $locked->id)
                 ->exists();
             $openingChanged = round((float) $locked->opening_balance, 2) !== round($newAmount, 2)
