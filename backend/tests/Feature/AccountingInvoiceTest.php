@@ -14,7 +14,40 @@ use Tests\TestCase;
 
 class AccountingInvoiceTest extends TestCase
 {
+
     use RefreshDatabase;
+
+    private function seedDefaultAccounts(Business $business): void
+    {
+        $accounts = [
+            ['code'=>'1100','name'=>'حساب‌های دریافتنی','category'=>'asset','normal_balance'=>'debit'],
+            ['code'=>'1200','name'=>'موجودی کالا','category'=>'asset','normal_balance'=>'debit'],
+            ['code'=>'1300','name'=>'مالیات بر ارزش افزوده خرید','category'=>'asset','normal_balance'=>'debit'],
+            ['code'=>'2100','name'=>'حساب‌های پرداختنی','category'=>'liability','normal_balance'=>'credit'],
+            ['code'=>'2200','name'=>'مالیات بر ارزش افزوده فروش','category'=>'liability','normal_balance'=>'credit'],
+            ['code'=>'4100','name'=>'درآمد فروش کالا و خدمات','category'=>'revenue','normal_balance'=>'credit'],
+            ['code'=>'4200','name'=>'تخفیفات فروش','category'=>'revenue','normal_balance'=>'debit'],
+            ['code'=>'5100','name'=>'هزینه خدمات خریداری‌شده','category'=>'expense','normal_balance'=>'debit'],
+        ];
+        foreach ($accounts as $account) {
+            DB::table('business_accounts')->insert([
+                'business_id'=>$business->id,
+                ...$account,
+                'is_system'=>true,
+                'is_active'=>true,
+                'allow_posting'=>true,
+                'created_at'=>now(),
+                'updated_at'=>now(),
+            ]);
+        }
+        DB::table('business_sequences')->insert([
+            'business_id'=>$business->id,
+            'sequence_key'=>'journal',
+            'next_value'=>1,
+            'created_at'=>now(),
+            'updated_at'=>now(),
+        ]);
+    }
 
     public function test_sales_invoice_number_and_totals_are_generated_by_server(): void
     {
@@ -133,6 +166,7 @@ class AccountingInvoiceTest extends TestCase
     {
         $owner = Customer::create(['mobile' => '09121112005', 'status' => 'active']);
         $business = Business::create(['owner_customer_id'=>$owner->id,'display_name'=>'فروشگاه فروش نهایی','status'=>'active']);
+        $this->seedDefaultAccounts($business);
         BusinessMembership::create(['business_id'=>$business->id,'customer_id'=>$owner->id,'role'=>'owner','status'=>'active','joined_at'=>now()]);
         foreach (['sales_invoice', 'warehouse_issue'] as $key) {
             DB::table('business_sequences')->insert(['business_id'=>$business->id,'sequence_key'=>$key,'next_value'=>1,'created_at'=>now(),'updated_at'=>now()]);
@@ -153,7 +187,8 @@ class AccountingInvoiceTest extends TestCase
             ->postJson('/api/v1/accounting/sales-invoices/'.$invoiceId.'/post')
             ->assertOk()->assertJsonPath('data.invoice.status','posted')
             ->assertJsonPath('data.inventory_document.type','issue')
-            ->assertJsonPath('data.inventory_document.source_type','sales_invoice');
+            ->assertJsonPath('data.inventory_document.source_type','sales_invoice')
+            ->assertJsonPath('data.journal_entry.source_type','sales_invoice');
 
         $this->assertDatabaseHas('inventory_balances', [
             'business_id'=>$business->id,'warehouse_id'=>$warehouse->id,'item_id'=>$item->id,'quantity'=>7,
@@ -176,6 +211,7 @@ class AccountingInvoiceTest extends TestCase
     {
         $owner = Customer::create(['mobile' => '09121112006', 'status' => 'active']);
         $business = Business::create(['owner_customer_id'=>$owner->id,'display_name'=>'فروشگاه خرید نهایی','status'=>'active']);
+        $this->seedDefaultAccounts($business);
         BusinessMembership::create(['business_id'=>$business->id,'customer_id'=>$owner->id,'role'=>'owner','status'=>'active','joined_at'=>now()]);
         foreach (['purchase_invoice', 'warehouse_receipt'] as $key) {
             DB::table('business_sequences')->insert(['business_id'=>$business->id,'sequence_key'=>$key,'next_value'=>1,'created_at'=>now(),'updated_at'=>now()]);
@@ -199,7 +235,8 @@ class AccountingInvoiceTest extends TestCase
         $this->withToken($token)->withHeaders($headers)
             ->postJson('/api/v1/accounting/purchase-invoices/'.$invoiceId.'/post')
             ->assertOk()->assertJsonPath('data.invoice.status','posted')
-            ->assertJsonPath('data.inventory_document.type','receipt');
+            ->assertJsonPath('data.inventory_document.type','receipt')
+            ->assertJsonPath('data.journal_entry.source_type','purchase_invoice');
 
         $this->assertDatabaseHas('inventory_balances', [
             'business_id'=>$business->id,'warehouse_id'=>$warehouse->id,'item_id'=>$goods->id,'quantity'=>4,
