@@ -85,7 +85,7 @@ async function renderTreasury(){
  let cashAccounts=cashResult.data||[],docs=docResult.data.data||[],parties=partyResult.data.data||[],openInvoices=[];
  $('mainDashboard').innerHTML='<div class="heading"><div><h1>خزانه‌داری، بانک و صندوق</h1><p>ثبت دریافت و پرداخت، تسویه فاکتور و کنترل مانده صندوق و بانک</p></div></div>'+
  '<section class="section"><h2>صندوق‌ها و حساب‌های بانکی</h2><form id="cashAccountForm"><div class="form-grid"><div class="field"><label>عنوان حساب</label><input name="name" required minlength="2"></div><div class="field"><label>نوع حساب</label><select name="type"><option value="bank">حساب بانکی</option><option value="cash">صندوق</option></select></div><div class="field"><label>شماره حساب / شبا (اختیاری)</label><input name="account_number"></div><div class="field"><label>مانده افتتاحیه (ریال)</label><input name="opening_balance" type="number" min="0" step="1" value="0"></div></div><div class="form-actions"><button class="primary" type="submit">افزودن صندوق / بانک</button></div><div class="status" id="cashStatus"></div></form><div class="table-wrap" style="margin-top:14px"><table><thead><tr><th>عنوان</th><th>نوع</th><th>کد حساب</th><th>شماره حساب</th><th>مانده (ریال)</th></tr></thead><tbody id="cashRows"></tbody></table></div></section>'+
- '<section class="section"><h2>ثبت دریافت یا پرداخت</h2><form id="treasuryForm"><div class="form-grid"><div class="field"><label>نوع عملیات</label><select name="type" id="treasuryType"><option value="receipt">دریافت از مشتری</option><option value="payment">پرداخت به تأمین‌کننده</option></select></div><div class="field"><label>صندوق / بانک</label><select name="cash_account_id" id="treasuryCash" required></select></div><div class="field"><label>فاکتور باز</label><select id="treasuryInvoice" required></select></div><div class="field"><label>طرف‌حساب</label><input id="treasuryParty" readonly></div><div class="field"><label>مبلغ عملیات (ریال)</label><input name="amount" id="treasuryAmount" type="number" min="1" step="1" required></div><div class="field"><label>تاریخ</label><input name="document_date" type="date" required></div><div class="field"><label>شماره پیگیری / مرجع</label><input name="reference"></div><div class="field"><label>شرح</label><input name="description"></div></div><div class="form-actions"><button class="primary" type="submit">ثبت پیش‌نویس دریافت / پرداخت</button></div><div class="status" id="treasuryStatus"></div></form></section>'+
+ '<section class="section"><h2>ثبت دریافت یا پرداخت</h2><form id="treasuryForm"><div class="form-grid"><div class="field"><label>نوع عملیات</label><select name="type" id="treasuryType"><option value="receipt">دریافت از مشتری</option><option value="payment">پرداخت به تأمین‌کننده</option></select></div><div class="field"><label>صندوق / بانک</label><select name="cash_account_id" id="treasuryCash" required></select></div><div class="field"><label>فاکتور یا مانده افتتاحیه</label><select id="treasuryInvoice" required></select></div><div class="field"><label>طرف‌حساب</label><input id="treasuryParty" readonly></div><div class="field"><label>مبلغ عملیات (ریال)</label><input name="amount" id="treasuryAmount" type="number" min="1" step="1" required></div><div class="field"><label>تاریخ</label><input name="document_date" type="date" required></div><div class="field"><label>شماره پیگیری / مرجع</label><input name="reference"></div><div class="field"><label>شرح</label><input name="description"></div></div><div class="form-actions"><button class="primary" type="submit">ثبت پیش‌نویس دریافت / پرداخت</button></div><div class="status" id="treasuryStatus"></div></form></section>'+
  '<section class="section"><h2>اسناد دریافت و پرداخت</h2><div class="table-wrap"><table><thead><tr><th>شماره</th><th>نوع</th><th>تاریخ</th><th>طرف‌حساب</th><th>صندوق / بانک</th><th>مبلغ (ریال)</th><th>وضعیت / عملیات</th></tr></thead><tbody id="treasuryRows"></tbody></table></div></section>';
  function drawCash(){
   $('cashRows').innerHTML=cashAccounts.map(x=>'<tr><td>'+esc(x.name)+'</td><td>'+(x.type==='bank'?'بانک':'صندوق')+'</td><td>'+esc(x.account?.code||'—')+'</td><td>'+esc(x.account_number||'—')+'</td><td>'+money(x.balance)+'</td></tr>').join('')||'<tr><td colspan="5" class="muted">هنوز صندوق یا حساب بانکی تعریف نشده است.</td></tr>';
@@ -96,7 +96,7 @@ async function renderTreasury(){
   try{
    const result=await api('/accounting/treasury-open-invoices?type='+type);
    openInvoices=result.data||[];
-   $('treasuryInvoice').innerHTML=openInvoices.map(x=>'<option value="'+x.id+'">'+esc('فاکتور '+x.number+' - '+x.party_name+' - مانده '+money(x.remaining_amount))+'</option>').join('');
+   $('treasuryInvoice').innerHTML=openInvoices.map(x=>'<option value="'+x.selection_key+'">'+esc((x.allocation_type==='opening_balance'?'مانده افتتاحیه':'فاکتور '+x.number)+' - '+x.party_name+' - مانده '+money(x.remaining_amount))+'</option>').join('');
    if(openInvoices.length){const inv=openInvoices[0];$('treasuryParty').value=inv.party_name||'';$('treasuryAmount').value=inv.remaining_amount}
    else{$('treasuryParty').value='';$('treasuryAmount').value='';$('treasuryInvoice').innerHTML='<option value="">فاکتور باز وجود ندارد</option>'}
   }catch(e){$('treasuryStatus').textContent=e.message}
@@ -115,21 +115,21 @@ async function renderTreasury(){
  };
  $('treasuryType').onchange=loadOpenInvoices;
  $('treasuryInvoice').onchange=()=>{
-  const inv=openInvoices.find(x=>String(x.id)===$('treasuryInvoice').value);
+  const inv=openInvoices.find(x=>String(x.selection_key)===$('treasuryInvoice').value);
   if(inv){$('treasuryParty').value=inv.party_name||'';$('treasuryAmount').value=inv.remaining_amount}
  };
  $('treasuryForm').onsubmit=async e=>{
   e.preventDefault();const fd=new FormData(e.target);
   const inv=openInvoices.find(x=>String(x.id)===$('treasuryInvoice').value);
-  if(!inv){$('treasuryStatus').textContent='فاکتور باز برای تسویه انتخاب نشده است.';return}
+  if(!inv){$('treasuryStatus').textContent='فاکتور یا مانده افتتاحیه برای تسویه انتخاب نشده است.';return}
   const amount=Number(fd.get('amount'));
-  if(!(amount>0)||amount>Number(inv.remaining_amount)){$('treasuryStatus').textContent='مبلغ باید بیشتر از صفر و حداکثر برابر مانده فاکتور باشد.';return}
+  if(!(amount>0)||amount>Number(inv.remaining_amount)){$('treasuryStatus').textContent='مبلغ باید بیشتر از صفر و حداکثر برابر مانده مورد انتخاب باشد.';return}
   $('treasuryStatus').textContent='در حال ثبت...';
   try{
    const result=await api('/accounting/treasury-documents',{method:'POST',body:JSON.stringify({
     type:fd.get('type'),cash_account_id:Number(fd.get('cash_account_id')),party_id:inv.party_id,
     document_date:fd.get('document_date'),amount,reference:fd.get('reference')||null,description:fd.get('description')||null,
-    allocations:[{invoice_id:inv.id,amount}]
+    allocations:[{invoice_id:inv.id,allocation_type:inv.allocation_type,amount}]
    })});
    $('treasuryStatus').textContent='پیش‌نویس شماره '+money(result.data.number)+' ثبت شد؛ برای ثبت قطعی، دکمه تأیید نهایی را در فهرست بزنید.';
    await refresh();await loadOpenInvoices();
