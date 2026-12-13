@@ -70,7 +70,7 @@ class BusinessWorkspaceController extends Controller
             ]);
 
             $sequenceKeys = [
-                'party', 'item', 'sales_invoice', 'purchase_invoice',
+                'party', 'item', 'warehouse', 'sales_invoice', 'purchase_invoice',
                 'journal', 'receipt', 'payment', 'warehouse_receipt',
                 'warehouse_issue',
             ];
