@@ -9,6 +9,7 @@ use App\Models\BusinessParty;
 use App\Models\PurchaseInvoice;
 use App\Models\SalesInvoice;
 use App\Models\TreasuryDocument;
+use App\Models\JournalEntry;
 use App\Services\Accounting\BusinessSequenceService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -206,7 +207,7 @@ class TreasuryController extends Controller
             }
 
             $amount = $this->toMoney($this->toCents($record->amount));
-            $entry = \App\Models\JournalEntry::create([
+            $entry = JournalEntry::create([
                 'business_id' => $businessId,
                 'number' => $sequences->next($businessId, 'journal'),
                 'entry_date' => $record->document_date,
