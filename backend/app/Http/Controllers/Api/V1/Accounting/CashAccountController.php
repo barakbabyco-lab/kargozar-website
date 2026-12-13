@@ -74,7 +74,7 @@ class CashAccountController extends Controller
                 'allow_posting' => true,
             ]);
 
-            \$cashAccount = BusinessCashAccount::create([
+            $cashAccount = BusinessCashAccount::create([
                 'business_id' => $businessId,
                 'business_account_id' => $account->id,
                 'name' => $data['name'],
@@ -82,28 +82,28 @@ class CashAccountController extends Controller
                 'account_number' => $data['account_number'] ?? null,
                 'is_active' => true,
             ]);
-            \$opening = (int) round((float) (\$data['opening_balance'] ?? 0) * 100);
-            if (\$opening > 0) {
-                \$equity = BusinessAccount::query()->where('business_id', \$businessId)->where('code', '3100')
+            $opening = (int) round((float) ($data['opening_balance'] ?? 0) * 100);
+            if ($opening > 0) {
+                $equity = BusinessAccount::query()->where('business_id', $businessId)->where('code', '3100')
                     ->where('is_active', true)->where('allow_posting', true)->first();
-                if (! \$equity) {
-                    throw new \\DomainException('حساب مانده افتتاحیه فعال نیست.');
+                if (! $equity) {
+                    throw new \DomainException('حساب مانده افتتاحیه فعال نیست.');
                 }
-                \$entry = \\App\\Models\\JournalEntry::create([
-                    'business_id' => \$businessId,
-                    'number' => \$sequences->next(\$businessId, 'journal'),
+                $entry = \App\Models\JournalEntry::create([
+                    'business_id' => $businessId,
+                    'number' => $sequences->next($businessId, 'journal'),
                     'entry_date' => now()->toDateString(),
                     'status' => 'posted',
                     'source_type' => 'cash_account_opening',
-                    'source_id' => \$cashAccount->id,
+                    'source_id' => $cashAccount->id,
                     'description' => 'مانده افتتاحیه '.$data['name'],
                     'posted_at' => now(),
                 ]);
-                \$money = intdiv(\$opening, 100).'.'.str_pad((string) (\$opening % 100), 2, '0', STR_PAD_LEFT);
-                \$entry->lines()->create(['business_account_id' => \$account->id, 'description' => 'مانده افتتاحیه صندوق/بانک', 'debit' => \$money, 'credit' => '0.00']);
-                \$entry->lines()->create(['business_account_id' => \$equity->id, 'description' => 'سرمایه و مانده افتتاحیه', 'debit' => '0.00', 'credit' => \$money]);
+                $money = intdiv($opening, 100).'.'.str_pad((string) ($opening % 100), 2, '0', STR_PAD_LEFT);
+                $entry->lines()->create(['business_account_id' => $account->id, 'description' => 'مانده افتتاحیه صندوق/بانک', 'debit' => $money, 'credit' => '0.00']);
+                $entry->lines()->create(['business_account_id' => $equity->id, 'description' => 'سرمایه و مانده افتتاحیه', 'debit' => '0.00', 'credit' => $money]);
             }
-            return \$cashAccount->load('account:id,code,name');
+            return $cashAccount->load('account:id,code,name');
         });
 
         return response()->json(['data' => $cashAccount], 201);
