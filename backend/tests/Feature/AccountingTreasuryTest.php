@@ -64,6 +64,11 @@ class AccountingTreasuryTest extends TestCase
         ])->assertCreated()->assertJsonPath('data.account.code','10001');
         $cashId = $cash->json('data.id');
         $cashGlId = $cash->json('data.business_account_id') ?: DB::table('business_cash_accounts')->where('id',$cashId)->value('business_account_id');
+        $openingEntry = DB::table('journal_entries')->where('business_id',$business->id)->where('source_type','cash_account_opening')->first();
+        $this->assertNotNull($openingEntry);
+        $equityAccountId = DB::table('business_accounts')->where('business_id',$business->id)->where('code','3100')->value('id');
+        $this->assertDatabaseHas('journal_entry_lines',['journal_entry_id'=>$openingEntry->id,'business_account_id'=>$cashGlId,'debit'=>'5000.00']);
+        $this->assertDatabaseHas('journal_entry_lines',['journal_entry_id'=>$openingEntry->id,'business_account_id'=>$equityAccountId,'credit'=>'5000.00']);
 
         $sale = $this->withToken($token)->withHeaders($headers)->postJson('/api/v1/accounting/sales-invoices', [
             'party_id'=>$party->id,'invoice_date'=>now()->toDateString(),
