@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Api\V1\Accounting;
 
 use App\Http\Controllers\Controller;
 use App\Models\BusinessParty;
+use App\Models\PurchaseInvoice;
+use App\Models\SalesInvoice;
 use App\Services\Accounting\BusinessSequenceService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -77,7 +79,17 @@ class PartyController extends Controller
 
     public function destroy(Request $request, int $party): JsonResponse
     {
-        $this->findForBusiness($request, $party)->delete();
+        $record = $this->findForBusiness($request, $party);
+        $inUse = SalesInvoice::where('business_id', $record->business_id)->where('party_id', $record->id)->exists()
+            || PurchaseInvoice::where('business_id', $record->business_id)->where('party_id', $record->id)->exists();
+
+        if ($inUse) {
+            return response()->json([
+                'error' => ['code' => 'PARTY_IN_USE', 'message' => 'این طرف‌حساب در فاکتورهای ثبت‌شده استفاده شده و قابل حذف نیست.'],
+            ], 409);
+        }
+
+        $record->delete();
 
         return response()->json(['data' => ['deleted' => true]]);
     }
