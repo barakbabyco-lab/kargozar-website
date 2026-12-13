@@ -4,6 +4,8 @@ use App\Http\Controllers\Api\V1\Auth\LogoutController;
 use App\Http\Controllers\Api\V1\Auth\OtpController;
 use App\Http\Controllers\Api\V1\CustomerAccountController;
 use App\Http\Controllers\Api\V1\BusinessWorkspaceController;
+use App\Http\Controllers\Api\V1\Accounting\ItemController;
+use App\Http\Controllers\Api\V1\Accounting\PartyController;
 use App\Http\Controllers\Api\V1\ServiceCategoryController;
 use App\Http\Controllers\Api\V1\ServiceController;
 use App\Http\Controllers\Api\V1\ServiceRequestController;
@@ -66,8 +68,8 @@ Route::prefix('v1')->group(function (): void {
             ->middleware('business.context');
 
         Route::prefix('accounting')->middleware('business.context')->group(function (): void {
-            Route::apiResource('parties', \\App\\Http\\Controllers\\Api\\V1\\Accounting\\PartyController::class);
-            Route::apiResource('items', \\App\\Http\\Controllers\\Api\\V1\\Accounting\\ItemController::class);
+            Route::apiResource('parties', PartyController::class);
+            Route::apiResource('items', ItemController::class);
         });
 
         Route::post('auth/logout', LogoutController::class);
