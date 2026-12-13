@@ -48,7 +48,7 @@ class InventoryDocumentController extends Controller
             'lines' => ['required', 'array', 'min:1', 'max:500'],
             'lines.*.item_id' => ['required', 'integer'],
             'lines.*.quantity' => ['required', 'numeric', 'gt:0', 'max:999999999999'],
-            'lines.*.unit_cost' => ['nullable', 'numeric', 'min:0', 'max:999999999999999999'],
+            'lines.*.unit_cost' => ['required_if:type,receipt', 'nullable', 'numeric', 'min:0', 'max:999999999999999999'],
         ]);
 
         if ($validator->fails()) {
