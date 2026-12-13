@@ -80,6 +80,8 @@ Route::prefix('v1')->group(function (): void {
             Route::get('accounts', [JournalEntryController::class, 'accounts']);
             Route::get('journal-entries', [JournalEntryController::class, 'index']);
             Route::get('trial-balance', [JournalEntryController::class, 'trialBalance']);
+            Route::get('party-balances', [JournalEntryController::class, 'partyBalances']);
+            Route::get('account-reconciliation', [JournalEntryController::class, 'reconciliation']);
             Route::get('journal-entries/{entry}', [JournalEntryController::class, 'show']);
             Route::get('inventory-balances', [InventoryDocumentController::class, 'balances']);
             Route::get('cash-accounts', [CashAccountController::class, 'index']);
