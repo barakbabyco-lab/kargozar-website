@@ -6,6 +6,7 @@ use App\Models\Business;
 use App\Models\BusinessItem;
 use App\Models\BusinessMembership;
 use App\Models\BusinessParty;
+use App\Models\BusinessWarehouse;
 use App\Models\Customer;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -126,5 +127,90 @@ class AccountingInvoiceTest extends TestCase
             'lines'=>[['item_id'=>$item->id,'quantity'=>2,'unit_price'=>1000]],
         ])->assertStatus(409)->assertJsonPath('error.code','INVOICE_LOCKED');
     }
+
+
+    public function test_posting_sales_invoice_reduces_stock_once_and_creates_linked_issue_document(): void
+    {
+        $owner = Customer::create(['mobile' => '09121112005', 'status' => 'active']);
+        $business = Business::create(['owner_customer_id'=>$owner->id,'display_name'=>'فروشگاه فروش نهایی','status'=>'active']);
+        BusinessMembership::create(['business_id'=>$business->id,'customer_id'=>$owner->id,'role'=>'owner','status'=>'active','joined_at'=>now()]);
+        foreach (['sales_invoice', 'warehouse_issue'] as $key) {
+            DB::table('business_sequences')->insert(['business_id'=>$business->id,'sequence_key'=>$key,'next_value'=>1,'created_at'=>now(),'updated_at'=>now()]);
+        }
+        $party = BusinessParty::create(['business_id'=>$business->id,'code'=>1,'name'=>'مشتری','type'=>'customer']);
+        $item = BusinessItem::create(['business_id'=>$business->id,'code'=>1,'name'=>'کالای فروش','type'=>'goods','unit'=>'عدد']);
+        $warehouse = BusinessWarehouse::create(['business_id'=>$business->id,'code'=>1,'name'=>'انبار اصلی','is_default'=>true,'is_active'=>true]);
+        DB::table('inventory_balances')->insert(['business_id'=>$business->id,'warehouse_id'=>$warehouse->id,'item_id'=>$item->id,'quantity'=>'10.000','created_at'=>now(),'updated_at'=>now()]);
+        $token = $owner->createToken('invoice-sales-post-test')->plainTextToken;
+        $headers = ['X-Business-Id'=>(string)$business->id];
+        $created = $this->withToken($token)->withHeaders($headers)->postJson('/api/v1/accounting/sales-invoices', [
+            'party_id'=>$party->id,'invoice_date'=>now()->toDateString(),
+            'lines'=>[['item_id'=>$item->id,'quantity'=>3,'unit_price'=>1200]],
+        ])->assertCreated();
+        $invoiceId = $created->json('data.id');
+
+        $this->withToken($token)->withHeaders($headers)
+            ->postJson('/api/v1/accounting/sales-invoices/'.$invoiceId.'/post')
+            ->assertOk()->assertJsonPath('data.invoice.status','posted')
+            ->assertJsonPath('data.inventory_document.type','issue')
+            ->assertJsonPath('data.inventory_document.source_type','sales_invoice');
+
+        $this->assertDatabaseHas('inventory_balances', [
+            'business_id'=>$business->id,'warehouse_id'=>$warehouse->id,'item_id'=>$item->id,'quantity'=>'7.000',
+        ]);
+        $this->assertDatabaseHas('inventory_documents', [
+            'business_id'=>$business->id,'source_type'=>'sales_invoice','source_id'=>$invoiceId,'status'=>'posted',
+        ]);
+
+        $this->withToken($token)->withHeaders($headers)
+            ->postJson('/api/v1/accounting/sales-invoices/'.$invoiceId.'/post')
+            ->assertStatus(409)->assertJsonPath('error.code','INVOICE_LOCKED');
+
+        $this->assertDatabaseHas('inventory_balances', [
+            'business_id'=>$business->id,'warehouse_id'=>$warehouse->id,'item_id'=>$item->id,'quantity'=>'7.000',
+        ]);
+        $this->assertDatabaseCount('inventory_documents',1);
+    }
+
+    public function test_posting_purchase_invoice_increases_stock_and_service_lines_do_not_affect_inventory(): void
+    {
+        $owner = Customer::create(['mobile' => '09121112006', 'status' => 'active']);
+        $business = Business::create(['owner_customer_id'=>$owner->id,'display_name'=>'فروشگاه خرید نهایی','status'=>'active']);
+        BusinessMembership::create(['business_id'=>$business->id,'customer_id'=>$owner->id,'role'=>'owner','status'=>'active','joined_at'=>now()]);
+        foreach (['purchase_invoice', 'warehouse_receipt'] as $key) {
+            DB::table('business_sequences')->insert(['business_id'=>$business->id,'sequence_key'=>$key,'next_value'=>1,'created_at'=>now(),'updated_at'=>now()]);
+        }
+        $party = BusinessParty::create(['business_id'=>$business->id,'code'=>1,'name'=>'تأمین‌کننده','type'=>'supplier']);
+        $goods = BusinessItem::create(['business_id'=>$business->id,'code'=>1,'name'=>'کالای خرید','type'=>'goods','unit'=>'عدد']);
+        $service = BusinessItem::create(['business_id'=>$business->id,'code'=>2,'name'=>'خدمت نصب','type'=>'service','unit'=>'خدمت']);
+        $warehouse = BusinessWarehouse::create(['business_id'=>$business->id,'code'=>1,'name'=>'انبار اصلی','is_default'=>true,'is_active'=>true]);
+        $token = $owner->createToken('invoice-purchase-post-test')->plainTextToken;
+        $headers = ['X-Business-Id'=>(string)$business->id];
+
+        $created = $this->withToken($token)->withHeaders($headers)->postJson('/api/v1/accounting/purchase-invoices', [
+            'party_id'=>$party->id,'invoice_date'=>now()->toDateString(),
+            'lines'=>[
+                ['item_id'=>$goods->id,'quantity'=>4,'unit_price'=>800],
+                ['item_id'=>$service->id,'quantity'=>1,'unit_price'=>5000],
+            ],
+        ])->assertCreated();
+        $invoiceId = $created->json('data.id');
+
+        $this->withToken($token)->withHeaders($headers)
+            ->postJson('/api/v1/accounting/purchase-invoices/'.$invoiceId.'/post')
+            ->assertOk()->assertJsonPath('data.invoice.status','posted')
+            ->assertJsonPath('data.inventory_document.type','receipt');
+
+        $this->assertDatabaseHas('inventory_balances', [
+            'business_id'=>$business->id,'warehouse_id'=>$warehouse->id,'item_id'=>$goods->id,'quantity'=>'4.000',
+        ]);
+        $this->assertDatabaseMissing('inventory_balances', [
+            'business_id'=>$business->id,'warehouse_id'=>$warehouse->id,'item_id'=>$service->id,
+        ]);
+        $this->assertDatabaseHas('inventory_documents', [
+            'business_id'=>$business->id,'source_type'=>'purchase_invoice','source_id'=>$invoiceId,'status'=>'posted',
+        ]);
+    }
+
 
 }
