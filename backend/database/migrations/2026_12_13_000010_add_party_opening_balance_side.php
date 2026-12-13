@@ -31,7 +31,7 @@ return new class extends Migration
                     'opening_balance_side' => $side,
                 ]);
 
-                $businessId = (int) $party->business_id;
+                $businessId = (int) $party->business_id;\n                $alreadyPosted = DB::table('journal_entries')->where('business_id', $businessId)\n                    ->where('source_type', 'party_opening_balance_legacy')->where('source_id', $party->id)->exists();\n                if ($alreadyPosted) {\n                    continue;\n                }
                 $accountCodes = ['1100', '2100', '3100'];
                 $accounts = DB::table('business_accounts')->where('business_id', $businessId)
                     ->whereIn('code', $accountCodes)->pluck('id', 'code');
@@ -56,7 +56,7 @@ return new class extends Migration
                     'number' => $number,
                     'entry_date' => now()->toDateString(),
                     'status' => 'posted',
-                    'source_type' => 'party_opening_balance',
+                    'source_type' => 'party_opening_balance_legacy',
                     'source_id' => $party->id,
                     'description' => 'سند افتتاحیه مانده طرف‌حساب '.$party->name,
                     'posted_at' => now(),
