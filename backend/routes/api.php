@@ -84,6 +84,7 @@ Route::prefix('v1')->group(function (): void {
             Route::post('{kind}-invoices', [InvoiceController::class, 'store'])->whereIn('kind', ['sales', 'purchase']);
             Route::get('{kind}-invoices/{invoice}', [InvoiceController::class, 'show'])->whereIn('kind', ['sales', 'purchase']);
             Route::patch('{kind}-invoices/{invoice}', [InvoiceController::class, 'update'])->whereIn('kind', ['sales', 'purchase']);
+            Route::post('{kind}-invoices/{invoice}/post', [InvoiceController::class, 'post'])->whereIn('kind', ['sales', 'purchase']);
             Route::delete('{kind}-invoices/{invoice}', [InvoiceController::class, 'destroy'])->whereIn('kind', ['sales', 'purchase']);
         });
 
