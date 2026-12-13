@@ -275,37 +275,30 @@ class InvoiceController extends Controller
                 }
                 ksort($quantities);
 
-                foreach ($quantities as $itemId => $quantityUnits) {
-                    $quantity = $this->fromMilliUnits($quantityUnits);
+                $costing = app(\\App\\Services\\Accounting\\InventoryCostingService::class);
+                $costOfGoodsSold = 0.0;
+                $costByItem = [];
 
-                    DB::table('inventory_balances')->insertOrIgnore([
-                        'business_id' => $businessId,
-                        'warehouse_id' => $warehouse->id,
-                        'item_id' => $itemId,
-                        'quantity' => 0,
-                        'created_at' => now(),
-                        'updated_at' => now(),
-                    ]);
-
-                    $balance = DB::table('inventory_balances')
-                        ->where('business_id', $businessId)
-                        ->where('warehouse_id', $warehouse->id)
-                        ->where('item_id', $itemId)
-                        ->lockForUpdate()->first();
-
-                    if ($kind === 'sales') {
-                        $affected = DB::table('inventory_balances')->where('id', $balance->id)
-                            ->where('quantity', '>=', $quantity)
-                            ->decrement('quantity', $quantity, ['updated_at' => now()]);
-
-                        if ($affected !== 1) {
-                            throw \Illuminate\Validation\ValidationException::withMessages([
-                                'stock' => 'موجودی کالا با شناسه '.$itemId.' برای نهایی‌کردن فاکتور فروش کافی نیست.',
-                            ]);
-                        }
-                    } else {
-                        DB::table('inventory_balances')->where('id', $balance->id)
-                            ->increment('quantity', $quantity, ['updated_at' => now()]);
+                if ($kind === 'sales') {
+                    foreach ($quantities as $itemId => $quantityUnits) {
+                        $movement = $costing->issue(
+                            $businessId,
+                            (int) $warehouse->id,
+                            (int) $itemId,
+                            $this->fromMilliUnits($quantityUnits)
+                        );
+                        $costOfGoodsSold += $movement['total_cost'];
+                        $costByItem[(int) $itemId] = $movement['unit_cost'];
+                    }
+                } else {
+                    foreach ($goodsLines as $line) {
+                        $unitCost = round(
+                            (round((float) $line->quantity * (float) $line->unit_price, 2) - (float) $line->discount_amount)
+                            / (float) $line->quantity,
+                            2
+                        );
+                        $costing->receive($businessId, (int) $warehouse->id, (int) $line->item_id, $line->quantity, $unitCost);
+                        $costByItem[(int) $line->item_id] = $unitCost;
                     }
                 }
 
@@ -329,15 +322,13 @@ class InvoiceController extends Controller
                         'item_id' => $line->item_id,
                         'item_name' => $line->item_name,
                         'quantity' => $line->quantity,
-                        'unit_cost' => $kind === 'purchase'
-                            ? round((round((float) $line->quantity * (float) $line->unit_price, 2) - (float) $line->discount_amount) / (float) $line->quantity, 2)
-                            : null,
+                        'unit_cost' => $costByItem[(int) $line->item_id] ?? null,
                     ]);
                 }
             }
 
             try {
-                $journalEntry = $journalPosting->post($record, $kind, $businessId, $sequences);
+                $journalEntry = $journalPosting->post($record, $kind, $businessId, $sequences, $costOfGoodsSold);
             } catch (\DomainException $exception) {
                 abort(response()->json([
                     'error' => ['code' => 'ACCOUNTING_SETUP_INCOMPLETE', 'message' => $exception->getMessage()],
