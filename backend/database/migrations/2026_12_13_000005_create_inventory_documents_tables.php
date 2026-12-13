@@ -70,6 +70,5 @@ return new class extends Migration
         Schema::dropIfExists('inventory_balances');
         Schema::dropIfExists('inventory_document_lines');
         Schema::dropIfExists('inventory_documents');
-        DB::table('business_sequences')->whereIn('sequence_key', ['warehouse_receipt', 'warehouse_issue', 'warehouse_transfer'])->delete();
     }
 };
