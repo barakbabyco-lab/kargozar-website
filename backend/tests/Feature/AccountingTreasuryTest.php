@@ -160,4 +160,32 @@ class AccountingTreasuryTest extends TestCase
             ->assertStatus(409)->assertJsonPath('error.code','INSUFFICIENT_CASH_BALANCE');
         $this->assertDatabaseHas('treasury_documents',['id'=>$doc->json('data.id'),'status'=>'draft']);
     }
+
+    public function test_trial_balance_totals_debits_and_credits_for_current_business(): void
+    {
+        [$owner,$business,$party,$service,$token] = $this->setupTreasuryBusiness();
+        $debitAccount = DB::table('business_accounts')->where('business_id',$business->id)->where('code','1100')->value('id');
+        $creditAccount = DB::table('business_accounts')->where('business_id',$business->id)->where('code','2100')->value('id');
+        $entryId = DB::table('journal_entries')->insertGetId([
+            'business_id'=>$business->id,'number'=>1,'entry_date'=>now()->toDateString(),
+            'status'=>'posted','source_type'=>'test_trial_balance','source_id'=>1,
+            'description'=>'آزمون تراز آزمایشی','posted_at'=>now(),'created_at'=>now(),'updated_at'=>now(),
+        ]);
+        DB::table('journal_entry_lines')->insert([
+            ['journal_entry_id'=>$entryId,'business_account_id'=>$debitAccount,'debit'=>'1250.00','credit'=>'0.00','created_at'=>now(),'updated_at'=>now()],
+            ['journal_entry_id'=>$entryId,'business_account_id'=>$creditAccount,'debit'=>'0.00','credit'=>'1250.00','created_at'=>now(),'updated_at'=>now()],
+        ]);
+
+        $response = $this->withToken($token)->withHeader('X-Business-Id',(string)$business->id)
+            ->getJson('/api/v1/accounting/trial-balance')
+            ->assertOk()
+            ->assertJsonPath('summary.total_debit','1250.00')
+            ->assertJsonPath('summary.total_credit','1250.00')
+            ->assertJsonPath('summary.is_balanced',true);
+
+        $rows = collect($response->json('data'))->keyBy('code');
+        $this->assertSame('1250.00',$rows->get('1100')['debit_balance']);
+        $this->assertSame('1250.00',$rows->get('2100')['credit_balance']);
+    }
+
 }
