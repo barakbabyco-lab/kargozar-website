@@ -4,6 +4,9 @@ namespace App\Http\Controllers\Api\V1\Accounting;
 
 use App\Http\Controllers\Controller;
 use App\Models\BusinessAccount;
+use App\Models\BusinessParty;
+use App\Models\PurchaseInvoice;
+use App\Models\SalesInvoice;
 use App\Models\JournalEntry;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -96,6 +99,131 @@ class JournalEntryController extends Controller
                 'is_balanced' => abs($totalDebit - $totalCredit) < 0.01,
             ],
         ]);
+    }
+
+
+
+    public function partyBalances(Request $request): JsonResponse
+    {
+        $type = (string) $request->query('type', 'receivable');
+        if (! in_array($type, ['receivable', 'payable'], true)) {
+            return response()->json(['error' => ['code' => 'INVALID_TYPE', 'message' => 'نوع مانده طرف‌حساب معتبر نیست.']], 422);
+        }
+
+        $businessId = (int) $request->attributes->get('current_business')->id;
+        $invoiceType = $type === 'receivable' ? 'sales' : 'purchase';
+        $model = $type === 'receivable' ? SalesInvoice::class : PurchaseInvoice::class;
+        $documentType = $type === 'receivable' ? 'receipt' : 'payment';
+
+        $invoiceTotals = $model::query()->where('business_id', $businessId)->where('status', 'posted')
+            ->selectRaw('party_id, SUM(grand_total) as invoiced_total')
+            ->groupBy('party_id')->get()->keyBy('party_id');
+
+        $settledTotals = DB::table('treasury_allocations')
+            ->join('treasury_documents', 'treasury_documents.id', '=', 'treasury_allocations.treasury_document_id')
+            ->where('treasury_allocations.business_id', $businessId)
+            ->where('treasury_allocations.invoice_type', $invoiceType)
+            ->where('treasury_documents.type', $documentType)
+            ->where('treasury_documents.status', 'posted')
+            ->selectRaw('treasury_documents.party_id, SUM(treasury_allocations.amount) as settled_total')
+            ->groupBy('treasury_documents.party_id')->get()->keyBy('party_id');
+
+        $rows = BusinessParty::query()->where('business_id', $businessId)->orderBy('name')->get(['id', 'code', 'name', 'type'])
+            ->map(function (BusinessParty $party) use ($invoiceTotals, $settledTotals): array {
+                $invoiced = round((float) ($invoiceTotals->get($party->id)?->invoiced_total ?? 0), 2);
+                $settled = round((float) ($settledTotals->get($party->id)?->settled_total ?? 0), 2);
+                $remaining = round(max(0, $invoiced - $settled), 2);
+
+                return [
+                    'party_id' => $party->id,
+                    'code' => $party->code,
+                    'name' => $party->name,
+                    'invoiced_total' => number_format($invoiced, 2, '.', ''),
+                    'settled_total' => number_format($settled, 2, '.', ''),
+                    'outstanding_balance' => number_format($remaining, 2, '.', ''),
+                ];
+            });
+
+        return response()->json([
+            'data' => $rows,
+            'summary' => [
+                'invoiced_total' => number_format($rows->sum(fn (array $row): float => (float) $row['invoiced_total']), 2, '.', ''),
+                'settled_total' => number_format($rows->sum(fn (array $row): float => (float) $row['settled_total']), 2, '.', ''),
+                'outstanding_balance' => number_format($rows->sum(fn (array $row): float => (float) $row['outstanding_balance']), 2, '.', ''),
+            ],
+        ]);
+    }
+
+    public function reconciliation(Request $request): JsonResponse
+    {
+        $businessId = (int) $request->attributes->get('current_business')->id;
+        $receivableRows = $this->partyBalanceRows($businessId, 'receivable');
+        $payableRows = $this->partyBalanceRows($businessId, 'payable');
+        $receivableSubledger = round($receivableRows->sum(fn (array $row): float => (float) $row['outstanding_balance']), 2);
+        $payableSubledger = round($payableRows->sum(fn (array $row): float => (float) $row['outstanding_balance']), 2);
+
+        $receivableGl = $this->accountNetBalance($businessId, '1100');
+        $payableGl = -$this->accountNetBalance($businessId, '2100');
+        $receivableDifference = round($receivableGl - $receivableSubledger, 2);
+        $payableDifference = round($payableGl - $payableSubledger, 2);
+
+        return response()->json([
+            'data' => [
+                'receivables' => [
+                    'subledger_balance' => number_format($receivableSubledger, 2, '.', ''),
+                    'general_ledger_balance' => number_format($receivableGl, 2, '.', ''),
+                    'difference' => number_format($receivableDifference, 2, '.', ''),
+                    'is_reconciled' => abs($receivableDifference) < 0.01,
+                ],
+                'payables' => [
+                    'subledger_balance' => number_format($payableSubledger, 2, '.', ''),
+                    'general_ledger_balance' => number_format($payableGl, 2, '.', ''),
+                    'difference' => number_format($payableDifference, 2, '.', ''),
+                    'is_reconciled' => abs($payableDifference) < 0.01,
+                ],
+                'is_reconciled' => abs($receivableDifference) < 0.01 && abs($payableDifference) < 0.01,
+            ],
+        ]);
+    }
+
+    private function partyBalanceRows(int $businessId, string $type): \\Illuminate\\Support\\Collection
+    {
+        $model = $type === 'receivable' ? SalesInvoice::class : PurchaseInvoice::class;
+        $invoiceType = $type === 'receivable' ? 'sales' : 'purchase';
+        $documentType = $type === 'receivable' ? 'receipt' : 'payment';
+
+        $invoiceTotals = $model::query()->where('business_id', $businessId)->where('status', 'posted')
+            ->selectRaw('party_id, SUM(grand_total) as invoiced_total')
+            ->groupBy('party_id')->get()->keyBy('party_id');
+        $settledTotals = DB::table('treasury_allocations')
+            ->join('treasury_documents', 'treasury_documents.id', '=', 'treasury_allocations.treasury_document_id')
+            ->where('treasury_allocations.business_id', $businessId)
+            ->where('treasury_allocations.invoice_type', $invoiceType)
+            ->where('treasury_documents.type', $documentType)
+            ->where('treasury_documents.status', 'posted')
+            ->selectRaw('treasury_documents.party_id, SUM(treasury_allocations.amount) as settled_total')
+            ->groupBy('treasury_documents.party_id')->get()->keyBy('party_id');
+
+        return BusinessParty::query()->where('business_id', $businessId)->get(['id'])
+            ->map(function (BusinessParty $party) use ($invoiceTotals, $settledTotals): array {
+                $invoiced = (float) ($invoiceTotals->get($party->id)?->invoiced_total ?? 0);
+                $settled = (float) ($settledTotals->get($party->id)?->settled_total ?? 0);
+
+                return ['outstanding_balance' => number_format(max(0, $invoiced - $settled), 2, '.', '')];
+            });
+    }
+
+    private function accountNetBalance(int $businessId, string $code): float
+    {
+        return (float) DB::table('journal_entry_lines')
+            ->join('journal_entries', 'journal_entries.id', '=', 'journal_entry_lines.journal_entry_id')
+            ->join('business_accounts', 'business_accounts.id', '=', 'journal_entry_lines.business_account_id')
+            ->where('journal_entries.business_id', $businessId)
+            ->where('journal_entries.status', 'posted')
+            ->where('business_accounts.business_id', $businessId)
+            ->where('business_accounts.code', $code)
+            ->selectRaw('COALESCE(SUM(journal_entry_lines.debit - journal_entry_lines.credit), 0) as balance')
+            ->value('balance');
     }
 
 
