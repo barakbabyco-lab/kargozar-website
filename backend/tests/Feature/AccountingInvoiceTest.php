@@ -231,7 +231,7 @@ class AccountingInvoiceTest extends TestCase
         $created = $this->withToken($token)->withHeaders($headers)->postJson('/api/v1/accounting/purchase-invoices', [
             'party_id'=>$party->id,'invoice_date'=>now()->toDateString(),
             'lines'=>[
-                ['item_id'=>$goods->id,'quantity'=>4,'unit_price'=>800],
+                ['item_id'=>$goods->id,'quantity'=>4,'unit_price'=>800,'discount_amount'=>400],
                 ['item_id'=>$service->id,'quantity'=>1,'unit_price'=>5000],
             ],
         ])->assertCreated();
@@ -241,6 +241,7 @@ class AccountingInvoiceTest extends TestCase
             ->postJson('/api/v1/accounting/purchase-invoices/'.$invoiceId.'/post')
             ->assertOk()->assertJsonPath('data.invoice.status','posted')
             ->assertJsonPath('data.inventory_document.type','receipt')
+            ->assertJsonPath('data.inventory_document.lines.0.unit_cost','700.00')
             ->assertJsonPath('data.journal_entry.source_type','purchase_invoice');
 
         $this->assertDatabaseHas('inventory_balances', [
