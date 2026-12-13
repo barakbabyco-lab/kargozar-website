@@ -9,6 +9,7 @@ use App\Http\Controllers\Api\V1\Accounting\ItemController;
 use App\Http\Controllers\Api\V1\Accounting\PartyController;
 use App\Http\Controllers\Api\V1\Accounting\WarehouseController;
 use App\Http\Controllers\Api\V1\Accounting\InventoryDocumentController;
+use App\Http\Controllers\Api\V1\Accounting\JournalEntryController;
 use App\Http\Controllers\Api\V1\ServiceCategoryController;
 use App\Http\Controllers\Api\V1\ServiceController;
 use App\Http\Controllers\Api\V1\ServiceRequestController;
@@ -74,6 +75,9 @@ Route::prefix('v1')->group(function (): void {
             Route::apiResource('parties', PartyController::class);
             Route::apiResource('items', ItemController::class);
             Route::apiResource('warehouses', WarehouseController::class);
+            Route::get('accounts', [JournalEntryController::class, 'accounts']);
+            Route::get('journal-entries', [JournalEntryController::class, 'index']);
+            Route::get('journal-entries/{entry}', [JournalEntryController::class, 'show']);
             Route::get('inventory-balances', [InventoryDocumentController::class, 'balances']);
             Route::get('inventory-documents', [InventoryDocumentController::class, 'index']);
             Route::post('inventory-documents', [InventoryDocumentController::class, 'store']);
