@@ -126,11 +126,11 @@ class InventoryDocumentController extends Controller
         return response()->json(['data' => $record]);
     }
 
-    public function post(Request $request, int $document): JsonResponse
+    public function post(Request $request, int $document, BusinessSequenceService $sequences): JsonResponse
     {
         $businessId = (int) $request->attributes->get('current_business')->id;
 
-        $record = DB::transaction(function () use ($businessId, $document): InventoryDocument {
+        $record = DB::transaction(function () use ($businessId, $document, $sequences): InventoryDocument {
             $record = InventoryDocument::query()->where('business_id', $businessId)
                 ->with('lines')->lockForUpdate()->findOrFail($document);
 
@@ -196,8 +196,17 @@ class InventoryDocumentController extends Controller
             }
 
             $record->update(['status' => 'posted', 'posted_at' => now()]);
+            $posted = $record->fresh()->load(['warehouse:id,name', 'destinationWarehouse:id,name', 'lines']);
+            try {
+                $journalEntry = app(InventoryDocumentJournalPostingService::class)->post($posted, $businessId, $sequences);
+            } catch (\\DomainException $exception) {
+                abort(response()->json([
+                    'error' => ['code' => 'ACCOUNTING_SETUP_INCOMPLETE', 'message' => $exception->getMessage()],
+                ], 409));
+            }
+            $posted->setAttribute('journal_entry', $journalEntry);
 
-            return $record->fresh()->load(['warehouse:id,name', 'destinationWarehouse:id,name', 'lines']);
+            return $posted;
         });
 
         return response()->json(['data' => $record]);
