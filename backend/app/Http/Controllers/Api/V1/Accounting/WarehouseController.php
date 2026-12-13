@@ -123,6 +123,22 @@ class WarehouseController extends Controller
                 ], 409));
             }
 
+            if (($data['is_active'] ?? null) === false) {
+                $hasStock = DB::table('inventory_balances')
+                    ->where('business_id', $businessId)
+                    ->where('warehouse_id', $record->id)
+                    ->where('quantity', '<>', 0)
+                    ->exists();
+                if ($hasStock) {
+                    abort(response()->json([
+                        'error' => [
+                            'code' => 'WAREHOUSE_HAS_STOCK',
+                            'message' => 'انبار دارای موجودی است و تا زمان تعیین تکلیف موجودی قابل غیرفعال‌سازی نیست.',
+                        ],
+                    ], 409));
+                }
+            }
+
             if (($data['is_default'] ?? false) === true) {
                 if (($data['is_active'] ?? $record->is_active) !== true) {
                     abort(response()->json([
