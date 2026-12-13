@@ -243,6 +243,11 @@ class InvoiceController extends Controller
             $itemIds = $record->lines->pluck('item_id')->unique();
             $items = BusinessItem::query()->where('business_id', $businessId)
                 ->whereIn('id', $itemIds)->get()->keyBy('id');
+            if ($items->count() !== $itemIds->count()) {
+                abort(response()->json([
+                    'error' => ['code' => 'INVOICE_ITEM_INVALID', 'message' => 'یکی از کالاها یا خدمات فاکتور متعلق به این کسب‌وکار نیست.'],
+                ], 409));
+            }
 
             $goodsLines = $record->lines->filter(function ($line) use ($items): bool {
                 return $items->has($line->item_id) && $items->get($line->item_id)->type === 'goods';
