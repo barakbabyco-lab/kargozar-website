@@ -49,6 +49,5 @@ return new class extends Migration
     public function down(): void
     {
         Schema::dropIfExists('business_warehouses');
-        DB::table('business_sequences')->where('sequence_key', 'warehouse')->delete();
     }
 };
