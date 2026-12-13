@@ -45,6 +45,18 @@ class BusinessWorkspaceTest extends TestCase
             'sequence_key' => 'warehouse',
             'next_value' => 2,
         ]);
+        $this->assertDatabaseHas('business_sequences', [
+            'business_id' => $response->json('data.id'),
+            'sequence_key' => 'cash_account',
+            'next_value' => 1,
+        ]);
+        $this->assertDatabaseHas('business_accounts', [
+            'business_id' => $response->json('data.id'),
+            'code' => '3100',
+            'name' => 'سرمایه و مانده افتتاحیه صندوق و بانک',
+            'is_system' => true,
+            'allow_posting' => true,
+        ]);
         $this->assertDatabaseHas('business_accounts', [
             'business_id' => $response->json('data.id'),
             'code' => '1100',
