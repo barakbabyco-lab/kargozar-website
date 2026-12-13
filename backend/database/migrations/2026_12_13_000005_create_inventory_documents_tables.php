@@ -24,7 +24,7 @@ return new class extends Migration
             $table->unique(['business_id', 'type', 'number']);
             $table->index(['business_id', 'status', 'document_date']);
             $table->index(['business_id', 'warehouse_id', 'status']);
-            $table->index(['business_id', 'destination_warehouse_id', 'status']);
+            $table->index(['business_id', 'destination_warehouse_id', 'status'], 'inv_docs_business_dest_status_idx');
         });
 
         Schema::create('inventory_document_lines', function (Blueprint $table): void {
