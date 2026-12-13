@@ -162,6 +162,11 @@ class TreasuryController extends Controller
                 if ($invoices->count() !== $invoiceIds->count()) {
                     abort(response()->json(['error' => ['code' => 'INVOICE_NOT_FOUND', 'message' => 'فاکتور نهایی‌شده متعلق به این طرف‌حساب پیدا نشد.']], 422));
                 }
+                foreach ($data['allocations'] as $allocation) {
+                    if ($allocation['allocation_type'] === 'opening_balance' && (int) $allocation['invoice_id'] !== (int) $data['party_id']) {
+                        abort(response()->json(['error' => ['code' => 'OPENING_BALANCE_PARTY_MISMATCH', 'message' => 'مانده افتتاحیه انتخاب‌شده متعلق به این طرف‌حساب نیست.']], 422));
+                    }
+                }
                 if (collect($data['allocations'])->contains(fn (array $allocation): bool => $allocation['allocation_type'] === 'opening_balance')) {
                     $party = BusinessParty::query()->where('business_id', $businessId)->find($data['party_id']);
                     $expectedSide = $data['type'] === 'receipt' ? 'debit' : 'credit';
