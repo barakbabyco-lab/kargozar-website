@@ -89,6 +89,29 @@ class AccountingWarehouseTest extends TestCase
         ]);
     }
 
+    public function test_default_warehouse_cannot_be_unset_or_deactivated(): void
+    {
+        $owner = Customer::create(['mobile' => '09121113006', 'status' => 'active']);
+        $business = $this->business($owner, 'انبار فعال');
+        $token = $owner->createToken('warehouse-active-test')->plainTextToken;
+        $headers = ['X-Business-Id' => (string) $business->id];
+
+        $created = $this->withToken($token)->withHeaders($headers)
+            ->postJson('/api/v1/accounting/warehouses', ['name' => 'انبار اصلی'])
+            ->assertCreated();
+
+        $id = $created->json('data.id');
+        $this->withToken($token)->withHeaders($headers)
+            ->patchJson('/api/v1/accounting/warehouses/'.$id, ['is_default' => false])
+            ->assertStatus(409)
+            ->assertJsonPath('error.code', 'DEFAULT_WAREHOUSE_REQUIRED');
+
+        $this->withToken($token)->withHeaders($headers)
+            ->patchJson('/api/v1/accounting/warehouses/'.$id, ['is_active' => false])
+            ->assertStatus(409)
+            ->assertJsonPath('error.code', 'DEFAULT_WAREHOUSE_REQUIRED');
+    }
+
     public function test_default_warehouse_cannot_be_deleted_and_other_business_data_is_hidden(): void
     {
         $owner = Customer::create(['mobile' => '09121113003', 'status' => 'active']);
