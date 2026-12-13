@@ -80,6 +80,10 @@ class AccountingInventoryTest extends TestCase
             'business_id' => $business->id, 'warehouse_id' => $warehouse->id, 'item_id' => $item->id, 'quantity' => 10,
         ]);
 
+        $this->withToken($token)->withHeaders($headers)
+            ->patchJson('/api/v1/accounting/warehouses/'.$warehouse->id, ['is_active' => false])
+            ->assertStatus(409)->assertJsonPath('error.code', 'WAREHOUSE_HAS_STOCK');
+
         $issue = $this->withToken($token)->withHeaders($headers)
             ->postJson('/api/v1/accounting/inventory-documents', [
                 'type' => 'issue',
