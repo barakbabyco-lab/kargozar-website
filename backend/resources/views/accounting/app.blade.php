@@ -120,7 +120,7 @@ async function renderTreasury(){
  };
  $('treasuryForm').onsubmit=async e=>{
   e.preventDefault();const fd=new FormData(e.target);
-  const inv=openInvoices.find(x=>String(x.id)===$('treasuryInvoice').value);
+  const inv=openInvoices.find(x=>String(x.selection_key)===$('treasuryInvoice').value);
   if(!inv){$('treasuryStatus').textContent='فاکتور یا مانده افتتاحیه برای تسویه انتخاب نشده است.';return}
   const amount=Number(fd.get('amount'));
   if(!(amount>0)||amount>Number(inv.remaining_amount)){$('treasuryStatus').textContent='مبلغ باید بیشتر از صفر و حداکثر برابر مانده مورد انتخاب باشد.';return}
