@@ -235,6 +235,8 @@ class InventoryDocumentController extends Controller
                 'business_items.name as item_name',
                 'business_items.unit',
                 'inventory_balances.quantity',
+                'inventory_balances.average_unit_cost',
+                DB::raw('ROUND(inventory_balances.quantity * inventory_balances.average_unit_cost, 2) as inventory_value'),
             ])
             ->orderBy('business_warehouses.name')->orderBy('business_items.code')
             ->paginate(50);
