@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Api\V1\Accounting;
 use App\Http\Controllers\Controller;
 use App\Models\BusinessItem;
 use App\Models\BusinessParty;
+use App\Models\BusinessWarehouse;
+use App\Models\InventoryDocument;
 use App\Models\PurchaseInvoice;
 use App\Models\PurchaseInvoiceLine;
 use App\Models\SalesInvoice;
@@ -217,6 +219,138 @@ class InvoiceController extends Controller
         }
 
         return response()->json(['data' => $updated]);
+    }
+
+
+    public function post(Request $request, string $kind, int $invoice, BusinessSequenceService $sequences): JsonResponse
+    {
+        [$model] = $this->config($kind);
+        $businessId = (int) $request->attributes->get('current_business')->id;
+
+        $result = DB::transaction(function () use ($model, $businessId, $invoice, $kind, $sequences): array {
+            // Serialize stock-affecting invoice posting within this business.
+            DB::table('businesses')->where('id', $businessId)->lockForUpdate()->first();
+
+            $record = $model::query()->where('business_id', $businessId)
+                ->with('lines')->lockForUpdate()->findOrFail($invoice);
+
+            if ($record->status !== 'draft') {
+                abort(response()->json([
+                    'error' => ['code' => 'INVOICE_LOCKED', 'message' => 'این فاکتور قبلاً نهایی شده یا قابل تأیید نیست.'],
+                ], 409));
+            }
+
+            $itemIds = $record->lines->pluck('item_id')->unique();
+            $items = BusinessItem::query()->where('business_id', $businessId)
+                ->whereIn('id', $itemIds)->get()->keyBy('id');
+
+            $goodsLines = $record->lines->filter(function ($line) use ($items): bool {
+                return $items->has($line->item_id) && $items->get($line->item_id)->type === 'goods';
+            });
+
+            $inventoryDocument = null;
+            if ($goodsLines->isNotEmpty()) {
+                $warehouse = BusinessWarehouse::query()->where('business_id', $businessId)
+                    ->where('is_default', true)->where('is_active', true)->lockForUpdate()->first();
+
+                if (! $warehouse) {
+                    abort(response()->json([
+                        'error' => [
+                            'code' => 'DEFAULT_WAREHOUSE_REQUIRED',
+                            'message' => 'برای نهایی‌کردن فاکتور دارای کالا، ابتدا یک انبار پیش‌فرض فعال تعریف کنید.',
+                        ],
+                    ], 409));
+                }
+
+                $quantities = [];
+                foreach ($goodsLines as $line) {
+                    $itemId = (int) $line->item_id;
+                    $quantities[$itemId] = ($quantities[$itemId] ?? 0) + $this->toMilliUnits($line->quantity);
+                }
+                ksort($quantities);
+
+                foreach ($quantities as $itemId => $quantityUnits) {
+                    $quantity = $this->fromMilliUnits($quantityUnits);
+
+                    DB::table('inventory_balances')->insertOrIgnore([
+                        'business_id' => $businessId,
+                        'warehouse_id' => $warehouse->id,
+                        'item_id' => $itemId,
+                        'quantity' => 0,
+                        'created_at' => now(),
+                        'updated_at' => now(),
+                    ]);
+
+                    $balance = DB::table('inventory_balances')
+                        ->where('business_id', $businessId)
+                        ->where('warehouse_id', $warehouse->id)
+                        ->where('item_id', $itemId)
+                        ->lockForUpdate()->first();
+
+                    if ($kind === 'sales') {
+                        $affected = DB::table('inventory_balances')->where('id', $balance->id)
+                            ->where('quantity', '>=', $quantity)
+                            ->decrement('quantity', $quantity, ['updated_at' => now()]);
+
+                        if ($affected !== 1) {
+                            throw \Illuminate\Validation\ValidationException::withMessages([
+                                'stock' => 'موجودی کالا با شناسه '.$itemId.' برای نهایی‌کردن فاکتور فروش کافی نیست.',
+                            ]);
+                        }
+                    } else {
+                        DB::table('inventory_balances')->where('id', $balance->id)
+                            ->increment('quantity', $quantity, ['updated_at' => now()]);
+                    }
+                }
+
+                $inventoryType = $kind === 'sales' ? 'issue' : 'receipt';
+                $inventoryDocument = InventoryDocument::create([
+                    'business_id' => $businessId,
+                    'number' => $sequences->next($businessId, $inventoryType === 'issue' ? 'warehouse_issue' : 'warehouse_receipt'),
+                    'type' => $inventoryType,
+                    'warehouse_id' => $warehouse->id,
+                    'destination_warehouse_id' => null,
+                    'document_date' => $record->invoice_date,
+                    'status' => 'posted',
+                    'description' => ($kind === 'sales' ? 'حواله خروج خودکار از فاکتور فروش شماره ' : 'رسید ورود خودکار از فاکتور خرید شماره ').$record->number,
+                    'posted_at' => now(),
+                    'source_type' => $kind.'_invoice',
+                    'source_id' => $record->id,
+                ]);
+
+                foreach ($goodsLines as $line) {
+                    $inventoryDocument->lines()->create([
+                        'item_id' => $line->item_id,
+                        'item_name' => $line->item_name,
+                        'quantity' => $line->quantity,
+                        'unit_cost' => $kind === 'purchase' ? $line->unit_price : null,
+                    ]);
+                }
+            }
+
+            $record->update(['status' => 'posted', 'posted_at' => now()]);
+
+            return [
+                'invoice' => $record->fresh()->load(['party:id,name', 'lines']),
+                'inventory_document' => $inventoryDocument?->fresh()->load('lines'),
+            ];
+        });
+
+        return response()->json(['data' => $result]);
+    }
+
+    private function toMilliUnits(string|int|float $quantity): int
+    {
+        $value = (string) $quantity;
+        [$whole, $fraction] = array_pad(explode('.', $value, 2), 2, '');
+        $fraction = substr(str_pad($fraction, 3, '0'), 0, 3);
+
+        return ((int) $whole * 1000) + (int) $fraction;
+    }
+
+    private function fromMilliUnits(int $quantity): string
+    {
+        return intdiv($quantity, 1000).'.'.str_pad((string) ($quantity % 1000), 3, '0', STR_PAD_LEFT);
     }
 
     public function show(Request $request, string $kind, int $invoice): JsonResponse
