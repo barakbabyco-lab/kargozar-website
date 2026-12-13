@@ -127,6 +127,98 @@ class InvoiceController extends Controller
         return response()->json(['data' => $invoice], 201);
     }
 
+    public function update(Request $request, string $kind, int $invoice): JsonResponse
+    {
+        [$model, $lineModel] = $this->config($kind);
+        $businessId = (int) $request->attributes->get('current_business')->id;
+        $validator = Validator::make($request->all(), [
+            'party_id' => ['required', 'integer'],
+            'invoice_date' => ['required', 'date'],
+            'due_date' => ['nullable', 'date', 'after_or_equal:invoice_date'],
+            'description' => ['nullable', 'string', 'max:5000'],
+            'lines' => ['required', 'array', 'min:1', 'max:500'],
+            'lines.*.item_id' => ['required', 'integer'],
+            'lines.*.quantity' => ['required', 'numeric', 'gt:0', 'max:999999999999'],
+            'lines.*.unit_price' => ['required', 'numeric', 'min:0', 'max:999999999999999999'],
+            'lines.*.discount_amount' => ['sometimes', 'numeric', 'min:0'],
+            'lines.*.tax_rate' => ['sometimes', 'numeric', 'min:0', 'max:100'],
+        ]);
+        if ($validator->fails()) {
+            return response()->json(['error' => ['code' => 'VALIDATION_ERROR', 'message' => 'اطلاعات فاکتور معتبر نیست.', 'details' => $validator->errors()]], 422);
+        }
+
+        $data = $validator->validated();
+        if (! BusinessParty::query()->where('business_id', $businessId)->whereKey($data['party_id'])->exists()) {
+            return response()->json(['error' => ['code' => 'PARTY_NOT_FOUND', 'message' => 'طرف‌حساب در این کسب‌وکار وجود ندارد.']], 422);
+        }
+
+        $uniqueItemIds = collect($data['lines'])->pluck('item_id')->unique();
+        $items = BusinessItem::query()->where('business_id', $businessId)->whereIn('id', $uniqueItemIds)->get()->keyBy('id');
+        if ($items->count() !== $uniqueItemIds->count()) {
+            return response()->json(['error' => ['code' => 'ITEM_NOT_FOUND', 'message' => 'یک یا چند کالا/خدمت در این کسب‌وکار وجود ندارد.']], 422);
+        }
+
+        try {
+            $updated = DB::transaction(function () use ($model, $lineModel, $businessId, $invoice, $data, $items): object {
+                $record = $model::query()->where('business_id', $businessId)->lockForUpdate()->findOrFail($invoice);
+                if ($record->status !== 'draft') {
+                    throw new \\DomainException('فقط پیش‌نویس قابل ویرایش است.');
+                }
+
+                $subtotal = 0.0;
+                $discountTotal = 0.0;
+                $taxTotal = 0.0;
+                $prepared = [];
+                foreach ($data['lines'] as $line) {
+                    $item = $items->get((int) $line['item_id']);
+                    $base = round((float) $line['quantity'] * (float) $line['unit_price'], 2);
+                    $discount = round((float) ($line['discount_amount'] ?? 0), 2);
+                    if ($discount > $base) {
+                        throw new \\InvalidArgumentException('تخفیف هر ردیف نمی‌تواند از مبلغ آن بیشتر باشد.');
+                    }
+                    $taxable = $base - $discount;
+                    $tax = round($taxable * ((float) ($line['tax_rate'] ?? 0) / 100), 2);
+                    $subtotal += $base;
+                    $discountTotal += $discount;
+                    $taxTotal += $tax;
+                    $prepared[] = [
+                        'item_id' => $item->id,
+                        'item_name' => $item->name,
+                        'quantity' => $line['quantity'],
+                        'unit' => $item->unit,
+                        'unit_price' => $line['unit_price'],
+                        'discount_amount' => $discount,
+                        'tax_rate' => $line['tax_rate'] ?? 0,
+                        'line_total' => round($taxable + $tax, 2),
+                    ];
+                }
+
+                $record->update([
+                    'party_id' => $data['party_id'],
+                    'invoice_date' => $data['invoice_date'],
+                    'due_date' => $data['due_date'] ?? null,
+                    'description' => $data['description'] ?? null,
+                    'subtotal' => round($subtotal, 2),
+                    'discount_total' => round($discountTotal, 2),
+                    'tax_total' => round($taxTotal, 2),
+                    'grand_total' => round($subtotal - $discountTotal + $taxTotal, 2),
+                ]);
+                $record->lines()->delete();
+                foreach ($prepared as $row) {
+                    $lineModel::create(['invoice_id' => $record->id, ...$row]);
+                }
+
+                return $record->fresh()->load(['party:id,name', 'lines']);
+            });
+        } catch (\\InvalidArgumentException $exception) {
+            return response()->json(['error' => ['code' => 'INVALID_INVOICE_LINE', 'message' => $exception->getMessage()]], 422);
+        } catch (\\DomainException $exception) {
+            return response()->json(['error' => ['code' => 'INVOICE_LOCKED', 'message' => $exception->getMessage()]], 409);
+        }
+
+        return response()->json(['data' => $updated]);
+    }
+
     public function show(Request $request, string $kind, int $invoice): JsonResponse
     {
         [$model] = $this->config($kind);
