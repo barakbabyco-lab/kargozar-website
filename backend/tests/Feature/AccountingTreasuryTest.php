@@ -120,6 +120,16 @@ class AccountingTreasuryTest extends TestCase
             ->postJson('/api/v1/accounting/treasury-documents/'.$paymentId.'/post')
             ->assertOk()->assertJsonPath('data.status','posted');
 
+        $receivableBalances = $this->withToken($token)->withHeaders($headers)
+            ->getJson('/api/v1/accounting/party-balances?type=receivable')->assertOk();
+        $payableBalances = $this->withToken($token)->withHeaders($headers)
+            ->getJson('/api/v1/accounting/party-balances?type=payable')->assertOk();
+        $this->assertSame('600.00', $receivableBalances->json('summary.outstanding_balance'));
+        $this->assertSame('500.00', $payableBalances->json('summary.outstanding_balance'));
+        $this->withToken($token)->withHeaders($headers)
+            ->getJson('/api/v1/accounting/account-reconciliation')
+            ->assertOk()->assertJsonPath('data.is_reconciled', true);
+
         $accounts = $this->withToken($token)->withHeaders($headers)->getJson('/api/v1/accounting/cash-accounts')->assertOk();
         $this->assertSame('5100.00', $accounts->json('data.0.balance'));
 
