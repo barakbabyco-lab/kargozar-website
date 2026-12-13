@@ -1,0 +1,75 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Business;
+use App\Models\Customer;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class BusinessWorkspaceTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_customer_can_create_an_isolated_accounting_business_workspace(): void
+    {
+        $customer = Customer::create(['mobile' => '09121110001', 'status' => 'active']);
+        $token = $customer->createToken('test')->plainTextToken;
+
+        $response = $this->withToken($token)->postJson('/api/v1/businesses', [
+            'display_name' => 'فروشگاه آزمایشی',
+            'legal_name' => 'شرکت آزمایشی',
+        ]);
+
+        $response->assertCreated()
+            ->assertJsonPath('data.display_name', 'فروشگاه آزمایشی')
+            ->assertJsonPath('data.memberships.0.role', 'owner')
+            ->assertJsonPath('data.entitlements.0.module_key', 'accounting_web')
+            ->assertJsonPath('data.entitlements.0.status', 'trial');
+
+        $this->assertDatabaseHas('business_sequences', [
+            'business_id' => $response->json('data.id'),
+            'sequence_key' => 'sales_invoice',
+            'next_value' => 1,
+        ]);
+    }
+
+    public function test_business_context_rejects_a_customer_without_membership(): void
+    {
+        $owner = Customer::create(['mobile' => '09121110002', 'status' => 'active']);
+        $outsider = Customer::create(['mobile' => '09121110003', 'status' => 'active']);
+        $business = Business::create([
+            'owner_customer_id' => $owner->id,
+            'display_name' => 'کسب‌وکار خصوصی',
+            'status' => 'active',
+        ]);
+        $token = $outsider->createToken('outsider')->plainTextToken;
+
+        $this->withToken($token)
+            ->getJson('/api/v1/businesses/'.$business->id)
+            ->assertNotFound()
+            ->assertJsonPath('error.code', 'BUSINESS_NOT_FOUND');
+    }
+
+    public function test_customer_can_only_list_businesses_where_they_are_an_active_member(): void
+    {
+        $customer = Customer::create(['mobile' => '09121110004', 'status' => 'active']);
+        $other = Customer::create(['mobile' => '09121110005', 'status' => 'active']);
+        $token = $customer->createToken('test')->plainTextToken;
+
+        $this->withToken($token)->postJson('/api/v1/businesses', [
+            'display_name' => 'کسب‌وکار من',
+        ])->assertCreated();
+
+        Business::create([
+            'owner_customer_id' => $other->id,
+            'display_name' => 'کسب‌وکار دیگران',
+            'status' => 'active',
+        ]);
+
+        $this->withToken($token)->getJson('/api/v1/businesses')
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.display_name', 'کسب‌وکار من');
+    }
+}
