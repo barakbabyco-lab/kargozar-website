@@ -65,6 +65,11 @@ Route::prefix('v1')->group(function (): void {
         Route::get('businesses/{business}', [BusinessWorkspaceController::class, 'show'])
             ->middleware('business.context');
 
+        Route::prefix('accounting')->middleware('business.context')->group(function (): void {
+            Route::apiResource('parties', \\App\\Http\\Controllers\\Api\\V1\\Accounting\\PartyController::class);
+            Route::apiResource('items', \\App\\Http\\Controllers\\Api\\V1\\Accounting\\ItemController::class);
+        });
+
         Route::post('auth/logout', LogoutController::class);
         Route::get('me', [CustomerAccountController::class, 'show']);
         Route::patch('me/profile', [CustomerAccountController::class, 'update']);
