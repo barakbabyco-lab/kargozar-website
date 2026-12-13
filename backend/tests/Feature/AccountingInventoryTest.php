@@ -152,7 +152,7 @@ class AccountingInventoryTest extends TestCase
             ->postJson('/api/v1/accounting/inventory-documents', [
                 'type' => 'receipt', 'warehouse_id' => $warehouse->id,
                 'document_date' => now()->toDateString(),
-                'lines' => [['item_id' => $item->id, 'quantity' => 1]],
+                'lines' => [['item_id' => $item->id, 'quantity' => 1, 'unit_cost' => 25]],
             ])->assertCreated();
         $url = '/api/v1/accounting/inventory-documents/'.$doc->json('data.id').'/post';
 
