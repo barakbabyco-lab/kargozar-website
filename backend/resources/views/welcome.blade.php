@@ -30,7 +30,21 @@
 @media(max-width:900px){.cards{grid-template-columns:repeat(3,minmax(0,1fr))}.wrap{padding:14px 14px 25px}}
 @media(max-width:600px){body{padding-bottom:80px}.site-head{height:58px;padding:0 13px}.brand-mark{width:52px;height:36px}.brand-name{font-size:17px}.brand-tag{font-size:9px}.head-action{font-size:10px;padding:7px 8px}.install-action{font-size:10px;padding:7px 8px}.head-actions{gap:5px}.wrap{padding:11px 11px 22px}.banner-box{aspect-ratio:16/7;border-radius:13px;min-height:118px}.page-intro{margin:19px 2px 13px;align-items:start}.page-intro h1{font-size:19px}.page-intro p{font-size:10px}.intro-note{font-size:9px;padding:7px}.icon-list{gap:7px}.icon-row{height:58px}.icon-main strong{font-size:11px}.icon-main small{font-size:9px}.account-grid,.contact-grid{grid-template-columns:1fr}.panel{padding:15px}.companion-intro{padding:15px}.bottom-nav{padding:6px 5px calc(6px + env(safe-area-inset-bottom))}.bottom-nav button{font-size:9px}.bottom-nav button .nav-ico{font-size:18px}.chat{height:390px}}
 .legal-links{display:flex;justify-content:center;gap:18px;margin-top:8px}.legal-links button{border:0;background:none;color:#4B0082;text-decoration:underline;cursor:pointer}.chat-launcher{position:fixed;z-index:65;left:16px;bottom:94px;border:0;border-radius:28px;background:#4B0082;color:#fff;padding:12px 17px;font-size:12px;font-weight:700;box-shadow:0 5px 22px #24133b44}.chat-close{float:left;border:0;border-radius:50%;background:#ffffff22;color:white;font-size:19px}.chat#floatingChatPanel{display:none;position:fixed;z-index:64;left:16px;bottom:150px;width:min(380px,calc(100vw - 32px));height:430px;max-height:calc(100vh - 180px);background:white;box-shadow:0 12px 45px #21152b44}.chat#floatingChatPanel.open{display:flex}.chat#floatingChatPanel .chat-messages{flex:1;min-height:0}@media(max-width:600px){.chat-launcher{bottom:88px;left:12px}.chat#floatingChatPanel{left:10px;bottom:140px;width:calc(100vw - 20px)}}
-.account-sections{display:grid;gap:15px;margin-top:15px}.account-section{min-width:0}.document-upload{display:grid;gap:10px;padding:12px;border:1px dashed #d9d3e2;border-radius:12px;margin-bottom:12px}.document-upload input{max-width:100%;font-size:11px}.verification-list{display:grid;gap:10px}.verification-item{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px;border:1px solid var(--line);border-radius:10px;font-size:12px}.verification-status{font-size:11px;color:#76558b;background:#f7f1fa;padding:5px 9px;border-radius:20px;white-space:nowrap}@media(max-width:700px){.account-grid{grid-template-columns:1fr}.verification-item{align-items:flex-start;flex-direction:column}.account-sections{margin-top:12px}}</style>
+.account-sections{display:grid;gap:15px;margin-top:15px}.account-section{min-width:0}.document-upload{display:grid;gap:10px;padding:12px;border:1px dashed #d9d3e2;border-radius:12px;margin-bottom:12px}.document-upload input{max-width:100%;font-size:11px}.verification-list{display:grid;gap:10px}.verification-item{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px;border:1px solid var(--line);border-radius:10px;font-size:12px}.verification-status{font-size:11px;color:#76558b;background:#f7f1fa;padding:5px 9px;border-radius:20px;white-space:nowrap}@media(max-width:700px){.account-grid{grid-template-columns:1fr}.verification-item{align-items:flex-start;flex-direction:column}.account-sections{margin-top:12px}}
+/* Animated brand strip below the hero banner */
+.brand-marquee{height:56px;min-height:56px;width:100%;margin:12px 0 0;border-radius:12px;overflow:hidden;display:flex;align-items:center;background:linear-gradient(100deg,#e4f8e9,#d4f2dc 50%,#e9faed);border:1px solid #c5e8ce;position:relative}
+.brand-marquee-track{display:flex;align-items:center;gap:42px;width:max-content;white-space:nowrap;animation:brand-marquee-scroll 23s linear infinite;padding:0 24px}
+.brand-marquee-unit{display:flex;align-items:center;gap:13px;flex:none;color:#245b35;font-weight:800;font-size:14px;letter-spacing:-.2px}
+.brand-marquee-logo{width:48px;height:40px;object-fit:contain;animation:brand-logo-float 3.2s ease-in-out infinite}
+.brand-marquee-unit:nth-child(2n) .brand-marquee-logo{animation-delay:-1.6s}
+.brand-marquee-slogan{display:inline-block;animation:brand-slogan-glow 3.8s ease-in-out infinite}
+.brand-marquee-unit:nth-child(2n) .brand-marquee-slogan{animation-delay:-1.9s}
+@keyframes brand-marquee-scroll{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+@keyframes brand-logo-float{0%,100%{transform:translateY(0) rotate(-4deg) scale(.96);opacity:.82}50%{transform:translateY(-3px) rotate(4deg) scale(1.04);opacity:1}}
+@keyframes brand-slogan-glow{0%,100%{opacity:.68;transform:translateY(3px)}50%{opacity:1;transform:translateY(-2px)}}
+@media(max-width:600px){.brand-marquee{height:52px;min-height:52px;margin-top:9px;border-radius:10px}.brand-marquee-track{gap:26px;animation-duration:19s;padding:0 16px}.brand-marquee-unit{font-size:12px;gap:9px}.brand-marquee-logo{width:42px;height:35px}}
+@media(prefers-reduced-motion:reduce){.brand-marquee-track,.brand-marquee-logo,.brand-marquee-slogan{animation:none!important}.brand-marquee-track{width:100%;justify-content:center;flex-wrap:wrap;white-space:normal;gap:12px}.brand-marquee-unit:nth-child(n+3){display:none}}
+</style>
 </head>
 <body data-kargozar-shell="public-four-page">
 <header class="site-head">
@@ -46,6 +60,15 @@
   <a class="banner-slide" href="#services" data-go="services"><img src="https://raw.githubusercontent.com/barakbabyco-lab/kargozar-website/main/mobile/assets/kargozar/banner-05-services.webp" alt="خدمات کارگزار"></a>
   <div class="banner-dots" id="bannerDots"><button class="active" aria-label="بنر ۱"></button><button aria-label="بنر ۲"></button><button aria-label="بنر ۳"></button><button aria-label="بنر ۴"></button><button aria-label="بنر ۵"></button></div>
  </section>
+
+ <div class="brand-marquee" role="region" aria-label="شعارهای کارگزار">
+  <div class="brand-marquee-track">
+   <div class="brand-marquee-unit"><img class="brand-marquee-logo" src="/kargozar-logo-transparent.svg" alt=""><span class="brand-marquee-slogan">همراه مطمئن کسب‌وکار شما</span></div>
+   <div class="brand-marquee-unit"><img class="brand-marquee-logo" src="/kargozar-logo-transparent.svg" alt=""><span class="brand-marquee-slogan">از ایده تا توسعه، کنار شما</span></div>
+   <div class="brand-marquee-unit" aria-hidden="true"><img class="brand-marquee-logo" src="/kargozar-logo-transparent.svg" alt=""><span class="brand-marquee-slogan">همراه مطمئن کسب‌وکار شما</span></div>
+   <div class="brand-marquee-unit" aria-hidden="true"><img class="brand-marquee-logo" src="/kargozar-logo-transparent.svg" alt=""><span class="brand-marquee-slogan">از ایده تا توسعه، کنار شما</span></div>
+  </div>
+ </div>
 
  <section class="page active" id="page-services"><span id="services"></span>
   <div class="page-intro"><div><div class="eyebrow">خدمات اداری و تجاری</div><h1>خدمات ما</h1><p>خدمت موردنیازتان را انتخاب کنید؛ هر خدمت به‌صورت مستقل قابل سفارش است.</p><p><a href="/service-categories/licenses" style="color:#4B0082;text-decoration:underline;font-weight:700">راهنمای کامل مجوزهای کسب‌وکار</a></p></div><span class="intro-note">انتخاب آزادانه خدمات</span></div>
