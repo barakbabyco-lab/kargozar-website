@@ -65,7 +65,7 @@ async function renderReports(){
    api('/accounting/account-reconciliation'),
    api('/accounting/parties?page=1')
   ]);
-  const rows=result.data||[],summary=result.summary||{},recRows=receivable.data||[],payRows=payable.data||[],recon=reconciliation.data||{},parties=partyResult.data?.data||{};
+  const rows=result.data||[],summary=result.summary||{},recRows=receivable.data||[],payRows=payable.data||[],recon=reconciliation.data||{},parties=partyResult.data?.data||[];
   const categoryNames={asset:'دارایی',liability:'بدهی',equity:'حقوق مالکانه',revenue:'درآمد',expense:'هزینه'};
   const partyTable=(items)=>items.map(x=>'<tr><td>'+esc(x.code)+'</td><td>'+esc(x.name)+'</td><td>'+money(x.invoiced_total)+'</td><td>'+money(x.opening_balance_total)+'</td><td>'+money(x.settled_total)+'</td><td>'+money(x.outstanding_balance)+'</td></tr>').join('')||'<tr><td colspan="6" class="muted">مانده‌ای برای نمایش وجود ندارد.</td></tr>';
   $('mainDashboard').innerHTML='<div class="heading"><div><h1>گزارش‌های مالی و مدیریتی</h1><p>تراز آزمایشی، مانده طرف‌حساب‌ها و تطبیق حساب‌های معین با دفتر کل</p></div><button class="secondary" id="refreshTrialBalance">به‌روزرسانی</button></div>'+
