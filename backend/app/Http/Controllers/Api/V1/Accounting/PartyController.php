@@ -24,7 +24,7 @@ class PartyController extends Controller
         return response()->json(['data' => $parties]);
     }
 
-    public function store(Request $request, BusinessSequenceService $sequences): JsonResponse
+    public function store(Request $request, BusinessSequenceService $sequences, PartyOpeningBalanceService $openingBalances): JsonResponse
     {
         $validator = Validator::make($request->all(), [
             'name' => ['required', 'string', 'min:2', 'max:191'],
@@ -33,23 +33,41 @@ class PartyController extends Controller
             'phone' => ['nullable', 'string', 'max:32'],
             'email' => ['nullable', 'email', 'max:191'],
             'address' => ['nullable', 'string', 'max:5000'],
-            'opening_balance' => ['sometimes', 'numeric', 'between:-999999999999999999,999999999999999999'],
+            'opening_balance' => ['sometimes', 'numeric', 'min:0', 'between:0,999999999999999999'],
+            'opening_balance_side' => ['required_with:opening_balance', 'nullable', 'in:debit,credit'],
         ]);
 
         if ($validator->fails()) {
             return response()->json(['error' => ['code' => 'VALIDATION_ERROR', 'message' => 'اطلاعات شخص معتبر نیست.', 'details' => $validator->errors()]], 422);
         }
 
+        $data = $validator->validated();
+        $type = $data['type'] ?? 'customer';
+        $amount = (float) ($data['opening_balance'] ?? 0);
+        $side = $data['opening_balance_side'] ?? null;
+        if ($amount > 0 && ! $this->validOpeningSide($type, $side)) {
+            return response()->json(['error' => ['code' => 'INVALID_OPENING_BALANCE_SIDE', 'message' => 'ماهیت مانده افتتاحیه با نوع طرف‌حساب سازگار نیست.']], 422);
+        }
+        if ($amount <= 0) {
+            $data['opening_balance'] = 0;
+            $data['opening_balance_side'] = null;
+        }
+
         $businessId = (int) $request->attributes->get('current_business')->id;
-        $party = DB::transaction(function () use ($businessId, $validator, $sequences): BusinessParty {
-            return BusinessParty::create([
-                ...$validator->validated(),
+        $party = DB::transaction(function () use ($businessId, $data, $amount, $side, $sequences, $openingBalances): BusinessParty {
+            $party = BusinessParty::create([
+                ...$data,
                 'business_id' => $businessId,
                 'code' => $sequences->next($businessId, 'party'),
             ]);
+            if ($amount > 0) {
+                $openingBalances->post($party, $side, $sequences);
+            }
+
+            return $party;
         });
 
-        return response()->json(['data' => $party], 201);
+        return response()->json(['data' => $party->refresh()], 201);
     }
 
     public function show(Request $request, int $party): JsonResponse
@@ -57,7 +75,7 @@ class PartyController extends Controller
         return response()->json(['data' => $this->findForBusiness($request, $party)]);
     }
 
-    public function update(Request $request, int $party): JsonResponse
+    public function update(Request $request, int $party, BusinessSequenceService $sequences, PartyOpeningBalanceService $openingBalances): JsonResponse
     {
         $record = $this->findForBusiness($request, $party);
         $validator = Validator::make($request->all(), [
@@ -67,14 +85,54 @@ class PartyController extends Controller
             'phone' => ['sometimes', 'nullable', 'string', 'max:32'],
             'email' => ['sometimes', 'nullable', 'email', 'max:191'],
             'address' => ['sometimes', 'nullable', 'string', 'max:5000'],
-            'opening_balance' => ['sometimes', 'numeric', 'between:-999999999999999999,999999999999999999'],
+            'opening_balance' => ['sometimes', 'numeric', 'min:0', 'between:0,999999999999999999'],
+            'opening_balance_side' => ['sometimes', 'nullable', 'in:debit,credit'],
         ]);
         if ($validator->fails()) {
             return response()->json(['error' => ['code' => 'VALIDATION_ERROR', 'message' => 'اطلاعات شخص معتبر نیست.', 'details' => $validator->errors()]], 422);
         }
-        $record->update($validator->validated());
 
-        return response()->json(['data' => $record->refresh()]);
+        $data = $validator->validated();
+        $businessId = (int) $record->business_id;
+        $updated = DB::transaction(function () use ($record, $data, $businessId, $sequences, $openingBalances): BusinessParty|JsonResponse {
+            $locked = BusinessParty::query()->where('business_id', $businessId)->lockForUpdate()->findOrFail($record->id);
+            $newType = $data['type'] ?? $locked->type;
+            $newAmount = array_key_exists('opening_balance', $data) ? (float) $data['opening_balance'] : (float) $locked->opening_balance;
+            $newSide = array_key_exists('opening_balance_side', $data) ? $data['opening_balance_side'] : $locked->opening_balance_side;
+
+            if ($newAmount > 0 && ! $this->validOpeningSide($newType, $newSide)) {
+                return response()->json(['error' => ['code' => 'INVALID_OPENING_BALANCE_SIDE', 'message' => 'ماهیت مانده افتتاحیه با نوع طرف‌حساب سازگار نیست.']], 422);
+            }
+
+            $existingEntry = DB::table('journal_entries')
+                ->where('business_id', $businessId)
+                ->where('source_type', 'party_opening_balance')
+                ->where('source_id', $locked->id)
+                ->exists();
+            $openingChanged = round((float) $locked->opening_balance, 2) !== round($newAmount, 2)
+                || $locked->opening_balance_side !== $newSide
+                || $locked->type !== $newType;
+
+            if ($existingEntry && $openingChanged) {
+                return response()->json(['error' => ['code' => 'OPENING_BALANCE_ALREADY_POSTED', 'message' => 'مانده افتتاحیه قبلاً در دفتر کل ثبت شده است؛ برای اصلاح آن باید سند تعدیلی صادر شود.']], 409);
+            }
+
+            $data['opening_balance'] = $newAmount;
+            $data['opening_balance_side'] = $newAmount > 0 ? $newSide : null;
+            $locked->update($data);
+
+            if (! $existingEntry && $newAmount > 0) {
+                $openingBalances->post($locked->refresh(), $newSide, $sequences);
+            }
+
+            return $locked->refresh();
+        });
+
+        if ($updated instanceof JsonResponse) {
+            return $updated;
+        }
+
+        return response()->json(['data' => $updated]);
     }
 
     public function destroy(Request $request, int $party): JsonResponse
@@ -92,6 +150,16 @@ class PartyController extends Controller
         $record->delete();
 
         return response()->json(['data' => ['deleted' => true]]);
+    }
+
+    private function validOpeningSide(string $type, ?string $side): bool
+    {
+        return match ($type) {
+            'customer' => $side === 'debit',
+            'supplier' => $side === 'credit',
+            'both' => in_array($side, ['debit', 'credit'], true),
+            default => false,
+        };
     }
 
     private function findForBusiness(Request $request, int $id): BusinessParty
