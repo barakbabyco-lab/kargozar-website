@@ -150,7 +150,9 @@ class InventoryDocumentController extends Controller
                 ], 409));
             }
 
-            $quantities = $record->lines->groupBy('item_id')->map(\n                fn ($lines) => $lines->sum(fn ($line) => (float) $line->quantity)\n            )->sortKeys();
+            $quantities = $record->lines->groupBy('item_id')->map(
+                fn ($lines) => $lines->sum(fn ($line) => (float) $line->quantity)
+            )->sortKeys();
 
             foreach ($quantities as $itemId => $quantity) {
                 $sourceBalance = $this->lockedBalance($businessId, $record->warehouse_id, (int) $itemId);
