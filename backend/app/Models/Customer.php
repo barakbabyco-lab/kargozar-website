@@ -22,6 +22,11 @@ class Customer extends Authenticatable
         ];
     }
 
+    public function businessMemberships(): HasMany
+    {
+        return $this->hasMany(BusinessMembership::class);
+    }
+
     public function serviceRequests()
     {
         return $this->hasMany(ServiceRequest::class);
