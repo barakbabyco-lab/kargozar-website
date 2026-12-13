@@ -72,7 +72,7 @@ class BusinessWorkspaceController extends Controller
             $sequenceKeys = [
                 'party', 'item', 'warehouse', 'sales_invoice', 'purchase_invoice',
                 'journal', 'receipt', 'payment', 'warehouse_receipt',
-                'warehouse_issue',
+                'warehouse_issue', 'warehouse_transfer',
             ];
 
             foreach ($sequenceKeys as $sequenceKey) {
