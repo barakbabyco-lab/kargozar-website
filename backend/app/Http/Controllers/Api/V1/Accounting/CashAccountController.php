@@ -1,15 +1,15 @@
 <?php
 
-namespace App\\Http\\Controllers\\Api\\V1\\Accounting;
+namespace App\Http\Controllers\Api\V1\Accounting;
 
-use App\\Http\\Controllers\\Controller;
-use App\\Models\\BusinessAccount;
-use App\\Models\\BusinessCashAccount;
-use App\\Services\\Accounting\\BusinessSequenceService;
-use Illuminate\\Http\\JsonResponse;
-use Illuminate\\Http\\Request;
-use Illuminate\\Support\\Facades\\DB;
-use Illuminate\\Support\\Facades\\Validator;
+use App\Http\Controllers\Controller;
+use App\Models\BusinessAccount;
+use App\Models\BusinessCashAccount;
+use App\Services\Accounting\BusinessSequenceService;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Validator;
 
 class CashAccountController extends Controller
 {
@@ -50,6 +50,7 @@ class CashAccountController extends Controller
             'name' => ['required', 'string', 'min:2', 'max:160'],
             'type' => ['required', 'in:cash,bank'],
             'account_number' => ['nullable', 'string', 'max:64'],
+            'opening_balance' => ['nullable', 'numeric', 'min:0', 'max:999999999999999999'],
         ]);
 
         if ($validator->fails()) {
@@ -72,14 +73,36 @@ class CashAccountController extends Controller
                 'allow_posting' => true,
             ]);
 
-            return BusinessCashAccount::create([
+            \$cashAccount = BusinessCashAccount::create([
                 'business_id' => $businessId,
                 'business_account_id' => $account->id,
                 'name' => $data['name'],
                 'type' => $data['type'],
                 'account_number' => $data['account_number'] ?? null,
                 'is_active' => true,
-            ])->load('account:id,code,name');
+            ]);
+            \$opening = (int) round((float) (\$data['opening_balance'] ?? 0) * 100);
+            if (\$opening > 0) {
+                \$equity = BusinessAccount::query()->where('business_id', \$businessId)->where('code', '3100')
+                    ->where('is_active', true)->where('allow_posting', true)->first();
+                if (! \$equity) {
+                    throw new \\DomainException('حساب مانده افتتاحیه فعال نیست.');
+                }
+                \$entry = \\App\\Models\\JournalEntry::create([
+                    'business_id' => \$businessId,
+                    'number' => \$sequences->next(\$businessId, 'journal'),
+                    'entry_date' => now()->toDateString(),
+                    'status' => 'posted',
+                    'source_type' => 'cash_account_opening',
+                    'source_id' => \$cashAccount->id,
+                    'description' => 'مانده افتتاحیه '.$data['name'],
+                    'posted_at' => now(),
+                ]);
+                \$money = intdiv(\$opening, 100).'.'.str_pad((string) (\$opening % 100), 2, '0', STR_PAD_LEFT);
+                \$entry->lines()->create(['business_account_id' => \$account->id, 'description' => 'مانده افتتاحیه صندوق/بانک', 'debit' => \$money, 'credit' => '0.00']);
+                \$entry->lines()->create(['business_account_id' => \$equity->id, 'description' => 'سرمایه و مانده افتتاحیه', 'debit' => '0.00', 'credit' => \$money]);
+            }
+            return \$cashAccount->load('account:id,code,name');
         });
 
         return response()->json(['data' => $cashAccount], 201);
