@@ -8,11 +8,11 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class SalesInvoice extends Model
 {
-    protected $fillable = ['business_id','party_id','number','invoice_date','due_date','status','subtotal','discount_total','tax_total','grand_total','description'];
+    protected $fillable = ['business_id','party_id','number','invoice_date','due_date','status','subtotal','discount_total','tax_total','grand_total','description','posted_at'];
 
     protected function casts(): array
     {
-        return ['invoice_date'=>'date','due_date'=>'date','subtotal'=>'decimal:2','discount_total'=>'decimal:2','tax_total'=>'decimal:2','grand_total'=>'decimal:2'];
+        return ['invoice_date'=>'date','due_date'=>'date','subtotal'=>'decimal:2','discount_total'=>'decimal:2','tax_total'=>'decimal:2','grand_total'=>'decimal:2','posted_at'=>'datetime'];
     }
 
     public function party(): BelongsTo { return $this->belongsTo(BusinessParty::class, 'party_id'); }
