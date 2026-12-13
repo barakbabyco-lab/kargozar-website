@@ -187,8 +187,10 @@ class InventoryDocumentController extends Controller
                     $movement = ['unit_cost' => $unitCost];
                 }
 
-                foreach ($matchingLines as $line) {
-                    $line->update(['unit_cost' => $movement['unit_cost']]);
+                if ($record->type !== 'receipt') {
+                    foreach ($matchingLines as $line) {
+                        $line->update(['unit_cost' => $movement['unit_cost']]);
+                    }
                 }
             }
 
