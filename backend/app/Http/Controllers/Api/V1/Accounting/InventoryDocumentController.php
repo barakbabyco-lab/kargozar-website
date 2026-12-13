@@ -150,11 +150,16 @@ class InventoryDocumentController extends Controller
                 ], 409));
             }
 
-            $quantities = $record->lines->groupBy('item_id')->map(
-                fn ($lines) => $lines->sum(fn ($line) => (float) $line->quantity)
-            )->sortKeys();
+            $quantities = [];
+            foreach ($record->lines as $line) {
+                $itemId = (int) $line->item_id;
+                $quantities[$itemId] = ($quantities[$itemId] ?? 0) + $this->toMilliUnits($line->quantity);
+            }
+            ksort($quantities);
 
-            foreach ($quantities as $itemId => $quantity) {
+            foreach ($quantities as $itemId => $quantityUnits) {
+                $quantity = $this->fromMilliUnits($quantityUnits);
+
                 if ($record->type === 'transfer') {
                     // Always lock the pair in ascending warehouse ID order to reduce deadlocks.
                     $warehouseIds = collect([$record->warehouse_id, $record->destination_warehouse_id])
@@ -165,32 +170,34 @@ class InventoryDocumentController extends Controller
                     }
 
                     $sourceBalance = $locked[$record->warehouse_id];
-                    if ((float) $sourceBalance->quantity < $quantity) {
+                    $affected = DB::table('inventory_balances')->where('id', $sourceBalance->id)
+                        ->where('quantity', '>=', $quantity)
+                        ->decrement('quantity', $quantity, ['updated_at' => now()]);
+                    if ($affected !== 1) {
                         throw ValidationException::withMessages([
                             'stock' => "موجودی کالا با شناسه {$itemId} در انبار مبدأ کافی نیست.",
                         ]);
                     }
 
-                    $sourceBalance->quantity = (float) $sourceBalance->quantity - $quantity;
-                    $sourceBalance->save();
                     $destinationBalance = $locked[$record->destination_warehouse_id];
-                    $destinationBalance->quantity = (float) $destinationBalance->quantity + $quantity;
-                    $destinationBalance->save();
+                    DB::table('inventory_balances')->where('id', $destinationBalance->id)
+                        ->increment('quantity', $quantity, ['updated_at' => now()]);
                     continue;
                 }
 
                 $sourceBalance = $this->lockedBalance($businessId, $record->warehouse_id, (int) $itemId);
+                $balanceQuery = DB::table('inventory_balances')->where('id', $sourceBalance->id);
                 if ($record->type === 'issue') {
-                    if ((float) $sourceBalance->quantity < $quantity) {
+                    $affected = $balanceQuery->where('quantity', '>=', $quantity)
+                        ->decrement('quantity', $quantity, ['updated_at' => now()]);
+                    if ($affected !== 1) {
                         throw ValidationException::withMessages([
                             'stock' => "موجودی کالا با شناسه {$itemId} در انبار مبدأ کافی نیست.",
                         ]);
                     }
-                    $sourceBalance->quantity = (float) $sourceBalance->quantity - $quantity;
                 } else {
-                    $sourceBalance->quantity = (float) $sourceBalance->quantity + $quantity;
+                    $balanceQuery->increment('quantity', $quantity, ['updated_at' => now()]);
                 }
-                $sourceBalance->save();
             }
 
             $record->update(['status' => 'posted', 'posted_at' => now()]);
@@ -238,6 +245,20 @@ class InventoryDocumentController extends Controller
             ->paginate(50);
 
         return response()->json(['data' => $rows]);
+    }
+
+    private function toMilliUnits(string|int|float $quantity): int
+    {
+        $value = (string) $quantity;
+        [$whole, $fraction] = array_pad(explode('.', $value, 2), 2, '');
+        $fraction = substr(str_pad($fraction, 3, '0'), 0, 3);
+
+        return ((int) $whole * 1000) + (int) $fraction;
+    }
+
+    private function fromMilliUnits(int $quantity): string
+    {
+        return intdiv($quantity, 1000).'.'.str_pad((string) ($quantity % 1000), 3, '0', STR_PAD_LEFT);
     }
 
     private function lockedBalance(int $businessId, int $warehouseId, int $itemId): \App\Models\InventoryBalance
