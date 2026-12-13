@@ -49,6 +49,8 @@ class TreasuryController extends Controller
 
             return [
                 'id' => $invoice->id,
+                'selection_key' => 'invoice:'.$invoice->id,
+                'allocation_type' => 'invoice',
                 'number' => $invoice->number,
                 'party_id' => $invoice->party_id,
                 'party_name' => $invoice->party?->name,
@@ -60,7 +62,34 @@ class TreasuryController extends Controller
             ];
         })->filter(fn (array $row): bool => (float) $row['remaining_amount'] > 0)->values();
 
-        return response()->json(['data' => $rows]);
+        $openingSide = $type === 'receipt' ? 'debit' : 'credit';
+        $openingRows = BusinessParty::query()->where('business_id', $businessId)
+            ->where('opening_balance_side', $openingSide)->where('opening_balance', '>', 0)
+            ->orderBy('name')->get()->map(function (BusinessParty $party) use ($businessId, $type): array {
+                $settled = DB::table('treasury_allocations')
+                    ->join('treasury_documents', 'treasury_documents.id', '=', 'treasury_allocations.treasury_document_id')
+                    ->where('treasury_allocations.business_id', $businessId)
+                    ->where('treasury_allocations.invoice_type', 'opening_balance')
+                    ->where('treasury_allocations.invoice_id', $party->id)
+                    ->where('treasury_documents.type', $type)
+                    ->where('treasury_documents.status', 'posted')
+                    ->sum('treasury_allocations.amount');
+                $remaining = round((float) $party->opening_balance - (float) $settled, 2);
+
+                return [
+                    'id' => $party->id,
+                    'selection_key' => 'opening_balance:'.$party->id,
+                    'allocation_type' => 'opening_balance',
+                    'number' => 'افتتاحیه',
+                    'party_id' => $party->id,
+                    'party_name' => $party->name,
+                    'grand_total' => $party->opening_balance,
+                    'settled_amount' => number_format((float) $settled, 2, '.', ''),
+                    'remaining_amount' => number_format(max(0, $remaining), 2, '.', ''),
+                ];
+            })->filter(fn (array $row): bool => (float) $row['remaining_amount'] > 0)->values();
+
+        return response()->json(['data' => $rows->concat($openingRows)->values()]);
     }
 
     public function index(Request $request): JsonResponse
@@ -94,7 +123,8 @@ class TreasuryController extends Controller
             'reference' => ['nullable', 'string', 'max:128'],
             'description' => ['nullable', 'string', 'max:5000'],
             'allocations' => ['required', 'array', 'min:1', 'max:100'],
-            'allocations.*.invoice_id' => ['required', 'integer', 'distinct'],
+            'allocations.*.allocation_type' => ['sometimes', 'in:invoice,opening_balance'],
+            'allocations.*.invoice_id' => ['required', 'integer'],
             'allocations.*.amount' => ['required', 'numeric', 'gt:0', 'max:999999999999999999'],
         ]);
 
@@ -103,6 +133,8 @@ class TreasuryController extends Controller
         }
 
         $data = $validator->validated();
+        foreach ($data['allocations'] as &$allocation) { $allocation['allocation_type'] = $allocation['allocation_type'] ?? 'invoice'; }
+        unset($allocation);
         $businessId = (int) $request->attributes->get('current_business')->id;
         $cashAccount = BusinessCashAccount::query()->where('business_id', $businessId)
             ->where('is_active', true)->find($data['cash_account_id']);
@@ -123,11 +155,19 @@ class TreasuryController extends Controller
         }
 
         $record = DB::transaction(function () use ($businessId, $data, $sequences, $model, $invoiceType): TreasuryDocument {
-                $invoiceIds = collect($data['allocations'])->pluck('invoice_id')->map(fn ($id) => (int) $id)->sort()->values();
+                $invoiceAllocations = collect($data['allocations'])->where('allocation_type', 'invoice')->values();
+                $invoiceIds = $invoiceAllocations->pluck('invoice_id')->map(fn ($id) => (int) $id)->sort()->values();
                 $invoices = $model::query()->where('business_id', $businessId)->where('status', 'posted')
                     ->where('party_id', $data['party_id'])->whereIn('id', $invoiceIds)->lockForUpdate()->get()->keyBy('id');
                 if ($invoices->count() !== $invoiceIds->count()) {
                     abort(response()->json(['error' => ['code' => 'INVOICE_NOT_FOUND', 'message' => 'فاکتور نهایی‌شده متعلق به این طرف‌حساب پیدا نشد.']], 422));
+                }
+                if (collect($data['allocations'])->contains(fn (array $allocation): bool => $allocation['allocation_type'] === 'opening_balance')) {
+                    $party = BusinessParty::query()->where('business_id', $businessId)->find($data['party_id']);
+                    $expectedSide = $data['type'] === 'receipt' ? 'debit' : 'credit';
+                    if (! $party || $party->opening_balance_side !== $expectedSide || (float) $party->opening_balance <= 0) {
+                        abort(response()->json(['error' => ['code' => 'OPENING_BALANCE_NOT_SETTLEABLE', 'message' => 'برای این طرف‌حساب مانده افتتاحیه قابل تسویه وجود ندارد.']], 422));
+                    }
                 }
 
                 $record = TreasuryDocument::create([
@@ -146,7 +186,7 @@ class TreasuryController extends Controller
                 foreach ($data['allocations'] as $allocation) {
                     $record->allocations()->create([
                         'business_id' => $businessId,
-                        'invoice_type' => $invoiceType,
+                        'invoice_type' => $allocation['allocation_type'] === 'opening_balance' ? 'opening_balance' : $invoiceType,
                         'invoice_id' => $allocation['invoice_id'],
                         'amount' => $allocation['amount'],
                     ]);
@@ -174,14 +214,16 @@ class TreasuryController extends Controller
             }
 
             [$model, $invoiceType, $counterCode] = $this->invoiceConfig($record->type);
-            $invoiceIds = $record->allocations->pluck('invoice_id')->map(fn ($id) => (int) $id)->unique()->sort()->values();
+            $invoiceAllocations = $record->allocations->where('invoice_type', $invoiceType)->values();
+            $openingAllocations = $record->allocations->where('invoice_type', 'opening_balance')->values();
+            $invoiceIds = $invoiceAllocations->pluck('invoice_id')->map(fn ($id) => (int) $id)->unique()->sort()->values();
             $invoices = $model::query()->where('business_id', $businessId)->where('party_id', $record->party_id)
                 ->where('status', 'posted')->whereIn('id', $invoiceIds)->lockForUpdate()->get()->keyBy('id');
-            if ($invoices->count() !== $invoiceIds->count() || $invoiceIds->isEmpty()) {
-                abort(response()->json(['error' => ['code' => 'INVOICE_NOT_FOUND', 'message' => 'فاکتور معتبر برای تسویه پیدا نشد.']], 409));
+            if ($invoices->count() !== $invoiceIds->count() || ($invoiceIds->isEmpty() && $openingAllocations->isEmpty())) {
+                abort(response()->json(['error' => ['code' => 'INVOICE_NOT_FOUND', 'message' => 'فاکتور یا مانده معتبر برای تسویه پیدا نشد.']], 409));
             }
 
-            foreach ($record->allocations as $allocation) {
+            foreach ($invoiceAllocations as $allocation) {
                 $invoice = $invoices->get((int) $allocation->invoice_id);
                 $settled = DB::table('treasury_allocations')
                     ->join('treasury_documents', 'treasury_documents.id', '=', 'treasury_allocations.treasury_document_id')
@@ -192,6 +234,24 @@ class TreasuryController extends Controller
                     ->sum('treasury_allocations.amount');
                 if ($this->toCents($settled) + $this->toCents($allocation->amount) > $this->toCents($invoice->grand_total)) {
                     abort(response()->json(['error' => ['code' => 'INVOICE_ALREADY_SETTLED', 'message' => 'مبلغ تخصیص‌یافته از مانده فاکتور بیشتر است.']], 409));
+                }
+            }
+
+            if ($openingAllocations->isNotEmpty()) {
+                $party = BusinessParty::query()->where('business_id', $businessId)->lockForUpdate()->find($record->party_id);
+                $expectedSide = $record->type === 'receipt' ? 'debit' : 'credit';
+                $settledOpening = DB::table('treasury_allocations')
+                    ->join('treasury_documents', 'treasury_documents.id', '=', 'treasury_allocations.treasury_document_id')
+                    ->where('treasury_allocations.business_id', $businessId)
+                    ->where('treasury_allocations.invoice_type', 'opening_balance')
+                    ->where('treasury_allocations.invoice_id', $record->party_id)
+                    ->where('treasury_documents.type', $record->type)
+                    ->where('treasury_documents.status', 'posted')
+                    ->sum('treasury_allocations.amount');
+                $newOpeningAmount = $openingAllocations->sum(fn ($allocation) => $this->toCents($allocation->amount));
+                if (! $party || $party->opening_balance_side !== $expectedSide
+                    || $this->toCents($settledOpening) + $newOpeningAmount > $this->toCents($party->opening_balance)) {
+                    abort(response()->json(['error' => ['code' => 'OPENING_BALANCE_ALREADY_SETTLED', 'message' => 'مبلغ تخصیص‌یافته از مانده افتتاحیه طرف‌حساب بیشتر است.']], 409));
                 }
             }
 
