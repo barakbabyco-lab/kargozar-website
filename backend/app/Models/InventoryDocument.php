@@ -11,7 +11,7 @@ class InventoryDocument extends Model
     protected $fillable = [
         'business_id', 'number', 'type', 'warehouse_id',
         'destination_warehouse_id', 'document_date', 'status',
-        'description', 'posted_at',
+        'description', 'posted_at', 'source_type', 'source_id',
     ];
 
     protected function casts(): array
