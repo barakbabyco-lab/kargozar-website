@@ -25,10 +25,19 @@ return new class extends Migration
 
         // Initialize the warehouse sequence for businesses created before this migration.
         foreach (DB::table('businesses')->pluck('id') as $businessId) {
-            DB::table('business_sequences')->insert([
+            DB::table('business_sequences')->insertOrIgnore([
                 'business_id' => $businessId,
                 'sequence_key' => 'warehouse',
-                'next_value' => 1,
+                'next_value' => 2,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+            DB::table('business_warehouses')->insert([
+                'business_id' => $businessId,
+                'code' => 1,
+                'name' => 'انبار اصلی',
+                'is_default' => true,
+                'is_active' => true,
                 'created_at' => now(),
                 'updated_at' => now(),
             ]);
