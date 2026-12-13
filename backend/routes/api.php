@@ -78,6 +78,8 @@ Route::prefix('v1')->group(function (): void {
             Route::apiResource('items', ItemController::class);
             Route::apiResource('warehouses', WarehouseController::class);
             Route::get('accounts', [JournalEntryController::class, 'accounts']);
+            Route::get('general-ledger', [JournalEntryController::class, 'generalLedger']);
+            Route::get('party-ledger', [JournalEntryController::class, 'partyLedger']);
             Route::get('journal-entries', [JournalEntryController::class, 'index']);
             Route::get('trial-balance', [JournalEntryController::class, 'trialBalance']);
             Route::get('party-balances', [JournalEntryController::class, 'partyBalances']);
