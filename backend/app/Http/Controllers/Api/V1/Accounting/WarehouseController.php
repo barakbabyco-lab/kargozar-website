@@ -46,6 +46,7 @@ class WarehouseController extends Controller
         $data = $validator->validated();
 
         $warehouse = DB::transaction(function () use ($businessId, $data, $sequences): BusinessWarehouse {
+            DB::table('businesses')->where('id', $businessId)->lockForUpdate()->first();
             $hasWarehouse = BusinessWarehouse::query()
                 ->where('business_id', $businessId)
                 ->lockForUpdate()
@@ -98,6 +99,7 @@ class WarehouseController extends Controller
         $data = $validator->validated();
 
         $record = DB::transaction(function () use ($businessId, $warehouse, $data): BusinessWarehouse {
+            DB::table('businesses')->where('id', $businessId)->lockForUpdate()->first();
             $record = BusinessWarehouse::query()
                 ->where('business_id', $businessId)
                 ->lockForUpdate()
@@ -147,6 +149,25 @@ class WarehouseController extends Controller
     public function destroy(Request $request, int $warehouse): JsonResponse
     {
         $record = $this->findForBusiness($request, $warehouse);
+
+        $inUse = DB::table('inventory_documents')
+            ->where('business_id', $record->business_id)
+            ->where(function ($query) use ($record): void {
+                $query->where('warehouse_id', $record->id)
+                    ->orWhere('destination_warehouse_id', $record->id);
+            })->exists() || DB::table('inventory_balances')
+                ->where('business_id', $record->business_id)
+                ->where('warehouse_id', $record->id)
+                ->exists();
+
+        if ($inUse) {
+            return response()->json([
+                'error' => [
+                    'code' => 'WAREHOUSE_IN_USE',
+                    'message' => 'این انبار در اسناد یا سوابق موجودی استفاده شده و قابل حذف نیست.',
+                ],
+            ], 409);
+        }
 
         if ($record->is_default) {
             return response()->json([
