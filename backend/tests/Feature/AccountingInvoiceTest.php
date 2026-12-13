@@ -179,7 +179,7 @@ class AccountingInvoiceTest extends TestCase
         $headers = ['X-Business-Id'=>(string)$business->id];
         $created = $this->withToken($token)->withHeaders($headers)->postJson('/api/v1/accounting/sales-invoices', [
             'party_id'=>$party->id,'invoice_date'=>now()->toDateString(),
-            'lines'=>[['item_id'=>$item->id,'quantity'=>3,'unit_price'=>1200]],
+            'lines'=>[['item_id'=>$item->id,'quantity'=>3,'unit_price'=>1200,'discount_amount'=>200,'tax_rate'=>10]],
         ])->assertCreated();
         $invoiceId = $created->json('data.id');
 
@@ -199,8 +199,8 @@ class AccountingInvoiceTest extends TestCase
         $journal = DB::table('journal_entries')->where('business_id', $business->id)
             ->where('source_type', 'sales_invoice')->where('source_id', $invoiceId)->first();
         $this->assertNotNull($journal);
-        $this->assertEquals(3600, (float) DB::table('journal_entry_lines')->where('journal_entry_id', $journal->id)->sum('debit'));
-        $this->assertEquals(3600, (float) DB::table('journal_entry_lines')->where('journal_entry_id', $journal->id)->sum('credit'));
+        $this->assertEquals(3940, (float) DB::table('journal_entry_lines')->where('journal_entry_id', $journal->id)->sum('debit'));
+        $this->assertEquals(3940, (float) DB::table('journal_entry_lines')->where('journal_entry_id', $journal->id)->sum('credit'));
 
         $this->withToken($token)->withHeaders($headers)
             ->postJson('/api/v1/accounting/sales-invoices/'.$invoiceId.'/post')
