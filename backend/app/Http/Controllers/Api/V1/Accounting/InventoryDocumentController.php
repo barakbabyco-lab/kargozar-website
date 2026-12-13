@@ -157,46 +157,38 @@ class InventoryDocumentController extends Controller
             }
             ksort($quantities);
 
+            $costing = app(\\App\\Services\\Accounting\\InventoryCostingService::class);
             foreach ($quantities as $itemId => $quantityUnits) {
                 $quantity = $this->fromMilliUnits($quantityUnits);
+                $matchingLines = $record->lines->where('item_id', (int) $itemId);
 
                 if ($record->type === 'transfer') {
-                    // Always lock the pair in ascending warehouse ID order to reduce deadlocks.
-                    $warehouseIds = collect([$record->warehouse_id, $record->destination_warehouse_id])
-                        ->map(fn ($id) => (int) $id)->sort()->values();
-                    $locked = [];
-                    foreach ($warehouseIds as $warehouseId) {
-                        $locked[$warehouseId] = $this->lockedBalance($businessId, $warehouseId, (int) $itemId);
+                    $movement = $costing->transfer(
+                        $businessId,
+                        (int) $record->warehouse_id,
+                        (int) $record->destination_warehouse_id,
+                        (int) $itemId,
+                        $quantity
+                    );
+                } elseif ($record->type === 'issue') {
+                    $movement = $costing->issue(
+                        $businessId,
+                        (int) $record->warehouse_id,
+                        (int) $itemId,
+                        $quantity
+                    );
+                } else {
+                    $unitCost = 0.0;
+                    foreach ($matchingLines as $line) {
+                        $lineCost = (float) ($line->unit_cost ?? 0);
+                        $costing->receive($businessId, (int) $record->warehouse_id, (int) $itemId, $line->quantity, $lineCost);
+                        $unitCost = $lineCost;
                     }
-
-                    $sourceBalance = $locked[$record->warehouse_id];
-                    $affected = DB::table('inventory_balances')->where('id', $sourceBalance->id)
-                        ->where('quantity', '>=', $quantity)
-                        ->decrement('quantity', $quantity, ['updated_at' => now()]);
-                    if ($affected !== 1) {
-                        throw ValidationException::withMessages([
-                            'stock' => "موجودی کالا با شناسه {$itemId} در انبار مبدأ کافی نیست.",
-                        ]);
-                    }
-
-                    $destinationBalance = $locked[$record->destination_warehouse_id];
-                    DB::table('inventory_balances')->where('id', $destinationBalance->id)
-                        ->increment('quantity', $quantity, ['updated_at' => now()]);
-                    continue;
+                    $movement = ['unit_cost' => $unitCost];
                 }
 
-                $sourceBalance = $this->lockedBalance($businessId, $record->warehouse_id, (int) $itemId);
-                $balanceQuery = DB::table('inventory_balances')->where('id', $sourceBalance->id);
-                if ($record->type === 'issue') {
-                    $affected = $balanceQuery->where('quantity', '>=', $quantity)
-                        ->decrement('quantity', $quantity, ['updated_at' => now()]);
-                    if ($affected !== 1) {
-                        throw ValidationException::withMessages([
-                            'stock' => "موجودی کالا با شناسه {$itemId} در انبار مبدأ کافی نیست.",
-                        ]);
-                    }
-                } else {
-                    $balanceQuery->increment('quantity', $quantity, ['updated_at' => now()]);
+                foreach ($matchingLines as $line) {
+                    $line->update(['unit_cost' => $movement['unit_cost']]);
                 }
             }
 
