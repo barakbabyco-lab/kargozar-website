@@ -12,6 +12,7 @@ use App\Models\PurchaseInvoiceLine;
 use App\Models\SalesInvoice;
 use App\Models\SalesInvoiceLine;
 use App\Services\Accounting\BusinessSequenceService;
+use App\Services\Accounting\InvoiceJournalPostingService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -222,12 +223,12 @@ class InvoiceController extends Controller
     }
 
 
-    public function post(Request $request, string $kind, int $invoice, BusinessSequenceService $sequences): JsonResponse
+    public function post(Request $request, string $kind, int $invoice, BusinessSequenceService $sequences, InvoiceJournalPostingService $journalPosting): JsonResponse
     {
         [$model] = $this->config($kind);
         $businessId = (int) $request->attributes->get('current_business')->id;
 
-        $result = DB::transaction(function () use ($model, $businessId, $invoice, $kind, $sequences): array {
+        $result = DB::transaction(function () use ($model, $businessId, $invoice, $kind, $sequences, $journalPosting): array {
             // Serialize stock-affecting invoice posting within this business.
             DB::table('businesses')->where('id', $businessId)->lockForUpdate()->first();
 
@@ -333,11 +334,20 @@ class InvoiceController extends Controller
                 }
             }
 
+            try {
+                $journalEntry = $journalPosting->post($record, $kind, $businessId, $sequences);
+            } catch (\DomainException $exception) {
+                abort(response()->json([
+                    'error' => ['code' => 'ACCOUNTING_SETUP_INCOMPLETE', 'message' => $exception->getMessage()],
+                ], 409));
+            }
+
             $record->update(['status' => 'posted', 'posted_at' => now()]);
 
             return [
                 'invoice' => $record->fresh()->load(['party:id,name', 'lines']),
                 'inventory_document' => $inventoryDocument?->fresh()->load('lines'),
+                'journal_entry' => $journalEntry,
             ];
         });
 
