@@ -41,13 +41,13 @@ return new class extends Migration
                 $accounts = DB::table('business_accounts')->where('business_id', $businessId)
                     ->whereIn('code', $accountCodes)->pluck('id', 'code');
                 if ($accounts->count() !== 3) {
-                    throw new \\RuntimeException('Default receivable, payable, or opening equity account is missing for business '.$businessId);
+                    throw new \RuntimeException('Default receivable, payable, or opening equity account is missing for business '.$businessId);
                 }
 
                 $sequence = DB::table('business_sequences')->where('business_id', $businessId)
                     ->where('sequence_key', 'journal')->lockForUpdate()->first();
                 if (! $sequence) {
-                    throw new \\RuntimeException('Journal sequence is missing for business '.$businessId);
+                    throw new \RuntimeException('Journal sequence is missing for business '.$businessId);
                 }
 
                 $number = (int) $sequence->next_value;
