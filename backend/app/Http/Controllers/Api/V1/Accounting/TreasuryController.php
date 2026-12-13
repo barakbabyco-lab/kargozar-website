@@ -154,10 +154,6 @@ class TreasuryController extends Controller
 
                 return $record->load(['party:id,name', 'cashAccount:id,name,type', 'allocations']);
             });
-        } catch (\Throwable $exception) {
-            throw $exception;
-        }
-
         return response()->json(['data' => $record], 201);
     }
 
