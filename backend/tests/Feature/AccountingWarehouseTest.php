@@ -89,6 +89,18 @@ class AccountingWarehouseTest extends TestCase
         ]);
     }
 
+    public function test_first_warehouse_must_be_active(): void
+    {
+        $owner = Customer::create(['mobile' => '09121113007', 'status' => 'active']);
+        $business = $this->business($owner, 'اولین انبار');
+        $token = $owner->createToken('warehouse-first-active-test')->plainTextToken;
+
+        $this->withToken($token)->withHeader('X-Business-Id', (string) $business->id)
+            ->postJson('/api/v1/accounting/warehouses', ['name' => 'انبار غیرفعال', 'is_active' => false])
+            ->assertStatus(422)
+            ->assertJsonPath('error.code', 'INACTIVE_DEFAULT_WAREHOUSE');
+    }
+
     public function test_default_warehouse_cannot_be_unset_or_deactivated(): void
     {
         $owner = Customer::create(['mobile' => '09121113006', 'status' => 'active']);
