@@ -50,7 +50,7 @@
 </head>
 <body data-kargozar-shell="public-four-page">
 <header class="site-head">
- <a class="brand" href="#" onclick="showPage('services');return false"><img class="brand-mark" src="/kargozar-pwa.svg" alt="لوگوی کارگزار"><span><span class="brand-name">کارگزار</span><span class="brand-tag">همراه مطمئن کسب‌وکار شما</span></span></a>
+ <a class="brand" href="#" onclick="showPage('services');return false"><img class="brand-mark" src="/kargozar-pwa.svg" alt="لوگوی کارگزار"><span><span class="brand-name">کارگزار</span><span class="brand-tag">کارگزار؛ همراه مطمئن کسب‌وکار شما</span></span></a>
  <div class="head-actions"><button id="installAppBtn" class="install-action" type="button">نصب اپلیکیشن</button></div>
 </header>
 <main class="wrap">
@@ -65,10 +65,10 @@
 
  <div class="brand-marquee" role="region" aria-label="شعارهای کارگزار">
   <div class="brand-marquee-track">
-   <div class="brand-marquee-unit"><img class="brand-marquee-logo" src="/kargozar-logo-transparent.svg" alt=""><span class="brand-marquee-slogan">همراه مطمئن کسب‌وکار شما</span></div>
-   <div class="brand-marquee-unit"><img class="brand-marquee-logo" src="/kargozar-logo-transparent.svg" alt=""><span class="brand-marquee-slogan">از ایده تا توسعه، کنار شما</span></div>
-   <div class="brand-marquee-unit" aria-hidden="true"><img class="brand-marquee-logo" src="/kargozar-logo-transparent.svg" alt=""><span class="brand-marquee-slogan">همراه مطمئن کسب‌وکار شما</span></div>
-   <div class="brand-marquee-unit" aria-hidden="true"><img class="brand-marquee-logo" src="/kargozar-logo-transparent.svg" alt=""><span class="brand-marquee-slogan">از ایده تا توسعه، کنار شما</span></div>
+   <div class="brand-marquee-unit"><img class="brand-marquee-logo" src="/kargozar-logo-transparent.svg" alt=""><span class="brand-marquee-slogan">کارگزار؛ همراه مطمئن کسب‌وکار شما</span></div>
+   <div class="brand-marquee-unit"><img class="brand-marquee-logo" src="/kargozar-logo-transparent.svg" alt=""><span class="brand-marquee-slogan">با کارگزار، از ایده تا توسعه</span></div>
+   <div class="brand-marquee-unit" aria-hidden="true"><img class="brand-marquee-logo" src="/kargozar-logo-transparent.svg" alt=""><span class="brand-marquee-slogan">کارگزار؛ همراه مطمئن کسب‌وکار شما</span></div>
+   <div class="brand-marquee-unit" aria-hidden="true"><img class="brand-marquee-logo" src="/kargozar-logo-transparent.svg" alt=""><span class="brand-marquee-slogan">با کارگزار، از ایده تا توسعه</span></div>
   </div>
  </div>
 
