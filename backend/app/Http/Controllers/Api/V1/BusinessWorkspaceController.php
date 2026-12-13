@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1;
 use App\Http\Controllers\Controller;
 use App\Models\Business;
 use App\Models\BusinessMembership;
+use App\Models\BusinessWarehouse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -84,6 +85,16 @@ class BusinessWorkspaceController extends Controller
                     'updated_at' => now(),
                 ]);
             }
+
+            BusinessWarehouse::create([
+                'business_id' => $business->id,
+                'code' => 1,
+                'name' => 'انبار اصلی',
+                'is_default' => true,
+                'is_active' => true,
+            ]);
+            DB::table('business_sequences')->where('business_id', $business->id)
+                ->where('sequence_key', 'warehouse')->update(['next_value' => 2, 'updated_at' => now()]);
 
             return $business->load(['memberships', 'entitlements']);
         });
