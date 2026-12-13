@@ -31,7 +31,12 @@ return new class extends Migration
                     'opening_balance_side' => $side,
                 ]);
 
-                $businessId = (int) $party->business_id;\n                $alreadyPosted = DB::table('journal_entries')->where('business_id', $businessId)\n                    ->where('source_type', 'party_opening_balance_legacy')->where('source_id', $party->id)->exists();\n                if ($alreadyPosted) {\n                    continue;\n                }
+                $businessId = (int) $party->business_id;
+                $alreadyPosted = DB::table('journal_entries')->where('business_id', $businessId)
+                    ->where('source_type', 'party_opening_balance_legacy')->where('source_id', $party->id)->exists();
+                if ($alreadyPosted) {
+                    continue;
+                }
                 $accountCodes = ['1100', '2100', '3100'];
                 $accounts = DB::table('business_accounts')->where('business_id', $businessId)
                     ->whereIn('code', $accountCodes)->pluck('id', 'code');
