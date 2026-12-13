@@ -1,0 +1,103 @@
+<?php
+
+namespace App\Http\Controllers\Api\V1;
+
+use App\Http\Controllers\Controller;
+use App\Models\Business;
+use App\Models\BusinessMembership;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Validator;
+
+class BusinessWorkspaceController extends Controller
+{
+    public function index(Request $request): JsonResponse
+    {
+        $businesses = Business::query()
+            ->whereHas('memberships', function ($query) use ($request): void {
+                $query->where('customer_id', $request->user()->getAuthIdentifier())
+                    ->where('status', 'active');
+            })
+            ->with(['memberships' => function ($query) use ($request): void {
+                $query->where('customer_id', $request->user()->getAuthIdentifier())
+                    ->where('status', 'active');
+            }, 'entitlements'])
+            ->orderBy('display_name')
+            ->get();
+
+        return response()->json(['data' => $businesses]);
+    }
+
+    public function store(Request $request): JsonResponse
+    {
+        $validator = Validator::make($request->all(), [
+            'display_name' => ['required', 'string', 'min:2', 'max:160'],
+            'legal_name' => ['nullable', 'string', 'max:191'],
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'error' => [
+                    'code' => 'VALIDATION_ERROR',
+                    'message' => 'اطلاعات ارسالی معتبر نیست.',
+                    'details' => $validator->errors(),
+                ],
+            ], 422);
+        }
+
+        $business = DB::transaction(function () use ($request, $validator): Business {
+            $business = Business::create([
+                'owner_customer_id' => $request->user()->getAuthIdentifier(),
+                'display_name' => $validator->validated()['display_name'],
+                'legal_name' => $validator->validated()['legal_name'] ?? null,
+                'status' => 'active',
+            ]);
+
+            BusinessMembership::create([
+                'business_id' => $business->id,
+                'customer_id' => $request->user()->getAuthIdentifier(),
+                'role' => 'owner',
+                'status' => 'active',
+                'joined_at' => now(),
+            ]);
+
+            $business->entitlements()->create([
+                'module_key' => 'accounting_web',
+                'status' => 'trial',
+                'starts_at' => now(),
+                'expires_at' => now()->addDays(14),
+            ]);
+
+            $sequenceKeys = [
+                'party', 'item', 'sales_invoice', 'purchase_invoice',
+                'journal', 'receipt', 'payment', 'warehouse_receipt',
+                'warehouse_issue',
+            ];
+
+            foreach ($sequenceKeys as $sequenceKey) {
+                DB::table('business_sequences')->insert([
+                    'business_id' => $business->id,
+                    'sequence_key' => $sequenceKey,
+                    'next_value' => 1,
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]);
+            }
+
+            return $business->load(['memberships', 'entitlements']);
+        });
+
+        return response()->json(['data' => $business], 201);
+    }
+
+    public function show(Request $request): JsonResponse
+    {
+        /** @var Business $business */
+        $business = $request->attributes->get('current_business');
+
+        return response()->json([
+            'data' => $business->load(['memberships.customer:id,mobile,full_name', 'entitlements']),
+        ]);
+    }
+}
