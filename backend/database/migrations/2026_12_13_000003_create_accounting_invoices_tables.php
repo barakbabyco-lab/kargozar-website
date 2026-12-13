@@ -22,6 +22,7 @@ return new class extends Migration
                 $table->decimal('tax_total', 20, 2)->default(0);
                 $table->decimal('grand_total', 20, 2)->default(0);
                 $table->text('description')->nullable();
+                $table->timestamp('posted_at')->nullable();
                 $table->timestamps();
                 $table->unique(['business_id', 'number']);
                 $table->index(['business_id', 'invoice_date']);
