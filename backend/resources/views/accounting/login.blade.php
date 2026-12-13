@@ -23,7 +23,7 @@
    <div class="msg" id="message" role="status"></div>
   </form>
   <div class="divider">یا</div>
-  <a class="main-link" href="/?login=1#account">ورود از صفحه اصلی کارگزار</a>
+  <a class="main-link" href="/?login=1&amp;return_to=%2Faccounting#account">ورود از صفحه اصلی کارگزار</a>
  </section>
  <a class="back" href="/">بازگشت به وب‌سایت کارگزار</a>
 </main>
