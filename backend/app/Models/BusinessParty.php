@@ -9,7 +9,7 @@ class BusinessParty extends Model
 {
     protected $fillable = [
         'business_id', 'code', 'name', 'type', 'mobile', 'phone',
-        'email', 'address', 'opening_balance',
+        'email', 'address', 'opening_balance', 'opening_balance_side',
     ];
 
     protected function casts(): array
