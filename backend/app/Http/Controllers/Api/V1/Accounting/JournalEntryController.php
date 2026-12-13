@@ -7,6 +7,7 @@ use App\Models\BusinessAccount;
 use App\Models\JournalEntry;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class JournalEntryController extends Controller
 {
