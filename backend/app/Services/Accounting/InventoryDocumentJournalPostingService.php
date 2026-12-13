@@ -1,10 +1,10 @@
 <?php
 
-namespace App\\Services\\Accounting;
+namespace App\Services\Accounting;
 
-use App\\Models\\BusinessAccount;
-use App\\Models\\InventoryDocument;
-use App\\Models\\JournalEntry;
+use App\Models\BusinessAccount;
+use App\Models\InventoryDocument;
+use App\Models\JournalEntry;
 use DomainException;
 
 class InventoryDocumentJournalPostingService
