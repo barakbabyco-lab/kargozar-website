@@ -67,7 +67,8 @@ class InvoiceController extends Controller
             return response()->json(['error'=>['code'=>'ITEM_NOT_FOUND','message'=>'یک یا چند کالا/خدمت در این کسب‌وکار وجود ندارد.']], 422);
         }
 
-        $invoice = DB::transaction(function () use ($model, $lineModel, $sequences, $sequence, $businessId, $data, $items): object {
+        try {
+            $invoice = DB::transaction(function () use ($model, $lineModel, $sequences, $sequence, $businessId, $data, $items): object {
             $number = $sequences->next($businessId, $sequence);
             $subtotal = 0.0;
             $discountTotal = 0.0;
@@ -118,6 +119,10 @@ class InvoiceController extends Controller
 
             return $header->load(['party:id,name', 'lines']);
         });
+
+        } catch (\\InvalidArgumentException $exception) {
+            return response()->json(['error'=>['code'=>'INVALID_INVOICE_LINE','message'=>$exception->getMessage()]], 422);
+        }
 
         return response()->json(['data' => $invoice], 201);
     }
