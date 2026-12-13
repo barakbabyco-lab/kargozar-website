@@ -1,0 +1,158 @@
+<?php
+
+namespace Tests\\Feature;
+
+use App\\Models\\Business;
+use App\\Models\\BusinessMembership;
+use App\\Models\\BusinessParty;
+use App\\Models\\BusinessItem;
+use App\\Models\\Customer;
+use Illuminate\\Foundation\\Testing\\RefreshDatabase;
+use Illuminate\\Support\\Facades\\DB;
+use Tests\\TestCase;
+
+class AccountingTreasuryTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private function setupTreasuryBusiness(): array
+    {
+        $owner = Customer::create(['mobile' => '09121115001', 'status' => 'active']);
+        $business = Business::create(['owner_customer_id'=>$owner->id,'display_name'=>'کسب‌وکار خزانه‌داری','status'=>'active']);
+        BusinessMembership::create(['business_id'=>$business->id,'customer_id'=>$owner->id,'role'=>'owner','status'=>'active','joined_at'=>now()]);
+
+        foreach (['cash_account','receipt','payment','journal','sales_invoice','purchase_invoice'] as $key) {
+            DB::table('business_sequences')->insert([
+                'business_id'=>$business->id,'sequence_key'=>$key,'next_value'=>1,'created_at'=>now(),'updated_at'=>now(),
+            ]);
+        }
+
+        $accounts = [
+            ['1100','حساب‌های دریافتنی','asset','debit'],
+            ['1200','موجودی کالا','asset','debit'],
+            ['1300','مالیات خرید','asset','debit'],
+            ['2100','حساب‌های پرداختنی','liability','credit'],
+            ['2200','مالیات فروش','liability','credit'],
+            ['4100','درآمد فروش','revenue','credit'],
+            ['4200','تخفیفات فروش','revenue','debit'],
+            ['5100','هزینه خدمات خرید','expense','debit'],
+            ['5200','بهای تمام‌شده','expense','debit'],
+            ['3100','سرمایه و مانده افتتاحیه','equity','credit'],
+        ];
+        foreach ($accounts as [$code,$name,$category,$normal]) {
+            DB::table('business_accounts')->insert([
+                'business_id'=>$business->id,'code'=>$code,'name'=>$name,'category'=>$category,
+                'normal_balance'=>$normal,'is_system'=>true,'is_active'=>true,'allow_posting'=>true,
+                'created_at'=>now(),'updated_at'=>now(),
+            ]);
+        }
+
+        $party = BusinessParty::create(['business_id'=>$business->id,'code'=>1,'name'=>'طرف‌حساب خزانه','type'=>'both']);
+        $service = BusinessItem::create(['business_id'=>$business->id,'code'=>1,'name'=>'خدمت تست','type'=>'service','unit'=>'خدمت']);
+        $token = $owner->createToken('treasury-test')->plainTextToken;
+
+        return [$owner,$business,$party,$service,$token];
+    }
+
+    public function test_receipt_and_payment_settle_invoices_and_post_balanced_journals(): void
+    {
+        [$owner,$business,$party,$service,$token] = $this->setupTreasuryBusiness();
+        $headers = ['X-Business-Id'=>(string)$business->id];
+
+        $cash = $this->withToken($token)->withHeaders($headers)->postJson('/api/v1/accounting/cash-accounts', [
+            'name'=>'حساب بانکی اصلی','type'=>'bank','account_number'=>'IR0001','opening_balance'=>5000,
+        ])->assertCreated()->assertJsonPath('data.account.code','10001');
+        $cashId = $cash->json('data.id');
+        $cashGlId = $cash->json('data.business_account_id') ?: DB::table('business_cash_accounts')->where('id',$cashId)->value('business_account_id');
+
+        $sale = $this->withToken($token)->withHeaders($headers)->postJson('/api/v1/accounting/sales-invoices', [
+            'party_id'=>$party->id,'invoice_date'=>now()->toDateString(),
+            'lines'=>[['item_id'=>$service->id,'quantity'=>1,'unit_price'=>1000]],
+        ])->assertCreated();
+        $saleId = $sale->json('data.id');
+        $this->withToken($token)->withHeaders($headers)
+            ->postJson('/api/v1/accounting/sales-invoices/'.$saleId.'/post')->assertOk();
+
+        $receipt = $this->withToken($token)->withHeaders($headers)->postJson('/api/v1/accounting/treasury-documents', [
+            'type'=>'receipt','cash_account_id'=>$cashId,'party_id'=>$party->id,
+            'document_date'=>now()->toDateString(),'amount'=>400,
+            'allocations'=>[['invoice_id'=>$saleId,'amount'=>400]],
+        ])->assertCreated();
+        $receiptId = $receipt->json('data.id');
+        $this->withToken($token)->withHeaders($headers)
+            ->postJson('/api/v1/accounting/treasury-documents/'.$receiptId.'/post')
+            ->assertOk()->assertJsonPath('data.status','posted');
+
+        $open = $this->withToken($token)->withHeaders($headers)
+            ->getJson('/api/v1/accounting/treasury-open-invoices?type=receipt')->assertOk();
+        $this->assertSame('600.00', $open->json('data.0.remaining_amount'));
+
+        $this->withToken($token)->withHeaders($headers)->postJson('/api/v1/accounting/treasury-documents', [
+            'type'=>'receipt','cash_account_id'=>$cashId,'party_id'=>$party->id,
+            'document_date'=>now()->toDateString(),'amount'=>700,
+            'allocations'=>[['invoice_id'=>$saleId,'amount'=>700]],
+        ])->assertCreated();
+        $overpayment = DB::table('treasury_documents')->where('business_id',$business->id)->where('type','receipt')->where('number',2)->first();
+        $this->withToken($token)->withHeaders($headers)
+            ->postJson('/api/v1/accounting/treasury-documents/'.$overpayment->id.'/post')
+            ->assertStatus(409)->assertJsonPath('error.code','INVOICE_ALREADY_SETTLED');
+
+        $purchase = $this->withToken($token)->withHeaders($headers)->postJson('/api/v1/accounting/purchase-invoices', [
+            'party_id'=>$party->id,'invoice_date'=>now()->toDateString(),
+            'lines'=>[['item_id'=>$service->id,'quantity'=>1,'unit_price'=>800]],
+        ])->assertCreated();
+        $purchaseId = $purchase->json('data.id');
+        $this->withToken($token)->withHeaders($headers)
+            ->postJson('/api/v1/accounting/purchase-invoices/'.$purchaseId.'/post')->assertOk();
+
+        $payment = $this->withToken($token)->withHeaders($headers)->postJson('/api/v1/accounting/treasury-documents', [
+            'type'=>'payment','cash_account_id'=>$cashId,'party_id'=>$party->id,
+            'document_date'=>now()->toDateString(),'amount'=>300,
+            'allocations'=>[['invoice_id'=>$purchaseId,'amount'=>300]],
+        ])->assertCreated();
+        $paymentId = $payment->json('data.id');
+        $this->withToken($token)->withHeaders($headers)
+            ->postJson('/api/v1/accounting/treasury-documents/'.$paymentId.'/post')
+            ->assertOk()->assertJsonPath('data.status','posted');
+
+        $accounts = $this->withToken($token)->withHeaders($headers)->getJson('/api/v1/accounting/cash-accounts')->assertOk();
+        $this->assertSame('5100.00', $accounts->json('data.0.balance'));
+
+        $receiptEntry = DB::table('journal_entries')->where('business_id',$business->id)->where('source_type','treasury_receipt')->first();
+        $paymentEntry = DB::table('journal_entries')->where('business_id',$business->id)->where('source_type','treasury_payment')->first();
+        $this->assertNotNull($receiptEntry);
+        $this->assertNotNull($paymentEntry);
+        $this->assertDatabaseHas('journal_entry_lines',['journal_entry_id'=>$receiptEntry->id,'business_account_id'=>$cashGlId,'debit'=>'400.00']);
+        $this->assertDatabaseHas('journal_entry_lines',['journal_entry_id'=>$paymentEntry->id,'business_account_id'=>$cashGlId,'credit'=>'300.00']);
+        $this->assertEquals(
+            DB::table('journal_entry_lines')->where('journal_entry_id',$paymentEntry->id)->sum('debit'),
+            DB::table('journal_entry_lines')->where('journal_entry_id',$paymentEntry->id)->sum('credit')
+        );
+    }
+
+    public function test_payment_cannot_exceed_cash_account_balance(): void
+    {
+        [$owner,$business,$party,$service,$token] = $this->setupTreasuryBusiness();
+        $headers = ['X-Business-Id'=>(string)$business->id];
+        $cash = $this->withToken($token)->withHeaders($headers)->postJson('/api/v1/accounting/cash-accounts', [
+            'name'=>'صندوق بدون موجودی','type'=>'cash','opening_balance'=>0,
+        ])->assertCreated();
+        $purchase = $this->withToken($token)->withHeaders($headers)->postJson('/api/v1/accounting/purchase-invoices', [
+            'party_id'=>$party->id,'invoice_date'=>now()->toDateString(),
+            'lines'=>[['item_id'=>$service->id,'quantity'=>1,'unit_price'=>100]],
+        ])->assertCreated();
+        $this->withToken($token)->withHeaders($headers)
+            ->postJson('/api/v1/accounting/purchase-invoices/'.$purchase->json('data.id').'/post')->assertOk();
+
+        $doc = $this->withToken($token)->withHeaders($headers)->postJson('/api/v1/accounting/treasury-documents', [
+            'type'=>'payment','cash_account_id'=>$cash->json('data.id'),'party_id'=>$party->id,
+            'document_date'=>now()->toDateString(),'amount'=>50,
+            'allocations'=>[['invoice_id'=>$purchase->json('data.id'),'amount'=>50]],
+        ])->assertCreated();
+
+        $this->withToken($token)->withHeaders($headers)
+            ->postJson('/api/v1/accounting/treasury-documents/'.$doc->json('data.id').'/post')
+            ->assertStatus(409)->assertJsonPath('error.code','INSUFFICIENT_CASH_BALANCE');
+        $this->assertDatabaseHas('treasury_documents',['id'=>$doc->json('data.id'),'status'=>'draft']);
+    }
+}
