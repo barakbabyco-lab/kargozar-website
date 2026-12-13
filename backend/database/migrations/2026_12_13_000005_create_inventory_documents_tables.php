@@ -54,7 +54,7 @@ return new class extends Migration
 
         foreach (DB::table('businesses')->pluck('id') as $businessId) {
             foreach (['warehouse_receipt', 'warehouse_issue', 'warehouse_transfer'] as $sequenceKey) {
-                DB::table('business_sequences')->insert([
+                DB::table('business_sequences')->insertOrIgnore([
                     'business_id' => $businessId,
                     'sequence_key' => $sequenceKey,
                     'next_value' => 1,
