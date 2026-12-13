@@ -86,6 +86,30 @@ class BusinessWorkspaceController extends Controller
                 ]);
             }
 
+            $defaultAccounts = [
+                ['code'=>'1100','name'=>'حساب‌های دریافتنی','category'=>'asset','normal_balance'=>'debit'],
+                ['code'=>'1200','name'=>'موجودی کالا','category'=>'asset','normal_balance'=>'debit'],
+                ['code'=>'1300','name'=>'مالیات بر ارزش افزوده خرید','category'=>'asset','normal_balance'=>'debit'],
+                ['code'=>'2100','name'=>'حساب‌های پرداختنی','category'=>'liability','normal_balance'=>'credit'],
+                ['code'=>'2200','name'=>'مالیات بر ارزش افزوده فروش','category'=>'liability','normal_balance'=>'credit'],
+                ['code'=>'4100','name'=>'درآمد فروش کالا و خدمات','category'=>'revenue','normal_balance'=>'credit'],
+                ['code'=>'4200','name'=>'تخفیفات فروش','category'=>'revenue','normal_balance'=>'debit'],
+                ['code'=>'5100','name'=>'هزینه خدمات خریداری‌شده','category'=>'expense','normal_balance'=>'debit'],
+            ];
+            $now = now();
+            DB::table('business_accounts')->insert(array_map(
+                fn (array $account): array => [
+                    'business_id' => $business->id,
+                    ...$account,
+                    'is_system' => true,
+                    'is_active' => true,
+                    'allow_posting' => true,
+                    'created_at' => $now,
+                    'updated_at' => $now,
+                ],
+                $defaultAccounts
+            ));
+
             BusinessWarehouse::create([
                 'business_id' => $business->id,
                 'code' => 1,
