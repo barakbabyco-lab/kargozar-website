@@ -8,6 +8,9 @@ Route::get('/', function () {
     return view('welcome');
 });
 
+Route::view('/accounting/login', 'accounting.login')->name('accounting.login');
+Route::view('/accounting', 'accounting.app')->name('accounting.app');
+
 Route::get('/sitemap.xml', [ServiceSeoController::class, 'sitemap'])->name('seo.sitemap');
 
 Route::redirect('/service-categories/trade-food-hospitality', '/service-categories/trade-production-general', 301);

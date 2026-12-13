@@ -2,7 +2,7 @@ name: Test Kargozar Laravel backend
 
 on:
   push:
-    branches: [main]
+    branches: [main, feature/accounting-web-mvp]
     paths:
       - "backend/**"
       - ".github/workflows/backend-ci.yml"
