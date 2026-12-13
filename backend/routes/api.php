@@ -81,6 +81,7 @@ Route::prefix('v1')->group(function (): void {
             Route::get('general-ledger', [JournalEntryController::class, 'generalLedger']);
             Route::get('party-ledger', [JournalEntryController::class, 'partyLedger']);
             Route::get('journal-entries', [JournalEntryController::class, 'index']);
+            Route::post('journal-entries', [JournalEntryController::class, 'store']);
             Route::get('trial-balance', [JournalEntryController::class, 'trialBalance']);
             Route::get('party-balances', [JournalEntryController::class, 'partyBalances']);
             Route::get('account-reconciliation', [JournalEntryController::class, 'reconciliation']);
