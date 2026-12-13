@@ -133,15 +133,24 @@ class InventoryDocumentController extends Controller
             $record = InventoryDocument::query()->where('business_id', $businessId)
                 ->with('lines')->lockForUpdate()->findOrFail($document);
 
+            $sourceWarehouse = BusinessWarehouse::query()->where('business_id', $businessId)
+                ->where('is_active', true)->find($record->warehouse_id);
+            $destinationWarehouse = $record->destination_warehouse_id
+                ? BusinessWarehouse::query()->where('business_id', $businessId)->where('is_active', true)->find($record->destination_warehouse_id)
+                : null;
+            if (! $sourceWarehouse || ($record->type === 'transfer' && ! $destinationWarehouse)) {
+                abort(response()->json([
+                    'error' => ['code' => 'WAREHOUSE_INACTIVE', 'message' => 'انبار مبدأ یا مقصد غیرفعال است و سند قابل تأیید نیست.'],
+                ], 409));
+            }
+
             if ($record->status !== 'draft') {
                 abort(response()->json([
                     'error' => ['code' => 'INVENTORY_DOCUMENT_LOCKED', 'message' => 'فقط پیش‌نویس قابل تأیید است.'],
                 ], 409));
             }
 
-            $quantities = $record->lines->groupBy('item_id')->map(
-                fn ($lines) => $lines->sum(fn ($line) => (float) $line->quantity)
-            );
+            $quantities = $record->lines->groupBy('item_id')->map(\n                fn ($lines) => $lines->sum(fn ($line) => (float) $line->quantity)\n            )->sortKeys();
 
             foreach ($quantities as $itemId => $quantity) {
                 $sourceBalance = $this->lockedBalance($businessId, $record->warehouse_id, (int) $itemId);
@@ -158,12 +167,17 @@ class InventoryDocumentController extends Controller
                     $sourceBalance->quantity = (float) $sourceBalance->quantity - $quantity;
                     $sourceBalance->save();
                 } else {
-                    $sourceBalance->quantity = (float) $sourceBalance->quantity - $quantity;
-                    $sourceBalance->save();
+                    $warehouseIds = collect([$record->warehouse_id, $record->destination_warehouse_id])
+                        ->map(fn ($id) => (int) $id)->sort()->values();
+                    $locked = [];
+                    foreach ($warehouseIds as $warehouseId) {
+                        $locked[$warehouseId] = $this->lockedBalance($businessId, $warehouseId, (int) $itemId);
+                    }
 
-                    $destinationBalance = $this->lockedBalance($businessId, $record->destination_warehouse_id, (int) $itemId);
-                    $destinationBalance->quantity = (float) $destinationBalance->quantity + $quantity;
-                    $destinationBalance->save();
+                    $locked[$record->warehouse_id]->quantity = (float) $locked[$record->warehouse_id]->quantity - $quantity;
+                    $locked[$record->warehouse_id]->save();
+                    $locked[$record->destination_warehouse_id]->quantity = (float) $locked[$record->destination_warehouse_id]->quantity + $quantity;
+                    $locked[$record->destination_warehouse_id]->save();
                 }
             }
 
