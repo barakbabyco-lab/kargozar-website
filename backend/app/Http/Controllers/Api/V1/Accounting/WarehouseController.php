@@ -51,6 +51,16 @@ class WarehouseController extends Controller
                 ->where('business_id', $businessId)
                 ->lockForUpdate()
                 ->exists();
+            $requestedActive = $data['is_active'] ?? true;
+            if (! $requestedActive && (! $hasWarehouse || ($data['is_default'] ?? false))) {
+                abort(response()->json([
+                    'error' => [
+                        'code' => 'INACTIVE_DEFAULT_WAREHOUSE',
+                        'message' => 'انبار پیش‌فرض باید فعال باشد.',
+                    ],
+                ], 422));
+            }
+
             $makeDefault = (bool) ($data['is_default'] ?? false) || ! $hasWarehouse;
 
             if ($makeDefault) {
