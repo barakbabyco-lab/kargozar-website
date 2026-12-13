@@ -7,6 +7,7 @@ use App\Models\BusinessMembership;
 use App\Models\Customer;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
 class AccountingWarehouseTest extends TestCase
@@ -130,7 +131,6 @@ class AccountingWarehouseTest extends TestCase
         $outsider = Customer::create(['mobile' => '09121113004', 'status' => 'active']);
         $business = $this->business($owner, 'انبار خصوصی');
         $token = $owner->createToken('warehouse-owner')->plainTextToken;
-        $outsiderToken = $outsider->createToken('warehouse-outsider')->plainTextToken;
         $headers = ['X-Business-Id' => (string) $business->id];
 
         $created = $this->withToken($token)->withHeaders($headers)
@@ -140,8 +140,8 @@ class AccountingWarehouseTest extends TestCase
             ->deleteJson('/api/v1/accounting/warehouses/'.$created->json('data.id'))
             ->assertStatus(409)->assertJsonPath('error.code', 'DEFAULT_WAREHOUSE');
 
-        $this->actingAs($outsider)->withHeaders($headers)
-            ->getJson('/api/v1/accounting/warehouses')
+        Sanctum::actingAs($outsider);
+        $this->withHeaders($headers)->getJson('/api/v1/accounting/warehouses')
             ->assertNotFound();
     }
 
