@@ -56,7 +56,7 @@ class AccountingInventoryTest extends TestCase
     public function test_receipt_updates_stock_only_after_posting_and_issue_cannot_make_stock_negative(): void
     {
         $owner = Customer::create(['mobile' => '09121114001', 'status' => 'active']);
-        [$business, $warehouse, , $item] = $this->setupBusiness($owner);
+        [$business, $warehouse, $destination, $item] = $this->setupBusiness($owner);
         $token = $owner->createToken('inventory-test')->plainTextToken;
         $headers = ['X-Business-Id' => (string) $business->id];
 
@@ -80,10 +80,6 @@ class AccountingInventoryTest extends TestCase
             'business_id' => $business->id, 'warehouse_id' => $warehouse->id, 'item_id' => $item->id, 'quantity' => 10,
         ]);
 
-        $this->withToken($token)->withHeaders($headers)
-            ->patchJson('/api/v1/accounting/warehouses/'.$warehouse->id, ['is_active' => false])
-            ->assertStatus(409)->assertJsonPath('error.code', 'WAREHOUSE_HAS_STOCK');
-
         $issue = $this->withToken($token)->withHeaders($headers)
             ->postJson('/api/v1/accounting/inventory-documents', [
                 'type' => 'issue',
@@ -99,6 +95,13 @@ class AccountingInventoryTest extends TestCase
         $this->assertDatabaseHas('inventory_balances', [
             'business_id' => $business->id, 'warehouse_id' => $warehouse->id, 'item_id' => $item->id, 'quantity' => 10,
         ]);
+
+        $this->withToken($token)->withHeaders($headers)
+            ->patchJson('/api/v1/accounting/warehouses/'.$destination->id, ['is_default' => true])
+            ->assertOk();
+        $this->withToken($token)->withHeaders($headers)
+            ->patchJson('/api/v1/accounting/warehouses/'.$warehouse->id, ['is_active' => false])
+            ->assertStatus(409)->assertJsonPath('error.code', 'WAREHOUSE_HAS_STOCK');
     }
 
     public function test_transfer_moves_stock_between_warehouses_atomically(): void
