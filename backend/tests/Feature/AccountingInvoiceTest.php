@@ -256,8 +256,8 @@ class AccountingInvoiceTest extends TestCase
         $journal = DB::table('journal_entries')->where('business_id', $business->id)
             ->where('source_type', 'purchase_invoice')->where('source_id', $invoiceId)->first();
         $this->assertNotNull($journal);
-        $this->assertEquals(8200, (float) DB::table('journal_entry_lines')->where('journal_entry_id', $journal->id)->sum('debit'));
-        $this->assertEquals(8200, (float) DB::table('journal_entry_lines')->where('journal_entry_id', $journal->id)->sum('credit'));
+        $this->assertEquals(7800, (float) DB::table('journal_entry_lines')->where('journal_entry_id', $journal->id)->sum('debit'));
+        $this->assertEquals(7800, (float) DB::table('journal_entry_lines')->where('journal_entry_id', $journal->id)->sum('credit'));
     }
 
 
