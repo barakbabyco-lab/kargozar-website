@@ -1,10 +1,10 @@
 <?php
 
-namespace App\\Services\\Accounting;
+namespace App\Services\Accounting;
 
-use App\\Models\\InventoryBalance;
-use Illuminate\\Support\\Facades\\DB;
-use Illuminate\\Validation\\ValidationException;
+use App\Models\InventoryBalance;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class InventoryCostingService
 {
