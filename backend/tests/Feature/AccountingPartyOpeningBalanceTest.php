@@ -29,7 +29,7 @@ class AccountingPartyOpeningBalanceTest extends TestCase
             'joined_at' => now(),
         ]);
 
-        foreach (['party', 'journal'] as $key) {
+        foreach (['party', 'journal', 'cash_account', 'receipt', 'payment'] as $key) {
             DB::table('business_sequences')->insert([
                 'business_id' => $business->id,
                 'sequence_key' => $key,
@@ -149,4 +149,77 @@ class AccountingPartyOpeningBalanceTest extends TestCase
             'opening_balance_side' => 'debit',
         ])->assertStatus(409)->assertJsonPath('error.code', 'OPENING_BALANCE_ALREADY_POSTED');
     }
+
+    public function test_receipt_and_payment_can_settle_party_opening_balances(): void
+    {
+        [$owner, $business, $token] = $this->setupBusiness();
+        $headers = ['X-Business-Id' => (string) $business->id];
+
+        $customer = $this->withToken($token)->withHeaders($headers)->postJson('/api/v1/accounting/parties', [
+            'name' => 'مشتری افتتاحیه',
+            'type' => 'customer',
+            'opening_balance' => 100000,
+            'opening_balance_side' => 'debit',
+        ])->assertCreated();
+        $supplier = $this->withToken($token)->withHeaders($headers)->postJson('/api/v1/accounting/parties', [
+            'name' => 'تأمین‌کننده افتتاحیه',
+            'type' => 'supplier',
+            'opening_balance' => 50000,
+            'opening_balance_side' => 'credit',
+        ])->assertCreated();
+
+        $cash = $this->withToken($token)->withHeaders($headers)->postJson('/api/v1/accounting/cash-accounts', [
+            'name' => 'صندوق تسویه',
+            'type' => 'cash',
+            'opening_balance' => 50000,
+        ])->assertCreated();
+        $cashId = $cash->json('data.id');
+
+        $receipt = $this->withToken($token)->withHeaders($headers)->postJson('/api/v1/accounting/treasury-documents', [
+            'type' => 'receipt',
+            'cash_account_id' => $cashId,
+            'party_id' => $customer->json('data.id'),
+            'document_date' => now()->toDateString(),
+            'amount' => 30000,
+            'allocations' => [[
+                'allocation_type' => 'opening_balance',
+                'invoice_id' => $customer->json('data.id'),
+                'amount' => 30000,
+            ]],
+        ])->assertCreated();
+        $this->withToken($token)->withHeaders($headers)
+            ->postJson('/api/v1/accounting/treasury-documents/'.$receipt->json('data.id').'/post')
+            ->assertOk()->assertJsonPath('data.status', 'posted');
+
+        $payment = $this->withToken($token)->withHeaders($headers)->postJson('/api/v1/accounting/treasury-documents', [
+            'type' => 'payment',
+            'cash_account_id' => $cashId,
+            'party_id' => $supplier->json('data.id'),
+            'document_date' => now()->toDateString(),
+            'amount' => 20000,
+            'allocations' => [[
+                'allocation_type' => 'opening_balance',
+                'invoice_id' => $supplier->json('data.id'),
+                'amount' => 20000,
+            ]],
+        ])->assertCreated();
+        $this->withToken($token)->withHeaders($headers)
+            ->postJson('/api/v1/accounting/treasury-documents/'.$payment->json('data.id').'/post')
+            ->assertOk()->assertJsonPath('data.status', 'posted');
+
+        $this->withToken($token)->withHeaders($headers)
+            ->getJson('/api/v1/accounting/party-balances?type=receivable')
+            ->assertOk()->assertJsonPath('summary.opening_balance_total', '100000.00')
+            ->assertJsonPath('summary.settled_total', '30000.00')
+            ->assertJsonPath('summary.outstanding_balance', '70000.00');
+        $this->withToken($token)->withHeaders($headers)
+            ->getJson('/api/v1/accounting/party-balances?type=payable')
+            ->assertOk()->assertJsonPath('summary.opening_balance_total', '50000.00')
+            ->assertJsonPath('summary.settled_total', '20000.00')
+            ->assertJsonPath('summary.outstanding_balance', '30000.00');
+        $this->withToken($token)->withHeaders($headers)
+            ->getJson('/api/v1/accounting/account-reconciliation')
+            ->assertOk()->assertJsonPath('data.is_reconciled', true);
+    }
+
 }
