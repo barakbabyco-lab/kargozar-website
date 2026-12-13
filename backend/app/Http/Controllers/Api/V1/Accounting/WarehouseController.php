@@ -1,0 +1,144 @@
+<?php
+
+namespace App\Http\Controllers\Api\V1\Accounting;
+
+use App\Http\Controllers\Controller;
+use App\Models\BusinessWarehouse;
+use App\Services\Accounting\BusinessSequenceService;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Validator;
+
+class WarehouseController extends Controller
+{
+    public function index(Request $request): JsonResponse
+    {
+        $rows = BusinessWarehouse::query()
+            ->where('business_id', $request->attributes->get('current_business')->id)
+            ->orderByDesc('is_default')
+            ->orderBy('code')
+            ->paginate(25);
+
+        return response()->json(['data' => $rows]);
+    }
+
+    public function store(Request $request, BusinessSequenceService $sequences): JsonResponse
+    {
+        $validator = Validator::make($request->all(), [
+            'name' => ['required', 'string', 'min:2', 'max:160'],
+            'location' => ['nullable', 'string', 'max:500'],
+            'is_default' => ['sometimes', 'boolean'],
+            'is_active' => ['sometimes', 'boolean'],
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'error' => [
+                    'code' => 'VALIDATION_ERROR',
+                    'message' => 'اطلاعات انبار معتبر نیست.',
+                    'details' => $validator->errors(),
+                ],
+            ], 422);
+        }
+
+        $businessId = (int) $request->attributes->get('current_business')->id;
+        $data = $validator->validated();
+
+        $warehouse = DB::transaction(function () use ($businessId, $data, $sequences): BusinessWarehouse {
+            $hasWarehouse = BusinessWarehouse::query()
+                ->where('business_id', $businessId)
+                ->lockForUpdate()
+                ->exists();
+            $makeDefault = (bool) ($data['is_default'] ?? false) || ! $hasWarehouse;
+
+            if ($makeDefault) {
+                BusinessWarehouse::query()->where('business_id', $businessId)
+                    ->update(['is_default' => false]);
+            }
+
+            return BusinessWarehouse::create([
+                'business_id' => $businessId,
+                'code' => $sequences->next($businessId, 'warehouse'),
+                'name' => $data['name'],
+                'location' => $data['location'] ?? null,
+                'is_default' => $makeDefault,
+                'is_active' => $data['is_active'] ?? true,
+            ]);
+        });
+
+        return response()->json(['data' => $warehouse], 201);
+    }
+
+    public function show(Request $request, int $warehouse): JsonResponse
+    {
+        return response()->json(['data' => $this->findForBusiness($request, $warehouse)]);
+    }
+
+    public function update(Request $request, int $warehouse): JsonResponse
+    {
+        $validator = Validator::make($request->all(), [
+            'name' => ['sometimes', 'required', 'string', 'min:2', 'max:160'],
+            'location' => ['sometimes', 'nullable', 'string', 'max:500'],
+            'is_default' => ['sometimes', 'boolean'],
+            'is_active' => ['sometimes', 'boolean'],
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'error' => [
+                    'code' => 'VALIDATION_ERROR',
+                    'message' => 'اطلاعات انبار معتبر نیست.',
+                    'details' => $validator->errors(),
+                ],
+            ], 422);
+        }
+
+        $businessId = (int) $request->attributes->get('current_business')->id;
+        $data = $validator->validated();
+
+        $record = DB::transaction(function () use ($businessId, $warehouse, $data): BusinessWarehouse {
+            $record = BusinessWarehouse::query()
+                ->where('business_id', $businessId)
+                ->lockForUpdate()
+                ->findOrFail($warehouse);
+
+            if (($data['is_default'] ?? false) === true) {
+                BusinessWarehouse::query()->where('business_id', $businessId)
+                    ->whereKeyNot($record->id)
+                    ->update(['is_default' => false]);
+            }
+
+            $record->update($data);
+
+            return $record->refresh();
+        });
+
+        return response()->json(['data' => $record]);
+    }
+
+    public function destroy(Request $request, int $warehouse): JsonResponse
+    {
+        $record = $this->findForBusiness($request, $warehouse);
+
+        if ($record->is_default) {
+            return response()->json([
+                'error' => [
+                    'code' => 'DEFAULT_WAREHOUSE',
+                    'message' => 'انبار پیش‌فرض قابل حذف نیست؛ ابتدا انبار پیش‌فرض دیگری انتخاب کنید.',
+                ],
+            ], 409);
+        }
+
+        $record->delete();
+
+        return response()->json(['data' => ['deleted' => true]]);
+    }
+
+    private function findForBusiness(Request $request, int $id): BusinessWarehouse
+    {
+        return BusinessWarehouse::query()
+            ->where('business_id', $request->attributes->get('current_business')->id)
+            ->findOrFail($id);
+    }
+}
