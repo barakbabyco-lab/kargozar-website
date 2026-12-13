@@ -162,7 +162,7 @@ class InvoiceController extends Controller
             $updated = DB::transaction(function () use ($model, $lineModel, $businessId, $invoice, $data, $items): object {
                 $record = $model::query()->where('business_id', $businessId)->lockForUpdate()->findOrFail($invoice);
                 if ($record->status !== 'draft') {
-                    throw new \\DomainException('فقط پیش‌نویس قابل ویرایش است.');
+                    throw new \DomainException('فقط پیش‌نویس قابل ویرایش است.');
                 }
 
                 $subtotal = 0.0;
@@ -174,7 +174,7 @@ class InvoiceController extends Controller
                     $base = round((float) $line['quantity'] * (float) $line['unit_price'], 2);
                     $discount = round((float) ($line['discount_amount'] ?? 0), 2);
                     if ($discount > $base) {
-                        throw new \\InvalidArgumentException('تخفیف هر ردیف نمی‌تواند از مبلغ آن بیشتر باشد.');
+                        throw new \InvalidArgumentException('تخفیف هر ردیف نمی‌تواند از مبلغ آن بیشتر باشد.');
                     }
                     $taxable = $base - $discount;
                     $tax = round($taxable * ((float) ($line['tax_rate'] ?? 0) / 100), 2);
@@ -210,9 +210,9 @@ class InvoiceController extends Controller
 
                 return $record->fresh()->load(['party:id,name', 'lines']);
             });
-        } catch (\\InvalidArgumentException $exception) {
+        } catch (\InvalidArgumentException $exception) {
             return response()->json(['error' => ['code' => 'INVALID_INVOICE_LINE', 'message' => $exception->getMessage()]], 422);
-        } catch (\\DomainException $exception) {
+        } catch (\DomainException $exception) {
             return response()->json(['error' => ['code' => 'INVOICE_LOCKED', 'message' => $exception->getMessage()]], 409);
         }
 
