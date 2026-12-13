@@ -1,0 +1,103 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Business;
+use App\Models\BusinessMembership;
+use App\Models\Customer;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Tests\TestCase;
+
+class AccountingMasterDataTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private function workspace(Customer $owner, string $name): Business
+    {
+        $business = Business::create([
+            'owner_customer_id' => $owner->id,
+            'display_name' => $name,
+            'status' => 'active',
+        ]);
+        BusinessMembership::create([
+            'business_id' => $business->id,
+            'customer_id' => $owner->id,
+            'role' => 'owner',
+            'status' => 'active',
+            'joined_at' => now(),
+        ]);
+        foreach (['party', 'item'] as $key) {
+            DB::table('business_sequences')->insert([
+                'business_id' => $business->id,
+                'sequence_key' => $key,
+                'next_value' => 1,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+        }
+
+        return $business;
+    }
+
+    public function test_party_and_item_codes_are_automatic_and_independent_per_business(): void
+    {
+        $owner = Customer::create(['mobile' => '09121110011', 'status' => 'active']);
+        $first = $this->workspace($owner, 'کسب‌وکار اول');
+        $second = $this->workspace($owner, 'کسب‌وکار دوم');
+        $token = $owner->createToken('test')->plainTextToken;
+
+        $this->withToken($token)->withHeader('X-Business-Id', (string) $first->id)
+            ->postJson('/api/v1/accounting/parties', ['name' => 'مشتری اول'])
+            ->assertCreated()->assertJsonPath('data.code', 1);
+
+        $this->withToken($token)->withHeader('X-Business-Id', (string) $first->id)
+            ->postJson('/api/v1/accounting/parties', ['name' => 'تأمین‌کننده اول', 'type' => 'supplier'])
+            ->assertCreated()->assertJsonPath('data.code', 2);
+
+        $this->withToken($token)->withHeader('X-Business-Id', (string) $second->id)
+            ->postJson('/api/v1/accounting/parties', ['name' => 'مشتری دوم'])
+            ->assertCreated()->assertJsonPath('data.code', 1);
+
+        $this->withToken($token)->withHeader('X-Business-Id', (string) $first->id)
+            ->postJson('/api/v1/accounting/items', ['name' => 'کالای اول', 'sale_price' => 120000])
+            ->assertCreated()->assertJsonPath('data.code', 1);
+
+        $this->withToken($token)->withHeader('X-Business-Id', (string) $second->id)
+            ->postJson('/api/v1/accounting/items', ['name' => 'خدمت دوم', 'type' => 'service'])
+            ->assertCreated()->assertJsonPath('data.code', 1);
+    }
+
+    public function test_member_cannot_read_or_change_another_business_party_or_item(): void
+    {
+        $owner = Customer::create(['mobile' => '09121110012', 'status' => 'active']);
+        $outsider = Customer::create(['mobile' => '09121110013', 'status' => 'active']);
+        $business = $this->workspace($owner, 'فضای خصوصی');
+        $ownerToken = $owner->createToken('owner')->plainTextToken;
+        $outsiderToken = $outsider->createToken('outsider')->plainTextToken;
+
+        $created = $this->withToken($ownerToken)->withHeader('X-Business-Id', (string) $business->id)
+            ->postJson('/api/v1/accounting/parties', ['name' => 'مشتری محرمانه'])
+            ->assertCreated();
+        $partyId = $created->json('data.id');
+
+        $this->withToken($outsiderToken)->withHeader('X-Business-Id', (string) $business->id)
+            ->getJson('/api/v1/accounting/parties/'.$partyId)
+            ->assertNotFound();
+
+        $this->withToken($outsiderToken)->withHeader('X-Business-Id', (string) $business->id)
+            ->patchJson('/api/v1/accounting/parties/'.$partyId, ['name' => 'دستکاری'])
+            ->assertNotFound();
+    }
+
+    public function test_accounting_master_data_requires_authentication_and_business_context(): void
+    {
+        $this->getJson('/api/v1/accounting/parties')->assertUnauthorized();
+
+        $owner = Customer::create(['mobile' => '09121110014', 'status' => 'active']);
+        $this->withToken($owner->createToken('test')->plainTextToken)
+            ->getJson('/api/v1/accounting/items')
+            ->assertStatus(422)
+            ->assertJsonPath('error.code', 'BUSINESS_CONTEXT_REQUIRED');
+    }
+}
