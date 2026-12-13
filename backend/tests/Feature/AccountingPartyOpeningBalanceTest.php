@@ -222,4 +222,40 @@ class AccountingPartyOpeningBalanceTest extends TestCase
             ->assertOk()->assertJsonPath('data.is_reconciled', true);
     }
 
+
+    public function test_general_and_party_ledgers_return_running_balances_and_date_openings(): void
+    {
+        [$owner, $business, $token] = $this->setupBusiness();
+        $headers = ['X-Business-Id' => (string) $business->id];
+        $party = $this->withToken($token)->withHeaders($headers)->postJson('/api/v1/accounting/parties', [
+            'name' => 'مشتری دفتر معین',
+            'type' => 'customer',
+            'opening_balance' => 85000,
+            'opening_balance_side' => 'debit',
+        ])->assertCreated();
+        $partyId = $party->json('data.id');
+        $accountId = DB::table('business_accounts')->where('business_id', $business->id)->where('code', '1100')->value('id');
+
+        $this->withToken($token)->withHeaders($headers)
+            ->getJson('/api/v1/accounting/general-ledger?account_id='.$accountId)
+            ->assertOk()->assertJsonPath('account.code', '1100')
+            ->assertJsonPath('opening_balance', '0.00')
+            ->assertJsonPath('closing_balance', '85000.00')
+            ->assertJsonPath('data.0.party_name', 'مشتری دفتر معین');
+
+        $this->withToken($token)->withHeaders($headers)
+            ->getJson('/api/v1/accounting/party-ledger?party_id='.$partyId)
+            ->assertOk()->assertJsonPath('party.name', 'مشتری دفتر معین')
+            ->assertJsonPath('opening_balance', '0.00')
+            ->assertJsonPath('closing_balance', '85000.00')
+            ->assertJsonPath('data.0.account_code', '1100');
+
+        $tomorrow = now()->addDay()->toDateString();
+        $this->withToken($token)->withHeaders($headers)
+            ->getJson('/api/v1/accounting/party-ledger?party_id='.$partyId.'&from_date='.$tomorrow)
+            ->assertOk()->assertJsonPath('opening_balance', '85000.00')
+            ->assertJsonPath('closing_balance', '85000.00')
+            ->assertJsonCount(0, 'data');
+    }
+
 }
