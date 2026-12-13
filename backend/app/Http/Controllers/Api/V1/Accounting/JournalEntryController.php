@@ -8,6 +8,7 @@ use App\Models\BusinessParty;
 use App\Models\PurchaseInvoice;
 use App\Models\SalesInvoice;
 use App\Models\JournalEntry;
+use App\Services\Accounting\BusinessSequenceService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -35,6 +36,80 @@ class JournalEntryController extends Controller
             ->paginate(25);
 
         return response()->json(['data' => $rows]);
+    }
+
+    public function store(Request $request, BusinessSequenceService $sequences): JsonResponse
+    {
+        $validated = $request->validate([
+            'entry_date' => ['required', 'date'],
+            'description' => ['nullable', 'string', 'max:5000'],
+            'lines' => ['required', 'array', 'min:2', 'max:200'],
+            'lines.*.account_id' => ['required', 'integer'],
+            'lines.*.party_id' => ['nullable', 'integer'],
+            'lines.*.description' => ['nullable', 'string', 'max:500'],
+            'lines.*.debit' => ['required', 'numeric', 'min:0', 'max:999999999999999999'],
+            'lines.*.credit' => ['required', 'numeric', 'min:0', 'max:999999999999999999'],
+        ]);
+
+        $businessId = (int) $request->attributes->get('current_business')->id;
+        $accountIds = collect($validated['lines'])->pluck('account_id')->unique()->values();
+        $accounts = BusinessAccount::query()->where('business_id', $businessId)
+            ->where('is_active', true)->where('allow_posting', true)
+            ->whereIn('id', $accountIds)->get()->keyBy('id');
+        if ($accounts->count() !== $accountIds->count()) {
+            return response()->json(['error' => ['code' => 'ACCOUNT_NOT_FOUND', 'message' => 'یکی از حساب‌ها در این کسب‌وکار وجود ندارد یا اجازه ثبت ندارد.']], 422);
+        }
+
+        $partyIds = collect($validated['lines'])->pluck('party_id')->filter()->unique()->values();
+        if ($partyIds->isNotEmpty()) {
+            $validParties = BusinessParty::query()->where('business_id', $businessId)->whereIn('id', $partyIds)->count();
+            if ($validParties !== $partyIds->count()) {
+                return response()->json(['error' => ['code' => 'PARTY_NOT_FOUND', 'message' => 'یکی از طرف‌حساب‌ها متعلق به این کسب‌وکار نیست.']], 422);
+            }
+        }
+
+        $debitTotal = 0;
+        $creditTotal = 0;
+        foreach ($validated['lines'] as $line) {
+            $debit = (int) round((float) $line['debit'] * 100);
+            $credit = (int) round((float) $line['credit'] * 100);
+            if (($debit > 0 && $credit > 0) || ($debit === 0 && $credit === 0)) {
+                return response()->json(['error' => ['code' => 'INVALID_JOURNAL_LINE', 'message' => 'هر ردیف سند باید فقط در یک طرف و با مبلغ بیشتر از صفر ثبت شود.']], 422);
+            }
+            $debitTotal += $debit;
+            $creditTotal += $credit;
+        }
+        if ($debitTotal !== $creditTotal) {
+            return response()->json(['error' => ['code' => 'JOURNAL_NOT_BALANCED', 'message' => 'جمع بدهکار و بستانکار سند باید برابر باشد.']], 422);
+        }
+
+        $entry = DB::transaction(function () use ($businessId, $validated, $sequences, $accounts): JournalEntry {
+            $number = $sequences->next($businessId, 'journal');
+            $entry = JournalEntry::create([
+                'business_id' => $businessId,
+                'number' => $number,
+                'entry_date' => $validated['entry_date'],
+                'status' => 'posted',
+                'source_type' => 'manual',
+                'source_id' => $number,
+                'description' => $validated['description'] ?? null,
+                'posted_at' => now(),
+            ]);
+
+            foreach ($validated['lines'] as $line) {
+                $entry->lines()->create([
+                    'business_account_id' => $accounts->get($line['account_id'])->id,
+                    'party_id' => $line['party_id'] ?? null,
+                    'description' => $line['description'] ?? null,
+                    'debit' => number_format(round((float) $line['debit'], 2), 2, '.', ''),
+                    'credit' => number_format(round((float) $line['credit'], 2), 2, '.', ''),
+                ]);
+            }
+
+            return $entry->fresh()->load('lines.account:id,code,name');
+        });
+
+        return response()->json(['data' => $entry], 201);
     }
 
     public function show(Request $request, int $entry): JsonResponse
