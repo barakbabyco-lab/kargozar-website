@@ -73,7 +73,7 @@ class BusinessWorkspaceController extends Controller
             $sequenceKeys = [
                 'party', 'item', 'warehouse', 'sales_invoice', 'purchase_invoice',
                 'journal', 'receipt', 'payment', 'warehouse_receipt',
-                'warehouse_issue', 'warehouse_transfer',
+                'warehouse_issue', 'warehouse_transfer', 'cash_account',
             ];
 
             foreach ($sequenceKeys as $sequenceKey) {
@@ -97,6 +97,7 @@ class BusinessWorkspaceController extends Controller
                 ['code'=>'5100','name'=>'هزینه خدمات خریداری‌شده','category'=>'expense','normal_balance'=>'debit'],
                 ['code'=>'5200','name'=>'بهای تمام‌شده کالای فروش‌رفته','category'=>'expense','normal_balance'=>'debit'],
                 ['code'=>'3900','name'=>'مانده افتتاحیه و تعدیلات موجودی','category'=>'equity','normal_balance'=>'credit'],
+                ['code'=>'3100','name'=>'سرمایه و مانده افتتاحیه صندوق و بانک','category'=>'equity','normal_balance'=>'credit'],
             ];
             $now = now();
             DB::table('business_accounts')->insert(array_map(
