@@ -255,6 +255,7 @@ class InvoiceController extends Controller
             });
 
             $inventoryDocument = null;
+            $costOfGoodsSold = 0.0;
             if ($goodsLines->isNotEmpty()) {
                 $warehouse = BusinessWarehouse::query()->where('business_id', $businessId)
                     ->where('is_default', true)->where('is_active', true)->lockForUpdate()->first();
@@ -276,7 +277,6 @@ class InvoiceController extends Controller
                 ksort($quantities);
 
                 $costing = app(\\App\\Services\\Accounting\\InventoryCostingService::class);
-                $costOfGoodsSold = 0.0;
                 $costByItem = [];
 
                 if ($kind === 'sales') {
