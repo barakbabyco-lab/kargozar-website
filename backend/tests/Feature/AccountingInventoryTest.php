@@ -115,7 +115,7 @@ class AccountingInventoryTest extends TestCase
             ->postJson('/api/v1/accounting/inventory-documents', [
                 'type' => 'receipt', 'warehouse_id' => $source->id,
                 'document_date' => now()->toDateString(),
-                'lines' => [['item_id' => $item->id, 'quantity' => 8]],
+                'lines' => [['item_id' => $item->id, 'quantity' => 8, 'unit_cost' => 40]],
             ])->assertCreated();
         $this->withToken($token)->withHeaders($headers)
             ->postJson('/api/v1/accounting/inventory-documents/'.$receipt->json('data.id').'/post')->assertOk();
@@ -135,6 +135,9 @@ class AccountingInventoryTest extends TestCase
         ]);
         $this->assertDatabaseHas('inventory_balances', [
             'business_id' => $business->id, 'warehouse_id' => $destination->id, 'item_id' => $item->id, 'quantity' => 3,
+        ]);
+        $this->assertDatabaseHas('inventory_balances', [
+            'business_id' => $business->id, 'warehouse_id' => $destination->id, 'item_id' => $item->id, 'average_unit_cost' => '40.00',
         ]);
     }
 
