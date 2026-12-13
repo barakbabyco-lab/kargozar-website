@@ -140,7 +140,7 @@ class AccountingWarehouseTest extends TestCase
             ->deleteJson('/api/v1/accounting/warehouses/'.$created->json('data.id'))
             ->assertStatus(409)->assertJsonPath('error.code', 'DEFAULT_WAREHOUSE');
 
-        $this->withToken($outsiderToken)->withHeaders($headers)
+        $this->actingAs($outsider)->withHeaders($headers)
             ->getJson('/api/v1/accounting/warehouses')
             ->assertNotFound();
     }
