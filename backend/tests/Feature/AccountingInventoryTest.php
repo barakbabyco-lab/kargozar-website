@@ -1,0 +1,156 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Business;
+use App\Models\BusinessItem;
+use App\Models\BusinessMembership;
+use App\Models\BusinessWarehouse;
+use App\Models\Customer;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Tests\TestCase;
+
+class AccountingInventoryTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private function setupBusiness(Customer $owner): array
+    {
+        $business = Business::create([
+            'owner_customer_id' => $owner->id,
+            'display_name' => 'کسب‌وکار انبارداری',
+            'status' => 'active',
+        ]);
+        BusinessMembership::create([
+            'business_id' => $business->id,
+            'customer_id' => $owner->id,
+            'role' => 'owner',
+            'status' => 'active',
+            'joined_at' => now(),
+        ]);
+        foreach (['warehouse_receipt', 'warehouse_issue', 'warehouse_transfer'] as $key) {
+            DB::table('business_sequences')->insert([
+                'business_id' => $business->id,
+                'sequence_key' => $key,
+                'next_value' => 1,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+        }
+        $first = BusinessWarehouse::create([
+            'business_id' => $business->id, 'code' => 1, 'name' => 'انبار مرکزی',
+            'is_default' => true, 'is_active' => true,
+        ]);
+        $second = BusinessWarehouse::create([
+            'business_id' => $business->id, 'code' => 2, 'name' => 'انبار شعبه',
+            'is_default' => false, 'is_active' => true,
+        ]);
+        $item = BusinessItem::create([
+            'business_id' => $business->id, 'code' => 1, 'name' => 'کالای آزمایشی',
+            'type' => 'goods', 'unit' => 'عدد', 'is_active' => true,
+        ]);
+        return [$business, $first, $second, $item];
+    }
+
+    public function test_receipt_updates_stock_only_after_posting_and_issue_cannot_make_stock_negative(): void
+    {
+        $owner = Customer::create(['mobile' => '09121114001', 'status' => 'active']);
+        [$business, $warehouse, , $item] = $this->setupBusiness($owner);
+        $token = $owner->createToken('inventory-test')->plainTextToken;
+        $headers = ['X-Business-Id' => (string) $business->id];
+
+        $receipt = $this->withToken($token)->withHeaders($headers)
+            ->postJson('/api/v1/accounting/inventory-documents', [
+                'type' => 'receipt',
+                'warehouse_id' => $warehouse->id,
+                'document_date' => now()->toDateString(),
+                'lines' => [['item_id' => $item->id, 'quantity' => 10, 'unit_cost' => 500]],
+            ])->assertCreated()->assertJsonPath('data.number', 1);
+
+        $this->assertDatabaseMissing('inventory_balances', [
+            'business_id' => $business->id, 'warehouse_id' => $warehouse->id, 'item_id' => $item->id,
+        ]);
+
+        $this->withToken($token)->withHeaders($headers)
+            ->postJson('/api/v1/accounting/inventory-documents/'.$receipt->json('data.id').'/post')
+            ->assertOk()->assertJsonPath('data.status', 'posted');
+
+        $this->assertDatabaseHas('inventory_balances', [
+            'business_id' => $business->id, 'warehouse_id' => $warehouse->id, 'item_id' => $item->id, 'quantity' => 10,
+        ]);
+
+        $issue = $this->withToken($token)->withHeaders($headers)
+            ->postJson('/api/v1/accounting/inventory-documents', [
+                'type' => 'issue',
+                'warehouse_id' => $warehouse->id,
+                'document_date' => now()->toDateString(),
+                'lines' => [['item_id' => $item->id, 'quantity' => 11]],
+            ])->assertCreated();
+
+        $this->withToken($token)->withHeaders($headers)
+            ->postJson('/api/v1/accounting/inventory-documents/'.$issue->json('data.id').'/post')
+            ->assertStatus(422);
+
+        $this->assertDatabaseHas('inventory_balances', [
+            'business_id' => $business->id, 'warehouse_id' => $warehouse->id, 'item_id' => $item->id, 'quantity' => 10,
+        ]);
+    }
+
+    public function test_transfer_moves_stock_between_warehouses_atomically(): void
+    {
+        $owner = Customer::create(['mobile' => '09121114002', 'status' => 'active']);
+        [$business, $source, $destination, $item] = $this->setupBusiness($owner);
+        $token = $owner->createToken('inventory-transfer-test')->plainTextToken;
+        $headers = ['X-Business-Id' => (string) $business->id];
+
+        $receipt = $this->withToken($token)->withHeaders($headers)
+            ->postJson('/api/v1/accounting/inventory-documents', [
+                'type' => 'receipt', 'warehouse_id' => $source->id,
+                'document_date' => now()->toDateString(),
+                'lines' => [['item_id' => $item->id, 'quantity' => 8]],
+            ])->assertCreated();
+        $this->withToken($token)->withHeaders($headers)
+            ->postJson('/api/v1/accounting/inventory-documents/'.$receipt->json('data.id').'/post')->assertOk();
+
+        $transfer = $this->withToken($token)->withHeaders($headers)
+            ->postJson('/api/v1/accounting/inventory-documents', [
+                'type' => 'transfer', 'warehouse_id' => $source->id,
+                'destination_warehouse_id' => $destination->id,
+                'document_date' => now()->toDateString(),
+                'lines' => [['item_id' => $item->id, 'quantity' => 3]],
+            ])->assertCreated();
+        $this->withToken($token)->withHeaders($headers)
+            ->postJson('/api/v1/accounting/inventory-documents/'.$transfer->json('data.id').'/post')->assertOk();
+
+        $this->assertDatabaseHas('inventory_balances', [
+            'business_id' => $business->id, 'warehouse_id' => $source->id, 'item_id' => $item->id, 'quantity' => 5,
+        ]);
+        $this->assertDatabaseHas('inventory_balances', [
+            'business_id' => $business->id, 'warehouse_id' => $destination->id, 'item_id' => $item->id, 'quantity' => 3,
+        ]);
+    }
+
+    public function test_posted_inventory_document_cannot_be_deleted_or_posted_twice(): void
+    {
+        $owner = Customer::create(['mobile' => '09121114003', 'status' => 'active']);
+        [$business, $warehouse, , $item] = $this->setupBusiness($owner);
+        $token = $owner->createToken('inventory-lock-test')->plainTextToken;
+        $headers = ['X-Business-Id' => (string) $business->id];
+
+        $doc = $this->withToken($token)->withHeaders($headers)
+            ->postJson('/api/v1/accounting/inventory-documents', [
+                'type' => 'receipt', 'warehouse_id' => $warehouse->id,
+                'document_date' => now()->toDateString(),
+                'lines' => [['item_id' => $item->id, 'quantity' => 1]],
+            ])->assertCreated();
+        $url = '/api/v1/accounting/inventory-documents/'.$doc->json('data.id').'/post';
+
+        $this->withToken($token)->withHeaders($headers)->postJson($url)->assertOk();
+        $this->withToken($token)->withHeaders($headers)->postJson($url)
+            ->assertStatus(409)->assertJsonPath('error.code', 'INVENTORY_DOCUMENT_LOCKED');
+        $this->withToken($token)->withHeaders($headers)
+            ->deleteJson('/api/v1/accounting/inventory-documents/'.$doc->json('data.id'))
+            ->assertStatus(409);
+    }
+}
