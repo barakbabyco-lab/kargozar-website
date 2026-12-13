@@ -262,4 +262,64 @@ class AccountingInvoiceTest extends TestCase
     }
 
 
+ 
+    public function test_moving_weighted_average_cost_posts_cogs_and_reduces_inventory_value(): void
+    {
+        $owner = Customer::create(['mobile' => '09121112007', 'status' => 'active']);
+        $business = Business::create(['owner_customer_id'=>$owner->id,'display_name'=>'آزمون میانگین موزون','status'=>'active']);
+        $this->seedDefaultAccounts($business);
+        BusinessMembership::create(['business_id'=>$business->id,'customer_id'=>$owner->id,'role'=>'owner','status'=>'active','joined_at'=>now()]);
+        foreach (['purchase_invoice', 'sales_invoice', 'warehouse_receipt', 'warehouse_issue'] as $key) {
+            DB::table('business_sequences')->insert(['business_id'=>$business->id,'sequence_key'=>$key,'next_value'=>1,'created_at'=>now(),'updated_at'=>now()]);
+        }
+        $party = BusinessParty::create(['business_id'=>$business->id,'code'=>1,'name'=>'تأمین‌کننده و مشتری','type'=>'both']);
+        $item = BusinessItem::create(['business_id'=>$business->id,'code'=>1,'name'=>'کالای میانگین','type'=>'goods','unit'=>'عدد']);
+        $warehouse = BusinessWarehouse::create(['business_id'=>$business->id,'code'=>1,'name'=>'انبار اصلی','is_default'=>true,'is_active'=>true]);
+        $token = $owner->createToken('weighted-average-test')->plainTextToken;
+        $headers = ['X-Business-Id'=>(string)$business->id];
+
+        foreach ([100, 200] as $unitPrice) {
+            $purchase = $this->withToken($token)->withHeaders($headers)->postJson('/api/v1/accounting/purchase-invoices', [
+                'party_id'=>$party->id,
+                'invoice_date'=>now()->toDateString(),
+                'lines'=>[['item_id'=>$item->id,'quantity'=>10,'unit_price'=>$unitPrice]],
+            ])->assertCreated();
+            $this->withToken($token)->withHeaders($headers)
+                ->postJson('/api/v1/accounting/purchase-invoices/'.$purchase->json('data.id').'/post')
+                ->assertOk();
+        }
+
+        $this->assertDatabaseHas('inventory_balances', [
+            'business_id'=>$business->id,'warehouse_id'=>$warehouse->id,'item_id'=>$item->id,
+            'quantity'=>'20.000','average_unit_cost'=>'150.00',
+        ]);
+
+        $sale = $this->withToken($token)->withHeaders($headers)->postJson('/api/v1/accounting/sales-invoices', [
+            'party_id'=>$party->id,
+            'invoice_date'=>now()->toDateString(),
+            'lines'=>[['item_id'=>$item->id,'quantity'=>4,'unit_price'=>300]],
+        ])->assertCreated();
+        $posted = $this->withToken($token)->withHeaders($headers)
+            ->postJson('/api/v1/accounting/sales-invoices/'.$sale->json('data.id').'/post')
+            ->assertOk()
+            ->assertJsonPath('data.inventory_document.lines.0.unit_cost','150.00');
+
+        $this->assertDatabaseHas('inventory_balances', [
+            'business_id'=>$business->id,'warehouse_id'=>$warehouse->id,'item_id'=>$item->id,
+            'quantity'=>'16.000','average_unit_cost'=>'150.00',
+        ]);
+        $journalId = $posted->json('data.journal_entry.id');
+        $this->assertDatabaseHas('journal_entry_lines', [
+            'journal_entry_id'=>$journalId,
+            'business_account_id'=>DB::table('business_accounts')->where('business_id',$business->id)->where('code','5200')->value('id'),
+            'debit'=>'600.00',
+        ]);
+        $this->assertDatabaseHas('journal_entry_lines', [
+            'journal_entry_id'=>$journalId,
+            'business_account_id'=>DB::table('business_accounts')->where('business_id',$business->id)->where('code','1200')->value('id'),
+            'credit'=>'600.00',
+        ]);
+    }
+
+
 }
