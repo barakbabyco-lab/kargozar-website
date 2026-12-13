@@ -1,9 +1,9 @@
 <?php
 
-use Illuminate\\Database\\Migrations\\Migration;
-use Illuminate\\Database\\Schema\\Blueprint;
-use Illuminate\\Support\\Facades\\DB;
-use Illuminate\\Support\\Facades\\Schema;
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
@@ -52,6 +52,18 @@ return new class extends Migration
         });
 
         foreach (DB::table('businesses')->pluck('id') as $businessId) {
+            DB::table('business_accounts')->insertOrIgnore([
+                'business_id' => $businessId,
+                'code' => '3100',
+                'name' => 'سرمایه و مانده افتتاحیه صندوق و بانک',
+                'category' => 'equity',
+                'normal_balance' => 'credit',
+                'is_system' => true,
+                'is_active' => true,
+                'allow_posting' => true,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
             $now = now();
             foreach (['cash_account', 'receipt', 'payment'] as $key) {
                 DB::table('business_sequences')->insertOrIgnore([
