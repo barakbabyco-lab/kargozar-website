@@ -4,6 +4,7 @@ use App\Http\Controllers\Api\V1\Auth\LogoutController;
 use App\Http\Controllers\Api\V1\Auth\OtpController;
 use App\Http\Controllers\Api\V1\CustomerAccountController;
 use App\Http\Controllers\Api\V1\BusinessWorkspaceController;
+use App\Http\Controllers\Api\V1\Accounting\InvoiceController;
 use App\Http\Controllers\Api\V1\Accounting\ItemController;
 use App\Http\Controllers\Api\V1\Accounting\PartyController;
 use App\Http\Controllers\Api\V1\ServiceCategoryController;
