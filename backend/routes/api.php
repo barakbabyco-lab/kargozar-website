@@ -70,7 +70,7 @@ Route::prefix('v1')->group(function (): void {
 
         Route::prefix('accounting')->middleware('business.context')->group(function (): void {
             Route::apiResource('parties', PartyController::class);
-            Route::apiResource('items', ItemController::class);\n            Route::apiResource('warehouses', WarehouseController::class);
+            Route::apiResource('items', ItemController::class);\n            Route::apiResource('warehouses', WarehouseController::class);\n            Route::get('inventory-balances', [InventoryDocumentController::class, 'balances']);\n            Route::get('inventory-documents', [InventoryDocumentController::class, 'index']);\n            Route::post('inventory-documents', [InventoryDocumentController::class, 'store']);\n            Route::get('inventory-documents/{document}', [InventoryDocumentController::class, 'show']);\n            Route::post('inventory-documents/{document}/post', [InventoryDocumentController::class, 'post']);\n            Route::delete('inventory-documents/{document}', [InventoryDocumentController::class, 'destroy']);
             Route::get('{kind}-invoices', [InvoiceController::class, 'index'])->whereIn('kind', ['sales', 'purchase']);
             Route::post('{kind}-invoices', [InvoiceController::class, 'store'])->whereIn('kind', ['sales', 'purchase']);
             Route::get('{kind}-invoices/{invoice}', [InvoiceController::class, 'show'])->whereIn('kind', ['sales', 'purchase']);
