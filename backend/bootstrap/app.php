@@ -3,6 +3,7 @@
 use App\Console\Commands\CleanupExpiredRecords;
 use App\Console\Commands\CreateStaffUser;
 use App\Http\Middleware\EnsureStaffRole;
+use App\Http\Middleware\ResolveBusinessContext;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Application;
@@ -25,6 +26,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'staff.role' => EnsureStaffRole::class,
             'staff.manager' => EnsureStaffRole::class,
             'staff.editor' => EnsureStaffRole::class,
+            'business.context' => ResolveBusinessContext::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
