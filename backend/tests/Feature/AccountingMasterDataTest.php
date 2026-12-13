@@ -81,11 +81,11 @@ class AccountingMasterDataTest extends TestCase
             ->assertCreated();
         $partyId = $created->json('data.id');
 
-        $this->withToken($outsiderToken)->withHeader('X-Business-Id', (string) $business->id)
+        $this->actingAs($outsider)->withHeader('X-Business-Id', (string) $business->id)
             ->getJson('/api/v1/accounting/parties/'.$partyId)
             ->assertNotFound();
 
-        $this->withToken($outsiderToken)->withHeader('X-Business-Id', (string) $business->id)
+        $this->actingAs($outsider)->withHeader('X-Business-Id', (string) $business->id)
             ->patchJson('/api/v1/accounting/parties/'.$partyId, ['name' => 'دستکاری'])
             ->assertNotFound();
     }
