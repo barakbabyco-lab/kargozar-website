@@ -114,6 +114,7 @@ class JournalEntryController extends Controller
         $invoiceType = $type === 'receivable' ? 'sales' : 'purchase';
         $model = $type === 'receivable' ? SalesInvoice::class : PurchaseInvoice::class;
         $documentType = $type === 'receivable' ? 'receipt' : 'payment';
+        $openingSide = $type === 'receivable' ? 'debit' : 'credit';
 
         $invoiceTotals = $model::query()->where('business_id', $businessId)->where('status', 'posted')
             ->selectRaw('party_id, SUM(grand_total) as invoiced_total')
@@ -128,17 +129,19 @@ class JournalEntryController extends Controller
             ->selectRaw('treasury_documents.party_id, SUM(treasury_allocations.amount) as settled_total')
             ->groupBy('treasury_documents.party_id')->get()->keyBy('party_id');
 
-        $rows = BusinessParty::query()->where('business_id', $businessId)->orderBy('name')->get(['id', 'code', 'name', 'type'])
-            ->map(function (BusinessParty $party) use ($invoiceTotals, $settledTotals): array {
+        $rows = BusinessParty::query()->where('business_id', $businessId)->orderBy('name')->get(['id', 'code', 'name', 'type', 'opening_balance', 'opening_balance_side'])
+            ->map(function (BusinessParty $party) use ($invoiceTotals, $settledTotals, $openingSide): array {
                 $invoiced = round((float) ($invoiceTotals->get($party->id)?->invoiced_total ?? 0), 2);
                 $settled = round((float) ($settledTotals->get($party->id)?->settled_total ?? 0), 2);
-                $remaining = round(max(0, $invoiced - $settled), 2);
+                $opening = $party->opening_balance_side === $openingSide ? round((float) $party->opening_balance, 2) : 0.0;
+                $remaining = round(max(0, $invoiced + $opening - $settled), 2);
 
                 return [
                     'party_id' => $party->id,
                     'code' => $party->code,
                     'name' => $party->name,
                     'invoiced_total' => number_format($invoiced, 2, '.', ''),
+                    'opening_balance_total' => number_format($opening, 2, '.', ''),
                     'settled_total' => number_format($settled, 2, '.', ''),
                     'outstanding_balance' => number_format($remaining, 2, '.', ''),
                 ];
@@ -148,6 +151,7 @@ class JournalEntryController extends Controller
             'data' => $rows,
             'summary' => [
                 'invoiced_total' => number_format($rows->sum(fn (array $row): float => (float) $row['invoiced_total']), 2, '.', ''),
+                'opening_balance_total' => number_format($rows->sum(fn (array $row): float => (float) $row['opening_balance_total']), 2, '.', ''),
                 'settled_total' => number_format($rows->sum(fn (array $row): float => (float) $row['settled_total']), 2, '.', ''),
                 'outstanding_balance' => number_format($rows->sum(fn (array $row): float => (float) $row['outstanding_balance']), 2, '.', ''),
             ],
@@ -186,11 +190,12 @@ class JournalEntryController extends Controller
         ]);
     }
 
-    private function partyBalanceRows(int $businessId, string $type): \Illuminate\Support\Collection
+    private function partyBalanceRows(int $businessId, string $type): \\Illuminate\\Support\\Collection
     {
         $model = $type === 'receivable' ? SalesInvoice::class : PurchaseInvoice::class;
         $invoiceType = $type === 'receivable' ? 'sales' : 'purchase';
         $documentType = $type === 'receivable' ? 'receipt' : 'payment';
+        $openingSide = $type === 'receivable' ? 'debit' : 'credit';
 
         $invoiceTotals = $model::query()->where('business_id', $businessId)->where('status', 'posted')
             ->selectRaw('party_id, SUM(grand_total) as invoiced_total')
@@ -204,12 +209,14 @@ class JournalEntryController extends Controller
             ->selectRaw('treasury_documents.party_id, SUM(treasury_allocations.amount) as settled_total')
             ->groupBy('treasury_documents.party_id')->get()->keyBy('party_id');
 
-        return BusinessParty::query()->where('business_id', $businessId)->get(['id'])
-            ->map(function (BusinessParty $party) use ($invoiceTotals, $settledTotals): array {
+        return BusinessParty::query()->where('business_id', $businessId)
+            ->get(['id', 'opening_balance', 'opening_balance_side'])
+            ->map(function (BusinessParty $party) use ($invoiceTotals, $settledTotals, $openingSide): array {
                 $invoiced = (float) ($invoiceTotals->get($party->id)?->invoiced_total ?? 0);
                 $settled = (float) ($settledTotals->get($party->id)?->settled_total ?? 0);
+                $opening = $party->opening_balance_side === $openingSide ? (float) $party->opening_balance : 0.0;
 
-                return ['outstanding_balance' => number_format(max(0, $invoiced - $settled), 2, '.', '')];
+                return ['outstanding_balance' => number_format(max(0, $invoiced + $opening - $settled), 2, '.', '')];
             });
     }
 
