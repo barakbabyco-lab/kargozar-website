@@ -115,7 +115,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Publish manifest, service worker and app icon to the cPanel document root
+      - name: Publish manifest, service worker, app icon and favicon to the cPanel document root
         shell: bash
         env:
           CPANEL_HOST: wphost2.unitedhost.org
@@ -129,7 +129,7 @@ jobs:
           work="$(mktemp -d)"
           trap 'rm -rf "$work"' EXIT
 
-          for file in manifest.webmanifest service-worker.js kargozar-pwa.svg; do
+          for file in manifest.webmanifest service-worker.js kargozar-pwa.svg favicon.svg; do
             echo "Downloading and validating $file."
             curl --fail --silent --show-error --location --max-time 45 \
               "https://raw.githubusercontent.com/barakbabyco-lab/kargozar-website/main/backend/public/$file" \
@@ -141,7 +141,7 @@ jobs:
               grep -q '"display": "standalone"' "$work/$file"
             fi
             if [[ "$file" == "service-worker.js" ]]; then
-              grep -q "kargozar-pwa-v1" "$work/$file"
+              grep -q "kargozar-pwa-v2" "$work/$file"
               grep -q "url.pathname.startsWith('/api/')" "$work/$file"
             fi
 
@@ -209,6 +209,6 @@ jobs:
             cmp --silent "$work/$file" "$work/live-$file"
             echo "Verified: $file"
           done
-          echo "SUCCESS: PWA manifest, service worker and app icon are live in the public document root."
+          echo "SUCCESS: PWA manifest, service worker, app icon and favicon are live in the public document root."
 
 # Trigger deployment workflow after enabling it on the default branch.
