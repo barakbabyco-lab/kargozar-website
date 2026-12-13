@@ -32,6 +32,8 @@ return new class extends Migration
                 'created_at' => now(),
                 'updated_at' => now(),
             ]);
+            DB::table('business_sequences')->where('business_id', $businessId)
+                ->where('sequence_key', 'warehouse')->update(['next_value' => 2, 'updated_at' => now()]);
             DB::table('business_warehouses')->insert([
                 'business_id' => $businessId,
                 'code' => 1,
