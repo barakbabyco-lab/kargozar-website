@@ -15,10 +15,11 @@ class InvoiceJournalPostingService
         SalesInvoice|PurchaseInvoice $invoice,
         string $kind,
         int $businessId,
-        BusinessSequenceService $sequences
+        BusinessSequenceService $sequences,
+        string|int|float $costOfGoodsSold = 0
     ): JournalEntry {
         $requiredCodes = $kind === 'sales'
-            ? ['1100', '4100', '4200', '2200']
+            ? ['1100', '1200', '4100', '4200', '2200', '5200']
             : ['1200', '1300', '2100', '5100'];
 
         $accounts = BusinessAccount::query()
@@ -60,6 +61,11 @@ class InvoiceJournalPostingService
                 $addLine('4200', $discount, 0, $partyId, 'تخفیف فروش');
             }
             $addLine('4100', 0, $subtotal, null, 'درآمد فروش کالا و خدمات');
+            $cogs = $this->toCents($costOfGoodsSold);
+            if ($cogs > 0) {
+                $addLine('5200', $cogs, 0, null, 'بهای تمام‌شده کالای فروش‌رفته');
+                $addLine('1200', 0, $cogs, null, 'کاهش ارزش موجودی کالای فروش‌رفته');
+            }
             if ($tax > 0) {
                 $addLine('2200', 0, $tax, null, 'مالیات فروش');
             }
