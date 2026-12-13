@@ -20,11 +20,14 @@ return new class extends Migration
             $table->string('status', 16)->default('draft');
             $table->text('description')->nullable();
             $table->timestamp('posted_at')->nullable();
+            $table->string('source_type', 32)->nullable();
+            $table->unsignedBigInteger('source_id')->nullable();
             $table->timestamps();
             $table->unique(['business_id', 'type', 'number']);
             $table->index(['business_id', 'status', 'document_date']);
             $table->index(['business_id', 'warehouse_id', 'status']);
             $table->index(['business_id', 'destination_warehouse_id', 'status'], 'inv_docs_business_dest_status_idx');
+            $table->unique(['business_id', 'source_type', 'source_id'], 'inv_docs_source_unique');
         });
 
         Schema::create('inventory_document_lines', function (Blueprint $table): void {
@@ -50,13 +53,15 @@ return new class extends Migration
         });
 
         foreach (DB::table('businesses')->pluck('id') as $businessId) {
-            DB::table('business_sequences')->insert([
-                'business_id' => $businessId,
-                'sequence_key' => 'warehouse_transfer',
-                'next_value' => 1,
-                'created_at' => now(),
-                'updated_at' => now(),
-            ]);
+            foreach (['warehouse_receipt', 'warehouse_issue', 'warehouse_transfer'] as $sequenceKey) {
+                DB::table('business_sequences')->insert([
+                    'business_id' => $businessId,
+                    'sequence_key' => $sequenceKey,
+                    'next_value' => 1,
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]);
+            }
         }
     }
 
@@ -65,6 +70,6 @@ return new class extends Migration
         Schema::dropIfExists('inventory_balances');
         Schema::dropIfExists('inventory_document_lines');
         Schema::dropIfExists('inventory_documents');
-        DB::table('business_sequences')->where('sequence_key', 'warehouse_transfer')->delete();
+        DB::table('business_sequences')->whereIn('sequence_key', ['warehouse_receipt', 'warehouse_issue', 'warehouse_transfer'])->delete();
     }
 };
