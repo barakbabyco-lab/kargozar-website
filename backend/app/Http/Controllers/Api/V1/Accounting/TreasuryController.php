@@ -195,6 +195,25 @@ class TreasuryController extends Controller
                 }
             }
 
+            $allocationTotal = $record->allocations->sum(fn ($allocation) => $this->toCents($allocation->amount));
+            if ($allocationTotal !== $this->toCents($record->amount)) {
+                abort(response()->json(['error' => ['code' => 'ALLOCATION_TOTAL_MISMATCH', 'message' => 'جمع تخصیص‌ها با مبلغ سند برابر نیست.']], 409));
+            }
+
+            $amountCents = $this->toCents($record->amount);
+            if ($record->type === 'payment') {
+                $available = DB::table('journal_entry_lines')
+                    ->join('journal_entries', 'journal_entries.id', '=', 'journal_entry_lines.journal_entry_id')
+                    ->where('journal_entries.business_id', $businessId)
+                    ->where('journal_entries.status', 'posted')
+                    ->where('journal_entry_lines.business_account_id', $cashAccount->business_account_id)
+                    ->selectRaw('COALESCE(SUM(journal_entry_lines.debit - journal_entry_lines.credit), 0) as balance')
+                    ->value('balance');
+                if ($this->toCents($available) < $amountCents) {
+                    abort(response()->json(['error' => ['code' => 'INSUFFICIENT_CASH_BALANCE', 'message' => 'مانده صندوق یا بانک برای این پرداخت کافی نیست.']], 409));
+                }
+            }
+
             $accounting = BusinessAccount::query()->where('business_id', $businessId)
                 ->whereIn('code', [$cashAccount->account?->code, $counterCode])
                 ->where('is_active', true)->where('allow_posting', true)->get()->keyBy('code');
