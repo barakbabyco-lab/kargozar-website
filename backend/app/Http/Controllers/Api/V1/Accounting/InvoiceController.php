@@ -329,7 +329,9 @@ class InvoiceController extends Controller
                         'item_id' => $line->item_id,
                         'item_name' => $line->item_name,
                         'quantity' => $line->quantity,
-                        'unit_cost' => $kind === 'purchase' ? $line->unit_price : null,
+                        'unit_cost' => $kind === 'purchase'
+                            ? round((round((float) $line->quantity * (float) $line->unit_price, 2) - (float) $line->discount_amount) / (float) $line->quantity, 2)
+                            : null,
                     ]);
                 }
             }
