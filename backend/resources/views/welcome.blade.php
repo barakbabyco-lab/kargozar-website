@@ -33,7 +33,7 @@
 <body data-kargozar-shell="public-four-page">
 <header class="site-head">
  <a class="brand" href="#" onclick="showPage('services');return false"><img class="brand-mark" src="/kargozar-pwa.svg" alt="لوگوی کارگزار"><span><span class="brand-name">کارگزار</span><span class="brand-tag">همراه مطمئن کسب‌وکار شما</span></span></a>
- <div class="head-actions"><a class="head-action" href="/hesabdar-updates/" aria-label="ورود به مرکز مرکز دانلود کارگزار">دانلود نرم‌افزارها</a><button id="installAppBtn" class="install-action" type="button">نصب اپلیکیشن</button></div>
+ <div class="head-actions"><button id="installAppBtn" class="install-action" type="button">نصب اپلیکیشن</button></div>
 </header>
 <main class="wrap">
  <section class="banner-box" aria-label="بنرهای کارگزار">
