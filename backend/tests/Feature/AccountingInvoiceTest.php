@@ -156,7 +156,7 @@ class AccountingInvoiceTest extends TestCase
             ->assertJsonPath('data.inventory_document.source_type','sales_invoice');
 
         $this->assertDatabaseHas('inventory_balances', [
-            'business_id'=>$business->id,'warehouse_id'=>$warehouse->id,'item_id'=>$item->id,'quantity'=>'7.000',
+            'business_id'=>$business->id,'warehouse_id'=>$warehouse->id,'item_id'=>$item->id,'quantity'=>7,
         ]);
         $this->assertDatabaseHas('inventory_documents', [
             'business_id'=>$business->id,'source_type'=>'sales_invoice','source_id'=>$invoiceId,'status'=>'posted',
@@ -202,7 +202,7 @@ class AccountingInvoiceTest extends TestCase
             ->assertJsonPath('data.inventory_document.type','receipt');
 
         $this->assertDatabaseHas('inventory_balances', [
-            'business_id'=>$business->id,'warehouse_id'=>$warehouse->id,'item_id'=>$goods->id,'quantity'=>'4.000',
+            'business_id'=>$business->id,'warehouse_id'=>$warehouse->id,'item_id'=>$goods->id,'quantity'=>4,
         ]);
         $this->assertDatabaseMissing('inventory_balances', [
             'business_id'=>$business->id,'warehouse_id'=>$warehouse->id,'item_id'=>$service->id,
