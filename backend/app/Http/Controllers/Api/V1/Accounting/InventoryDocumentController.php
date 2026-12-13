@@ -155,20 +155,8 @@ class InventoryDocumentController extends Controller
             )->sortKeys();
 
             foreach ($quantities as $itemId => $quantity) {
-                $sourceBalance = $this->lockedBalance($businessId, $record->warehouse_id, (int) $itemId);
-                if (in_array($record->type, ['issue', 'transfer'], true) && (float) $sourceBalance->quantity < $quantity) {
-                    throw ValidationException::withMessages([
-                        'stock' => "موجودی کالا با شناسه {$itemId} در انبار مبدأ کافی نیست.",
-                    ]);
-                }
-
-                if ($record->type === 'receipt') {
-                    $sourceBalance->quantity = (float) $sourceBalance->quantity + $quantity;
-                    $sourceBalance->save();
-                } elseif ($record->type === 'issue') {
-                    $sourceBalance->quantity = (float) $sourceBalance->quantity - $quantity;
-                    $sourceBalance->save();
-                } else {
+                if ($record->type === 'transfer') {
+                    // Always lock the pair in ascending warehouse ID order to reduce deadlocks.
                     $warehouseIds = collect([$record->warehouse_id, $record->destination_warehouse_id])
                         ->map(fn ($id) => (int) $id)->sort()->values();
                     $locked = [];
@@ -176,11 +164,33 @@ class InventoryDocumentController extends Controller
                         $locked[$warehouseId] = $this->lockedBalance($businessId, $warehouseId, (int) $itemId);
                     }
 
-                    $locked[$record->warehouse_id]->quantity = (float) $locked[$record->warehouse_id]->quantity - $quantity;
-                    $locked[$record->warehouse_id]->save();
-                    $locked[$record->destination_warehouse_id]->quantity = (float) $locked[$record->destination_warehouse_id]->quantity + $quantity;
-                    $locked[$record->destination_warehouse_id]->save();
+                    $sourceBalance = $locked[$record->warehouse_id];
+                    if ((float) $sourceBalance->quantity < $quantity) {
+                        throw ValidationException::withMessages([
+                            'stock' => "موجودی کالا با شناسه {$itemId} در انبار مبدأ کافی نیست.",
+                        ]);
+                    }
+
+                    $sourceBalance->quantity = (float) $sourceBalance->quantity - $quantity;
+                    $sourceBalance->save();
+                    $destinationBalance = $locked[$record->destination_warehouse_id];
+                    $destinationBalance->quantity = (float) $destinationBalance->quantity + $quantity;
+                    $destinationBalance->save();
+                    continue;
                 }
+
+                $sourceBalance = $this->lockedBalance($businessId, $record->warehouse_id, (int) $itemId);
+                if ($record->type === 'issue') {
+                    if ((float) $sourceBalance->quantity < $quantity) {
+                        throw ValidationException::withMessages([
+                            'stock' => "موجودی کالا با شناسه {$itemId} در انبار مبدأ کافی نیست.",
+                        ]);
+                    }
+                    $sourceBalance->quantity = (float) $sourceBalance->quantity - $quantity;
+                } else {
+                    $sourceBalance->quantity = (float) $sourceBalance->quantity + $quantity;
+                }
+                $sourceBalance->save();
             }
 
             $record->update(['status' => 'posted', 'posted_at' => now()]);
