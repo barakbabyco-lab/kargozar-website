@@ -258,4 +258,41 @@ class AccountingPartyOpeningBalanceTest extends TestCase
             ->assertJsonCount(0, 'data');
     }
 
+
+    public function test_manual_journal_entry_requires_balance_and_uses_automatic_number(): void
+    {
+        [$owner, $business, $token] = $this->setupBusiness();
+        $headers = ['X-Business-Id' => (string) $business->id];
+        $party = $this->withToken($token)->withHeaders($headers)->postJson('/api/v1/accounting/parties', [
+            'name' => 'طرف‌حساب سند دستی',
+            'type' => 'customer',
+        ])->assertCreated();
+        $receivable = DB::table('business_accounts')->where('business_id', $business->id)->where('code', '1100')->value('id');
+        $equity = DB::table('business_accounts')->where('business_id', $business->id)->where('code', '3100')->value('id');
+
+        $this->withToken($token)->withHeaders($headers)->postJson('/api/v1/accounting/journal-entries', [
+            'entry_date' => now()->toDateString(),
+            'description' => 'سند دستی آزمایشی',
+            'lines' => [
+                ['account_id' => $receivable, 'party_id' => $party->json('data.id'), 'debit' => 25000, 'credit' => 0],
+                ['account_id' => $equity, 'debit' => 0, 'credit' => 25000],
+            ],
+        ])->assertCreated()->assertJsonPath('data.number', 1)->assertJsonPath('data.status', 'posted');
+
+        $this->withToken($token)->withHeaders($headers)->postJson('/api/v1/accounting/journal-entries', [
+            'entry_date' => now()->toDateString(),
+            'description' => 'سند نامتوازن',
+            'lines' => [
+                ['account_id' => $receivable, 'debit' => 1000, 'credit' => 0],
+                ['account_id' => $equity, 'debit' => 0, 'credit' => 900],
+            ],
+        ])->assertStatus(422)->assertJsonPath('error.code', 'JOURNAL_NOT_BALANCED');
+
+        $this->assertDatabaseHas('business_sequences', [
+            'business_id' => $business->id,
+            'sequence_key' => 'journal',
+            'next_value' => 2,
+        ]);
+    }
+
 }
