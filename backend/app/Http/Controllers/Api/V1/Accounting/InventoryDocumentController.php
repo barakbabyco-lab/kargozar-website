@@ -7,6 +7,7 @@ use App\Models\BusinessItem;
 use App\Models\BusinessWarehouse;
 use App\Models\InventoryDocument;
 use App\Services\Accounting\BusinessSequenceService;
+use App\Services\Accounting\InventoryCostingService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -157,7 +158,7 @@ class InventoryDocumentController extends Controller
             }
             ksort($quantities);
 
-            $costing = app(\\App\\Services\\Accounting\\InventoryCostingService::class);
+            $costing = app(InventoryCostingService::class);
             foreach ($quantities as $itemId => $quantityUnits) {
                 $quantity = $this->fromMilliUnits($quantityUnits);
                 $matchingLines = $record->lines->where('item_id', (int) $itemId);
