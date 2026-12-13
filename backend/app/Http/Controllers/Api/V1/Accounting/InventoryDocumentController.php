@@ -8,6 +8,7 @@ use App\Models\BusinessWarehouse;
 use App\Models\InventoryDocument;
 use App\Services\Accounting\BusinessSequenceService;
 use App\Services\Accounting\InventoryCostingService;
+use App\Services\Accounting\InventoryDocumentJournalPostingService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
