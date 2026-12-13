@@ -34,7 +34,7 @@ class PartyController extends Controller
             'email' => ['nullable', 'email', 'max:191'],
             'address' => ['nullable', 'string', 'max:5000'],
             'opening_balance' => ['sometimes', 'numeric', 'min:0', 'between:0,999999999999999999'],
-            'opening_balance_side' => ['required_with:opening_balance', 'nullable', 'in:debit,credit'],
+            'opening_balance_side' => ['nullable', 'in:debit,credit'],
         ]);
 
         if ($validator->fails()) {
