@@ -54,12 +54,25 @@ async function renderFinance(){
 
 async function renderReports(){
  try{
-  const result=await api('/accounting/trial-balance');
-  const rows=result.data||[],summary=result.summary||{};
-  $('mainDashboard').innerHTML='<div class="heading"><div><h1>گزارش‌های مالی و مدیریتی</h1><p>تراز آزمایشی بر اساس اسناد حسابداری نهایی‌شده</p></div><button class="secondary" id="refreshTrialBalance">به‌روزرسانی</button></div>'+
-  '<div class="cards"><div class="stat"><small>جمع گردش بدهکار (ریال)</small><strong>'+money(summary.total_debit)+'</strong></div><div class="stat"><small>جمع گردش بستانکار (ریال)</small><strong>'+money(summary.total_credit)+'</strong></div><div class="stat"><small>وضعیت تراز</small><strong>'+(summary.is_balanced?'تراز است':'نیازمند بررسی')+'</strong></div></div>'+
+  const [result,receivable,payable,reconciliation]=await Promise.all([
+   api('/accounting/trial-balance'),
+   api('/accounting/party-balances?type=receivable'),
+   api('/accounting/party-balances?type=payable'),
+   api('/accounting/account-reconciliation')
+  ]);
+  const rows=result.data||[],summary=result.summary||{},recRows=receivable.data||[],payRows=payable.data||[],recon=reconciliation.data||{};
+  const categoryNames={asset:'دارایی',liability:'بدهی',equity:'حقوق مالکانه',revenue:'درآمد',expense:'هزینه'};
+  const partyTable=(items)=>items.map(x=>'<tr><td>'+esc(x.code)+'</td><td>'+esc(x.name)+'</td><td>'+money(x.invoiced_total)+'</td><td>'+money(x.settled_total)+'</td><td>'+money(x.outstanding_balance)+'</td></tr>').join('')||'<tr><td colspan="5" class="muted">مانده‌ای برای نمایش وجود ندارد.</td></tr>';
+  $('mainDashboard').innerHTML='<div class="heading"><div><h1>گزارش‌های مالی و مدیریتی</h1><p>تراز آزمایشی، مانده طرف‌حساب‌ها و تطبیق حساب‌های معین با دفتر کل</p></div><button class="secondary" id="refreshTrialBalance">به‌روزرسانی</button></div>'+
+  '<div class="cards"><div class="stat"><small>جمع گردش بدهکار (ریال)</small><strong>'+money(summary.total_debit)+'</strong></div><div class="stat"><small>جمع گردش بستانکار (ریال)</small><strong>'+money(summary.total_credit)+'</strong></div><div class="stat"><small>وضعیت تراز آزمایشی</small><strong>'+(summary.is_balanced?'تراز است':'نیازمند بررسی')+'</strong></div><div class="stat"><small>تطبیق دریافتنی / پرداختنی</small><strong>'+(recon.is_reconciled?'تطبیق دارد':'اختلاف دارد')+'</strong></div></div>'+
+  '<section class="section"><h2>تطبیق حساب‌های دریافتنی و پرداختنی</h2><div class="table-wrap"><table><thead><tr><th>حساب</th><th>مانده معین</th><th>مانده دفتر کل</th><th>اختلاف</th><th>وضعیت</th></tr></thead><tbody>'+
+  '<tr><td>حساب‌های دریافتنی</td><td>'+money(recon.receivables?.subledger_balance)+'</td><td>'+money(recon.receivables?.general_ledger_balance)+'</td><td>'+money(recon.receivables?.difference)+'</td><td>'+(recon.receivables?.is_reconciled?'تطبیق دارد':'بررسی شود')+'</td></tr>'+
+  '<tr><td>حساب‌های پرداختنی</td><td>'+money(recon.payables?.subledger_balance)+'</td><td>'+money(recon.payables?.general_ledger_balance)+'</td><td>'+money(recon.payables?.difference)+'</td><td>'+(recon.payables?.is_reconciled?'تطبیق دارد':'بررسی شود')+'</td></tr>'+
+  '</tbody></table></div></section>'+
+  '<section class="section"><h2>مانده دریافتنی مشتریان</h2><div class="table-wrap"><table><thead><tr><th>کد</th><th>طرف‌حساب</th><th>جمع فاکتور</th><th>دریافت‌شده</th><th>مانده</th></tr></thead><tbody>'+partyTable(recRows)+'</tbody></table></div></section>'+
+  '<section class="section"><h2>مانده پرداختنی تأمین‌کنندگان</h2><div class="table-wrap"><table><thead><tr><th>کد</th><th>طرف‌حساب</th><th>جمع فاکتور</th><th>پرداخت‌شده</th><th>مانده</th></tr></thead><tbody>'+partyTable(payRows)+'</tbody></table></div></section>'+
   '<section class="section"><h2>تراز آزمایشی</h2><div class="table-wrap"><table><thead><tr><th>کد حساب</th><th>عنوان حساب</th><th>گروه</th><th>گردش بدهکار</th><th>گردش بستانکار</th><th>مانده بدهکار</th><th>مانده بستانکار</th></tr></thead><tbody>'+
-  (rows.map(x=>'<tr><td>'+esc(x.code)+'</td><td>'+esc(x.name)+'</td><td>'+esc(x.category)+'</td><td>'+money(x.debit_total)+'</td><td>'+money(x.credit_total)+'</td><td>'+money(x.debit_balance)+'</td><td>'+money(x.credit_balance)+'</td></tr>').join('')||'<tr><td colspan="7">حسابی برای نمایش وجود ندارد.</td></tr>')+
+  (rows.map(x=>'<tr><td>'+esc(x.code)+'</td><td>'+esc(x.name)+'</td><td>'+esc(categoryNames[x.category]||x.category)+'</td><td>'+money(x.debit_total)+'</td><td>'+money(x.credit_total)+'</td><td>'+money(x.debit_balance)+'</td><td>'+money(x.credit_balance)+'</td></tr>').join('')||'<tr><td colspan="7">حسابی برای نمایش وجود ندارد.</td></tr>')+
   '</tbody><tfoot><tr><th colspan="3">جمع کل</th><th>'+money(summary.total_debit)+'</th><th>'+money(summary.total_credit)+'</th><th>—</th><th>—</th></tr></tfoot></table></div></section>';
   $('refreshTrialBalance').onclick=renderReports;
  }catch(e){$('mainDashboard').innerHTML='<div class="heading"><div><h1>گزارش‌های مالی</h1><p>'+esc(e.message)+'</p></div></div>'}
