@@ -1,11 +1,11 @@
 <?php
 
-namespace App\\Services\\Accounting;
+namespace App\Services\Accounting;
 
-use App\\Models\\BusinessAccount;
-use App\\Models\\BusinessParty;
-use App\\Models\\JournalEntry;
-use Illuminate\\Validation\\ValidationException;
+use App\Models\BusinessAccount;
+use App\Models\BusinessParty;
+use App\Models\JournalEntry;
+use Illuminate\Validation\ValidationException;
 
 class PartyOpeningBalanceService
 {
