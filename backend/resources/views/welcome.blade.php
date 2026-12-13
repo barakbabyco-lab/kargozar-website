@@ -67,7 +67,7 @@
   <div class="icon-list" id="companionCards">
    <div class="icon-row"><button class="icon-main" type="button" onclick="showInfo('راهکارها و پکیج‌ها','خدمات قابل انتخاب متناسب با نیاز کسب‌وکار')"><span class="simple-ico" aria-hidden="true">▦</span><span class="copy"><strong>راهکارها و پکیج‌ها</strong><small>خدمات قابل انتخاب متناسب با نیاز کسب‌وکار</small></span></button><button class="icon-expand" type="button" aria-label="توضیحات راهکارها و پکیج‌ها" onclick="showInfo('راهکارها و پکیج‌ها','خدمات قابل انتخاب متناسب با نیاز کسب‌وکار')">‹</button></div>
    <div class="icon-row"><button class="icon-main" type="button" onclick="showInfo('استودیو طراحی','لوگو، مهر، امضا و هویت بصری')"><span class="simple-ico" aria-hidden="true">✎</span><span class="copy"><strong>استودیو طراحی</strong><small>لوگو، مهر، امضا و هویت بصری</small></span></button><button class="icon-expand" type="button" aria-label="توضیحات استودیو طراحی" onclick="showInfo('استودیو طراحی','لوگو، مهر، امضا و هویت بصری')">‹</button></div>
-   <div class="icon-row"><button class="icon-main" type="button" onclick="showInfo('نرم‌افزار حسابداری','محصول مستقل «حسابداری کارگزار»؛ ورود به محیط اختصاصی محصول')"><span class="simple-ico" aria-hidden="true">▤</span><span class="copy"><strong>نرم‌افزار حسابداری</strong><small>محصول مستقل «حسابداری کارگزار»؛ ورود به محیط اختصاصی محصول</small></span></button><button class="icon-expand" type="button" aria-label="توضیحات نرم‌افزار حسابداری" onclick="showInfo('نرم‌افزار حسابداری','محصول مستقل «حسابداری کارگزار»؛ ورود به محیط اختصاصی محصول')">‹</button></div>
+   <div class="icon-row"><button class="icon-main" type="button" onclick="window.location.href='/accounting'"><span class="simple-ico" aria-hidden="true">▤</span><span class="copy"><strong>نرم‌افزار حسابداری</strong><small>محصول مستقل «حسابداری کارگزار»؛ ورود به محیط اختصاصی محصول</small></span></button><button class="icon-expand" type="button" aria-label="توضیحات نرم‌افزار حسابداری" onclick="window.location.href='/accounting'">‹</button></div>
    <div class="icon-row"><button class="icon-main" type="button" onclick="showInfo('مدیریت فروش','فروش، سفارش و ارتباط با مشتری')"><span class="simple-ico" aria-hidden="true">↗</span><span class="copy"><strong>مدیریت فروش</strong><small>فروش، سفارش و ارتباط با مشتری</small></span></button><button class="icon-expand" type="button" aria-label="توضیحات مدیریت فروش" onclick="showInfo('مدیریت فروش','فروش، سفارش و ارتباط با مشتری')">‹</button></div>
    <div class="icon-row"><button class="icon-main" type="button" onclick="showInfo('منابع انسانی','پرونده کارکنان و مدیریت نیروی انسانی')"><span class="simple-ico" aria-hidden="true">♙</span><span class="copy"><strong>منابع انسانی</strong><small>پرونده کارکنان و مدیریت نیروی انسانی</small></span></button><button class="icon-expand" type="button" aria-label="توضیحات منابع انسانی" onclick="showInfo('منابع انسانی','پرونده کارکنان و مدیریت نیروی انسانی')">‹</button></div>
    <div class="icon-row"><button class="icon-main" type="button" onclick="showInfo('مدیریت قراردادها','تنظیم، نگهداری و پیگیری اسناد')"><span class="simple-ico" aria-hidden="true">§</span><span class="copy"><strong>مدیریت قراردادها</strong><small>تنظیم، نگهداری و پیگیری اسناد</small></span></button><button class="icon-expand" type="button" aria-label="توضیحات مدیریت قراردادها" onclick="showInfo('مدیریت قراردادها','تنظیم، نگهداری و پیگیری اسناد')">‹</button></div>
@@ -254,6 +254,15 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
  window.addEventListener('load', () => {
   navigator.serviceWorker.register('/service-worker.js', { scope: '/' }).catch(() => {});
  });
+}
+</script>
+
+<script>
+// Direct entry from the accounting app's shared-login link.
+if (new URLSearchParams(window.location.search).get('login') === '1') {
+  window.addEventListener('DOMContentLoaded', () => {
+    if (typeof showPage === 'function') showPage('account');
+  });
 }
 </script>
 </body></html>
