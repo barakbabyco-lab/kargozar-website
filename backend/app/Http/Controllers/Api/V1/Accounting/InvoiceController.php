@@ -12,6 +12,7 @@ use App\Models\PurchaseInvoiceLine;
 use App\Models\SalesInvoice;
 use App\Models\SalesInvoiceLine;
 use App\Services\Accounting\BusinessSequenceService;
+use App\Services\Accounting\AccountingPeriodService;
 use App\Services\Accounting\InventoryCostingService;
 use App\Services\Accounting\InvoiceJournalPostingService;
 use Illuminate\Http\JsonResponse;
@@ -224,12 +225,14 @@ class InvoiceController extends Controller
     }
 
 
-    public function post(Request $request, string $kind, int $invoice, BusinessSequenceService $sequences, InvoiceJournalPostingService $journalPosting): JsonResponse
+    public function post(Request $request, string $kind, int $invoice, BusinessSequenceService $sequences, InvoiceJournalPostingService $journalPosting, AccountingPeriodService $periods): JsonResponse
     {
         [$model] = $this->config($kind);
         $businessId = (int) $request->attributes->get('current_business')->id;
 
-        $result = DB::transaction(function () use ($model, $businessId, $invoice, $kind, $sequences, $journalPosting): array {
+        $result = DB::transaction(function () use ($model, $businessId, $invoice, $kind, $sequences, $journalPosting, $periods): array { 
+            $targetDate = $model::query()->where('business_id', $businessId)->whereKey($invoice)->value('invoice_date');
+            $periods->assertOpen($businessId, (string) $targetDate);
             // Serialize stock-affecting invoice posting within this business.
             DB::table('businesses')->where('id', $businessId)->lockForUpdate()->first();
 
