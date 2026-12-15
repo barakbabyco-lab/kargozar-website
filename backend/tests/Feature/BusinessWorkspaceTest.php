@@ -5,6 +5,9 @@ namespace Tests\Feature;
 use App\Models\Business;
 use App\Models\Customer;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\File;
 use Tests\TestCase;
 
 class BusinessWorkspaceTest extends TestCase
@@ -135,6 +138,8 @@ class BusinessWorkspaceTest extends TestCase
                     'tax_enabled' => true,
                     'default_tax_rate' => 10,
                     'invoice_prefix' => 'BAR',
+                    'document_header_name' => 'باراک مد',
+                    'document_subtitle' => 'فروش مستقیم از تولیدی',
                 ],
             ])
             ->assertOk()
@@ -142,7 +147,9 @@ class BusinessWorkspaceTest extends TestCase
             ->assertJsonPath('data.base_currency', 'IRT')
             ->assertJsonPath('data.settings.national_id', '1234567890')
             ->assertJsonPath('data.settings.tax_enabled', true)
-            ->assertJsonPath('data.settings.invoice_prefix', 'BAR');
+            ->assertJsonPath('data.settings.invoice_prefix', 'BAR')
+            ->assertJsonPath('data.settings.document_header_name', 'باراک مد')
+            ->assertJsonPath('data.settings.document_subtitle', 'فروش مستقیم از تولیدی');
 
         $this->assertDatabaseHas('businesses', [
             'id' => $business->id,
@@ -178,5 +185,46 @@ class BusinessWorkspaceTest extends TestCase
             ->assertForbidden()
             ->assertJsonPath('error.code', 'BUSINESS_SETTINGS_FORBIDDEN');
     }
+
+
+    public function test_business_owner_can_upload_and_process_a_document_logo(): void
+    {
+        Storage::fake('local');
+
+        $customer = Customer::create(['mobile' => '09121110009', 'status' => 'active']);
+        $token = $customer->createToken('branding-test')->plainTextToken;
+        $business = Business::create([
+            'owner_customer_id' => $customer->id,
+            'display_name' => 'کسب‌وکار دارای سربرگ',
+            'status' => 'active',
+            'timezone' => 'Asia/Tehran',
+            'base_currency' => 'IRR',
+        ]);
+        $business->memberships()->create([
+            'customer_id' => $customer->id,
+            'role' => 'owner',
+            'status' => 'active',
+            'joined_at' => now(),
+        ]);
+
+        $response = $this->withToken($token)
+            ->withHeader('X-Business-Id', (string) $business->id)
+            ->post('/api/v1/businesses/'.$business->id.'/branding/logo', [
+                'file' => UploadedFile::fake()->image('logo.png', 320, 120),
+            ], ['Accept' => 'application/json']);
+
+        $response->assertOk()
+            ->assertJsonPath('data.asset', 'logo')
+            ->assertJsonPath('data.width', 1200)
+            ->assertJsonPath('data.height', 400);
+
+        $path = $response->json('data.business.settings.logo_path');
+        $this->assertIsString($path);
+        $this->assertFileExists(public_path($path));
+        $this->assertStringEndsWith('.png', $path);
+
+        File::deleteDirectory(public_path('accounting-assets/'.$business->id));
+    }
+
 
 }
