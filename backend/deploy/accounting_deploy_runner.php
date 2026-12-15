@@ -125,6 +125,7 @@ try {
         '2026_12_13_000009_create_treasury_tables.php',
         '2026_12_13_000010_add_party_opening_balance_side.php',
         '2026_12_16_000010_create_business_accounting_periods_table.php',
+        '2026_12_16_000011_set_party_code_sequence_start.php',
     ];
     $migrationOutput = [];
     foreach ($migrationFiles as $migration) {
