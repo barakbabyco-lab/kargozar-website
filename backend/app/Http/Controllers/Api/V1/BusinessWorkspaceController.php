@@ -257,7 +257,7 @@ class BusinessWorkspaceController extends Controller
 
         $ownedPrefix = 'accounting-assets/'.$business->id.'/';
         if (is_string($oldPath) && str_starts_with($oldPath, $ownedPrefix) && $oldPath !== $processed['path']) {
-            File::delete(public_path($oldPath));
+            File::delete($processor->absolutePublicPath($oldPath));
         }
         if (is_string($oldOriginal) && str_starts_with($oldOriginal, 'business-branding/'.$business->id.'/')) {
             Storage::disk('local')->delete($oldOriginal);
