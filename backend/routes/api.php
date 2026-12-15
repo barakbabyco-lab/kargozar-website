@@ -76,6 +76,8 @@ Route::prefix('v1')->group(function (): void {
             ->middleware('business.context');
         Route::patch('businesses/{business}', [BusinessWorkspaceController::class, 'update'])
             ->middleware('business.context');
+        Route::post('businesses/{business}/branding/{asset}', [BusinessWorkspaceController::class, 'uploadBrandingAsset'])
+            ->middleware('business.context');
 
         Route::prefix('accounting')->middleware('business.context')->group(function (): void {
             Route::get('periods', [AccountingPeriodController::class, 'index']);
