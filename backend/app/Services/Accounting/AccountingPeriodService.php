@@ -13,10 +13,10 @@ class AccountingPeriodService
             ->where('business_id', $businessId)
             ->whereDate('starts_on', '<=', $date)
             ->whereDate('ends_on', '>=', $date)
-            ->where('status', 'closed')
+            ->lockForUpdate()
             ->first();
 
-        if ($period) {
+        if ($period && $period->status === 'closed') {
             throw ValidationException::withMessages([
                 'date' => 'این تاریخ در دوره مالی بسته‌شده «'.$period->name.'» قرار دارد؛ ثبت سند در این بازه مجاز نیست.',
             ]);
