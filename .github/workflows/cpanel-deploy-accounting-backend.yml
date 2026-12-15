@@ -1,0 +1,132 @@
+name: Deploy KarGozar Accounting Backend Safely
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/cpanel-deploy-accounting-backend.yml'
+      - 'backend/deploy/accounting_deploy_runner.php'
+      - 'backend/app/**'
+      - 'backend/bootstrap/app.php'
+      - 'backend/config/database.php'
+      - 'backend/config/services.php'
+      - 'backend/database/migrations/**'
+      - 'backend/resources/views/accounting/**'
+      - 'backend/routes/api.php'
+
+permissions:
+  contents: read
+
+jobs:
+  deploy-accounting-backend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Package the accounting backend without secrets or runtime data
+        shell: bash
+        run: |
+          set -euo pipefail
+          stage="$RUNNER_TEMP/kargozar-source"
+          mkdir -p "$stage/bootstrap" "$stage/config" "$stage/database" "$stage/resources/views" "$stage/routes"
+          cp -a backend/app "$stage/app"
+          cp -a backend/bootstrap/app.php "$stage/bootstrap/app.php"
+          cp -a backend/config/database.php backend/config/services.php "$stage/config/"
+          cp -a backend/database/migrations "$stage/database/migrations"
+          cp -a backend/resources/views/accounting "$stage/resources/views/accounting"
+          cp -a backend/routes/api.php "$stage/routes/api.php"
+          test -f "$stage/app/Http/Controllers/Api/V1/BusinessWorkspaceController.php"
+          test -f "$stage/app/Http/Controllers/Api/V1/Accounting/AccountingPeriodController.php"
+          test -f "$stage/app/Services/Accounting/BusinessSequenceService.php"
+          test -f "$stage/database/migrations/2026_12_12_000001_convert_customers_to_innodb.php"
+          test -f "$stage/database/migrations/2026_12_16_000010_create_business_accounting_periods_table.php"
+          (cd "$stage" && zip -qr "$RUNNER_TEMP/kargozar-accounting-source.zip" .)
+          unzip -t "$RUNNER_TEMP/kargozar-accounting-source.zip"
+          sha256sum "$RUNNER_TEMP/kargozar-accounting-source.zip"
+
+      - name: Back up production, publish source, and run accounting migrations
+        shell: bash
+        env:
+          CPANEL_HOST: wphost2.unitedhost.org
+          CPANEL_USERNAME: onnusrbl
+          CPANEL_API_TOKEN: \${{ secrets.CPANEL_API_TOKEN1 }}
+        run: |
+          set -euo pipefail
+          [[ -n "$CPANEL_API_TOKEN" ]] || { echo "::error::Missing cPanel API token"; exit 1; }
+          base="https://\${CPANEL_HOST}:2083/execute"
+          public="/home/\${CPANEL_USERNAME}/apps/kargozar-api-new/public"
+          app="$public/app"
+          storage="$app/storage/app"
+          work="$RUNNER_TEMP/kargozar-deploy"
+          mkdir -p "$work"
+
+          token="$(openssl rand -hex 32)"
+          token_hash="$(printf '%s' "$token" | sha256sum | awk '{print $1}')"
+          runner="kz-deploy-$(openssl rand -hex 8).php"
+
+          echo "Uploading source archive to protected Laravel storage."
+          code="$(curl --silent --show-error --connect-timeout 15 --max-time 120 \
+            --output "$work/upload.json" --write-out "%{http_code}" \
+            --request POST --header "Authorization: cpanel \${CPANEL_USERNAME}:\${CPANEL_API_TOKEN}" \
+            --form "dir=$storage" \
+            --form "file-0=@$RUNNER_TEMP/kargozar-accounting-source.zip;filename=kargozar-accounting-source.zip" \
+            "$base/Fileman/upload_files")"
+          [[ "$code" == "200" ]]
+          python3 - "$work/upload.json" <<'PY'
+          import json,sys
+          o=json.load(open(sys.argv[1]))
+          if o.get("status") != 1:
+              raise SystemExit("Source archive upload failed: "+str(o.get("errors")))
+          print("Source archive uploaded.")
+          PY
+
+          curl --fail --silent --show-error --location --max-time 60 \
+            "https://raw.githubusercontent.com/barakbabyco-lab/kargozar-website/main/backend/deploy/accounting_deploy_runner.php" \
+            --output "$work/runner.php"
+          grep -q '__TOKEN_HASH__' "$work/runner.php"
+          python3 - "$work/runner.php" "$token_hash" <<'PY'
+          import pathlib,sys
+          p=pathlib.Path(sys.argv[1])
+          s=p.read_text()
+          p.write_text(s.replace('__TOKEN_HASH__',sys.argv[2]))
+          PY
+
+          echo "Publishing a temporary token-protected runner."
+          code="$(curl --silent --show-error --connect-timeout 15 --max-time 60 \
+            --output "$work/runner-save.json" --write-out "%{http_code}" \
+            --request POST --header "Authorization: cpanel \${CPANEL_USERNAME}:\${CPANEL_API_TOKEN}" \
+            --data-urlencode "dir=$public" --data-urlencode "file=$runner" \
+            --data-urlencode "content@$work/runner.php" --data-urlencode "charset=utf-8" \
+            "$base/Fileman/save_file_content")"
+          [[ "$code" == "200" ]]
+          python3 - "$work/runner-save.json" <<'PY'
+          import json,sys
+          o=json.load(open(sys.argv[1]))
+          if o.get("status") != 1:
+              raise SystemExit("Could not publish the temporary deployment runner: "+str(o.get("errors")))
+          PY
+
+          echo "Executing protected production deployment."
+          http="$(curl --silent --show-error --connect-timeout 15 --max-time 600 \
+            --output "$work/deploy-result.json" --write-out "%{http_code}" \
+            --request POST --header "X-Kargozar-Deploy-Key: $token" \
+            --header "Cache-Control: no-store" \
+            "https://kargozarr.ir/$runner")"
+          cat "$work/deploy-result.json"
+          [[ "$http" == "200" ]] || { echo "::error::Production deploy runner returned HTTP $http"; exit 1; }
+          python3 - "$work/deploy-result.json" <<'PY'
+          import json,sys
+          o=json.load(open(sys.argv[1]))
+          if not o.get("ok"):
+              raise SystemExit("Production deployment did not pass its verification checks.")
+          print("Production source and accounting schema verified.")
+          PY
+
+          echo "Removing the temporary runner if it remains."
+          curl --silent --show-error --connect-timeout 15 --max-time 30 --get \
+            --header "Authorization: cpanel \${CPANEL_USERNAME}:\${CPANEL_API_TOKEN}" \
+            "$base/Fileman/delete_file" --data-urlencode "dir=$public" --data-urlencode "file=$runner" \
+            --output "$work/delete-runner.json" || true
