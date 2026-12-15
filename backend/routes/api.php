@@ -74,6 +74,8 @@ Route::prefix('v1')->group(function (): void {
         Route::post('businesses', [BusinessWorkspaceController::class, 'store']);
         Route::get('businesses/{business}', [BusinessWorkspaceController::class, 'show'])
             ->middleware('business.context');
+        Route::patch('businesses/{business}', [BusinessWorkspaceController::class, 'update'])
+            ->middleware('business.context');
 
         Route::prefix('accounting')->middleware('business.context')->group(function (): void {
             Route::get('periods', [AccountingPeriodController::class, 'index']);
