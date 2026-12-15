@@ -244,7 +244,7 @@ jobs:
           done
           grep -q "const API='/api/v1'" "$work/login.blade.php"
           grep -q "kargozar_access_token" "$work/login.blade.php"
-          grep -q "id=\"app\"" "$work/app.blade.php"
+          grep -q "id=\"mainDashboard\"" "$work/app.blade.php"
 
           echo "Ensuring the accounting views directory exists."
           mkdir_code="$(curl --silent --show-error --connect-timeout 15 --max-time 45 \
