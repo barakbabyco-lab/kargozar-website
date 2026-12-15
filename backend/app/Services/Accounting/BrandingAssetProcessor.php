@@ -76,7 +76,7 @@ class BrandingAssetProcessor
 
             $relativeDirectory = 'accounting-assets/'.$businessId;
             $filename = $kind.'-'.Str::uuid().'.png';
-            $directory = public_path($relativeDirectory);
+            $directory = $this->absolutePublicPath($relativeDirectory);
             File::ensureDirectoryExists($directory);
             $absolutePath = $directory.'/'.$filename;
             if (! imagepng($canvas, $absolutePath, 8)) {
@@ -97,6 +97,16 @@ class BrandingAssetProcessor
                 imagedestroy($image);
             }
         }
+    }
+
+    public function absolutePublicPath(string $relativePath): string
+    {
+        $documentRoot = dirname(base_path());
+        if (! is_file($documentRoot.'/manifest.webmanifest') && ! is_file($documentRoot.'/service-worker.js')) {
+            $documentRoot = public_path();
+        }
+
+        return rtrim($documentRoot, DIRECTORY_SEPARATOR).DIRECTORY_SEPARATOR.ltrim($relativePath, DIRECTORY_SEPARATOR);
     }
 
     private function removeUniformEdgeBackground(\GdImage $image): void
