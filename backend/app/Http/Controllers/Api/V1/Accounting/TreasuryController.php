@@ -11,6 +11,7 @@ use App\Models\SalesInvoice;
 use App\Models\TreasuryDocument;
 use App\Models\JournalEntry;
 use App\Services\Accounting\BusinessSequenceService;
+use App\Services\Accounting\AccountingPeriodService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -202,10 +203,12 @@ class TreasuryController extends Controller
         return response()->json(['data' => $record], 201);
     }
 
-    public function post(Request $request, int $document, BusinessSequenceService $sequences): JsonResponse
+    public function post(Request $request, int $document, BusinessSequenceService $sequences, AccountingPeriodService $periods): JsonResponse
     {
         $businessId = (int) $request->attributes->get('current_business')->id;
-        $record = DB::transaction(function () use ($businessId, $document, $sequences): TreasuryDocument {
+        $record = DB::transaction(function () use ($businessId, $document, $sequences, $periods): TreasuryDocument {
+            $targetDate = TreasuryDocument::query()->where('business_id', $businessId)->whereKey($document)->value('document_date');
+            $periods->assertOpen($businessId, (string) $targetDate);
             $record = TreasuryDocument::query()->where('business_id', $businessId)
                 ->with('allocations')->lockForUpdate()->findOrFail($document);
             if ($record->status !== 'draft') {
