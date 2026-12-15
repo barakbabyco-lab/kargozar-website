@@ -51,7 +51,14 @@ class OtpController extends Controller
         RateLimiter::hit($mobileKey, 60);
         RateLimiter::hit($ipKey, 60);
 
-        $code = (string) random_int(10000, 99999);
+        $testMobile = (string) config('services.accounting_test_otp.mobile', '');
+        $testCode = (string) config('services.accounting_test_otp.code', '');
+        $isAccountingTestLogin = $testMobile !== ''
+            && $testCode !== ''
+            && hash_equals($testMobile, $mobile)
+            && preg_match('/^[0-9]{5}$/', $testCode) === 1;
+
+        $code = $isAccountingTestLogin ? $testCode : (string) random_int(10000, 99999);
 
         OtpChallenge::query()
             ->where('mobile', $mobile)
@@ -65,21 +72,26 @@ class OtpController extends Controller
             'request_ip_hash' => hash('sha256', (string) $request->ip()),
         ]);
 
-        try {
-            $delivery->send($mobile, $code);
-        } catch (Throwable) {
-            $challenge->delete();
+        if (! $isAccountingTestLogin) {
+            try {
+                $delivery->send($mobile, $code);
+            } catch (Throwable) {
+                $challenge->delete();
 
-            return response()->json([
-                'error' => [
-                    'code' => 'OTP_DELIVERY_UNAVAILABLE',
-                    'message' => 'در حال حاضر ارسال کد امکان‌پذیر نیست. لطفاً بعداً تلاش کنید.',
-                ],
-            ], 503);
+                return response()->json([
+                    'error' => [
+                        'code' => 'OTP_DELIVERY_UNAVAILABLE',
+                        'message' => 'در حال حاضر ارسال کد امکان‌پذیر نیست. لطفاً بعداً تلاش کنید.',
+                    ],
+                ], 503);
+            }
         }
 
         return response()->json([
-            'message' => 'در صورت معتبر بودن شماره، کد ورود ارسال می‌شود.',
+            'message' => $isAccountingTestLogin
+                ? 'ورود آزمایشی برای این شماره فعال است؛ کد آزمایشی تنظیم‌شده را وارد کنید.'
+                : 'در صورت معتبر بودن شماره، کد ورود ارسال می‌شود.',
+            'test_mode' => $isAccountingTestLogin,
         ], 202);
     }
 
