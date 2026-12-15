@@ -213,7 +213,9 @@ class BusinessWorkspaceTest extends TestCase
                 'file' => UploadedFile::fake()->image('logo.png', 320, 120),
             ], ['Accept' => 'application/json']);
 
-        $response->dump();
+        if ($response->status() !== 200) {
+            $this->fail(json_encode($response->json(), JSON_UNESCAPED_UNICODE));
+        }
         $response->assertOk()
             ->assertJsonPath('data.asset', 'logo')
             ->assertJsonPath('data.width', 1200)
