@@ -129,6 +129,70 @@ class BusinessWorkspaceController extends Controller
         return response()->json(['data' => $business], 201);
     }
 
+
+    public function update(Request $request): JsonResponse
+    {
+        /** @var Business $business */
+        $business = $request->attributes->get('current_business');
+        $membership = $request->attributes->get('business_membership');
+
+        if (! $membership || ! in_array($membership->role, ['owner', 'admin'], true)) {
+            return response()->json([
+                'error' => [
+                    'code' => 'BUSINESS_SETTINGS_FORBIDDEN',
+                    'message' => 'فقط مالک یا مدیر فضای کسب‌وکار می‌تواند تنظیمات را تغییر دهد.',
+                ],
+            ], 403);
+        }
+
+        $validator = Validator::make($request->all(), [
+            'display_name' => ['required', 'string', 'min:2', 'max:160'],
+            'legal_name' => ['nullable', 'string', 'max:191'],
+            'timezone' => ['required', 'timezone'],
+            'base_currency' => ['required', 'in:IRR,IRT'],
+            'settings' => ['nullable', 'array'],
+            'settings.national_id' => ['nullable', 'string', 'max:20'],
+            'settings.registration_number' => ['nullable', 'string', 'max:40'],
+            'settings.economic_code' => ['nullable', 'string', 'max:40'],
+            'settings.phone' => ['nullable', 'string', 'max:30'],
+            'settings.email' => ['nullable', 'email', 'max:191'],
+            'settings.website' => ['nullable', 'url', 'max:500'],
+            'settings.postal_code' => ['nullable', 'string', 'max:20'],
+            'settings.address' => ['nullable', 'string', 'max:1000'],
+            'settings.fiscal_year_start' => ['nullable', 'date'],
+            'settings.fiscal_year_end' => ['nullable', 'date', 'after_or_equal:settings.fiscal_year_start'],
+            'settings.tax_enabled' => ['nullable', 'boolean'],
+            'settings.default_tax_rate' => ['nullable', 'numeric', 'min:0', 'max:100'],
+            'settings.invoice_prefix' => ['nullable', 'string', 'max:12'],
+            'settings.invoice_footer' => ['nullable', 'string', 'max:1000'],
+            'settings.logo_url' => ['nullable', 'url', 'max:500'],
+            'settings.stamp_url' => ['nullable', 'url', 'max:500'],
+            'settings.signature_url' => ['nullable', 'url', 'max:500'],
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'error' => [
+                    'code' => 'VALIDATION_ERROR',
+                    'message' => 'اطلاعات تنظیمات معتبر نیست.',
+                    'details' => $validator->errors(),
+                ],
+            ], 422);
+        }
+
+        $data = $validator->validated();
+        $business->fill([
+            'display_name' => $data['display_name'],
+            'legal_name' => $data['legal_name'] ?? null,
+            'timezone' => $data['timezone'],
+            'base_currency' => $data['base_currency'],
+            'settings' => array_merge($business->settings ?? [], $data['settings'] ?? []),
+        ]);
+        $business->save();
+
+        return response()->json(['data' => $business->fresh()]);
+    }
+
     public function show(Request $request): JsonResponse
     {
         /** @var Business $business */
