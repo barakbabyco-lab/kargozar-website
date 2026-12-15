@@ -71,10 +71,10 @@ async function renderFinance(){
 
 }
 
-async function renderReports(){
+async function renderReports(fromDate='',toDate=''){
  try{
   const [result,receivable,payable,reconciliation,partyResult]=await Promise.all([
-   api('/accounting/trial-balance'),
+   api('/accounting/trial-balance?'+new URLSearchParams({...(fromDate?{from_date:fromDate}:{}),...(toDate?{to_date:toDate}:{})}).toString()),
    api('/accounting/party-balances?type=receivable'),
    api('/accounting/party-balances?type=payable'),
    api('/accounting/account-reconciliation'),
@@ -83,7 +83,7 @@ async function renderReports(){
   const rows=result.data||[],summary=result.summary||{},recRows=receivable.data||[],payRows=payable.data||[],recon=reconciliation.data||{},parties=partyResult.data?.data||[];
   const categoryNames={asset:'دارایی',liability:'بدهی',equity:'حقوق مالکانه',revenue:'درآمد',expense:'هزینه'};
   const partyTable=(items)=>items.map(x=>'<tr><td>'+esc(x.code)+'</td><td>'+esc(x.name)+'</td><td>'+money(x.invoiced_total)+'</td><td>'+money(x.opening_balance_total)+'</td><td>'+money(x.settled_total)+'</td><td>'+money(x.outstanding_balance)+'</td></tr>').join('')||'<tr><td colspan="6" class="muted">مانده‌ای برای نمایش وجود ندارد.</td></tr>';
-  $('mainDashboard').innerHTML='<div class="heading"><div><h1>گزارش‌های مالی و مدیریتی</h1><p>تراز آزمایشی، مانده طرف‌حساب‌ها و تطبیق حساب‌های معین با دفتر کل</p></div><button class="secondary" id="refreshTrialBalance">به‌روزرسانی</button></div>'+
+  $('mainDashboard').innerHTML='<div class="heading"><div><h1>گزارش‌های مالی و مدیریتی</h1><p>تراز آزمایشی، مانده طرف‌حساب‌ها و تطبیق حساب‌های معین با دفتر کل</p></div><div class="toolbar"><input id="reportFromDate" type="date" value="''+fromDate+'" aria-label="از تاریخ"><input id="reportToDate" type="date" value="''+toDate+'" aria-label="تا تاریخ"><button class="secondary" id="refreshTrialBalance">اعمال بازه / به‌روزرسانی</button></div></div>'+
   '<div class="cards"><div class="stat"><small>جمع گردش بدهکار (ریال)</small><strong>'+money(summary.total_debit)+'</strong></div><div class="stat"><small>جمع گردش بستانکار (ریال)</small><strong>'+money(summary.total_credit)+'</strong></div><div class="stat"><small>وضعیت تراز آزمایشی</small><strong>'+(summary.is_balanced?'تراز است':'نیازمند بررسی')+'</strong></div><div class="stat"><small>تطبیق دریافتنی / پرداختنی</small><strong>'+(recon.is_reconciled?'تطبیق دارد':'اختلاف دارد')+'</strong></div></div>'+
   '<section class="section"><h2>تطبیق حساب‌های دریافتنی و پرداختنی</h2><div class="table-wrap"><table><thead><tr><th>حساب</th><th>مانده معین</th><th>مانده دفتر کل</th><th>اختلاف</th><th>وضعیت</th></tr></thead><tbody>'+
   '<tr><td>حساب‌های دریافتنی</td><td>'+money(recon.receivables?.subledger_balance)+'</td><td>'+money(recon.receivables?.general_ledger_balance)+'</td><td>'+money(recon.receivables?.difference)+'</td><td>'+(recon.receivables?.is_reconciled?'تطبیق دارد':'بررسی شود')+'</td></tr>'+
@@ -96,7 +96,7 @@ async function renderReports(){
   (rows.map(x=>'<tr><td>'+esc(x.code)+'</td><td>'+esc(x.name)+'</td><td>'+esc(categoryNames[x.category]||x.category)+'</td><td>'+money(x.debit_total)+'</td><td>'+money(x.credit_total)+'</td><td>'+money(x.debit_balance)+'</td><td>'+money(x.credit_balance)+'</td></tr>').join('')||'<tr><td colspan="7">حسابی برای نمایش وجود ندارد.</td></tr>')+
   '</tbody><tfoot><tr><th colspan="3">جمع کل</th><th>'+money(summary.total_debit)+'</th><th>'+money(summary.total_credit)+'</th><th>—</th><th>—</th></tr></tfoot></table></div></section>';
   $('loadPartyLedger').onclick=async()=>{const partyId=$('partyLedgerSelect').value;if(!partyId)return;try{const params=new URLSearchParams({party_id:partyId});if($('partyLedgerFromDate').value)params.set('from_date',$('partyLedgerFromDate').value);if($('partyLedgerToDate').value)params.set('to_date',$('partyLedgerToDate').value);const result=await api('/accounting/party-ledger?'+params.toString());$('partyLedgerStatus').textContent='مانده ابتدای دوره: '+money(result.opening_balance)+' | مانده پایان دوره: '+money(result.closing_balance);$('partyLedgerRows').innerHTML=(result.data||[]).map(x=>'<tr><td>'+esc(String(x.entry_date).slice(0,10))+'</td><td>'+money(x.entry_number)+'</td><td>'+esc(x.account_code)+'</td><td>'+esc(x.account_name)+'</td><td>'+esc(x.description||'—')+'</td><td>'+money(x.debit)+'</td><td>'+money(x.credit)+'</td><td>'+money(x.running_balance)+'</td></tr>').join('')||'<tr><td colspan="8">گردشی برای این طرف‌حساب وجود ندارد.</td></tr>'}catch(e){$('partyLedgerStatus').textContent=e.message}};
-  $('refreshTrialBalance').onclick=renderReports;
+  $('refreshTrialBalance').onclick=()=>renderReports($('reportFromDate').value,$('reportToDate').value);
  }catch(e){$('mainDashboard').innerHTML='<div class="heading"><div><h1>گزارش‌های مالی</h1><p>'+esc(e.message)+'</p></div></div>'}
 }
 
