@@ -139,7 +139,7 @@ class BrandingAssetProcessor
 
         $queue = new \SplQueue();
         $transparent = imagecolorallocatealpha($image, 0, 0, 0, 127);
-        $enqueue = function (int $x, int $y) use ($image, $average, $queue, $transparent): void {
+        $enqueue = function (int $x, int $y) use ($image, $average, $queue, $transparent, $width): void {
             $rgba = imagecolorat($image, $x, $y);
             $alpha = ($rgba >> 24) & 0x7F;
             if ($alpha >= 120 || $this->distance($this->rgb($rgba), $average) > 48) {
