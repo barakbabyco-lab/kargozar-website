@@ -9,6 +9,7 @@ use App\Models\PurchaseInvoice;
 use App\Models\SalesInvoice;
 use App\Models\JournalEntry;
 use App\Services\Accounting\BusinessSequenceService;
+use App\Services\Accounting\AccountingPeriodService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -38,7 +39,7 @@ class JournalEntryController extends Controller
         return response()->json(['data' => $rows]);
     }
 
-    public function store(Request $request, BusinessSequenceService $sequences): JsonResponse
+    public function store(Request $request, BusinessSequenceService $sequences, AccountingPeriodService $periods): JsonResponse
     {
         $validated = $request->validate([
             'entry_date' => ['required', 'date'],
@@ -83,7 +84,8 @@ class JournalEntryController extends Controller
             return response()->json(['error' => ['code' => 'JOURNAL_NOT_BALANCED', 'message' => 'جمع بدهکار و بستانکار سند باید برابر باشد.']], 422);
         }
 
-        $entry = DB::transaction(function () use ($businessId, $validated, $sequences, $accounts): JournalEntry {
+        $entry = DB::transaction(function () use ($businessId, $validated, $sequences, $accounts, $periods): JournalEntry {
+            $periods->assertOpen($businessId, $validated['entry_date']);
             $number = $sequences->next($businessId, 'journal');
             $entry = JournalEntry::create([
                 'business_id' => $businessId,
