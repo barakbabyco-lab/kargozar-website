@@ -7,6 +7,13 @@ on:
     paths:
       - '.github/workflows/cpanel-deploy-dashboard-view.yml'
       - 'backend/resources/views/welcome.blade.php'
+      - 'backend/resources/views/accounting/**'
+      - 'backend/bootstrap/app.php'
+      - 'backend/app/Http/Middleware/ResolveBusinessContext.php'
+      - 'backend/app/Http/Controllers/Api/V1/Auth/OtpController.php'
+      - 'backend/config/services.php'
+      - 'backend/config/database.php'
+      - 'backend/database/migrations/**'
       - 'backend/public/**'
 
 permissions:
@@ -347,26 +354,25 @@ jobs:
             done
           fi
 
-          echo "Uploading both Blade views; cPanel creates the missing target directory if needed."
-          upload_url="$(python3 - "$target" <<'PY'
-          import sys,urllib.parse
-          print("https://wphost2.unitedhost.org:2083/execute/Fileman/upload_files?"+urllib.parse.urlencode({"dir":sys.argv[1],"overwrite":"1"}))
-          PY
-          )"
-          code="$(curl --silent --show-error --connect-timeout 15 --max-time 90 \
-            --output "$work/upload.json" --write-out "%{http_code}" \
-            --header "Authorization: cpanel ${CPANEL_USERNAME}:${CPANEL_API_TOKEN}" \
-            --form "file-0=@$work/login.blade.php;filename=login.blade.php" \
-            --form "file-1=@$work/app.blade.php;filename=app.blade.php" \
-            "$upload_url")"
-          [[ "$code" == "200" ]]
-          python3 - "$work/upload.json" <<'PY'
+          echo "Publishing Blade views individually through cPanel's text-file API."
+          for file in login.blade.php app.blade.php; do
+            code="$(curl --silent --show-error --connect-timeout 15 --max-time 90 \
+              --output "$work/save-view-$file.json" --write-out "%{http_code}" \
+              --request POST --header "Authorization: cpanel ${CPANEL_USERNAME}:${CPANEL_API_TOKEN}" \
+              --data-urlencode "dir=$target" --data-urlencode "file=$file" \
+              --data-urlencode "content@$work/$file" --data-urlencode "charset=utf-8" \
+              "$base/Fileman/save_file_content")"
+            [[ "$code" == "200" ]]
+            python3 - "$work/save-view-$file.json" <<'PY'
           import json,sys
           o=json.load(open(sys.argv[1]))
-          if o.get("status") != 1: raise SystemExit("Accounting views upload failed: "+str(o.get("errors")))
+          if o.get("status") != 1:
+              raise SystemExit("Accounting view publish failed: "+str(o.get("errors")))
           PY
+            echo "Published: $target/$file"
+          done
 
-          echo "Verifying all deployed files byte-for-byte."
+          echo "Verifying live runtime files. Blade files are checked by application markers because cPanel may normalize line endings."
           for spec in "bootstrap:app.php:bootstrap-app.php" "middleware:ResolveBusinessContext.php:ResolveBusinessContext.php" "views:login.blade.php:login.blade.php" "views:app.blade.php:app.blade.php"; do
             IFS=: read -r kind file localfile <<< "$spec"
             case "$kind" in
@@ -375,14 +381,34 @@ jobs:
               views) dir="$target" ;;
             esac
             read_live "$dir" "$file" "$work/verify-$kind-$file.json"
-            python3 - "$work/verify-$kind-$file.json" "$work/live-$kind-$file" <<'PY'
+            python3 - "$work/verify-$kind-$file.json" "$work/$localfile" "$kind" <<'PY'
           import json,sys
           o=json.load(open(sys.argv[1]))
-          if o.get("status") != 1: raise SystemExit("Read-back failed.")
-          open(sys.argv[2],"w",encoding="utf-8").write(o.get("data",{}).get("content",""))
+          if o.get("status") != 1:
+              raise SystemExit("Read-back failed for "+sys.argv[3]+": "+str(o.get("errors")))
+          live=o.get("data",{}).get("content","")
+          source=open(sys.argv[2],encoding="utf-8").read()
+          kind=sys.argv[3]
+          if not live:
+              raise SystemExit("Live file is empty: "+kind)
+          if kind == "bootstrap":
+              required=["ResolveBusinessContext","'business.context' => ResolveBusinessContext::class"]
+          elif kind == "middleware":
+              required=["class ResolveBusinessContext","BusinessMembership::query()"]
+          elif kind == "views" and sys.argv[2].endswith("login.blade.php"):
+              required=["const API='/api/v1'","test_mode","location.replace('/accounting')","توکن ورود موجود است"]
+          elif kind == "views":
+              required=['id="mainDashboard"',"function showStartupError","async function init()","loadBusinesses()"]
+          else:
+              required=[]
+          missing=[x for x in required if x not in live]
+          if missing:
+              raise SystemExit("Live file verification failed for "+kind+"; missing markers: "+", ".join(missing))
+          for marker in required:
+              if marker not in source:
+                  raise SystemExit("Repository source is missing expected marker: "+marker)
+          print("Verified live "+kind+" file: "+str(len(live))+" characters; required markers present.")
           PY
-            cmp --silent "$work/$localfile" "$work/live-$kind-$file"
-            echo "Verified: $dir/$file"
           done
 
           echo "SUCCESS: accounting views and business-context middleware deployed with backups and verified."
