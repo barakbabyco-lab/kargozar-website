@@ -96,7 +96,7 @@ try {
         if ($name === false || str_starts_with($name, '/') || preg_match('~(^|/)\.\.(/|$)~', $name)) {
             $sourceZip->close(); throw new RuntimeException('The source archive contains an unsafe path.');
         }
-        if (! preg_match('~^(app/|bootstrap/app\.php$|config/(database|services)\.php$|database/migrations/|resources/views/accounting/|routes/api\.php$)~', $name)) {
+        if (! preg_match('~^(app/|bootstrap/$|bootstrap/app\.php$|config/$|config/(database|services)\.php$|database/$|database/migrations/|resources/$|resources/views/$|resources/views/accounting/|routes/$|routes/api\.php$)~', $name)) {
             $sourceZip->close(); throw new RuntimeException('The source archive contains an unexpected path.');
         }
     }
