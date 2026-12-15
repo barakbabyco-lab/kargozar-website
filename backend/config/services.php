@@ -39,6 +39,13 @@ return [
         'line_number' => env('FARAZSMS_LINE_NUMBER'),
     ],
 
+    'accounting_test_otp' => [
+        // Disabled unless both values are explicitly set in the production .env file.
+        // Never commit the test code to source control.
+        'mobile' => env('ACCOUNTING_TEST_OTP_MOBILE', ''),
+        'code' => env('ACCOUNTING_TEST_OTP_CODE', ''),
+    ],
+
     'ippanel' => [
         'api_key' => env('IPPANEL_API_KEY'),
         'pattern_code' => env('IPPANEL_OTP_PATTERN_CODE'),
