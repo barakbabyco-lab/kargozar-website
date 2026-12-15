@@ -78,7 +78,7 @@ class AccountingPeriodTest extends TestCase
     public function test_manual_journal_posting_is_blocked_inside_a_closed_period(): void
     {
         [$business, $token] = $this->ownerContext();
-        \\Illuminate\\Support\\Facades\\DB::table('business_accounting_periods')->insert([
+        \Illuminate\Support\Facades\DB::table('business_accounting_periods')->insert([
             'business_id' => $business->id,
             'name' => 'دوره بسته',
             'starts_on' => '2026-01-01',
@@ -87,7 +87,7 @@ class AccountingPeriodTest extends TestCase
             'created_at' => now(),
             'updated_at' => now(),
         ]);
-        \\Illuminate\\Support\\Facades\\DB::table('business_sequences')->insert([
+        \Illuminate\Support\Facades\DB::table('business_sequences')->insert([
             'business_id' => $business->id,
             'sequence_key' => 'journal',
             'next_value' => 1,
@@ -96,7 +96,7 @@ class AccountingPeriodTest extends TestCase
         ]);
         $ids = [];
         foreach ([['1100','دریافتنی','asset','debit'], ['3100','سرمایه','equity','credit']] as [$code,$name,$category,$normal]) {
-            $ids[] = \\Illuminate\\Support\\Facades\\DB::table('business_accounts')->insertGetId([
+            $ids[] = \Illuminate\Support\Facades\DB::table('business_accounts')->insertGetId([
                 'business_id' => $business->id, 'code' => $code, 'name' => $name,
                 'category' => $category, 'normal_balance' => $normal,
                 'is_system' => true, 'is_active' => true, 'allow_posting' => true,
