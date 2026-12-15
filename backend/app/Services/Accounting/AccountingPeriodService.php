@@ -1,9 +1,9 @@
 <?php
 
-namespace App\\Services\\Accounting;
+namespace App\Services\Accounting;
 
-use Illuminate\\Support\\Facades\\DB;
-use Illuminate\\Validation\\ValidationException;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class AccountingPeriodService
 {
