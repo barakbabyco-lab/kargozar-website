@@ -252,13 +252,23 @@ class JournalEntryController extends Controller
 
     public function trialBalance(Request $request): JsonResponse
     {
+        $validated = $request->validate([
+            'from_date' => ['nullable', 'date'],
+            'to_date' => ['nullable', 'date', 'after_or_equal:from_date'],
+        ]);
         $businessId = (int) $request->attributes->get('current_business')->id;
         $rows = DB::table('business_accounts as accounts')
             ->leftJoin('journal_entry_lines as lines', 'lines.business_account_id', '=', 'accounts.id')
-            ->leftJoin('journal_entries as entries', function ($join) use ($businessId): void {
+            ->leftJoin('journal_entries as entries', function ($join) use ($businessId, $validated): void {
                 $join->on('entries.id', '=', 'lines.journal_entry_id')
                     ->where('entries.business_id', $businessId)
                     ->where('entries.status', 'posted');
+                if (! empty($validated['from_date'])) {
+                    $join->whereDate('entries.entry_date', '>=', $validated['from_date']);
+                }
+                if (! empty($validated['to_date'])) {
+                    $join->whereDate('entries.entry_date', '<=', $validated['to_date']);
+                }
             })
             ->where('accounts.business_id', $businessId)
             ->where('accounts.is_active', true)
