@@ -84,7 +84,7 @@ jobs:
           PY
 
           curl --fail --silent --show-error --location --max-time 60 \
-            "https://raw.githubusercontent.com/barakbabyco-lab/kargozar-website/main/backend/deploy/accounting_deploy_runner.php" \
+            "https://raw.githubusercontent.com/barakbabyco-lab/kargozar-website/${GITHUB_SHA}/backend/deploy/accounting_deploy_runner.php" \
             --output "$work/runner.php"
           grep -q '__TOKEN_HASH__' "$work/runner.php"
           python3 - "$work/runner.php" "$token_hash" <<'PY'
