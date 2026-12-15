@@ -52,12 +52,12 @@ jobs:
         env:
           CPANEL_HOST: wphost2.unitedhost.org
           CPANEL_USERNAME: onnusrbl
-          CPANEL_API_TOKEN: \${{ secrets.CPANEL_API_TOKEN1 }}
+          CPANEL_API_TOKEN: ${{ secrets.CPANEL_API_TOKEN1 }}
         run: |
           set -euo pipefail
           [[ -n "$CPANEL_API_TOKEN" ]] || { echo "::error::Missing cPanel API token"; exit 1; }
-          base="https://\${CPANEL_HOST}:2083/execute"
-          public="/home/\${CPANEL_USERNAME}/apps/kargozar-api-new/public"
+          base="https://${CPANEL_HOST}:2083/execute"
+          public="/home/${CPANEL_USERNAME}/apps/kargozar-api-new/public"
           app="$public/app"
           storage="$app/storage/app"
           work="$RUNNER_TEMP/kargozar-deploy"
@@ -70,7 +70,7 @@ jobs:
           echo "Uploading source archive to protected Laravel storage."
           code="$(curl --silent --show-error --connect-timeout 15 --max-time 120 \
             --output "$work/upload.json" --write-out "%{http_code}" \
-            --request POST --header "Authorization: cpanel \${CPANEL_USERNAME}:\${CPANEL_API_TOKEN}" \
+            --request POST --header "Authorization: cpanel ${CPANEL_USERNAME}:${CPANEL_API_TOKEN}" \
             --form "dir=$storage" \
             --form "file-0=@$RUNNER_TEMP/kargozar-accounting-source.zip;filename=kargozar-accounting-source.zip" \
             "$base/Fileman/upload_files")"
@@ -97,7 +97,7 @@ jobs:
           echo "Publishing a temporary token-protected runner."
           code="$(curl --silent --show-error --connect-timeout 15 --max-time 60 \
             --output "$work/runner-save.json" --write-out "%{http_code}" \
-            --request POST --header "Authorization: cpanel \${CPANEL_USERNAME}:\${CPANEL_API_TOKEN}" \
+            --request POST --header "Authorization: cpanel ${CPANEL_USERNAME}:${CPANEL_API_TOKEN}" \
             --data-urlencode "dir=$public" --data-urlencode "file=$runner" \
             --data-urlencode "content@$work/runner.php" --data-urlencode "charset=utf-8" \
             "$base/Fileman/save_file_content")"
@@ -127,6 +127,6 @@ jobs:
 
           echo "Removing the temporary runner if it remains."
           curl --silent --show-error --connect-timeout 15 --max-time 30 --get \
-            --header "Authorization: cpanel \${CPANEL_USERNAME}:\${CPANEL_API_TOKEN}" \
+            --header "Authorization: cpanel ${CPANEL_USERNAME}:${CPANEL_API_TOKEN}" \
             "$base/Fileman/delete_file" --data-urlencode "dir=$public" --data-urlencode "file=$runner" \
             --output "$work/delete-runner.json" || true
