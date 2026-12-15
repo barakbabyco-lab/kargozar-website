@@ -1,4 +1,5 @@
 <?php
+// Production deployment runner: full backup, controlled source sync, and scoped accounting migrations.
 declare(strict_types=1);
 ignore_user_abort(true);
 set_time_limit(600);
