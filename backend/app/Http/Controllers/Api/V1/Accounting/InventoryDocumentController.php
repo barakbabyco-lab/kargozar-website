@@ -7,6 +7,7 @@ use App\Models\BusinessItem;
 use App\Models\BusinessWarehouse;
 use App\Models\InventoryDocument;
 use App\Services\Accounting\BusinessSequenceService;
+use App\Services\Accounting\AccountingPeriodService;
 use App\Services\Accounting\InventoryCostingService;
 use App\Services\Accounting\InventoryDocumentJournalPostingService;
 use Illuminate\Http\JsonResponse;
@@ -127,11 +128,13 @@ class InventoryDocumentController extends Controller
         return response()->json(['data' => $record]);
     }
 
-    public function post(Request $request, int $document, BusinessSequenceService $sequences): JsonResponse
+    public function post(Request $request, int $document, BusinessSequenceService $sequences, AccountingPeriodService $periods): JsonResponse
     {
         $businessId = (int) $request->attributes->get('current_business')->id;
 
-        $record = DB::transaction(function () use ($businessId, $document, $sequences): InventoryDocument {
+        $record = DB::transaction(function () use ($businessId, $document, $sequences, $periods): InventoryDocument {
+            $targetDate = InventoryDocument::query()->where('business_id', $businessId)->whereKey($document)->value('document_date');
+            $periods->assertOpen($businessId, (string) $targetDate);
             $record = InventoryDocument::query()->where('business_id', $businessId)
                 ->with('lines')->lockForUpdate()->findOrFail($document);
 
