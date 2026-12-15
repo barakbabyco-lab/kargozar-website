@@ -1,0 +1,122 @@
+<?php
+
+namespace App\\Http\\Controllers\\Api\\V1\\Accounting;
+
+use App\\Http\\Controllers\\Controller;
+use App\\Models\\BusinessAccount;
+use Illuminate\\Http\\JsonResponse;
+use Illuminate\\Http\\Request;
+use Illuminate\\Support\\Facades\\DB;
+use Illuminate\\Validation\\Rule;
+
+class AccountController extends Controller
+{
+    private function businessId(Request $request): int
+    {
+        return (int) $request->attributes->get('current_business')->id;
+    }
+
+    public function index(Request $request): JsonResponse
+    {
+        $rows = BusinessAccount::query()
+            ->where('business_id', $this->businessId($request))
+            ->with('parent:id,code,name')
+            ->withCount('children')
+            ->orderBy('code')
+            ->get();
+
+        return response()->json(['data' => $rows]);
+    }
+
+    public function store(Request $request): JsonResponse
+    {
+        $businessId = $this->businessId($request);
+        $data = $request->validate([
+            'code' => ['required', 'string', 'max:16', 'regex:/^[0-9A-Za-z._-]+$/', Rule::unique('business_accounts')->where('business_id', $businessId)],
+            'name' => ['required', 'string', 'max:191'],
+            'category' => ['required', Rule::in(['asset', 'liability', 'equity', 'revenue', 'expense'])],
+            'normal_balance' => ['required', Rule::in(['debit', 'credit'])],
+            'parent_id' => ['nullable', 'integer'],
+            'allow_posting' => ['sometimes', 'boolean'],
+        ]);
+
+        $parent = null;
+        if (! empty($data['parent_id'])) {
+            $parent = BusinessAccount::query()->where('business_id', $businessId)->find($data['parent_id']);
+            if (! $parent || $parent->category !== $data['category'] || $parent->allow_posting) {
+                return response()->json(['error' => ['code' => 'INVALID_ACCOUNT_PARENT', 'message' => 'حساب بالادستی باید متعلق به همین کسب‌وکار، هم‌گروه و غیرقابل ثبت باشد.']], 422);
+            }
+        }
+
+        $account = BusinessAccount::create([
+            'business_id' => $businessId,
+            'code' => $data['code'],
+            'name' => $data['name'],
+            'category' => $data['category'],
+            'normal_balance' => $data['normal_balance'],
+            'parent_id' => $parent?->id,
+            'is_system' => false,
+            'is_active' => true,
+            'allow_posting' => $data['allow_posting'] ?? true,
+        ]);
+
+        return response()->json(['data' => $account], 201);
+    }
+
+    public function update(Request $request, int $account): JsonResponse
+    {
+        $businessId = $this->businessId($request);
+        $record = BusinessAccount::query()->where('business_id', $businessId)->findOrFail($account);
+        $data = $request->validate([
+            'code' => ['sometimes', 'required', 'string', 'max:16', 'regex:/^[0-9A-Za-z._-]+$/', Rule::unique('business_accounts')->where('business_id', $businessId)->ignore($record->id)],
+            'name' => ['sometimes', 'required', 'string', 'max:191'],
+            'category' => ['sometimes', 'required', Rule::in(['asset', 'liability', 'equity', 'revenue', 'expense'])],
+            'normal_balance' => ['sometimes', 'required', Rule::in(['debit', 'credit'])],
+            'parent_id' => ['sometimes', 'nullable', 'integer'],
+            'is_active' => ['sometimes', 'boolean'],
+            'allow_posting' => ['sometimes', 'boolean'],
+        ]);
+
+        if ($record->is_system && (isset($data['code']) || isset($data['category']) || array_key_exists('parent_id', $data))) {
+            return response()->json(['error' => ['code' => 'SYSTEM_ACCOUNT_PROTECTED', 'message' => 'کد، گروه و ساختار حساب سیستمی قابل تغییر نیست.']], 409);
+        }
+
+        $category = $data['category'] ?? $record->category;
+        $parentId = array_key_exists('parent_id', $data) ? $data['parent_id'] : $record->parent_id;
+        if ($parentId) {
+            $parent = BusinessAccount::query()->where('business_id', $businessId)->find($parentId);
+            if (! $parent || $parent->id === $record->id || $parent->category !== $category || $parent->allow_posting) {
+                return response()->json(['error' => ['code' => 'INVALID_ACCOUNT_PARENT', 'message' => 'حساب بالادستی معتبر نیست.']], 422);
+            }
+        }
+        if (isset($data['category']) && $record->children()->exists()) {
+            return response()->json(['error' => ['code' => 'ACCOUNT_HAS_CHILDREN', 'message' => 'گروه حساب دارای زیرحساب است و گروه آن قابل تغییر نیست.']], 409);
+        }
+        if (($data['allow_posting'] ?? false) && $record->children()->exists()) {
+            return response()->json(['error' => ['code' => 'ACCOUNT_HAS_CHILDREN', 'message' => 'حساب دارای زیرحساب نمی‌تواند محل ثبت سند باشد.']], 409);
+        }
+        if (array_key_exists('is_active', $data) && ! $data['is_active'] && $record->children()->where('is_active', true)->exists()) {
+            return response()->json(['error' => ['code' => 'ACTIVE_ACCOUNT_CHILDREN', 'message' => 'ابتدا زیرحساب‌های فعال را غیرفعال کنید.']], 409);
+        }
+
+        $record->fill($data)->save();
+
+        return response()->json(['data' => $record->fresh()]);
+    }
+
+    public function destroy(Request $request, int $account): JsonResponse
+    {
+        $record = BusinessAccount::query()->where('business_id', $this->businessId($request))->findOrFail($account);
+        if ($record->is_system) {
+            return response()->json(['error' => ['code' => 'SYSTEM_ACCOUNT_PROTECTED', 'message' => 'حساب سیستمی حذف نمی‌شود؛ در صورت نیاز آن را غیرفعال کنید.']], 409);
+        }
+        if ($record->children()->exists() || DB::table('journal_entry_lines')->where('business_account_id', $record->id)->exists() ||
+            DB::table('business_cash_accounts')->where('business_account_id', $record->id)->exists()) {
+            return response()->json(['error' => ['code' => 'ACCOUNT_IN_USE', 'message' => 'حساب دارای زیرحساب یا گردش/وابستگی مالی است و قابل حذف نیست.']], 409);
+        }
+
+        $record->delete();
+
+        return response()->json(['data' => ['deleted' => true]]);
+    }
+}
