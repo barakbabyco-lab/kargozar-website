@@ -32,7 +32,7 @@ class AccountingMasterDataTest extends TestCase
             DB::table('business_sequences')->insert([
                 'business_id' => $business->id,
                 'sequence_key' => $key,
-                'next_value' => 1,
+                'next_value' => $key === 'party' ? 10001122 : 1,
                 'created_at' => now(),
                 'updated_at' => now(),
             ]);
@@ -50,15 +50,19 @@ class AccountingMasterDataTest extends TestCase
 
         $this->withToken($token)->withHeader('X-Business-Id', (string) $first->id)
             ->postJson('/api/v1/accounting/parties', ['name' => 'مشتری اول'])
-            ->assertCreated()->assertJsonPath('data.code', 1);
+            ->assertCreated()->assertJsonPath('data.code', 10001122);
 
         $this->withToken($token)->withHeader('X-Business-Id', (string) $first->id)
             ->postJson('/api/v1/accounting/parties', ['name' => 'تأمین‌کننده اول', 'type' => 'supplier'])
-            ->assertCreated()->assertJsonPath('data.code', 2);
+            ->assertCreated()->assertJsonPath('data.code', 10001123);
 
         $this->withToken($token)->withHeader('X-Business-Id', (string) $second->id)
             ->postJson('/api/v1/accounting/parties', ['name' => 'مشتری دوم'])
-            ->assertCreated()->assertJsonPath('data.code', 1);
+            ->assertCreated()->assertJsonPath('data.code', 10001122);
+
+        $this->withToken($token)->withHeader('X-Business-Id', (string) $first->id)
+            ->postJson('/api/v1/accounting/parties', ['name' => 'مشتری سوم', 'code' => 7])
+            ->assertCreated()->assertJsonPath('data.code', 10001124);
 
         $this->withToken($token)->withHeader('X-Business-Id', (string) $first->id)
             ->postJson('/api/v1/accounting/items', ['name' => 'کالای اول', 'sale_price' => 120000])
