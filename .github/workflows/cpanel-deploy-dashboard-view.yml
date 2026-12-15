@@ -212,3 +212,126 @@ jobs:
           echo "SUCCESS: PWA manifest, service worker, app icon and favicon are live in the public document root."
 
 # Trigger deployment workflow after enabling it on the default branch.
+
+  deploy-accounting-views:
+    name: Back up and publish accounting application views
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Publish accounting login and workspace views to cPanel
+        shell: bash
+        env:
+          CPANEL_HOST: wphost2.unitedhost.org
+          CPANEL_USERNAME: onnusrbl
+          CPANEL_API_TOKEN: ${{ secrets.CPANEL_API_TOKEN1 }}
+        run: |
+          set -euo pipefail
+          [[ -n "${CPANEL_API_TOKEN}" ]] || { echo "::error::Missing cPanel API token"; exit 1; }
+          base="https://${CPANEL_HOST}:2083/execute"
+          views="/home/${CPANEL_USERNAME}/apps/kargozar-api-new/public/app/resources/views"
+          target="${views}/accounting"
+          work="$(mktemp -d)"
+          trap 'rm -rf "$work"' EXIT
+
+          for file in login.blade.php app.blade.php; do
+            echo "Downloading and validating accounting view: $file"
+            curl --fail --silent --show-error --location --max-time 45 \
+              "https://raw.githubusercontent.com/barakbabyco-lab/kargozar-website/main/backend/resources/views/accounting/$file" \
+              --output "$work/$file"
+            test -s "$work/$file"
+            grep -q '<!doctype html>' "$work/$file"
+            grep -q 'حسابداری کارگزار' "$work/$file"
+          done
+          grep -q "const API='/api/v1'" "$work/login.blade.php"
+          grep -q "kargozar_access_token" "$work/login.blade.php"
+          grep -q "id=\"app\"" "$work/app.blade.php"
+
+          echo "Ensuring the accounting views directory exists."
+          mkdir_code="$(curl --silent --show-error --connect-timeout 15 --max-time 45 \
+            --output "$work/mkdir.json" --write-out "%{http_code}" \
+            --get --header "Authorization: cpanel ${CPANEL_USERNAME}:${CPANEL_API_TOKEN}" \
+            "https://${CPANEL_HOST}:2083/json-api/cpanel" \
+            --data-urlencode "cpanel_jsonapi_user=${CPANEL_USERNAME}" \
+            --data-urlencode "cpanel_jsonapi_apiversion=2" \
+            --data-urlencode "cpanel_jsonapi_module=Fileman" \
+            --data-urlencode "cpanel_jsonapi_func=mkdir" \
+            --data-urlencode "path=${views}" \
+            --data-urlencode "name=accounting" \
+            --data-urlencode "permissions=0755")"
+          [[ "$mkdir_code" == "200" ]]
+          python3 - "$work/mkdir.json" <<'PY'
+          import json,sys
+          o=json.load(open(sys.argv[1]))
+          r=o.get("cpanelresult",{})
+          if r.get("event",{}).get("result") != 1:
+              reason=" ".join(str(x.get("reason","")) for x in r.get("data",[]) if isinstance(x,dict))
+              if "exist" not in reason.lower():
+                  print("Directory create response:",o)
+                  raise SystemExit("Could not ensure accounting views directory.")
+          PY
+
+          for file in login.blade.php app.blade.php; do
+            echo "Backing up any existing live $file and publishing the repository version."
+            code="$(curl --silent --show-error --connect-timeout 15 --max-time 45 --get \
+              --output "$work/current-$file.json" --write-out "%{http_code}" \
+              --header "Authorization: cpanel ${CPANEL_USERNAME}:${CPANEL_API_TOKEN}" \
+              "$base/Fileman/get_file_content" \
+              --data-urlencode "dir=$target" --data-urlencode "file=$file" \
+              --data-urlencode "to_charset=utf-8")"
+            [[ "$code" == "200" ]]
+            if python3 - "$work/current-$file.json" <<'PY'
+          import json,sys
+          o=json.load(open(sys.argv[1]))
+          d=o.get("data",{})
+          raise SystemExit(0 if o.get("status")==1 and isinstance(d,dict) and d.get("content") else 1)
+          PY
+            then
+              python3 - "$work/current-$file.json" "$work/backup-$file" <<'PY'
+          import json,sys
+          o=json.load(open(sys.argv[1]))
+          open(sys.argv[2],"w",encoding="utf-8").write(o["data"]["content"])
+          PY
+              backup="${file}.pre-accounting-$(date -u +%Y%m%dT%H%M%SZ)"
+              code="$(curl --silent --show-error --connect-timeout 15 --max-time 60 \
+                --output "$work/backup-result-$file.json" --write-out "%{http_code}" \
+                --request POST --header "Authorization: cpanel ${CPANEL_USERNAME}:${CPANEL_API_TOKEN}" \
+                --data-urlencode "dir=$target" --data-urlencode "file=$backup" \
+                --data-urlencode "content@$work/backup-$file" --data-urlencode "charset=utf-8" \
+                "$base/Fileman/save_file_content")"
+              [[ "$code" == "200" ]]
+              python3 - "$work/backup-result-$file.json" <<'PY'
+          import json,sys
+          if json.load(open(sys.argv[1])).get("status") != 1: raise SystemExit("Live view backup failed.")
+          PY
+            fi
+
+            code="$(curl --silent --show-error --connect-timeout 15 --max-time 60 \
+              --output "$work/save-$file.json" --write-out "%{http_code}" \
+              --request POST --header "Authorization: cpanel ${CPANEL_USERNAME}:${CPANEL_API_TOKEN}" \
+              --data-urlencode "dir=$target" --data-urlencode "file=$file" \
+              --data-urlencode "content@$work/$file" --data-urlencode "charset=utf-8" \
+              "$base/Fileman/save_file_content")"
+            [[ "$code" == "200" ]]
+            python3 - "$work/save-$file.json" <<'PY'
+          import json,sys
+          o=json.load(open(sys.argv[1]))
+          if o.get("status") != 1: raise SystemExit("Publishing accounting view failed: "+str(o.get("errors")))
+          PY
+
+            code="$(curl --silent --show-error --connect-timeout 15 --max-time 45 --get \
+              --output "$work/verify-$file.json" --write-out "%{http_code}" \
+              --header "Authorization: cpanel ${CPANEL_USERNAME}:${CPANEL_API_TOKEN}" \
+              "$base/Fileman/get_file_content" \
+              --data-urlencode "dir=$target" --data-urlencode "file=$file" \
+              --data-urlencode "to_charset=utf-8")"
+            [[ "$code" == "200" ]]
+            python3 - "$work/verify-$file.json" "$work/live-$file" <<'PY'
+          import json,sys
+          o=json.load(open(sys.argv[1]))
+          if o.get("status") != 1: raise SystemExit("Could not read back the published accounting view.")
+          open(sys.argv[2],"w",encoding="utf-8").write(o.get("data",{}).get("content",""))
+          PY
+            cmp --silent "$work/$file" "$work/live-$file"
+            echo "Verified live accounting view: $file"
+          done
+          echo "SUCCESS: both accounting views are backed up (when previously present), published, and byte-for-byte verified."
