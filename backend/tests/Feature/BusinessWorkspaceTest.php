@@ -104,4 +104,79 @@ class BusinessWorkspaceTest extends TestCase
             ->assertJsonCount(1, 'data')
             ->assertJsonPath('data.0.display_name', 'کسب‌وکار من');
     }
+
+    public function test_business_owner_can_update_business_profile_and_accounting_settings(): void
+    {
+        $customer = Customer::create(['mobile' => '09121110006', 'status' => 'active']);
+        $token = $customer->createToken('settings-test')->plainTextToken;
+        $business = Business::create([
+            'owner_customer_id' => $customer->id,
+            'display_name' => 'فروشگاه قبلی',
+            'status' => 'active',
+            'timezone' => 'Asia/Tehran',
+            'base_currency' => 'IRR',
+        ]);
+        $business->memberships()->create([
+            'customer_id' => $customer->id,
+            'role' => 'owner',
+            'status' => 'active',
+            'joined_at' => now(),
+        ]);
+
+        $this->withToken($token)
+            ->withHeader('X-Business-Id', (string) $business->id)
+            ->patchJson('/api/v1/businesses/'.$business->id, [
+                'display_name' => 'فروشگاه جدید',
+                'legal_name' => 'شرکت نمونه',
+                'timezone' => 'Asia/Tehran',
+                'base_currency' => 'IRT',
+                'settings' => [
+                    'national_id' => '1234567890',
+                    'tax_enabled' => true,
+                    'default_tax_rate' => 10,
+                    'invoice_prefix' => 'BAR',
+                ],
+            ])
+            ->assertOk()
+            ->assertJsonPath('data.display_name', 'فروشگاه جدید')
+            ->assertJsonPath('data.base_currency', 'IRT')
+            ->assertJsonPath('data.settings.national_id', '1234567890')
+            ->assertJsonPath('data.settings.tax_enabled', true)
+            ->assertJsonPath('data.settings.invoice_prefix', 'BAR');
+
+        $this->assertDatabaseHas('businesses', [
+            'id' => $business->id,
+            'display_name' => 'فروشگاه جدید',
+            'base_currency' => 'IRT',
+        ]);
+    }
+
+    public function test_non_manager_cannot_update_business_settings(): void
+    {
+        $owner = Customer::create(['mobile' => '09121110007', 'status' => 'active']);
+        $member = Customer::create(['mobile' => '09121110008', 'status' => 'active']);
+        $business = Business::create([
+            'owner_customer_id' => $owner->id,
+            'display_name' => 'فضای مشترک',
+            'status' => 'active',
+        ]);
+        $business->memberships()->create([
+            'customer_id' => $member->id,
+            'role' => 'viewer',
+            'status' => 'active',
+            'joined_at' => now(),
+        ]);
+        $token = $member->createToken('viewer')->plainTextToken;
+
+        $this->withToken($token)
+            ->withHeader('X-Business-Id', (string) $business->id)
+            ->patchJson('/api/v1/businesses/'.$business->id, [
+                'display_name' => 'تغییر غیرمجاز',
+                'timezone' => 'Asia/Tehran',
+                'base_currency' => 'IRR',
+            ])
+            ->assertForbidden()
+            ->assertJsonPath('error.code', 'BUSINESS_SETTINGS_FORBIDDEN');
+    }
+
 }
