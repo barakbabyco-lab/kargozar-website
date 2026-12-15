@@ -27,7 +27,9 @@ class BusinessSequenceService
             throw new RuntimeException('Business sequence is not initialized.');
         }
 
-        $number = (int) $sequence->next_value;
+        // Party codes use the fixed eight-digit accounting range, including legacy workspaces.
+        $minimum = $sequenceKey === 'party' ? 10001122 : 1;
+        $number = max((int) $sequence->next_value, $minimum);
 
         DB::table('business_sequences')
             ->where('id', $sequence->id)
