@@ -132,7 +132,7 @@ class BrandingAssetProcessor
             if ($alpha >= 120 || $this->distance($this->rgb($rgba), $average) > 48) {
                 return;
             }
-            imagesetpixel($image, $x, $y, imagecolorallocatealpha($image, 0, 0, 0, 127));
+            imagesetpixel($image, $x, $y, $transparent);
             $queue->enqueue([$x, $y]);
         };
 
@@ -185,8 +185,6 @@ class BrandingAssetProcessor
         $transparent = imagecolorallocatealpha($trimmed, 0, 0, 0, 127);
         imagefill($trimmed, 0, 0, $transparent);
         imagecopy($trimmed, $image, 0, 0, $minX, $minY, imagesx($trimmed), imagesy($trimmed));
-        imagedestroy($image);
-
         return $trimmed;
     }
 
