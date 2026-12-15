@@ -213,6 +213,7 @@ class BusinessWorkspaceTest extends TestCase
                 'file' => UploadedFile::fake()->image('logo.png', 320, 120),
             ], ['Accept' => 'application/json']);
 
+        $response->dump();
         $response->assertOk()
             ->assertJsonPath('data.asset', 'logo')
             ->assertJsonPath('data.width', 1200)
