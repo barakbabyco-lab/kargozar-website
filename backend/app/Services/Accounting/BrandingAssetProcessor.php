@@ -38,7 +38,7 @@ class BrandingAssetProcessor
                 throw new RuntimeException('ابعاد تصویر بیش از حد مجاز است.');
             }
 
-            $max = 1800;
+            $max = 1400;
             if (max($width, $height) > $max) {
                 $scale = $max / max($width, $height);
                 $scaled = imagecreatetruecolor((int) round($width * $scale), (int) round($height * $scale));
@@ -136,7 +136,7 @@ class BrandingAssetProcessor
                 return;
             }
             imagesetpixel($image, $x, $y, $transparent);
-            $queue->enqueue([$x, $y]);
+            $queue->enqueue(($y * $width) + $x);
         };
 
         for ($x = 0; $x < $width; $x++) {
@@ -149,7 +149,9 @@ class BrandingAssetProcessor
         }
 
         while (! $queue->isEmpty()) {
-            [$x, $y] = $queue->dequeue();
+            $position = $queue->dequeue();
+            $x = $position % $width;
+            $y = intdiv($position, $width);
             foreach ([[$x - 1, $y], [$x + 1, $y], [$x, $y - 1], [$x, $y + 1]] as [$nx, $ny]) {
                 if ($nx >= 0 && $ny >= 0 && $nx < $width && $ny < $height) {
                     $enqueue($nx, $ny);
