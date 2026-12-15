@@ -6,10 +6,14 @@ use App\Http\Controllers\Controller;
 use App\Models\Business;
 use App\Models\BusinessMembership;
 use App\Models\BusinessWarehouse;
+use App\Services\Accounting\BrandingAssetProcessor;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
 class BusinessWorkspaceController extends Controller
 {
@@ -165,6 +169,8 @@ class BusinessWorkspaceController extends Controller
             'settings.default_tax_rate' => ['nullable', 'numeric', 'min:0', 'max:100'],
             'settings.invoice_prefix' => ['nullable', 'string', 'max:12'],
             'settings.invoice_footer' => ['nullable', 'string', 'max:1000'],
+            'settings.document_header_name' => ['nullable', 'string', 'max:160'],
+            'settings.document_subtitle' => ['nullable', 'string', 'max:500'],
             'settings.logo_url' => ['nullable', 'url', 'max:500'],
             'settings.stamp_url' => ['nullable', 'url', 'max:500'],
             'settings.signature_url' => ['nullable', 'url', 'max:500'],
@@ -191,6 +197,81 @@ class BusinessWorkspaceController extends Controller
         $business->save();
 
         return response()->json(['data' => $business->fresh()]);
+    }
+
+    public function uploadBrandingAsset(Request $request, string $asset, BrandingAssetProcessor $processor): JsonResponse
+    {
+        /** @var Business $business */
+        $business = $request->attributes->get('current_business');
+        $membership = $request->attributes->get('business_membership');
+
+        if (! $membership || ! in_array($membership->role, ['owner', 'admin'], true)) {
+            return response()->json([
+                'error' => ['code' => 'BUSINESS_SETTINGS_FORBIDDEN', 'message' => 'فقط مالک یا مدیر می‌تواند فایل‌های اسناد را تغییر دهد.'],
+            ], 403);
+        }
+
+        if (! in_array($asset, ['logo', 'stamp', 'signature'], true)) {
+            return response()->json([
+                'error' => ['code' => 'INVALID_BRANDING_ASSET', 'message' => 'نوع فایل درخواستی معتبر نیست.'],
+            ], 422);
+        }
+
+        $validator = Validator::make($request->all(), [
+            'file' => ['required', 'file', 'image', 'mimes:jpg,jpeg,png,webp', 'max:12288'],
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'error' => ['code' => 'INVALID_BRANDING_FILE', 'message' => 'فایل باید تصویر PNG، JPG یا WEBP و حداکثر ۱۲ مگابایت باشد.', 'details' => $validator->errors()],
+            ], 422);
+        }
+
+        $file = $request->file('file');
+        $originalName = Str::uuid().'.'.$file->guessExtension();
+        $originalPath = $file->storeAs('business-branding/'.$business->id.'/originals', $originalName, 'local');
+
+        try {
+            $processed = $processor->process($file, $asset, (int) $business->id);
+        } catch (\RuntimeException $exception) {
+            Storage::disk('local')->delete($originalPath);
+            $status = str_contains($exception->getMessage(), 'افزونه GD') ? 503 : 422;
+            return response()->json([
+                'error' => ['code' => 'BRANDING_IMAGE_PROCESSING_FAILED', 'message' => $exception->getMessage()],
+            ], $status);
+        }
+
+        $settings = $business->settings ?? [];
+        $urlKey = $asset.'_url';
+        $pathKey = $asset.'_path';
+        $originalKey = $asset.'_original_path';
+        $oldPath = $settings[$pathKey] ?? null;
+        $oldOriginal = $settings[$originalKey] ?? null;
+
+        $settings[$urlKey] = $processed['url'];
+        $settings[$pathKey] = $processed['path'];
+        $settings[$originalKey] = $originalPath;
+        $settings[$asset.'_dimensions'] = $processed['width'].'x'.$processed['height'];
+        $settings[$asset.'_processed_at'] = now()->toIso8601String();
+        $business->forceFill(['settings' => $settings])->save();
+
+        $ownedPrefix = 'accounting-assets/'.$business->id.'/';
+        if (is_string($oldPath) && str_starts_with($oldPath, $ownedPrefix) && $oldPath !== $processed['path']) {
+            File::delete(public_path($oldPath));
+        }
+        if (is_string($oldOriginal) && str_starts_with($oldOriginal, 'business-branding/'.$business->id.'/')) {
+            Storage::disk('local')->delete($oldOriginal);
+        }
+
+        return response()->json([
+            'data' => [
+                'asset' => $asset,
+                'url' => $processed['url'],
+                'width' => $processed['width'],
+                'height' => $processed['height'],
+                'business' => $business->fresh(),
+            ],
+        ]);
     }
 
     public function show(Request $request): JsonResponse
