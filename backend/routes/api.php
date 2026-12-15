@@ -3,6 +3,17 @@
 use App\Http\Controllers\Api\V1\Auth\LogoutController;
 use App\Http\Controllers\Api\V1\Auth\OtpController;
 use App\Http\Controllers\Api\V1\CustomerAccountController;
+use App\Http\Controllers\Api\V1\BusinessWorkspaceController;
+use App\Http\Controllers\Api\V1\Accounting\InvoiceController;
+use App\Http\Controllers\Api\V1\Accounting\ItemController;
+use App\Http\Controllers\Api\V1\Accounting\PartyController;
+use App\Http\Controllers\Api\V1\Accounting\WarehouseController;
+use App\Http\Controllers\Api\V1\Accounting\InventoryDocumentController;
+use App\Http\Controllers\Api\V1\Accounting\JournalEntryController;
+use App\Http\Controllers\Api\V1\Accounting\AccountController;
+use App\Http\Controllers\Api\V1\Accounting\AccountingPeriodController;
+use App\Http\Controllers\Api\V1\Accounting\CashAccountController;
+use App\Http\Controllers\Api\V1\Accounting\TreasuryController;
 use App\Http\Controllers\Api\V1\ServiceCategoryController;
 use App\Http\Controllers\Api\V1\ServiceController;
 use App\Http\Controllers\Api\V1\ServiceRequestController;
@@ -59,6 +70,52 @@ Route::prefix('v1')->group(function (): void {
         });
 
     Route::middleware('auth:sanctum')->group(function (): void {
+        Route::get('businesses', [BusinessWorkspaceController::class, 'index']);
+        Route::post('businesses', [BusinessWorkspaceController::class, 'store']);
+        Route::get('businesses/{business}', [BusinessWorkspaceController::class, 'show'])
+            ->middleware('business.context');
+
+        Route::prefix('accounting')->middleware('business.context')->group(function (): void {
+            Route::get('periods', [AccountingPeriodController::class, 'index']);
+            Route::post('periods', [AccountingPeriodController::class, 'store']);
+            Route::post('periods/{period}/close', [AccountingPeriodController::class, 'close']);
+            Route::post('periods/{period}/reopen', [AccountingPeriodController::class, 'reopen']);
+            Route::apiResource('parties', PartyController::class);
+            Route::apiResource('items', ItemController::class);
+            Route::apiResource('warehouses', WarehouseController::class);
+            Route::get('accounts', [AccountController::class, 'index']);
+            Route::post('accounts', [AccountController::class, 'store']);
+            Route::patch('accounts/{account}', [AccountController::class, 'update']);
+            Route::delete('accounts/{account}', [AccountController::class, 'destroy']);
+            Route::get('general-ledger', [JournalEntryController::class, 'generalLedger']);
+            Route::get('party-ledger', [JournalEntryController::class, 'partyLedger']);
+            Route::get('journal-entries', [JournalEntryController::class, 'index']);
+            Route::post('journal-entries', [JournalEntryController::class, 'store']);
+            Route::get('trial-balance', [JournalEntryController::class, 'trialBalance']);
+            Route::get('party-balances', [JournalEntryController::class, 'partyBalances']);
+            Route::get('account-reconciliation', [JournalEntryController::class, 'reconciliation']);
+            Route::get('journal-entries/{entry}', [JournalEntryController::class, 'show']);
+            Route::get('inventory-balances', [InventoryDocumentController::class, 'balances']);
+            Route::get('cash-accounts', [CashAccountController::class, 'index']);
+            Route::post('cash-accounts', [CashAccountController::class, 'store']);
+            Route::get('treasury-open-invoices', [TreasuryController::class, 'openInvoices']);
+            Route::get('treasury-documents', [TreasuryController::class, 'index']);
+            Route::post('treasury-documents', [TreasuryController::class, 'store']);
+            Route::get('treasury-documents/{document}', [TreasuryController::class, 'show']);
+            Route::post('treasury-documents/{document}/post', [TreasuryController::class, 'post']);
+            Route::get('inventory-documents', [InventoryDocumentController::class, 'index']);
+            Route::post('inventory-documents', [InventoryDocumentController::class, 'store']);
+            Route::get('inventory-documents/{document}', [InventoryDocumentController::class, 'show']);
+            Route::post('inventory-documents/{document}/post', [InventoryDocumentController::class, 'post']);
+            Route::delete('inventory-documents/{document}', [InventoryDocumentController::class, 'destroy']);
+            Route::get('{kind}-invoices', [InvoiceController::class, 'index'])->whereIn('kind', ['sales', 'purchase']);
+            Route::post('{kind}-invoices', [InvoiceController::class, 'store'])->whereIn('kind', ['sales', 'purchase']);
+            Route::get('{kind}-invoices/{invoice}', [InvoiceController::class, 'show'])->whereIn('kind', ['sales', 'purchase']);
+            Route::patch('{kind}-invoices/{invoice}', [InvoiceController::class, 'update'])->whereIn('kind', ['sales', 'purchase']);
+            Route::post('{kind}-invoices/{invoice}/post', [InvoiceController::class, 'post'])->whereIn('kind', ['sales', 'purchase']);
+            Route::delete('{kind}-invoices/{invoice}', [InvoiceController::class, 'destroy'])->whereIn('kind', ['sales', 'purchase']);
+        });
+
         Route::post('auth/logout', LogoutController::class);
         Route::get('me', [CustomerAccountController::class, 'show']);
         Route::patch('me/profile', [CustomerAccountController::class, 'update']);
