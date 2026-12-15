@@ -101,6 +101,8 @@ class BrandingAssetProcessor
 
     private function removeUniformEdgeBackground(\GdImage $image): void
     {
+        imagealphablending($image, false);
+        imagesavealpha($image, true);
         $width = imagesx($image);
         $height = imagesy($image);
         if ($width < 3 || $height < 3) {
