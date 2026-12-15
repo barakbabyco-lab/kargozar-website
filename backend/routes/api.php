@@ -77,7 +77,7 @@ Route::prefix('v1')->group(function (): void {
             Route::apiResource('parties', PartyController::class);
             Route::apiResource('items', ItemController::class);
             Route::apiResource('warehouses', WarehouseController::class);
-            Route::get('accounts', [JournalEntryController::class, 'accounts']);
+            Route::get('accounts', [AccountController::class, 'index']);\n            Route::post('accounts', [AccountController::class, 'store']);\n            Route::patch('accounts/{account}', [AccountController::class, 'update']);\n            Route::delete('accounts/{account}', [AccountController::class, 'destroy']);
             Route::get('general-ledger', [JournalEntryController::class, 'generalLedger']);
             Route::get('party-ledger', [JournalEntryController::class, 'partyLedger']);
             Route::get('journal-entries', [JournalEntryController::class, 'index']);
