@@ -85,9 +85,26 @@ class AccountController extends Controller
         $parentId = array_key_exists('parent_id', $data) ? $data['parent_id'] : $record->parent_id;
         if ($parentId) {
             $parent = BusinessAccount::query()->where('business_id', $businessId)->find($parentId);
-            if (! $parent || $parent->id === $record->id || $parent->category !== $category || $parent->allow_posting) {
+            if (! $parent || $parent->category !== $category || $parent->allow_posting) {
                 return response()->json(['error' => ['code' => 'INVALID_ACCOUNT_PARENT', 'message' => 'حساب بالادستی معتبر نیست.']], 422);
             }
+            $ancestor = $parent;
+            while ($ancestor) {
+                if ($ancestor->id === $record->id) {
+                    return response()->json(['error' => ['code' => 'ACCOUNT_HIERARCHY_CYCLE', 'message' => 'ساختار حساب‌ها نمی‌تواند چرخه ایجاد کند.']], 422);
+                }
+                $ancestor = $ancestor->parent_id
+                    ? BusinessAccount::query()->where('business_id', $businessId)->find($ancestor->parent_id)
+                    : null;
+            }
+        }
+        $hasFinancialUsage = DB::table('journal_entry_lines')->where('business_account_id', $record->id)->exists()
+            || DB::table('business_cash_accounts')->where('business_account_id', $record->id)->exists();
+        if ($hasFinancialUsage && (isset($data['category']) || isset($data['normal_balance']))) {
+            return response()->json(['error' => ['code' => 'ACCOUNT_FINANCIAL_HISTORY_LOCKED', 'message' => 'گروه و ماهیت حساب دارای سابقه مالی قابل تغییر نیست.']], 409);
+        }
+        if (($data['is_active'] ?? true) === false && $hasFinancialUsage) {
+            return response()->json(['error' => ['code' => 'ACCOUNT_FINANCIAL_HISTORY_LOCKED', 'message' => 'حساب دارای سابقه مالی یا وابستگی فعال قابل غیرفعال‌سازی نیست.']], 409);
         }
         if (isset($data['category']) && $record->children()->exists()) {
             return response()->json(['error' => ['code' => 'ACCOUNT_HAS_CHILDREN', 'message' => 'گروه حساب دارای زیرحساب است و گروه آن قابل تغییر نیست.']], 409);
