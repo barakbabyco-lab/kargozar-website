@@ -199,7 +199,7 @@ class BusinessWorkspaceController extends Controller
         return response()->json(['data' => $business->fresh()]);
     }
 
-    public function uploadBrandingAsset(Request $request, string $asset, BrandingAssetProcessor $processor): JsonResponse
+    public function uploadBrandingAsset(Request $request, string $businessRouteId, string $asset, BrandingAssetProcessor $processor): JsonResponse
     {
         /** @var Business $business */
         $business = $request->attributes->get('current_business');
