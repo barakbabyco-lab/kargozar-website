@@ -59,6 +59,7 @@ class PartyController extends Controller
             $party = BusinessParty::create([
                 ...$data,
                 'business_id' => $businessId,
+                // Ignore any client-supplied code; reserve the next value inside this transaction.
                 'code' => $sequences->next($businessId, 'party'),
             ]);
             if ($amount > 0) {
