@@ -147,8 +147,9 @@ try {
     if (strtolower((string) $customerEngine) !== 'innodb') throw new RuntimeException('The customers table was not converted to InnoDB.');
     if ($missing) throw new RuntimeException('Accounting tables are missing after migration: '.implode(', ', $missing));
 
-    $recorded = Illuminate\Support\Facades\DB::table('migrations')->whereIn('migration', $migrationFiles)->pluck('migration')->all();
-    $notRecorded = array_values(array_diff($migrationFiles, $recorded));
+    $migrationNames = array_map(static fn ($file) => substr($file, 0, -4), $migrationFiles);
+    $recorded = Illuminate\Support\Facades\DB::table('migrations')->whereIn('migration', $migrationNames)->pluck('migration')->all();
+    $notRecorded = array_values(array_diff($migrationNames, $recorded));
     if ($notRecorded) throw new RuntimeException('Migration records are missing: '.implode(', ', $notRecorded));
 
     $result = ['ok'=>true,'code_backup'=>basename($codeBackup),'database_backup'=>basename($dbBackup),'customer_engine'=>$customerEngine,'accounting_tables_verified'=>count($requiredTables),'migrations'=>$migrationOutput];
