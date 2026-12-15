@@ -11,6 +11,7 @@ use App\Http\Controllers\Api\V1\Accounting\WarehouseController;
 use App\Http\Controllers\Api\V1\Accounting\InventoryDocumentController;
 use App\Http\Controllers\Api\V1\Accounting\JournalEntryController;
 use App\Http\Controllers\Api\V1\Accounting\AccountController;
+use App\Http\Controllers\Api\V1\Accounting\AccountingPeriodController;
 use App\Http\Controllers\Api\V1\Accounting\CashAccountController;
 use App\Http\Controllers\Api\V1\Accounting\TreasuryController;
 use App\Http\Controllers\Api\V1\ServiceCategoryController;
@@ -75,6 +76,10 @@ Route::prefix('v1')->group(function (): void {
             ->middleware('business.context');
 
         Route::prefix('accounting')->middleware('business.context')->group(function (): void {
+            Route::get('periods', [AccountingPeriodController::class, 'index']);
+            Route::post('periods', [AccountingPeriodController::class, 'store']);
+            Route::post('periods/{period}/close', [AccountingPeriodController::class, 'close']);
+            Route::post('periods/{period}/reopen', [AccountingPeriodController::class, 'reopen']);
             Route::apiResource('parties', PartyController::class);
             Route::apiResource('items', ItemController::class);
             Route::apiResource('warehouses', WarehouseController::class);
