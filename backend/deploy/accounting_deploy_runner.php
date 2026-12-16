@@ -150,14 +150,36 @@ try {
         'purchase_invoice_lines','business_warehouses','inventory_documents','inventory_document_lines',
         'inventory_balances','business_accounts','journal_entries','journal_entry_lines',
         'business_cash_accounts','treasury_documents','treasury_allocations','business_accounting_periods','business_cheques',
+        'business_cost_centers','business_projects','accounting_journal_templates','journal_entry_attachments',
+        'business_currencies','business_exchange_rates',
     ];
     $missing = [];
     foreach ($requiredTables as $table) if (! Illuminate\Support\Facades\Schema::hasTable($table)) $missing[] = $table;
+    $requiredColumns = [
+        'business_parties' => ['parent_id'],
+        'journal_entries' => ['document_number_2', 'document_number_3'],
+        'journal_entry_lines' => ['cost_center_id', 'project_id', 'currency_code', 'exchange_rate', 'foreign_debit', 'foreign_credit'],
+        'sales_invoices' => ['currency_code', 'exchange_rate', 'foreign_subtotal', 'foreign_discount_total', 'foreign_tax_total', 'foreign_grand_total'],
+        'purchase_invoices' => ['currency_code', 'exchange_rate', 'foreign_subtotal', 'foreign_discount_total', 'foreign_tax_total', 'foreign_grand_total'],
+        'sales_invoice_lines' => ['foreign_unit_price', 'foreign_discount_amount', 'foreign_line_total'],
+        'purchase_invoice_lines' => ['foreign_unit_price', 'foreign_discount_amount', 'foreign_line_total'],
+        'treasury_documents' => ['currency_code', 'exchange_rate', 'foreign_amount'],
+        'treasury_allocations' => ['foreign_amount'],
+    ];
+    $missingColumns = [];
+    foreach ($requiredColumns as $table => $columns) {
+        foreach ($columns as $column) {
+            if (Illuminate\Support\Facades\Schema::hasTable($table) && ! Illuminate\Support\Facades\Schema::hasColumn($table, $column)) {
+                $missingColumns[] = $table.'.'.$column;
+            }
+        }
+    }
     $customerEngine = Illuminate\Support\Facades\DB::selectOne(
         'SELECT ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ?', ['customers']
     )?->ENGINE;
     if (strtolower((string) $customerEngine) !== 'innodb') throw new RuntimeException('The customers table was not converted to InnoDB.');
     if ($missing) throw new RuntimeException('Accounting tables are missing after migration: '.implode(', ', $missing));
+    if ($missingColumns) throw new RuntimeException('Accounting columns are missing after migration: '.implode(', ', $missingColumns));
 
     $migrationNames = array_map(static fn ($file) => substr($file, 0, -4), $migrationFiles);
     $recorded = Illuminate\Support\Facades\DB::table('migrations')->whereIn('migration', $migrationNames)->pluck('migration')->all();
