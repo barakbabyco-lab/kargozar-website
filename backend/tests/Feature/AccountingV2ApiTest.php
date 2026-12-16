@@ -53,7 +53,6 @@ class AccountingV2ApiTest extends TestCase
 
     public function test_master_data_endpoints_assign_business_scoped_codes(): void
     {
-        fwrite(STDERR, 'MASTER_DATA_TEST_STARTED'.PHP_EOL);
         $this->withHeaders($this->businessHeaders())
             ->postJson('/api/v1/accounting-v2/parties', [
                 'name' => 'مشتری آزمون',
