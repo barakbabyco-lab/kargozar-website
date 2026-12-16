@@ -1160,6 +1160,80 @@ class AccountingV2ApiTest extends TestCase
             ->assertNotFound();
     }
 
+    public function test_closed_fiscal_period_blocks_posting_and_requires_draft_resolution(): void
+    {
+        $period = $this->withHeaders($this->businessHeaders())
+            ->postJson('/api/v1/accounting-v2/periods', [
+                'name' => 'سال مالی ۱۴۰۵',
+                'starts_on' => '2026-01-01',
+                'ends_on' => '2026-12-31',
+            ])
+            ->assertCreated()
+            ->json('data');
+
+        $party = Party::query()->create([
+            'business_id' => $this->business->id,
+            'code' => 1,
+            'name' => 'مشتری دوره مالی',
+            'kind' => 'customer',
+            'is_active' => true,
+        ]);
+        $item = Item::query()->create([
+            'business_id' => $this->business->id,
+            'code' => 1,
+            'name' => 'کالای دوره مالی',
+            'kind' => 'goods',
+            'unit' => 'عدد',
+            'sale_price' => 100000,
+            'purchase_price' => 70000,
+            'tax_rate' => 0,
+            'tracks_inventory' => true,
+            'is_active' => true,
+        ]);
+
+        $draft = $this->withHeaders($this->businessHeaders())
+            ->postJson('/api/v1/accounting-v2/sales-invoices', [
+                'party_id' => $party->id,
+                'invoice_date' => '2026-12-17',
+                'settlement_type' => 'cash',
+                'lines' => [['item_id' => $item->id, 'quantity' => 1]],
+            ])
+            ->assertCreated();
+        $draftId = $draft->json('data.id');
+
+        $this->withHeaders($this->businessHeaders())
+            ->postJson('/api/v1/accounting-v2/periods/'.$period['id'].'/close')
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('period');
+
+        $this->withHeaders($this->businessHeaders())
+            ->deleteJson('/api/v1/accounting-v2/sales-invoices/'.$draftId)
+            ->assertOk();
+
+        $this->withHeaders($this->businessHeaders())
+            ->postJson('/api/v1/accounting-v2/periods/'.$period['id'].'/close')
+            ->assertOk()
+            ->assertJsonPath('data.status', 'closed');
+
+        $accounts = app(\App\Services\AccountingV2\AccountBootstrapService::class)->ensure($this->business->id);
+        $this->withHeaders($this->businessHeaders())
+            ->postJson('/api/v1/accounting-v2/journal-entries', [
+                'entry_date' => '2026-12-20',
+                'description' => 'سند در دوره بسته',
+                'lines' => [
+                    ['account_id' => $accounts['1100']->id, 'debit' => 10000, 'credit' => 0],
+                    ['account_id' => $accounts['3100']->id, 'debit' => 0, 'credit' => 10000],
+                ],
+            ])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('date');
+
+        $this->withHeaders($this->businessHeaders())
+            ->postJson('/api/v1/accounting-v2/periods/'.$period['id'].'/reopen')
+            ->assertOk()
+            ->assertJsonPath('data.status', 'open');
+    }
+
     public function test_business_context_rejects_an_unrelated_business(): void
     {
         $other = Business::query()->create([
