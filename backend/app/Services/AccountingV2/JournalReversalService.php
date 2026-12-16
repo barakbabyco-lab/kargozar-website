@@ -30,6 +30,8 @@ class JournalReversalService
                 ]);
             }
 
+            app(PeriodGuard::class)->assertOpen($businessId, $reversalDate);
+
             if ($original->lines->isEmpty()) {
                 throw ValidationException::withMessages(['entry' => 'سند بدون ردیف قابل برگشت نیست.']);
             }
