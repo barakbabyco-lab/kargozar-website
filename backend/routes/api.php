@@ -107,6 +107,7 @@ Route::prefix('v1')->group(function (): void {
             Route::post('cash-accounts', [AccountingV2CashAccountController::class, 'store']);
             Route::get('cash-transactions', [AccountingV2CashTransactionController::class, 'index']);
             Route::post('cash-transactions', [AccountingV2CashTransactionController::class, 'store']);
+            Route::post('cash-transactions/{transaction}/reverse', [AccountingV2CashTransactionController::class, 'reverse']);
             Route::get('inventory/balances', [AccountingV2InventoryController::class, 'balances']);
             Route::get('inventory/movements', [AccountingV2InventoryController::class, 'movements']);
             Route::get('warehouses', [AccountingV2WarehouseController::class, 'index']);
