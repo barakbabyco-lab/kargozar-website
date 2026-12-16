@@ -218,17 +218,27 @@ class InventoryDocumentController extends Controller
 
     public function destroy(Request $request, int $document): JsonResponse
     {
-        $record = InventoryDocument::query()
-            ->where('business_id', $request->attributes->get('current_business')->id)
-            ->findOrFail($document);
+        $businessId = (int) $request->attributes->get('current_business')->id;
+        $deleted = DB::transaction(function () use ($businessId, $document): bool {
+            $record = InventoryDocument::query()
+                ->where('business_id', $businessId)
+                ->lockForUpdate()
+                ->findOrFail($document);
 
-        if ($record->status !== 'draft') {
+            if ($record->status !== 'draft') {
+                return false;
+            }
+
+            $record->delete();
+
+            return true;
+        });
+
+        if (! $deleted) {
             return response()->json([
                 'error' => ['code' => 'INVENTORY_DOCUMENT_LOCKED', 'message' => 'سند تأییدشده قابل حذف نیست.'],
             ], 409);
         }
-
-        $record->delete();
 
         return response()->json(['data' => ['deleted' => true]]);
     }
