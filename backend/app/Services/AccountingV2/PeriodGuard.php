@@ -11,12 +11,12 @@ class PeriodGuard
     {
         $period = AccountingPeriod::query()
             ->where('business_id', $businessId)
-            ->where('status', 'closed')
             ->whereDate('starts_on', '<=', $date)
             ->whereDate('ends_on', '>=', $date)
+            ->lockForUpdate()
             ->first();
 
-        if ($period) {
+        if ($period && $period->status === 'closed') {
             throw ValidationException::withMessages([
                 'date' => 'دوره مالی «'.$period->name.'» بسته است و ثبت سند در این تاریخ مجاز نیست.',
             ]);
