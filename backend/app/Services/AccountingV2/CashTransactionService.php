@@ -111,7 +111,7 @@ class CashTransactionService
                 'source_type' => 'cash_'.$validated['type'],
                 'source_id' => $transaction->id,
                 'status' => 'posted',
-                'description' => $validated['description'] ?: match ($validated['type']) {
+                'description' => ($validated['description'] ?? null) ?: match ($validated['type']) {
                     'receipt' => 'رسید دریافت شماره '.$transaction->number,
                     'payment' => 'سند پرداخت شماره '.$transaction->number,
                     'transfer' => 'انتقال وجه شماره '.$transaction->number,
