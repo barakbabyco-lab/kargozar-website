@@ -17,10 +17,17 @@ class AccountingV2FoundationTest extends TestCase
         $this->assertTrue(Schema::hasTable('accounting_v2_sales_invoices'));
         $this->assertTrue(Schema::hasTable('accounting_v2_sales_invoice_lines'));
         $this->assertTrue(Schema::hasTable('accounting_v2_document_sequences'));
+        $this->assertTrue(Schema::hasTable('accounting_v2_accounts'));
+        $this->assertTrue(Schema::hasTable('accounting_v2_journal_entries'));
+        $this->assertTrue(Schema::hasTable('accounting_v2_journal_lines'));
 
         $this->assertFalse(Schema::hasColumn('accounting_v2_sales_invoices', 'due_date'));
         $this->assertTrue(Schema::hasColumn('accounting_v2_sales_invoices', 'invoice_date'));
         $this->assertTrue(Schema::hasColumn('accounting_v2_items', 'default_sales_price'));
         $this->assertTrue(Schema::hasColumn('accounting_v2_sales_invoice_lines', 'unit_price'));
+        $this->assertTrue(Schema::hasColumn('accounting_v2_accounts', 'parent_id'));
+        $this->assertTrue(Schema::hasColumn('accounting_v2_journal_entries', 'entry_date'));
+        $this->assertTrue(Schema::hasColumn('accounting_v2_journal_lines', 'debit'));
+        $this->assertTrue(Schema::hasColumn('accounting_v2_journal_lines', 'credit'));
     }
 }
