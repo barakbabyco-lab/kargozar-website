@@ -83,7 +83,7 @@ Route::prefix('v1')->group(function (): void {
         Route::post('businesses/{business}/branding/{asset}', [BusinessWorkspaceController::class, 'uploadBrandingAsset'])
             ->middleware('business.context');
 
-        Route::prefix('accounting')->middleware('business.context')->group(function (): void {
+        Route::prefix('accounting')->middleware('business.context')->group(function (): void {\n            Route::get('currencies', [AccountingCurrencyController::class, 'index']);\n            Route::post('currencies', [AccountingCurrencyController::class, 'store']);\n            Route::get('exchange-rates', [AccountingCurrencyController::class, 'rates']);\n            Route::post('exchange-rates', [AccountingCurrencyController::class, 'storeRate']);
             Route::get('periods', [AccountingPeriodController::class, 'index']);
             Route::post('periods', [AccountingPeriodController::class, 'store']);
             Route::post('periods/{period}/close', [AccountingPeriodController::class, 'close']);
