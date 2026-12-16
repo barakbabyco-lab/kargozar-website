@@ -537,10 +537,10 @@ class InvoiceController extends Controller
                 $variance = $actualPurchaseReturnCost - $originalPurchaseInventoryCost;
                 if ($variance !== 0) {
                     $adjustment = BusinessAccount::query()->where('business_id', $businessId)
-                        ->where('code', '3900')->where('is_active', true)->where('allow_posting', true)->first();
+                        ->where('code', '5300')->where('is_active', true)->where('allow_posting', true)->first();
                     if (! $adjustment) {
                         abort(response()->json([
-                            'error' => ['code' => 'INVENTORY_ADJUSTMENT_ACCOUNT_REQUIRED', 'message' => 'برای ثبت اختلاف بهای برگشت خرید، حساب تعدیلات موجودی با کد 3900 باید فعال باشد.'],
+                            'error' => ['code' => 'INVENTORY_ADJUSTMENT_ACCOUNT_REQUIRED', 'message' => 'برای ثبت اختلاف بهای برگشت خرید، حساب تعدیلات بهای موجودی با کد 5300 باید فعال باشد.'],
                         ], 409));
                     }
                     $reversalEntry->lines()->create([
