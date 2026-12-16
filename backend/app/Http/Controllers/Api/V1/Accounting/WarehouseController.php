@@ -27,7 +27,6 @@ class WarehouseController extends Controller
     {
         $rows = BusinessWarehouse::query()
             ->where('business_id', $request->attributes->get('current_business')->id)
-            ->where('is_active', true)
             ->orderByDesc('is_default')
             ->orderBy('code')
             ->get(['id', 'code', 'name', 'location', 'is_default', 'is_active']);
