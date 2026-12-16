@@ -459,6 +459,7 @@ class JournalEntryController extends Controller
                 $closingNet = round(($openingDebit - $openingCredit) + ($periodDebit - $periodCredit), 2);
 
                 return [
+                    'account_id' => (int) $row->account_id,
                     'currency_code' => $row->resolved_currency_code,
                     'opening_debit_total' => number_format($openingDebit, 2, '.', ''),
                     'opening_credit_total' => number_format($openingCredit, 2, '.', ''),
@@ -468,11 +469,13 @@ class JournalEntryController extends Controller
                     'closing_credit_balance' => number_format(max(0, -$closingNet), 2, '.', ''),
                 ];
             })
-            ->groupBy(fn (array $row) => $row['currency_code']);
+            ->groupBy('account_id');
 
         $currencyBalancesByAccount = $currencyRows->map(fn ($balances) => $balances->values());
         $rows = $rows->map(function (array $row) use ($currencyRows): array {
-            $row['currency_balances'] = $currencyRows->get($row['id'], collect())->values()->all();
+            $row['currency_balances'] = $currencyRows->get($row['id'], collect())
+                ->map(fn (array $balance): array => collect($balance)->except('account_id')->all())
+                ->values()->all();
 
             return $row;
         });
