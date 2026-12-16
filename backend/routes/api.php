@@ -104,6 +104,7 @@ Route::prefix('v1')->group(function (): void {
             Route::get('cash-accounts', [CashAccountController::class, 'index']);
             Route::post('cash-accounts', [CashAccountController::class, 'store']);
             Route::get('treasury-open-invoices', [TreasuryController::class, 'openInvoices']);
+            // Cheques remain pending until their linked treasury document is posted.
             Route::get('cheques', [BusinessChequeController::class, 'index']);
             Route::post('cheques', [BusinessChequeController::class, 'store']);
             Route::post('cheques/{cheque}/transition', [BusinessChequeController::class, 'transition']);
