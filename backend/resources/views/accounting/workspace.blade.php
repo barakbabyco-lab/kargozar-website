@@ -66,13 +66,13 @@ main{padding:27px 30px;max-width:1600px;width:100%;margin:0 auto}
  <div class="heading"><div><h1>داشبورد مالی</h1><p>نمای کلی وضعیت مالی و عملیات حسابداری</p></div><div class="actions"><button class="btn ghost" onclick="window.print()">چاپ گزارش</button><button class="btn primary" onclick="showPage('sales')">＋ فاکتور فروش جدید</button></div></div>
  <div class="hero"><strong>به محیط حسابداری کارگزار خوش آمدید</strong><p>نمای مدیریتی عملیات مالی، فروش، خرید، خزانه و انبار. اطلاعات نمایشی این صفحه صرفاً داده نمونه برای طراحی رابط کاربری است.</p></div>
  <div class="stats">
-  <div class="stat"><small>فروش امروز</small><strong>۱۲۵,۸۰۰,۰۰۰</strong><em>ریال · داده نمونه</em></div>
-  <div class="stat"><small>مانده صندوق و بانک</small><strong>۸۴۰,۵۰۰,۰۰۰</strong><em>ریال · داده نمونه</em></div>
-  <div class="stat"><small>مطالبات از اشخاص</small><strong>۳۲۶,۰۰۰,۰۰۰</strong><em>ریال · داده نمونه</em></div>
-  <div class="stat"><small>بدهی به اشخاص</small><strong>۱۸۹,۴۰۰,۰۰۰</strong><em>ریال · داده نمونه</em></div>
+  <div class="stat"><small>فروش امروز</small><strong>—</strong><em>پس از ثبت اسناد محاسبه می‌شود</em></div>
+  <div class="stat"><small>مانده صندوق و بانک</small><strong>—</strong><em>پس از اتصال خزانه نمایش داده می‌شود</em></div>
+  <div class="stat"><small>مطالبات از اشخاص</small><strong>—</strong><em>پس از ثبت فاکتور محاسبه می‌شود</em></div>
+  <div class="stat"><small>بدهی به اشخاص</small><strong>—</strong><em>پس از ثبت اسناد خرید محاسبه می‌شود</em></div>
  </div>
  <div class="columns">
-  <div class="panel"><h2>آخرین اسناد فروش</h2><div class="table-wrap"><table><thead><tr><th>شماره</th><th>تاریخ</th><th>طرف‌حساب</th><th>مبلغ (ریال)</th><th>وضعیت</th></tr></thead><tbody><tr><td>۱۰۰۱</td><td>۱۴۰۵/۰۹/۲۶</td><td>فروشگاه نمونه</td><td>۸۵,۰۰۰,۰۰۰</td><td><span class="pill">قطعی</span></td></tr><tr><td>۱۰۰۰</td><td>۱۴۰۵/۰۹/۲۵</td><td>مشتری نمونه</td><td>۴۰,۸۰۰,۰۰۰</td><td><span class="pill">پیش‌نویس</span></td></tr></tbody></table></div></div>
+  <div class="panel"><h2>آخرین اسناد فروش</h2><div class="table-wrap"><table><thead><tr><th>شماره</th><th>تاریخ</th><th>طرف‌حساب</th><th>مبلغ (ریال)</th><th>وضعیت</th></tr></thead><tbody id="dashboardInvoiceRows"><tr><td colspan="5" style="text-align:center;color:var(--muted)">هنوز فاکتور فروشی ثبت نشده است.</td></tr></tbody></table></div></div>
   <div class="panel"><h2>دسترسی سریع</h2><div class="cards"><button class="shortcut" onclick="showPage('sales')"><b>فاکتور فروش</b><span>ثبت فروش جدید</span></button><button class="shortcut" onclick="showPage('purchase')"><b>فاکتور خرید</b><span>ثبت خرید جدید</span></button><button class="shortcut" onclick="showPage('treasury')"><b>دریافت و پرداخت</b><span>عملیات خزانه</span></button><button class="shortcut" onclick="showPage('parties')"><b>تعریف شخص</b><span>مشتری و تأمین‌کننده</span></button><button class="shortcut" onclick="showPage('items')"><b>تعریف کالا</b><span>کالا و خدمات</span></button><button class="shortcut" onclick="showPage('reports')"><b>گزارش‌ها</b><span>گزارش‌های مالی</span></button></div></div>
  </div>
  <div class="panel" style="margin-top:13px"><h2>یادآوری‌ها و کنترل‌ها</h2><div class="empty">با اتصال اطلاعات واقعی، سررسید چک‌ها، اسناد در انتظار تأیید، موجودی زیر حد سفارش و مغایرت‌های مالی در این بخش نمایش داده می‌شود.</div></div>
@@ -159,7 +159,14 @@ async function loadMasterData(){
   (parties.data||[]).forEach(p=>{const o=document.createElement('option');o.value=p.id;o.textContent=p.code+' — '+p.display_name;partySelect.appendChild(o);});
   document.getElementById('partyRows').innerHTML=(parties.data||[]).map(p=>'<tr><td>'+esc(p.code)+'</td><td>'+esc(p.display_name)+'</td><td>'+esc(p.type)+'</td><td>'+esc(p.mobile||'—')+'</td></tr>').join('')||'<tr><td colspan="4">هنوز شخصی ثبت نشده است.</td></tr>';
   document.getElementById('itemRows').innerHTML=(items.data||[]).map(i=>'<tr><td>'+esc(i.code)+'</td><td>'+esc(i.name)+'</td><td>'+esc(i.unit)+'</td><td>'+fmt(i.default_sales_price)+'</td><td>'+fmt(i.tax_rate)+'٪</td></tr>').join('')||'<tr><td colspan="5">هنوز کالا یا خدمتی ثبت نشده است.</td></tr>';
+  await loadSalesInvoices();
  }catch(e){statusMessage('itemMessage',e.message,true);}
+}
+async function loadSalesInvoices(){
+ const result=await api('/accounting-v2/sales-invoices?per_page=10');
+ const rows=result.data||[];
+ const target=document.getElementById('dashboardInvoiceRows');
+ target.innerHTML=rows.map(inv=>'<tr><td>'+esc(inv.document_number)+'</td><td>'+esc(String(inv.invoice_date||'').slice(0,10))+'</td><td>'+esc(inv.party?.display_name||'—')+'</td><td>'+fmt(inv.grand_total)+'</td><td><span class="pill">'+(inv.status==='posted'?'قطعی':(inv.status==='void'?'ابطال':'پیش‌نویس'))+'</span></td></tr>').join('')||'<tr><td colspan="5" style="text-align:center;color:var(--muted)">هنوز فاکتور فروشی ثبت نشده است.</td></tr>';
 }
 function addSelectedProduct(){const id=document.getElementById('productSelect').value;if(!id)return;const p=productCatalog[String(id)];if(!p)return;invoiceLines.push({id:p.id,code:p.code,name:p.name,unit:p.unit,price:Number(p.default_sales_price),tax_rate:Number(p.tax_rate),discount_amount:0,qty:1});document.getElementById('productSelect').value='';renderLines();}
 function numericInput(value,label,min,step,onChange,width){
