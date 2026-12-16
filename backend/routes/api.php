@@ -21,6 +21,7 @@ use App\Http\Controllers\Api\V1\Accounting\CashAccountController;
 use App\Http\Controllers\Api\V1\Accounting\TreasuryController;
 use App\Http\Controllers\Api\V1\Accounting\BusinessChequeController;
 use App\Http\Controllers\Api\V1\AccountingV2\SalesInvoiceController as AccountingV2SalesInvoiceController;
+use App\Http\Controllers\Api\V1\AccountingV2\MasterDataController as AccountingV2MasterDataController;
 use App\Http\Controllers\Api\V1\ServiceCategoryController;
 use App\Http\Controllers\Api\V1\ServiceController;
 use App\Http\Controllers\Api\V1\ServiceRequestController;
@@ -87,6 +88,10 @@ Route::prefix('v1')->group(function (): void {
             ->middleware('business.context');
 
         Route::prefix('accounting-v2')->middleware('business.context')->group(function (): void {
+            Route::get('parties', [AccountingV2MasterDataController::class, 'parties']);
+            Route::post('parties', [AccountingV2MasterDataController::class, 'storeParty']);
+            Route::get('items', [AccountingV2MasterDataController::class, 'items']);
+            Route::post('items', [AccountingV2MasterDataController::class, 'storeItem']);
             Route::get('sales-invoices', [AccountingV2SalesInvoiceController::class, 'index']);
             Route::post('sales-invoices', [AccountingV2SalesInvoiceController::class, 'store']);
             Route::get('sales-invoices/{invoice}', [AccountingV2SalesInvoiceController::class, 'show']);
