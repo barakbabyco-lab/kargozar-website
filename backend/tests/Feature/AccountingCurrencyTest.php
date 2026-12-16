@@ -404,6 +404,19 @@ class AccountingCurrencyTest extends TestCase
             'debit' => '862500.00',
         ]);
 
+        $trialResponse = $this->withToken($token)->withHeaders($headers)
+            ->getJson('/api/v1/accounting/trial-balance?from_date=2026-12-16&to_date=2026-12-16')
+            ->assertOk();
+        $trialReceivable = collect($trialResponse->json('data'))->firstWhere('id', $accounts['1100']);
+        $trialPayable = collect($trialResponse->json('data'))->firstWhere('id', $accounts['2100']);
+        $receivableUsd = collect($trialReceivable['currency_balances'] ?? [])->firstWhere('currency_code', 'USD');
+        $payableUsd = collect($trialPayable['currency_balances'] ?? [])->firstWhere('currency_code', 'USD');
+        $this->assertSame('19.80', $receivableUsd['period_debit_total'] ?? null);
+        $this->assertSame('19.80', $receivableUsd['closing_debit_balance'] ?? null);
+        $this->assertSame('12.65', $payableUsd['period_credit_total'] ?? null);
+        $this->assertSame('12.65', $payableUsd['closing_credit_balance'] ?? null);
+        $this->assertSame('IRR', $trialResponse->json('summary.base_currency'));
+
         $this->withToken($token)->withHeaders($headers)
             ->postJson('/api/v1/accounting/sales-invoices/'.$salesId.'/reverse')
             ->assertOk()->assertJsonPath('data.invoice.status', 'reversed');
