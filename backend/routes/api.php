@@ -110,6 +110,7 @@ Route::prefix('v1')->group(function (): void {
             Route::patch('journal-entries/{entry}', [JournalEntryController::class, 'update']);
             Route::post('journal-entries/{entry}/transition', [JournalEntryController::class, 'transition']);
             Route::post('journal-entries/{entry}/post', [JournalEntryController::class, 'post']);
+Route::post('journal-entries/{entry}/reverse', [JournalEntryController::class, 'reverse']);
             Route::get('trial-balance', [JournalEntryController::class, 'trialBalance']);
             Route::get('party-balances', [JournalEntryController::class, 'partyBalances']);
             Route::get('account-reconciliation', [JournalEntryController::class, 'reconciliation']);
