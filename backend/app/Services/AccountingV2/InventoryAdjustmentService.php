@@ -32,6 +32,7 @@ class InventoryAdjustmentService
             'lines.*.quantity' => ['required', 'numeric', 'gt:0'],
             'lines.*.unit_cost' => ['nullable', 'numeric', 'min:0'],
         ])->validate();
+        app(PeriodGuard::class)->assertOpen($businessId, $validated['adjustment_date']);
 
         return DB::transaction(function () use ($businessId, $validated): InventoryAdjustment {
             $warehouse = $this->warehouses->resolve(
@@ -97,6 +98,7 @@ class InventoryAdjustmentService
             if ($adjustment->status !== 'draft' || $adjustment->lines->isEmpty()) {
                 throw ValidationException::withMessages(['adjustment' => 'فقط تعدیل پیش‌نویس و دارای ردیف قابل قطعی‌سازی است.']);
             }
+            app(PeriodGuard::class)->assertOpen($businessId, $adjustment->adjustment_date->toDateString());
 
             $inventoryTotal = 0.0;
             $lossTotal = 0.0;
