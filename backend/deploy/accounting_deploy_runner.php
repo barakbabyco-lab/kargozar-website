@@ -126,6 +126,7 @@ try {
         '2026_12_13_000010_add_party_opening_balance_side.php',
         '2026_12_16_000010_create_business_accounting_periods_table.php',
         '2026_12_16_000011_set_party_code_sequence_start.php',
+        '2026_12_16_000012_create_business_cheques_table.php',
     ];
     $migrationOutput = [];
     foreach ($migrationFiles as $migration) {
@@ -139,7 +140,7 @@ try {
         'business_parties','business_items','sales_invoices','purchase_invoices','sales_invoice_lines',
         'purchase_invoice_lines','business_warehouses','inventory_documents','inventory_document_lines',
         'inventory_balances','business_accounts','journal_entries','journal_entry_lines',
-        'business_cash_accounts','treasury_documents','treasury_allocations','business_accounting_periods',
+        'business_cash_accounts','treasury_documents','treasury_allocations','business_accounting_periods','business_cheques',
     ];
     $missing = [];
     foreach ($requiredTables as $table) if (! Illuminate\Support\Facades\Schema::hasTable($table)) $missing[] = $table;
