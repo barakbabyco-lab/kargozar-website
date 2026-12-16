@@ -299,6 +299,12 @@ class AccountingV2ApiTest extends TestCase
             ->assertJsonPath('data.expenses', 120000)
             ->assertJsonPath('data.net_profit', 70000);
 
+        $cashGlId = \App\Models\AccountingV2\Account::query()->where('business_id', $this->business->id)->where('code', '1100')->value('id');
+        $this->withHeaders($this->businessHeaders())
+            ->getJson('/api/v1/accounting-v2/reports/accounts/'.$cashGlId.'/ledger')
+            ->assertOk()
+            ->assertJsonPath('data.data.0.balance', 209000);
+
         $this->withHeaders($this->businessHeaders())
             ->get('/api/v1/accounting-v2/journal-entries/'.$journalId.'/print')
             ->assertOk()
