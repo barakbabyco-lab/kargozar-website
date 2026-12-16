@@ -107,6 +107,7 @@ Route::prefix('v1')->group(function (): void {
         Route::prefix('accounting-v2')->middleware('business.context')->group(function (): void {
             Route::get('inventory-transfers', [AccountingV2InventoryTransferController::class, 'index']);
             Route::post('inventory-transfers', [AccountingV2InventoryTransferController::class, 'store']);
+            Route::delete('inventory-transfers/{transfer}', [AccountingV2InventoryTransferController::class, 'destroy']);
             Route::get('inventory-transfers/{transfer}', [AccountingV2InventoryTransferController::class, 'show']);
             Route::get('inventory-transfers/{transfer}/print', [AccountingV2InventoryTransferPrintController::class, 'show']);
             Route::post('inventory-transfers/{transfer}/issue', [AccountingV2InventoryTransferController::class, 'issue']);
