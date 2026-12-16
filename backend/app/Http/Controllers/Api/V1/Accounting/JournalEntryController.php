@@ -123,7 +123,7 @@ class JournalEntryController extends Controller
                 ]);
             }
 
-            return $entry->fresh()->load('lines.account:id,code,name');
+            return $entry->fresh()->load('lines.account:id,code,name', 'lines.party:id,name', 'lines.costCenter:id,code,name', 'lines.project:id,code,name');
         });
 
         return response()->json(['data' => $entry], 201);
@@ -135,7 +135,7 @@ class JournalEntryController extends Controller
         $record = DB::transaction(function () use ($businessId, $entry, $periods, $request): JournalEntry {
             $journal = JournalEntry::query()->where('business_id', $businessId)->lockForUpdate()->findOrFail($entry);
             if ($journal->status === 'posted') {
-                return $journal->fresh()->load('lines.account:id,code,name');
+                return $journal->fresh()->load('lines.account:id,code,name', 'lines.party:id,name', 'lines.costCenter:id,code,name', 'lines.project:id,code,name');
             }
             if ($journal->status !== 'approved') {
                 abort(response()->json(['error' => ['code' => 'JOURNAL_STATUS_INVALID', 'message' => 'برای ثبت در دفتر، سند ابتدا باید تأیید شود.']], 409));
@@ -146,7 +146,7 @@ class JournalEntryController extends Controller
             }
             $periods->assertOpen($businessId, $journal->entry_date->toDateString());
             $journal->update(['status' => 'posted', 'posted_at' => now()]);
-            return $journal->fresh()->load('lines.account:id,code,name');
+            return $journal->fresh()->load('lines.account:id,code,name', 'lines.party:id,name', 'lines.costCenter:id,code,name', 'lines.project:id,code,name');
         });
 
         return response()->json(['data' => $record]);
@@ -230,7 +230,7 @@ class JournalEntryController extends Controller
                 ]);
             }
 
-            return $journal->fresh()->load('lines.account:id,code,name');
+            return $journal->fresh()->load('lines.account:id,code,name', 'lines.party:id,name', 'lines.costCenter:id,code,name', 'lines.project:id,code,name');
         });
 
         return response()->json(['data' => $record]);
@@ -245,7 +245,7 @@ class JournalEntryController extends Controller
         $record = DB::transaction(function () use ($businessId, $entry, $target, $request): JournalEntry {
             $journal = JournalEntry::query()->where('business_id', $businessId)->lockForUpdate()->findOrFail($entry);
             if ($journal->status === $target) {
-                return $journal->fresh()->load('lines.account:id,code,name');
+                return $journal->fresh()->load('lines.account:id,code,name', 'lines.party:id,name', 'lines.costCenter:id,code,name', 'lines.project:id,code,name');
             }
 
             $allowed = ($journal->status === 'draft' && $target === 'temporary')
@@ -266,7 +266,7 @@ class JournalEntryController extends Controller
             }
 
             $journal->update(['status' => $target]);
-            return $journal->fresh()->load('lines.account:id,code,name');
+            return $journal->fresh()->load('lines.account:id,code,name', 'lines.party:id,name', 'lines.costCenter:id,code,name', 'lines.project:id,code,name');
         });
 
         return response()->json(['data' => $record]);
@@ -388,7 +388,7 @@ class JournalEntryController extends Controller
     {
         $row = JournalEntry::query()
             ->where('business_id', $request->attributes->get('current_business')->id)
-            ->with('lines.account:id,code,name')
+            ->with('lines.account:id,code,name', 'lines.party:id,name', 'lines.costCenter:id,code,name', 'lines.project:id,code,name')
             ->findOrFail($entry);
 
         return response()->json(['data' => $row]);
