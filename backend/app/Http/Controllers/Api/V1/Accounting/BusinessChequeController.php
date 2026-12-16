@@ -139,7 +139,7 @@ class BusinessChequeController extends Controller
     {
         $record = BusinessCheque::query()
             ->where('business_id', $request->attributes->get('current_business')->id)
-            ->with(['party:id,name', 'cashAccount:id,name,type', 'treasuryDocument:id,number,status', 'statusHistory.changedBy:id,name'])
+            ->with(['party:id,name', 'cashAccount:id,name,type', 'treasuryDocument:id,number,status', 'statusHistory.changedBy:id,full_name'])
             ->findOrFail($cheque);
 
         return response()->json(['data' => $record]);
@@ -309,7 +309,7 @@ class BusinessChequeController extends Controller
                 ]);
             }
 
-            return response()->json(['data' => $record->fresh()->load(['party:id,name', 'cashAccount:id,name,type', 'statusHistory.changedBy:id,name'])]);
+            return response()->json(['data' => $record->fresh()->load(['party:id,name', 'cashAccount:id,name,type', 'statusHistory.changedBy:id,full_name'])]);
         });
     }
 }
