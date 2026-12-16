@@ -125,8 +125,8 @@ class ReportsController extends Controller
             ->whereIn('je.status', ['posted', 'reversed'])
             ->when($from, fn ($q) => $q->whereDate('je.entry_date', '<', $from));
 
-        $openingDebit = (float) $openingQuery->sum('jl.debit');
-        $openingCredit = (float) $openingQuery->sum('jl.credit');
+        $openingDebit = $from ? (float) $openingQuery->sum('jl.debit') : 0.0;
+        $openingCredit = $from ? (float) $openingQuery->sum('jl.credit') : 0.0;
         $opening = $record->normal_balance === 'debit'
             ? $openingDebit - $openingCredit
             : $openingCredit - $openingDebit;
