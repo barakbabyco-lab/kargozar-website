@@ -9,9 +9,14 @@ return new class extends Migration
 {
     public function up(): void
     {
+        // A prior interrupted MariaDB DDL may leave this new table without a migration record.
+        if (Schema::hasTable('business_cheques')) {
+            Schema::drop('business_cheques');
+        }
+
         Schema::create('business_cheques', function (Blueprint $table): void {
             $table->id();
-            $table->foreignId('business_id')->constrained('businesses')->cascadeOnDelete();
+            $table->unsignedBigInteger('business_id');
             $table->unsignedBigInteger('number');
             $table->string('type', 12);
             $table->foreignId('party_id')->constrained('business_parties')->restrictOnDelete();
