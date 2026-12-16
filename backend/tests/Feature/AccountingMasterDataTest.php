@@ -73,6 +73,36 @@ class AccountingMasterDataTest extends TestCase
             ->assertCreated()->assertJsonPath('data.code', 1);
     }
 
+
+    public function test_party_and_item_search_filters_all_paginated_records_by_business(): void
+    {
+        $owner = Customer::create(['mobile' => '09121110015', 'status' => 'active']);
+        $business = $this->workspace($owner, 'جست‌وجوی اطلاعات');
+        $token = $owner->createToken('search-test')->plainTextToken;
+
+        $this->withToken($token)->withHeader('X-Business-Id', (string) $business->id)
+            ->postJson('/api/v1/accounting/parties', ['name' => 'شرکت آفتاب', 'mobile' => '09120000001'])
+            ->assertCreated();
+        $this->withToken($token)->withHeader('X-Business-Id', (string) $business->id)
+            ->postJson('/api/v1/accounting/parties', ['name' => 'فروشگاه باران', 'mobile' => '09120000002'])
+            ->assertCreated();
+
+        $this->withToken($token)->withHeader('X-Business-Id', (string) $business->id)
+            ->getJson('/api/v1/accounting/parties?q=آفتاب')
+            ->assertOk()->assertJsonPath('data.total', 1)->assertJsonPath('data.data.0.name', 'شرکت آفتاب');
+
+        $this->withToken($token)->withHeader('X-Business-Id', (string) $business->id)
+            ->postJson('/api/v1/accounting/items', ['name' => 'پارچه پنبه‌ای', 'unit' => 'متر'])
+            ->assertCreated();
+        $this->withToken($token)->withHeader('X-Business-Id', (string) $business->id)
+            ->postJson('/api/v1/accounting/items', ['name' => 'دوخت سفارشی', 'type' => 'service', 'unit' => 'دستگاه'])
+            ->assertCreated();
+
+        $this->withToken($token)->withHeader('X-Business-Id', (string) $business->id)
+            ->getJson('/api/v1/accounting/items?q=پنبه')
+            ->assertOk()->assertJsonPath('data.total', 1)->assertJsonPath('data.data.0.name', 'پارچه پنبه‌ای');
+    }
+
     public function test_member_cannot_read_or_change_another_business_party_or_item(): void
     {
         $owner = Customer::create(['mobile' => '09121110012', 'status' => 'active']);
