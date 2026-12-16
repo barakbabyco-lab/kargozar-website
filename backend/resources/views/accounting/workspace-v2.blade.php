@@ -104,8 +104,8 @@ async function runReport(type){
    totals='<div class="grid"><div class="card"><small>جمع گردش بدهکار</small><strong>'+money(r.totals.debit)+'</strong></div><div class="card"><small>جمع گردش بستانکار</small><strong>'+money(r.totals.credit)+'</strong></div></div>';
   }else if(type==='general-ledger'){
    rows=r.data?.data||[];
-   headers=['شماره سند','تاریخ','شرح','بدهکار','بستانکار'];
-   rows=rows.map(x=>[digits(x.journal_number),x.entry_date,x.line_description||x.journal_description,money(x.debit),money(x.credit)]);
+   headers=['شماره سند','تاریخ','شرح','بدهکار','بستانکار','مانده'];
+   rows=rows.map(x=>[digits(x.journal_number),x.entry_date,x.line_description||x.journal_description,money(x.debit),money(x.credit),money(x.balance)]);
    totals='<h2>'+esc(r.account?.code||'')+' - '+esc(r.account?.name||'')+'</h2><p>مانده ابتدای بازه: '+money(r.opening_balance)+'</p>';
   }else if(type==='income-statement'){
    const d=r.data;
