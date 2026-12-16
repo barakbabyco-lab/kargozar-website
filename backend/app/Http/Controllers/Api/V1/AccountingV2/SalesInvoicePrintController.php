@@ -15,7 +15,7 @@ class SalesInvoicePrintController extends Controller
 
         $record = SalesInvoice::query()
             ->where('business_id', $business->id)
-            ->with(['party', 'lines', 'paymentTerms'])
+            ->with(['party', 'warehouse', 'lines', 'paymentTerms'])
             ->findOrFail($invoice);
 
         return view('accounting.print.sales-invoice-v2', [
