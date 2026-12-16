@@ -175,12 +175,15 @@ class AccountingInvoiceTest extends TestCase
         $party = BusinessParty::create(['business_id'=>$business->id,'code'=>1,'name'=>'مشتری','type'=>'customer']);
         $item = BusinessItem::create(['business_id'=>$business->id,'code'=>1,'name'=>'کالای فروش','type'=>'goods','unit'=>'عدد']);
         $warehouse = BusinessWarehouse::create(['business_id'=>$business->id,'code'=>1,'name'=>'انبار اصلی','is_default'=>true,'is_active'=>true]);
-        DB::table('inventory_balances')->insert(['business_id'=>$business->id,'warehouse_id'=>$warehouse->id,'item_id'=>$item->id,'quantity'=>'10.000','created_at'=>now(),'updated_at'=>now()]);
+        DB::table('inventory_balances')->insert(['business_id'=>$business->id,'warehouse_id'=>$warehouse->id,'item_id'=>$item->id,'quantity'=>'10.000','average_unit_cost'=>'400.00','created_at'=>now(),'updated_at'=>now()]);
         $token = $owner->createToken('invoice-sales-post-test')->plainTextToken;
         $headers = ['X-Business-Id'=>(string)$business->id];
         $created = $this->withToken($token)->withHeaders($headers)->postJson('/api/v1/accounting/sales-invoices', [
             'party_id'=>$party->id,'invoice_date'=>now()->toDateString(),
-            'lines'=>[['item_id'=>$item->id,'quantity'=>3,'unit_price'=>1200,'discount_amount'=>200,'tax_rate'=>10]],
+            'lines'=>[
+                ['item_id'=>$item->id,'quantity'=>3,'unit_price'=>1200,'discount_amount'=>200,'tax_rate'=>10],
+                ['item_id'=>$item->id,'quantity'=>2,'unit_price'=>1200,'tax_rate'=>10],
+            ],
         ])->assertCreated();
         $invoiceId = $created->json('data.id');
 
@@ -189,10 +192,12 @@ class AccountingInvoiceTest extends TestCase
             ->assertOk()->assertJsonPath('data.invoice.status','posted')
             ->assertJsonPath('data.inventory_document.type','issue')
             ->assertJsonPath('data.inventory_document.source_type','sales_invoice')
+            ->assertJsonPath('data.inventory_document.lines.0.unit_cost','400.00')
+            ->assertJsonPath('data.inventory_document.lines.1.unit_cost','400.00')
             ->assertJsonPath('data.journal_entry.source_type','sales_invoice');
 
         $this->assertDatabaseHas('inventory_balances', [
-            'business_id'=>$business->id,'warehouse_id'=>$warehouse->id,'item_id'=>$item->id,'quantity'=>7,
+            'business_id'=>$business->id,'warehouse_id'=>$warehouse->id,'item_id'=>$item->id,'quantity'=>'5.000','average_unit_cost'=>'400.00',
         ]);
         $this->assertDatabaseHas('inventory_documents', [
             'business_id'=>$business->id,'source_type'=>'sales_invoice','source_id'=>$invoiceId,'status'=>'posted',
@@ -200,15 +205,15 @@ class AccountingInvoiceTest extends TestCase
         $journal = DB::table('journal_entries')->where('business_id', $business->id)
             ->where('source_type', 'sales_invoice')->where('source_id', $invoiceId)->first();
         $this->assertNotNull($journal);
-        $this->assertEquals(3940, (float) DB::table('journal_entry_lines')->where('journal_entry_id', $journal->id)->sum('debit'));
-        $this->assertEquals(3940, (float) DB::table('journal_entry_lines')->where('journal_entry_id', $journal->id)->sum('credit'));
+        $this->assertEquals(5940, (float) DB::table('journal_entry_lines')->where('journal_entry_id', $journal->id)->sum('debit'));
+        $this->assertEquals(5940, (float) DB::table('journal_entry_lines')->where('journal_entry_id', $journal->id)->sum('credit'));
 
         $this->withToken($token)->withHeaders($headers)
             ->postJson('/api/v1/accounting/sales-invoices/'.$invoiceId.'/post')
             ->assertStatus(409)->assertJsonPath('error.code','INVOICE_LOCKED');
 
         $this->assertDatabaseHas('inventory_balances', [
-            'business_id'=>$business->id,'warehouse_id'=>$warehouse->id,'item_id'=>$item->id,'quantity'=>'7.000',
+            'business_id'=>$business->id,'warehouse_id'=>$warehouse->id,'item_id'=>$item->id,'quantity'=>'5.000','average_unit_cost'=>'400.00',
         ]);
         $this->assertDatabaseCount('inventory_documents',1);
     }
