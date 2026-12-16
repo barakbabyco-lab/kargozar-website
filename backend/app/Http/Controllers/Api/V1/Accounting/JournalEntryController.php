@@ -726,6 +726,74 @@ class JournalEntryController extends Controller
     }
 
 
+
+    public function journalBook(Request $request): JsonResponse
+    {
+        $filters = $request->validate([
+            'from_date' => ['nullable', 'date'],
+            'to_date' => ['nullable', 'date', 'after_or_equal:from_date'],
+            'per_page' => ['sometimes', 'integer', 'min:10', 'max:500'],
+        ]);
+        $businessId = (int) $request->attributes->get('current_business')->id;
+        $query = DB::table('journal_entries as entries')
+            ->join('journal_entry_lines as lines', 'lines.journal_entry_id', '=', 'entries.id')
+            ->join('business_accounts as accounts', 'accounts.id', '=', 'lines.business_account_id')
+            ->leftJoin('business_parties as parties', 'parties.id', '=', 'lines.party_id')
+            ->leftJoin('business_cost_centers as centers', 'centers.id', '=', 'lines.cost_center_id')
+            ->leftJoin('business_projects as projects', 'projects.id', '=', 'lines.project_id')
+            ->where('entries.business_id', $businessId)
+            ->where('entries.status', 'posted')
+            ->where('accounts.business_id', $businessId);
+        if (! empty($filters['from_date'])) $query->whereDate('entries.entry_date', '>=', $filters['from_date']);
+        if (! empty($filters['to_date'])) $query->whereDate('entries.entry_date', '<=', $filters['to_date']);
+
+        $totalDebit = (float) (clone $query)->sum('lines.debit');
+        $totalCredit = (float) (clone $query)->sum('lines.credit');
+        $entryCount = (clone $query)->distinct()->count('entries.id');
+        $lineCount = (clone $query)->count('lines.id');
+        $rows = $query->orderBy('entries.entry_date')->orderBy('entries.number')->orderBy('lines.id')
+            ->paginate((int) ($filters['per_page'] ?? 100), [
+                'entries.id as entry_id', 'entries.number as entry_number', 'entries.entry_date',
+                'entries.description as entry_description', 'entries.source_type', 'entries.reversed_at',
+                'accounts.code as account_code', 'accounts.name as account_name',
+                'parties.name as party_name', 'centers.code as cost_center_code', 'centers.name as cost_center_name',
+                'projects.code as project_code', 'projects.name as project_name',
+                'lines.description as line_description', 'lines.debit', 'lines.credit',
+            ], 'page');
+
+        $rows->getCollection()->transform(function ($row): array {
+            return [
+                'entry_id' => $row->entry_id,
+                'entry_number' => $row->entry_number,
+                'entry_date' => $row->entry_date,
+                'entry_description' => $row->entry_description,
+                'source_type' => $row->source_type,
+                'is_reversed' => $row->reversed_at !== null,
+                'account_code' => $row->account_code,
+                'account_name' => $row->account_name,
+                'party_name' => $row->party_name,
+                'cost_center_code' => $row->cost_center_code,
+                'cost_center_name' => $row->cost_center_name,
+                'project_code' => $row->project_code,
+                'project_name' => $row->project_name,
+                'description' => $row->line_description ?: $row->entry_description,
+                'debit' => number_format((float) $row->debit, 2, '.', ''),
+                'credit' => number_format((float) $row->credit, 2, '.', ''),
+            ];
+        });
+
+        return response()->json([
+            'data' => $rows,
+            'summary' => [
+                'entry_count' => $entryCount,
+                'line_count' => $lineCount,
+                'total_debit' => number_format($totalDebit, 2, '.', ''),
+                'total_credit' => number_format($totalCredit, 2, '.', ''),
+            ],
+            'filters' => ['from_date' => $filters['from_date'] ?? null, 'to_date' => $filters['to_date'] ?? null],
+        ]);
+    }
+
     public function reverse(Request $request, int $entry, BusinessSequenceService $sequences, AccountingPeriodService $periods): JsonResponse
     {
         $businessId = (int) $request->attributes->get('current_business')->id;
