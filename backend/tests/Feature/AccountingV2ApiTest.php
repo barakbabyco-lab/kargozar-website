@@ -289,7 +289,6 @@ class AccountingV2ApiTest extends TestCase
         $trialBalanceResponse = $this->withHeaders($this->businessHeaders())
             ->getJson('/api/v1/accounting-v2/reports/trial-balance')
             ->assertOk();
-        fwrite(STDERR, "TRIAL_BALANCE_DEBUG=".json_encode($trialBalanceResponse->json()).PHP_EOL);
         $trialBalanceResponse->assertJsonPath('totals.debit', 339000)
             ->assertJsonPath('totals.credit', 339000);
 
