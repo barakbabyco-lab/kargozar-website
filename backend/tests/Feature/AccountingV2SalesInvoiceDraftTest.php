@@ -209,7 +209,11 @@ class AccountingV2SalesInvoiceDraftTest extends TestCase
         $this->get('/accounting/workspace-v2-preview')
             ->assertOk()
             ->assertSee('داشبورد مالی')
-            ->assertSee('ثبت فاکتور فروش');
+            ->assertSee('ثبت فاکتور فروش')
+            ->assertSee('انتقال بین انبارها')
+            ->assertSee('خلاصه مالیات')
+            ->assertSee('دوره‌های مالی')
+            ->assertSee('تنظیمات حسابداری');
     }
 
     public function test_price_override_requires_owner_admin_or_explicit_permission(): void
