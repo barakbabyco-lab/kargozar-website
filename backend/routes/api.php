@@ -11,6 +11,7 @@ use App\Http\Controllers\Api\V1\Accounting\WarehouseController;
 use App\Http\Controllers\Api\V1\Accounting\InventoryDocumentController;
 use App\Http\Controllers\Api\V1\Accounting\JournalEntryController;
 use App\Http\Controllers\Api\V1\Accounting\AccountController;
+use App\Http\Controllers\Api\V1\Accounting\AnalyticDimensionController;
 use App\Http\Controllers\Api\V1\Accounting\AccountingPeriodController;
 use App\Http\Controllers\Api\V1\Accounting\CashAccountController;
 use App\Http\Controllers\Api\V1\Accounting\TreasuryController;
@@ -88,6 +89,10 @@ Route::prefix('v1')->group(function (): void {
             Route::apiResource('parties', PartyController::class);
             Route::apiResource('items', ItemController::class);
             Route::apiResource('warehouses', WarehouseController::class);
+            Route::get('analytic-dimensions/{kind}', [AnalyticDimensionController::class, 'index'])->whereIn('kind', ['cost-centers', 'projects']);
+            Route::post('analytic-dimensions/{kind}', [AnalyticDimensionController::class, 'store'])->whereIn('kind', ['cost-centers', 'projects']);
+            Route::patch('analytic-dimensions/{kind}/{dimension}', [AnalyticDimensionController::class, 'update'])->whereIn('kind', ['cost-centers', 'projects']);
+            Route::delete('analytic-dimensions/{kind}/{dimension}', [AnalyticDimensionController::class, 'destroy'])->whereIn('kind', ['cost-centers', 'projects']);
             Route::get('accounts', [AccountController::class, 'index']);
             Route::post('accounts', [AccountController::class, 'store']);
             Route::patch('accounts/{account}', [AccountController::class, 'update']);
