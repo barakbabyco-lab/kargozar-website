@@ -6,6 +6,7 @@ use App\Models\Business;
 use App\Models\BusinessMembership;
 use App\Models\BusinessParty;
 use App\Models\BusinessItem;
+use App\Models\BusinessWarehouse;
 use App\Models\Customer;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -196,6 +197,129 @@ class AccountingTreasuryTest extends TestCase
         $rows = collect($response->json('data'))->keyBy('code');
         $this->assertSame('1250.00',$rows->get('1100')['debit_balance']);
         $this->assertSame('1250.00',$rows->get('2100')['credit_balance']);
+    }
+
+
+    public function test_goods_purchase_sale_receipt_and_payment_reconcile_end_to_end(): void
+    {
+        [$owner, $business, $party, $service, $token] = $this->setupTreasuryBusiness();
+        $headers = ['X-Business-Id' => (string) $business->id];
+
+        foreach (['warehouse_receipt', 'warehouse_issue'] as $key) {
+            DB::table('business_sequences')->insert([
+                'business_id' => $business->id,
+                'sequence_key' => $key,
+                'next_value' => 1,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+        }
+
+        $goods = BusinessItem::create([
+            'business_id' => $business->id,
+            'code' => 2,
+            'name' => 'کالای گردش کامل',
+            'type' => 'goods',
+            'unit' => 'عدد',
+            'sale_price' => 180,
+            'purchase_price' => 100,
+        ]);
+        $warehouse = BusinessWarehouse::create([
+            'business_id' => $business->id,
+            'code' => 1,
+            'name' => 'انبار اصلی',
+            'is_default' => true,
+            'is_active' => true,
+        ]);
+
+        $cash = $this->withToken($token)->withHeaders($headers)->postJson('/api/v1/accounting/cash-accounts', [
+            'name' => 'بانک گردش کامل',
+            'type' => 'bank',
+            'opening_balance' => 1000,
+        ])->assertCreated();
+        $cashId = $cash->json('data.id');
+
+        $purchase = $this->withToken($token)->withHeaders($headers)->postJson('/api/v1/accounting/purchase-invoices', [
+            'party_id' => $party->id,
+            'invoice_date' => now()->toDateString(),
+            'lines' => [['item_id' => $goods->id, 'quantity' => 5, 'unit_price' => 100]],
+        ])->assertCreated();
+        $purchaseId = $purchase->json('data.id');
+        $this->withToken($token)->withHeaders($headers)
+            ->postJson('/api/v1/accounting/purchase-invoices/'.$purchaseId.'/post')
+            ->assertOk()
+            ->assertJsonPath('data.inventory_document.type', 'receipt')
+            ->assertJsonPath('data.journal_entry.source_type', 'purchase_invoice');
+
+        $sale = $this->withToken($token)->withHeaders($headers)->postJson('/api/v1/accounting/sales-invoices', [
+            'party_id' => $party->id,
+            'invoice_date' => now()->toDateString(),
+            'lines' => [['item_id' => $goods->id, 'quantity' => 2, 'unit_price' => 180]],
+        ])->assertCreated();
+        $saleId = $sale->json('data.id');
+        $this->withToken($token)->withHeaders($headers)
+            ->postJson('/api/v1/accounting/sales-invoices/'.$saleId.'/post')
+            ->assertOk()
+            ->assertJsonPath('data.inventory_document.type', 'issue')
+            ->assertJsonPath('data.journal_entry.source_type', 'sales_invoice');
+
+        $this->assertDatabaseHas('inventory_balances', [
+            'business_id' => $business->id,
+            'warehouse_id' => $warehouse->id,
+            'item_id' => $goods->id,
+            'quantity' => '3.000',
+            'average_unit_cost' => '100.00',
+        ]);
+
+        $receipt = $this->withToken($token)->withHeaders($headers)->postJson('/api/v1/accounting/treasury-documents', [
+            'type' => 'receipt',
+            'cash_account_id' => $cashId,
+            'party_id' => $party->id,
+            'document_date' => now()->toDateString(),
+            'amount' => 360,
+            'allocations' => [['invoice_id' => $saleId, 'amount' => 360]],
+        ])->assertCreated();
+        $this->withToken($token)->withHeaders($headers)
+            ->postJson('/api/v1/accounting/treasury-documents/'.$receipt->json('data.id').'/post')
+            ->assertOk()
+            ->assertJsonPath('data.status', 'posted');
+
+        $payment = $this->withToken($token)->withHeaders($headers)->postJson('/api/v1/accounting/treasury-documents', [
+            'type' => 'payment',
+            'cash_account_id' => $cashId,
+            'party_id' => $party->id,
+            'document_date' => now()->toDateString(),
+            'amount' => 500,
+            'allocations' => [['invoice_id' => $purchaseId, 'amount' => 500]],
+        ])->assertCreated();
+        $this->withToken($token)->withHeaders($headers)
+            ->postJson('/api/v1/accounting/treasury-documents/'.$payment->json('data.id').'/post')
+            ->assertOk()
+            ->assertJsonPath('data.status', 'posted');
+
+        $this->withToken($token)->withHeaders($headers)
+            ->getJson('/api/v1/accounting/party-balances?type=receivable')
+            ->assertOk()
+            ->assertJsonPath('summary.outstanding_balance', '0.00');
+        $this->withToken($token)->withHeaders($headers)
+            ->getJson('/api/v1/accounting/party-balances?type=payable')
+            ->assertOk()
+            ->assertJsonPath('summary.outstanding_balance', '0.00');
+        $this->withToken($token)->withHeaders($headers)
+            ->getJson('/api/v1/accounting/account-reconciliation')
+            ->assertOk()
+            ->assertJsonPath('data.is_reconciled', true);
+        $this->withToken($token)->withHeaders($headers)
+            ->getJson('/api/v1/accounting/trial-balance')
+            ->assertOk()
+            ->assertJsonPath('summary.is_balanced', true);
+
+        $cashAccounts = $this->withToken($token)->withHeaders($headers)
+            ->getJson('/api/v1/accounting/cash-accounts')
+            ->assertOk();
+        $this->assertSame('860.00', $cashAccounts->json('data.0.balance'));
+        $this->assertDatabaseCount('inventory_documents', 2);
+        $this->assertDatabaseCount('treasury_documents', 2);
     }
 
 }
