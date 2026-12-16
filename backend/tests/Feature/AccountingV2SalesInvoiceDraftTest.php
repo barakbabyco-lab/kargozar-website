@@ -204,6 +204,15 @@ class AccountingV2SalesInvoiceDraftTest extends TestCase
         $this->assertCount(1, $invoice->paymentTerms);
     }
 
+    public function test_isolated_dark_workspace_preview_renders(): void
+    {
+        $this->get('/accounting/workspace-v2-preview')
+            ->assertOk()
+            ->assertSee('داشبورد مالی')
+            ->assertSee('ثبت فاکتور فروش')
+            ->assertSee('accounting-v2');
+    }
+
     private function party(int $businessId): Party
     {
         return Party::query()->create([
