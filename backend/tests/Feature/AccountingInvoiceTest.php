@@ -533,7 +533,7 @@ class AccountingInvoiceTest extends TestCase
 
         $journalId = $posted->json('data.journal_entry.id');
         $inventoryAccountId = DB::table('business_accounts')->where('business_id',$business->id)->where('code','1200')->value('id');
-        $adjustmentAccountId = DB::table('business_accounts')->where('business_id',$business->id)->where('code','3900')->value('id');
+        $adjustmentAccountId = DB::table('business_accounts')->where('business_id',$business->id)->where('code','5300')->value('id');
         $this->assertDatabaseHas('inventory_balances', [
             'business_id'=>$business->id,'warehouse_id'=>$warehouse->id,'item_id'=>$item->id,
             'quantity'=>'3.000','average_unit_cost'=>'99.67',
