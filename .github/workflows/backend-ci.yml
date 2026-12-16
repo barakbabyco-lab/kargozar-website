@@ -32,14 +32,16 @@ jobs:
           python3 - <<'PY'
           from pathlib import Path
           import re
-          source = Path('backend/resources/views/accounting/app.blade.php').read_text()
-          match = re.search(r'<script>(.*?)</script>', source, re.S)
-          if not match:
-              raise SystemExit('Accounting application script block was not found.')
-          Path('/tmp/accounting-app.js').write_text(match.group(1))
-          print('Extracted accounting JavaScript for syntax validation.')
+          for name, view in [('legacy', 'app.blade.php'), ('workspace', 'workspace.blade.php')]:
+              source = Path('backend/resources/views/accounting/' + view).read_text()
+              match = re.search(r'<script>(.*?)</script>', source, re.S)
+              if not match:
+                  raise SystemExit(f'Accounting {name} script block was not found.')
+              Path(f'/tmp/accounting-{name}.js').write_text(match.group(1))
+          print('Extracted legacy and rebuilt accounting JavaScript for syntax validation.')
           PY
-          node --check /tmp/accounting-app.js
+          node --check /tmp/accounting-legacy.js
+          node --check /tmp/accounting-workspace.js
           node - <<'JS'
           const fs = require('fs');
           const vm = require('vm');
