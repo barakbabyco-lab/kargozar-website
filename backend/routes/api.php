@@ -25,6 +25,7 @@ use App\Http\Controllers\Api\V1\AccountingV2\MasterDataController as AccountingV
 use App\Http\Controllers\Api\V1\AccountingV2\SalesInvoicePrintController as AccountingV2SalesInvoicePrintController;
 use App\Http\Controllers\Api\V1\AccountingV2\PurchaseInvoiceController as AccountingV2PurchaseInvoiceController;
 use App\Http\Controllers\Api\V1\AccountingV2\PurchaseInvoicePrintController as AccountingV2PurchaseInvoicePrintController;
+use App\Http\Controllers\Api\V1\AccountingV2\ReportController as AccountingV2ReportController;
 use App\Http\Controllers\Api\V1\AccountingV2\JournalEntryController as AccountingV2JournalEntryController;
 use App\Http\Controllers\Api\V1\AccountingV2\AccountController as AccountingV2AccountController;
 use App\Http\Controllers\Api\V1\AccountingV2\WarehouseController as AccountingV2WarehouseController;
@@ -110,6 +111,10 @@ Route::prefix('v1')->group(function (): void {
             Route::post('accounts', [AccountingV2AccountController::class, 'store']);
             Route::patch('accounts/{account}', [AccountingV2AccountController::class, 'update']);
             Route::get('journal-entries', [AccountingV2JournalEntryController::class, 'index']);
+            Route::get('reports/trial-balance', [AccountingV2ReportController::class, 'trialBalance']);
+            Route::get('reports/general-ledger', [AccountingV2ReportController::class, 'generalLedger']);
+            Route::get('reports/income-statement', [AccountingV2ReportController::class, 'incomeStatement']);
+            Route::get('reports/balance-sheet', [AccountingV2ReportController::class, 'balanceSheet']);
             Route::get('journal-entries/{entry}', [AccountingV2JournalEntryController::class, 'show']);
             Route::get('journal-entries/{entry}/print', [AccountingV2JournalEntryPrintController::class, 'show']);
             Route::get('parties', [AccountingV2MasterDataController::class, 'parties']);
