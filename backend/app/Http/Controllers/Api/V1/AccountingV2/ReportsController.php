@@ -266,6 +266,55 @@ class ReportsController extends Controller
         return [$from, $to];
     }
 
+    public function taxSummary(Request $request): JsonResponse
+    {
+        $businessId = (int) $request->attributes->get('current_business')->id;
+        [$from, $to] = $this->dateRange($request);
+
+        $sales = DB::table('accounting_v2_sales_invoice_lines as lines')
+            ->join('accounting_v2_sales_invoices as invoices', function (JoinClause $join): void {
+                $join->on('invoices.id', '=', 'lines.invoice_id')
+                    ->on('invoices.business_id', '=', 'lines.business_id');
+            })
+            ->where('lines.business_id', $businessId)
+            ->where('invoices.status', 'issued')
+            ->when($from, fn ($query) => $query->whereDate('invoices.invoice_date', '>=', $from))
+            ->when($to, fn ($query) => $query->whereDate('invoices.invoice_date', '<=', $to))
+            ->selectRaw('lines.tax_rate, SUM(lines.line_total - lines.tax_amount) as taxable_amount, SUM(lines.tax_amount) as tax_amount')
+            ->groupBy('lines.tax_rate')->orderBy('lines.tax_rate')->get();
+
+        $purchases = DB::table('accounting_v2_purchase_invoice_lines as lines')
+            ->join('accounting_v2_purchase_invoices as invoices', function (JoinClause $join): void {
+                $join->on('invoices.id', '=', 'lines.invoice_id')
+                    ->on('invoices.business_id', '=', 'lines.business_id');
+            })
+            ->where('lines.business_id', $businessId)
+            ->where('invoices.status', 'issued')
+            ->when($from, fn ($query) => $query->whereDate('invoices.invoice_date', '>=', $from))
+            ->when($to, fn ($query) => $query->whereDate('invoices.invoice_date', '<=', $to))
+            ->selectRaw('lines.tax_rate, SUM(lines.line_total - lines.tax_amount) as taxable_amount, SUM(lines.tax_amount) as tax_amount')
+            ->groupBy('lines.tax_rate')->orderBy('lines.tax_rate')->get();
+
+        $salesTaxable = round((float) $sales->sum('taxable_amount'), 2);
+        $salesTax = round((float) $sales->sum('tax_amount'), 2);
+        $purchaseTaxable = round((float) $purchases->sum('taxable_amount'), 2);
+        $purchaseTax = round((float) $purchases->sum('tax_amount'), 2);
+
+        return response()->json([
+            'data' => [
+                'from' => $from,
+                'to' => $to,
+                'sales_taxable' => $salesTaxable,
+                'sales_tax' => $salesTax,
+                'purchase_taxable' => $purchaseTaxable,
+                'purchase_tax' => $purchaseTax,
+                'net_tax' => round($salesTax - $purchaseTax, 2),
+                'sales_by_rate' => $sales,
+                'purchases_by_rate' => $purchases,
+            ],
+        ]);
+    }
+
     private function accountTotals(int $businessId, ?string $from, ?string $to)
     {
         return DB::table('accounting_v2_accounts as a')
