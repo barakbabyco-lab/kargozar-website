@@ -280,11 +280,11 @@ class JournalEntryController extends Controller
                 'accounts.normal_balance',
             ])
             ->selectRaw(
-                'COALESCE(SUM(CASE WHEN entries.id IS NOT NULL AND (? IS NULL OR DATE(entries.entry_date) < ?) THEN lines.debit ELSE 0 END), 0) as opening_debit_total',
+                'COALESCE(SUM(CASE WHEN entries.id IS NOT NULL AND (? IS NOT NULL AND DATE(entries.entry_date) < ?) THEN lines.debit ELSE 0 END), 0) as opening_debit_total',
                 [$fromDate, $fromDate]
             )
             ->selectRaw(
-                'COALESCE(SUM(CASE WHEN entries.id IS NOT NULL AND (? IS NULL OR DATE(entries.entry_date) < ?) THEN lines.credit ELSE 0 END), 0) as opening_credit_total',
+                'COALESCE(SUM(CASE WHEN entries.id IS NOT NULL AND (? IS NOT NULL AND DATE(entries.entry_date) < ?) THEN lines.credit ELSE 0 END), 0) as opening_credit_total',
                 [$fromDate, $fromDate]
             )
             ->selectRaw(
