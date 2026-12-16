@@ -503,6 +503,88 @@ class AccountingV2ApiTest extends TestCase
             ->assertJsonPath('data.name', 'ویرایش مجاز');
     }
 
+    public function test_cash_receipt_payment_and_transfer_update_balances_and_journals(): void
+    {
+        $customer = Party::query()->create([
+            'business_id' => $this->business->id,
+            'code' => 1,
+            'name' => 'مشتری خزانه',
+            'kind' => 'customer',
+            'is_active' => true,
+        ]);
+        $supplier = Party::query()->create([
+            'business_id' => $this->business->id,
+            'code' => 2,
+            'name' => 'تأمین‌کننده خزانه',
+            'kind' => 'supplier',
+            'is_active' => true,
+        ]);
+
+        $accounts = $this->withHeaders($this->businessHeaders())
+            ->getJson('/api/v1/accounting-v2/cash-accounts')
+            ->assertOk()
+            ->json('data');
+        $cash = collect($accounts)->firstWhere('is_default', true);
+        $this->assertNotNull($cash);
+        $this->assertSame('0.00', $cash['current_balance']);
+
+        $receipt = $this->withHeaders($this->businessHeaders())
+            ->postJson('/api/v1/accounting-v2/cash-transactions', [
+                'type' => 'receipt',
+                'cash_account_id' => $cash['id'],
+                'party_id' => $customer->id,
+                'transaction_date' => '2026-12-17',
+                'amount' => 250000,
+            ])
+            ->assertCreated()
+            ->assertJsonPath('data.number', 1);
+
+        $this->assertSame('250000.00', $receipt->json('data.cash_account.current_balance'));
+
+        $this->withHeaders($this->businessHeaders())
+            ->postJson('/api/v1/accounting-v2/cash-transactions', [
+                'type' => 'payment',
+                'cash_account_id' => $cash['id'],
+                'party_id' => $supplier->id,
+                'transaction_date' => '2026-12-17',
+                'amount' => 100000,
+            ])
+            ->assertCreated();
+
+        $bank = $this->withHeaders($this->businessHeaders())
+            ->postJson('/api/v1/accounting-v2/cash-accounts', [
+                'name' => 'حساب بانک آزمایشی',
+                'kind' => 'bank',
+                'bank_name' => 'بانک نمونه',
+                'account_number' => '123456',
+                'opening_balance' => 500000,
+            ])
+            ->assertCreated()
+            ->json('data');
+
+        $this->withHeaders($this->businessHeaders())
+            ->postJson('/api/v1/accounting-v2/cash-transactions', [
+                'type' => 'transfer',
+                'cash_account_id' => $cash['id'],
+                'related_cash_account_id' => $bank['id'],
+                'transaction_date' => '2026-12-17',
+                'amount' => 50000,
+            ])
+            ->assertCreated();
+
+        $this->assertSame('100000.00', \App\Models\AccountingV2\CashAccount::query()->findOrFail($cash['id'])->current_balance);
+        $this->assertSame('550000.00', \App\Models\AccountingV2\CashAccount::query()->findOrFail($bank['id'])->current_balance);
+        $this->assertSame(3, \App\Models\AccountingV2\CashTransaction::query()
+            ->where('business_id', $this->business->id)->count());
+
+        $journal = \App\Models\AccountingV2\JournalEntry::query()
+            ->where('business_id', $this->business->id)
+            ->where('source_type', 'cash_receipt')->firstOrFail();
+        $this->assertSame($customer->id, $journal->lines()->where('account_id', function ($query) {
+            $query->select('id')->from('accounting_v2_accounts')->where('business_id', $this->business->id)->where('code', '1200');
+        })->value('party_id'));
+    }
+
     public function test_chart_of_accounts_is_seeded_and_editable_by_business_owner(): void
     {
         $this->withHeaders($this->businessHeaders())
