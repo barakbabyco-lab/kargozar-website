@@ -15,6 +15,7 @@ return new class extends Migration
         }
 
         Schema::create('business_cheques', function (Blueprint $table): void {
+            $table->engine = 'InnoDB';
             $table->id();
             $table->unsignedBigInteger('business_id');
             $table->unsignedBigInteger('number');
