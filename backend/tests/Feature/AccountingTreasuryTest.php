@@ -365,6 +365,31 @@ class AccountingTreasuryTest extends TestCase
         $this->withToken($token)->withHeaders($headers)->getJson('/api/v1/accounting/treasury-open-invoices?type=receipt')
             ->assertOk()->assertJsonCount(0, 'data');
         $this->assertDatabaseHas('journal_entries', ['business_id' => $business->id, 'source_type' => 'treasury_receipt']);
+
+        $treasuryDocumentId = $cheque->json('data.treasury_document_id');
+        $this->withToken($token)->withHeaders($headers)->postJson('/api/v1/accounting/cheques/'.$chequeId.'/transition', [
+            'action' => 'return',
+        ])->assertOk()->assertJsonPath('data.status', 'returned');
+
+        $this->withToken($token)->withHeaders($headers)->getJson('/api/v1/accounting/cash-accounts')
+            ->assertOk()->assertJsonPath('data.0.balance', '1000.00');
+        $this->withToken($token)->withHeaders($headers)->getJson('/api/v1/accounting/treasury-open-invoices?type=receipt')
+            ->assertOk()->assertJsonPath('data.0.remaining_amount', '500.00');
+        $this->assertDatabaseHas('treasury_documents', [
+            'id' => $treasuryDocumentId,
+            'business_id' => $business->id,
+            'status' => 'reversed',
+        ]);
+        $this->assertDatabaseHas('journal_entries', [
+            'business_id' => $business->id,
+            'source_type' => 'treasury_receipt_return',
+            'source_id' => $treasuryDocumentId,
+            'status' => 'posted',
+        ]);
+
+        $this->withToken($token)->withHeaders($headers)->postJson('/api/v1/accounting/cheques/'.$chequeId.'/transition', [
+            'action' => 'return',
+        ])->assertStatus(409)->assertJsonPath('error.code', 'INVALID_CHEQUE_TRANSITION');
     }
 
 }
