@@ -214,6 +214,31 @@ class AccountingTreasuryTest extends TestCase
         $this->withToken($token)->withHeaders($headers)
             ->postJson('/api/v1/accounting/cash-transfers/'.$transferId.'/reverse')
             ->assertStatus(409)->assertJsonPath('error.code', 'TRANSFER_STATUS_INVALID');
+
+        $this->withToken($token)->withHeaders($headers)
+            ->postJson('/api/v1/accounting/treasury-documents/'.$receiptId.'/reverse')
+            ->assertOk()->assertJsonPath('data.status', 'reversed');
+        $afterReceiptReversal = $this->withToken($token)->withHeaders($headers)
+            ->getJson('/api/v1/accounting/cash-accounts')->assertOk();
+        $afterReceiptById = collect($afterReceiptReversal->json('data'))->keyBy('id');
+        $this->assertSame('4700.00', $afterReceiptById->get($cashId)['balance']);
+        $this->withToken($token)->withHeaders($headers)
+            ->getJson('/api/v1/accounting/treasury-open-invoices?type=receipt')
+            ->assertOk()->assertJsonPath('data.0.remaining_amount', '1000.00');
+        $this->assertDatabaseHas('treasury_documents', [
+            'id' => $receiptId,
+            'business_id' => $business->id,
+            'status' => 'reversed',
+        ]);
+        $this->assertDatabaseHas('journal_entries', [
+            'business_id' => $business->id,
+            'source_type' => 'treasury_receipt_return',
+            'source_id' => $receiptId,
+            'status' => 'posted',
+        ]);
+        $this->withToken($token)->withHeaders($headers)
+            ->postJson('/api/v1/accounting/treasury-documents/'.$receiptId.'/reverse')
+            ->assertStatus(409)->assertJsonPath('error.code', 'TREASURY_DOCUMENT_STATUS_INVALID');
     }
 
     public function test_payment_cannot_exceed_cash_account_balance(): void
