@@ -10,12 +10,12 @@ class TreasuryDocument extends Model
 {
     protected $fillable = [
         'business_id', 'number', 'type', 'cash_account_id', 'party_id',
-        'document_date', 'amount', 'status', 'reference', 'description', 'posted_at',
+        'document_date', 'amount', 'status', 'reference', 'description', 'posted_at', 'reversed_at', 'reversal_journal_entry_id',
     ];
 
     protected function casts(): array
     {
-        return ['document_date' => 'date', 'amount' => 'decimal:2', 'posted_at' => 'datetime'];
+        return ['document_date' => 'date', 'amount' => 'decimal:2', 'posted_at' => 'datetime', 'reversed_at' => 'datetime'];
     }
 
     public function cashAccount(): BelongsTo
