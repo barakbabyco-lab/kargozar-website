@@ -28,9 +28,8 @@ class ItemController extends Controller
     {
         $rows = BusinessItem::query()
             ->where('business_id', $request->attributes->get('current_business')->id)
-            ->where('is_active', true)
             ->orderBy('code')
-            ->get(['id', 'code', 'name', 'type', 'unit', 'sale_price', 'purchase_price']);
+            ->get(['id', 'code', 'name', 'type', 'unit', 'sale_price', 'purchase_price', 'is_active']);
 
         return response()->json(['data' => $rows]);
     }
