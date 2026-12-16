@@ -26,9 +26,8 @@ class ManualJournalEntryService
             'lines.*.credit' => ['nullable', 'numeric', 'min:0'],
             'lines.*.description' => ['nullable', 'string', 'max:191'],
         ])->validate();
-        app(PeriodGuard::class)->assertOpen($businessId, $input['entry_date']);
-
-        return DB::transaction(function () use ($businessId, $input): JournalEntry {
+                return DB::transaction(function () use ($businessId, $input): JournalEntry {
+            app(PeriodGuard::class)->assertOpen($businessId, $input['entry_date']);
             $debitTotal = 0.0;
             $creditTotal = 0.0;
             $prepared = [];
