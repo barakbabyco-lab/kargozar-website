@@ -103,6 +103,13 @@ class AccountingPartyHierarchyTest extends TestCase
             ->assertJsonPath('data.0.children.0.id', $childId)
             ->assertJsonPath('data.0.children.0.debit_total', 1250)
             ->assertJsonPath('data.0.closing_net_balance', 1250);
+
+        $this->withToken($token)->withHeaders($headers)
+            ->getJson('/api/v1/accounting/party-ledger?party_id='.$parentId.'&include_descendants=1&from_date=2026-06-01&to_date=2026-06-30')
+            ->assertOk()
+            ->assertJsonPath('included_party_count', 2)
+            ->assertJsonPath('data.0.party_name', 'مشتری سازمانی الف')
+            ->assertJsonPath('closing_balance', '1250.00');
     }
 
     public function test_party_parent_must_belong_to_same_business_and_be_compatible(): void
