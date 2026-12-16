@@ -211,6 +211,56 @@ class AccountingV2ApiTest extends TestCase
             ->assertJsonPath('error.code', 'PRICE_OVERRIDE_FORBIDDEN');
     }
 
+    public function test_master_data_can_be_edited_and_item_price_updates_are_permission_checked(): void
+    {
+        $party = Party::query()->create([
+            'business_id' => $this->business->id,
+            'code' => 1,
+            'name' => 'نام اولیه',
+            'kind' => 'customer',
+            'is_active' => true,
+        ]);
+        $item = Item::query()->create([
+            'business_id' => $this->business->id,
+            'code' => 1,
+            'name' => 'کالای اولیه',
+            'kind' => 'goods',
+            'unit' => 'عدد',
+            'sale_price' => 100000,
+            'purchase_price' => 50000,
+            'tax_rate' => 0,
+            'tracks_inventory' => true,
+            'is_active' => true,
+        ]);
+
+        $this->withHeaders($this->businessHeaders())
+            ->patchJson('/api/v1/accounting-v2/parties/'.$party->id, ['name' => 'مشتری ویرایش‌شده'])
+            ->assertOk()
+            ->assertJsonPath('data.name', 'مشتری ویرایش‌شده');
+
+        $this->withHeaders($this->businessHeaders())
+            ->patchJson('/api/v1/accounting-v2/items/'.$item->id, [
+                'name' => 'کالای ویرایش‌شده',
+                'sale_price' => 125000,
+            ])
+            ->assertOk()
+            ->assertJsonPath('data.sale_price', '125000.00');
+
+        BusinessMembership::query()->where('business_id', $this->business->id)
+            ->where('customer_id', $this->customer->id)
+            ->update(['role' => 'accountant']);
+
+        $this->withHeaders($this->businessHeaders())
+            ->patchJson('/api/v1/accounting-v2/items/'.$item->id, ['sale_price' => 130000])
+            ->assertForbidden()
+            ->assertJsonPath('error.code', 'PRICE_OVERRIDE_FORBIDDEN');
+
+        $this->withHeaders($this->businessHeaders())
+            ->patchJson('/api/v1/accounting-v2/items/'.$item->id, ['name' => 'ویرایش مجاز'])
+            ->assertOk()
+            ->assertJsonPath('data.name', 'ویرایش مجاز');
+    }
+
     public function test_business_context_rejects_an_unrelated_business(): void
     {
         $other = Business::query()->create([
