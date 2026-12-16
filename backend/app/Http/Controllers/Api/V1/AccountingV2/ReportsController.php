@@ -21,9 +21,8 @@ class ReportsController extends Controller
 
         $rows = $closingRows->map(function (object $row) use ($periodRows): array {
             $period = $periodRows->get($row->id);
-            $balance = $row->normal_balance === 'debit'
-                ? $row->total_debit - $row->total_credit
-                : $row->total_credit - $row->total_debit;
+            $debitBalance = max($row->total_debit - $row->total_credit, 0);
+            $creditBalance = max($row->total_credit - $row->total_debit, 0);
 
             return [
                 'id' => $row->id,
@@ -32,8 +31,8 @@ class ReportsController extends Controller
                 'category' => $row->category,
                 'total_debit' => round((float) ($period?->total_debit ?? 0), 2),
                 'total_credit' => round((float) ($period?->total_credit ?? 0), 2),
-                'debit_balance' => round(max($balance, 0), 2),
-                'credit_balance' => round(max(-$balance, 0), 2),
+                'debit_balance' => round($debitBalance, 2),
+                'credit_balance' => round($creditBalance, 2),
             ];
         })->values();
 
