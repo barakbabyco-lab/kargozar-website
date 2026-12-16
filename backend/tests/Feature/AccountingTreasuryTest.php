@@ -22,17 +22,19 @@ class AccountingTreasuryTest extends TestCase
         $business = Business::create(['owner_customer_id'=>$owner->id,'display_name'=>'کسب‌وکار خزانه‌داری','status'=>'active']);
         BusinessMembership::create(['business_id'=>$business->id,'customer_id'=>$owner->id,'role'=>'owner','status'=>'active','joined_at'=>now()]);
 
-        foreach (['cash_account','receipt','payment','journal','sales_invoice','purchase_invoice'] as $key) {
+        foreach (['cash_account','receipt','payment','journal','sales_invoice','purchase_invoice','cheque'] as $key) {
             DB::table('business_sequences')->insert([
                 'business_id'=>$business->id,'sequence_key'=>$key,'next_value'=>1,'created_at'=>now(),'updated_at'=>now(),
             ]);
         }
 
         $accounts = [
-            ['1100','حساب‌های دریافتنی','asset','debit'],\n            ['1120','چک‌های دریافتنی','asset','debit'],
+            ['1100','حساب‌های دریافتنی','asset','debit'],
+            ['1120','چک‌های دریافتنی','asset','debit'],
             ['1200','موجودی کالا','asset','debit'],
             ['1300','مالیات خرید','asset','debit'],
-            ['2100','حساب‌های پرداختنی','liability','credit'],\n            ['2120','چک‌های پرداختنی','liability','credit'],
+            ['2100','حساب‌های پرداختنی','liability','credit'],
+            ['2120','چک‌های پرداختنی','liability','credit'],
             ['2200','مالیات فروش','liability','credit'],
             ['4100','درآمد فروش','revenue','credit'],
             ['4200','تخفیفات فروش','revenue','debit'],
@@ -320,6 +322,49 @@ class AccountingTreasuryTest extends TestCase
         $this->assertSame('860.00', $cashAccounts->json('data.0.balance'));
         $this->assertDatabaseCount('inventory_documents', 2);
         $this->assertDatabaseCount('treasury_documents', 2);
+    }
+
+
+    public function test_received_cheque_does_not_change_bank_until_cleared(): void
+    {
+        [$owner, $business, $party, $service, $token] = $this->setupTreasuryBusiness();
+        $headers = ['X-Business-Id' => (string) $business->id];
+        $cash = $this->withToken($token)->withHeaders($headers)->postJson('/api/v1/accounting/cash-accounts', [
+            'name' => 'بانک چک‌ها', 'type' => 'bank', 'opening_balance' => 1000,
+        ])->assertCreated();
+        $cashId = $cash->json('data.id');
+        $sale = $this->withToken($token)->withHeaders($headers)->postJson('/api/v1/accounting/sales-invoices', [
+            'party_id' => $party->id, 'invoice_date' => now()->toDateString(),
+            'lines' => [['item_id' => $service->id, 'quantity' => 1, 'unit_price' => 500]],
+        ])->assertCreated();
+        $saleId = $sale->json('data.id');
+        $this->withToken($token)->withHeaders($headers)->postJson('/api/v1/accounting/sales-invoices/'.$saleId.'/post')->assertOk();
+
+        $cheque = $this->withToken($token)->withHeaders($headers)->postJson('/api/v1/accounting/cheques', [
+            'type' => 'received', 'cash_account_id' => $cashId, 'party_id' => $party->id,
+            'invoice_id' => $saleId, 'cheque_number' => 'CHQ-10001', 'bank_name' => 'بانک آزمایشی',
+            'branch' => 'شعبه مرکزی', 'amount' => 500,
+            'issue_date' => now()->toDateString(), 'due_date' => now()->addDays(3)->toDateString(),
+        ])->assertCreated()->assertJsonPath('data.status', 'registered');
+        $chequeId = $cheque->json('data.id');
+
+        $this->withToken($token)->withHeaders($headers)->getJson('/api/v1/accounting/cash-accounts')
+            ->assertOk()->assertJsonPath('data.0.balance', '1000.00');
+        $this->withToken($token)->withHeaders($headers)->getJson('/api/v1/accounting/treasury-open-invoices?type=receipt')
+            ->assertOk()->assertJsonPath('data.0.remaining_amount', '500.00');
+
+        $this->withToken($token)->withHeaders($headers)->postJson('/api/v1/accounting/cheques/'.$chequeId.'/transition', [
+            'action' => 'deposit',
+        ])->assertOk()->assertJsonPath('data.status', 'deposited');
+        $this->withToken($token)->withHeaders($headers)->postJson('/api/v1/accounting/cheques/'.$chequeId.'/transition', [
+            'action' => 'clear',
+        ])->assertOk()->assertJsonPath('data.status', 'cleared');
+
+        $this->withToken($token)->withHeaders($headers)->getJson('/api/v1/accounting/cash-accounts')
+            ->assertOk()->assertJsonPath('data.0.balance', '1500.00');
+        $this->withToken($token)->withHeaders($headers)->getJson('/api/v1/accounting/treasury-open-invoices?type=receipt')
+            ->assertOk()->assertJsonCount(0, 'data');
+        $this->assertDatabaseHas('journal_entries', ['business_id' => $business->id, 'source_type' => 'treasury_receipt']);
     }
 
 }
