@@ -233,6 +233,16 @@ class AccountingV2ApiTest extends TestCase
             'is_active' => true,
         ]);
 
+        $warehouse = app(\App\Services\AccountingV2\WarehouseBootstrapService::class)->defaultWarehouse($this->business->id);
+        \App\Models\AccountingV2\InventoryBalance::query()->create([
+            'business_id' => $this->business->id,
+            'warehouse_id' => $warehouse->id,
+            'item_id' => $item->id,
+            'quantity' => 10,
+            'average_unit_cost' => 60000,
+            'total_value' => 600000,
+        ]);
+
         $created = $this->withHeaders($this->businessHeaders())
             ->postJson('/api/v1/accounting-v2/sales-invoices', [
                 'party_id' => $party->id,
@@ -255,8 +265,11 @@ class AccountingV2ApiTest extends TestCase
         $journalId = $issued->json('data.journal_entry_id');
         $journal = \App\Models\AccountingV2\JournalEntry::query()->with('lines.account')->findOrFail($journalId);
         $this->assertSame('sales_invoice', $journal->source_type);
-        $this->assertEquals(219000.00, (float) $journal->lines->sum('debit'));
-        $this->assertEquals(219000.00, (float) $journal->lines->sum('credit'));
+        $this->assertEquals(339000.00, (float) $journal->lines->sum('debit'));
+        $this->assertEquals(339000.00, (float) $journal->lines->sum('credit'));
+        $balance = \App\Models\AccountingV2\InventoryBalance::query()->where('business_id', $this->business->id)->where('item_id', $item->id)->firstOrFail();
+        $this->assertSame('8.000', $balance->quantity);
+        $this->assertSame('480000.00', $balance->total_value);
         $this->assertSame(1, \App\Models\AccountingV2\JournalEntry::query()
             ->where('business_id', $this->business->id)
             ->where('source_type', 'sales_invoice')
@@ -296,8 +309,11 @@ class AccountingV2ApiTest extends TestCase
             ->where('source_type', 'sales_invoice_reversal')
             ->where('source_id', $invoiceId)->firstOrFail();
         $this->assertSame($journalId, $reversal->reversal_of_id);
-        $this->assertEquals(219000.00, (float) $reversal->lines()->sum('debit'));
-        $this->assertEquals(219000.00, (float) $reversal->lines()->sum('credit'));
+        $this->assertEquals(339000.00, (float) $reversal->lines()->sum('debit'));
+        $this->assertEquals(339000.00, (float) $reversal->lines()->sum('credit'));
+        $balance->refresh();
+        $this->assertSame('10.000', $balance->quantity);
+        $this->assertSame('600000.00', $balance->total_value);
 
         $this->withHeaders($this->businessHeaders())
             ->postJson('/api/v1/accounting-v2/sales-invoices/'.$invoiceId.'/reverse')
@@ -370,6 +386,9 @@ class AccountingV2ApiTest extends TestCase
         $this->assertSame($journal->id, $reversal->reversal_of_id);
         $this->assertEquals(198000.00, (float) $reversal->lines()->sum('debit'));
         $this->assertEquals(198000.00, (float) $reversal->lines()->sum('credit'));
+        $balance = \App\Models\AccountingV2\InventoryBalance::query()->where('business_id', $this->business->id)->where('item_id', $item->id)->firstOrFail();
+        $this->assertSame('0.000', $balance->quantity);
+        $this->assertSame('0.00', $balance->total_value);
     }
 
     public function test_master_data_can_be_edited_and_item_price_updates_are_permission_checked(): void
