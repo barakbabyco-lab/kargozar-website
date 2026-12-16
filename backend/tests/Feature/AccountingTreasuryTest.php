@@ -29,10 +29,10 @@ class AccountingTreasuryTest extends TestCase
         }
 
         $accounts = [
-            ['1100','حساب‌های دریافتنی','asset','debit'],
+            ['1100','حساب‌های دریافتنی','asset','debit'],\n            ['1120','چک‌های دریافتنی','asset','debit'],
             ['1200','موجودی کالا','asset','debit'],
             ['1300','مالیات خرید','asset','debit'],
-            ['2100','حساب‌های پرداختنی','liability','credit'],
+            ['2100','حساب‌های پرداختنی','liability','credit'],\n            ['2120','چک‌های پرداختنی','liability','credit'],
             ['2200','مالیات فروش','liability','credit'],
             ['4100','درآمد فروش','revenue','credit'],
             ['4200','تخفیفات فروش','revenue','debit'],
