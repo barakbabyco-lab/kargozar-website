@@ -243,6 +243,140 @@ class InventoryDocumentController extends Controller
         return response()->json(['data' => ['deleted' => true]]);
     }
 
+
+    public function card(Request $request, int $itemId): JsonResponse
+    {
+        $validated = $request->validate([
+            'from_date' => ['nullable', 'date'],
+            'to_date' => ['nullable', 'date', 'after_or_equal:from_date'],
+            'warehouse_id' => ['nullable', 'integer'],
+        ]);
+        $businessId = (int) $request->attributes->get('current_business')->id;
+        $item = BusinessItem::query()->where('business_id', $businessId)->findOrFail($itemId);
+        $warehouse = null;
+        if (! empty($validated['warehouse_id'])) {
+            $warehouse = BusinessWarehouse::query()->where('business_id', $businessId)->findOrFail($validated['warehouse_id']);
+        }
+
+        $documents = InventoryDocument::query()
+            ->where('business_id', $businessId)
+            ->where('status', 'posted')
+            ->whereHas('lines', fn ($query) => $query->where('item_id', $item->id))
+            ->with([
+                'warehouse:id,name',
+                'destinationWarehouse:id,name',
+                'lines' => fn ($query) => $query->where('item_id', $item->id)->orderBy('id'),
+            ])
+            ->orderBy('document_date')
+            ->orderBy('number')
+            ->get();
+
+        $movements = [];
+        foreach ($documents as $document) {
+            foreach ($document->lines as $line) {
+                $quantity = (float) $line->quantity;
+                $unitCost = (float) ($line->unit_cost ?? 0);
+                $base = [
+                    'document_id' => $document->id,
+                    'document_number' => $document->number,
+                    'document_date' => $document->document_date?->toDateString(),
+                    'document_type' => $document->type,
+                    'description' => $document->description,
+                    'unit_cost' => number_format($unitCost, 2, '.', ''),
+                ];
+                if ($document->type === 'receipt') {
+                    if (empty($validated['warehouse_id']) || (int) $validated['warehouse_id'] === (int) $document->warehouse_id) {
+                        $movements[] = $base + [
+                            'warehouse_id' => $document->warehouse_id,
+                            'warehouse_name' => $document->warehouse?->name,
+                            'direction' => 'in',
+                            'quantity_in' => $quantity,
+                            'quantity_out' => 0,
+                            'movement_value' => round($quantity * $unitCost, 2),
+                        ];
+                    }
+                } elseif ($document->type === 'issue') {
+                    if (empty($validated['warehouse_id']) || (int) $validated['warehouse_id'] === (int) $document->warehouse_id) {
+                        $movements[] = $base + [
+                            'warehouse_id' => $document->warehouse_id,
+                            'warehouse_name' => $document->warehouse?->name,
+                            'direction' => 'out',
+                            'quantity_in' => 0,
+                            'quantity_out' => $quantity,
+                            'movement_value' => round($quantity * $unitCost, 2),
+                        ];
+                    }
+                } elseif ($document->type === 'transfer') {
+                    if (empty($validated['warehouse_id']) || (int) $validated['warehouse_id'] === (int) $document->warehouse_id) {
+                        $movements[] = $base + [
+                            'warehouse_id' => $document->warehouse_id,
+                            'warehouse_name' => $document->warehouse?->name,
+                            'destination_warehouse_name' => $document->destinationWarehouse?->name,
+                            'direction' => 'out',
+                            'quantity_in' => 0,
+                            'quantity_out' => $quantity,
+                            'movement_value' => round($quantity * $unitCost, 2),
+                        ];
+                    }
+                    if (empty($validated['warehouse_id']) || (int) $validated['warehouse_id'] === (int) $document->destination_warehouse_id) {
+                        $movements[] = $base + [
+                            'warehouse_id' => $document->destination_warehouse_id,
+                            'warehouse_name' => $document->destinationWarehouse?->name,
+                            'destination_warehouse_name' => $document->warehouse?->name,
+                            'direction' => 'in',
+                            'quantity_in' => $quantity,
+                            'quantity_out' => 0,
+                            'movement_value' => round($quantity * $unitCost, 2),
+                        ];
+                    }
+                }
+            }
+        }
+
+        usort($movements, function (array $a, array $b): int {
+            $dateCompare = strcmp((string) $a['document_date'], (string) $b['document_date']);
+            if ($dateCompare !== 0) return $dateCompare;
+            $numberCompare = ((int) $a['document_number']) <=> ((int) $b['document_number']);
+            if ($numberCompare !== 0) return $numberCompare;
+            return ($a['direction'] === 'out' ? 0 : 1) <=> ($b['direction'] === 'out' ? 0 : 1);
+        });
+
+        $openingQuantity = 0.0;
+        $periodMovements = [];
+        $totalIn = 0.0;
+        $totalOut = 0.0;
+        foreach ($movements as $movement) {
+            $date = (string) $movement['document_date'];
+            if (! empty($validated['from_date']) && $date < $validated['from_date']) {
+                $openingQuantity += (float) $movement['quantity_in'] - (float) $movement['quantity_out'];
+                continue;
+            }
+            if (! empty($validated['to_date']) && $date > $validated['to_date']) continue;
+            $periodMovements[] = $movement;
+            $totalIn += (float) $movement['quantity_in'];
+            $totalOut += (float) $movement['quantity_out'];
+        }
+
+        $running = $openingQuantity;
+        foreach ($periodMovements as &$movement) {
+            $running += (float) $movement['quantity_in'] - (float) $movement['quantity_out'];
+            $movement['balance'] = number_format($running, 3, '.', '');
+        }
+        unset($movement);
+
+        return response()->json([
+            'data' => [
+                'item' => ['id' => $item->id, 'code' => $item->code, 'name' => $item->name, 'unit' => $item->unit],
+                'warehouse' => $warehouse ? ['id' => $warehouse->id, 'name' => $warehouse->name] : null,
+                'opening_quantity' => number_format($openingQuantity, 3, '.', ''),
+                'total_in' => number_format($totalIn, 3, '.', ''),
+                'total_out' => number_format($totalOut, 3, '.', ''),
+                'closing_quantity' => number_format($running, 3, '.', ''),
+                'movements' => $periodMovements,
+            ],
+        ]);
+    }
+
     public function balances(Request $request): JsonResponse
     {
         $rows = DB::table('inventory_balances')
