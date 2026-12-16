@@ -14,6 +14,7 @@ class InvoicePostingService
     public function __construct(
         private readonly AccountBootstrapService $accounts,
         private readonly SequenceService $sequences,
+        private readonly InventoryPostingService $inventory,
     ) {
     }
 
@@ -35,6 +36,7 @@ class InvoicePostingService
             }
 
             $accounts = $this->accounts->ensure($businessId);
+            $costOfGoodsSold = $this->inventory->issueSales($invoice);
             $total = round((float) $invoice->grand_total, 2);
             $terms = round((float) $invoice->paymentTerms->sum('amount'), 2);
             [$cash, $receivable] = $this->settlementSplit($invoice->settlement_type, $total, $terms);
@@ -45,6 +47,8 @@ class InvoicePostingService
             $this->append($lines, $accounts['4100']->id, 0, (float) $invoice->subtotal, 'درآمد فروش کالا و خدمات');
             $this->append($lines, $accounts['4200']->id, (float) $invoice->discount_total, 0, 'تخفیف فروش');
             $this->append($lines, $accounts['2200']->id, 0, (float) $invoice->tax_total, 'مالیات بر ارزش افزوده فروش');
+            $this->append($lines, $accounts['5200']->id, $costOfGoodsSold, 0, 'بهای تمام‌شده کالای فروش‌رفته');
+            $this->append($lines, $accounts['1300']->id, 0, $costOfGoodsSold, 'کاهش موجودی کالا');
 
             $entry = $this->createJournal(
                 $businessId,
@@ -83,6 +87,7 @@ class InvoicePostingService
             }
 
             $accounts = $this->accounts->ensure($businessId);
+            $this->inventory->receivePurchase($invoice);
             $total = round((float) $invoice->grand_total, 2);
             $terms = round((float) $invoice->paymentTerms->sum('amount'), 2);
             [$cash, $payable] = $this->settlementSplit($invoice->settlement_type, $total, $terms);
@@ -140,6 +145,7 @@ class InvoicePostingService
 
             $original = JournalEntry::query()->where('business_id', $businessId)
                 ->with('lines')->lockForUpdate()->findOrFail($invoice->journal_entry_id);
+            $this->inventory->reverseSales($invoice);
             $reversalLines = $original->lines->map(fn ($line): array => [
                 'account_id' => $line->account_id,
                 'debit' => (float) $line->credit,
@@ -179,6 +185,7 @@ class InvoicePostingService
 
             $original = JournalEntry::query()->where('business_id', $businessId)
                 ->with('lines')->lockForUpdate()->findOrFail($invoice->journal_entry_id);
+            $this->inventory->reversePurchase($invoice);
             $reversalLines = $original->lines->map(fn ($line): array => [
                 'account_id' => $line->account_id,
                 'debit' => (float) $line->credit,
