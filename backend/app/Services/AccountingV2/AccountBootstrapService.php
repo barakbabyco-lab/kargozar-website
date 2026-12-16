@@ -21,9 +21,11 @@ class AccountBootstrapService
         ['code' => '4000', 'name' => 'درآمدها', 'category' => 'revenue', 'normal_balance' => 'credit', 'allow_posting' => false],
         ['code' => '4100', 'name' => 'درآمد فروش کالا و خدمات', 'category' => 'revenue', 'normal_balance' => 'credit', 'allow_posting' => true],
         ['code' => '4200', 'name' => 'تخفیفات فروش', 'category' => 'revenue', 'normal_balance' => 'debit', 'allow_posting' => true],
+        ['code' => '4300', 'name' => 'سایر درآمدها و افزایش موجودی', 'category' => 'revenue', 'normal_balance' => 'credit', 'allow_posting' => true],
         ['code' => '5000', 'name' => 'هزینه‌ها', 'category' => 'expense', 'normal_balance' => 'debit', 'allow_posting' => false],
         ['code' => '5100', 'name' => 'هزینه خرید خدمات و اقلام غیرانبارشونده', 'category' => 'expense', 'normal_balance' => 'debit', 'allow_posting' => true],
         ['code' => '5200', 'name' => 'بهای تمام‌شده کالای فروش‌رفته', 'category' => 'expense', 'normal_balance' => 'debit', 'allow_posting' => true],
+        ['code' => '5300', 'name' => 'کسری و تعدیلات موجودی', 'category' => 'expense', 'normal_balance' => 'debit', 'allow_posting' => true],
     ];
 
     public function ensure(int $businessId): array
