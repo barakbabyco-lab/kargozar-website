@@ -137,6 +137,16 @@ class ReportsController extends Controller
         ])->orderBy('je.entry_date')->orderBy('je.number')->orderBy('jl.position')
             ->paginate(50);
 
+        $runningBalance = $opening;
+        $rows->getCollection()->transform(function (object $line) use (&$runningBalance, $record): object {
+            $movement = $record->normal_balance === 'debit'
+                ? (float) $line->debit - (float) $line->credit
+                : (float) $line->credit - (float) $line->debit;
+            $runningBalance = round($runningBalance + $movement, 2);
+            $line->balance = $runningBalance;
+            return $line;
+        });
+
         return response()->json([
             'account' => $record,
             'opening_balance' => round($opening, 2),
