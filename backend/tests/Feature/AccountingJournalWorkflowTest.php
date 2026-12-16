@@ -1,0 +1,109 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Business;
+use App\Models\BusinessMembership;
+use App\Models\Customer;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Tests\TestCase;
+
+class AccountingJournalWorkflowTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_draft_journal_is_excluded_from_ledger_until_it_is_posted(): void
+    {
+        $owner = Customer::create(['mobile' => '09121115009', 'status' => 'active']);
+        $business = Business::create([
+            'owner_customer_id' => $owner->id,
+            'display_name' => 'کسب‌وکار آزمون گردش سند',
+            'status' => 'active',
+        ]);
+        BusinessMembership::create([
+            'business_id' => $business->id,
+            'customer_id' => $owner->id,
+            'role' => 'owner',
+            'status' => 'active',
+            'joined_at' => now(),
+        ]);
+
+        DB::table('business_sequences')->insert([
+            'business_id' => $business->id,
+            'sequence_key' => 'journal',
+            'next_value' => 1,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $debitAccount = DB::table('business_accounts')->insertGetId([
+            'business_id' => $business->id,
+            'code' => '1100',
+            'name' => 'حساب دریافتنی',
+            'category' => 'asset',
+            'normal_balance' => 'debit',
+            'is_system' => true,
+            'is_active' => true,
+            'allow_posting' => true,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        $creditAccount = DB::table('business_accounts')->insertGetId([
+            'business_id' => $business->id,
+            'code' => '4100',
+            'name' => 'درآمد فروش',
+            'category' => 'revenue',
+            'normal_balance' => 'credit',
+            'is_system' => true,
+            'is_active' => true,
+            'allow_posting' => true,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $token = $owner->createToken('journal-workflow-test')->plainTextToken;
+        $headers = ['X-Business-Id' => (string) $business->id];
+        $payload = [
+            'entry_date' => now()->toDateString(),
+            'description' => 'سند آزمایشی پیش‌نویس',
+            'status' => 'draft',
+            'lines' => [
+                ['account_id' => $debitAccount, 'debit' => 125000, 'credit' => 0],
+                ['account_id' => $creditAccount, 'debit' => 0, 'credit' => 125000],
+            ],
+        ];
+
+        $created = $this->withToken($token)->withHeaders($headers)
+            ->postJson('/api/v1/accounting/journal-entries', $payload)
+            ->assertCreated()
+            ->assertJsonPath('data.status', 'draft')
+            ->assertJsonPath('data.posted_at', null);
+
+        $entryId = $created->json('data.id');
+
+        $this->withToken($token)->withHeaders($headers)
+            ->getJson('/api/v1/accounting/trial-balance')
+            ->assertOk()
+            ->assertJsonPath('summary.total_debit', '0.00')
+            ->assertJsonPath('summary.total_credit', '0.00');
+
+        $this->withToken($token)->withHeaders($headers)
+            ->postJson('/api/v1/accounting/journal-entries/'.$entryId.'/post')
+            ->assertOk()
+            ->assertJsonPath('data.status', 'posted');
+
+        $this->withToken($token)->withHeaders($headers)
+            ->getJson('/api/v1/accounting/trial-balance')
+            ->assertOk()
+            ->assertJsonPath('summary.total_debit', '125000.00')
+            ->assertJsonPath('summary.total_credit', '125000.00');
+
+        $this->withToken($token)->withHeaders($headers)
+            ->postJson('/api/v1/accounting/journal-entries/'.$entryId.'/post')
+            ->assertOk()
+            ->assertJsonPath('data.status', 'posted');
+
+        $this->assertSame(1, DB::table('journal_entries')->where('business_id', $business->id)->count());
+    }
+}
