@@ -155,4 +155,29 @@ class AccountingWarehouseTest extends TestCase
             ->assertStatus(422)
             ->assertJsonPath('error.code', 'BUSINESS_CONTEXT_REQUIRED');
     }
+
+    public function test_warehouse_lookup_returns_all_active_warehouses_beyond_first_page(): void
+    {
+        $owner = Customer::create(['mobile' => '09121113008', 'status' => 'active']);
+        $business = $this->business($owner, 'فهرست کامل انبارها');
+        $token = $owner->createToken('warehouse-lookup-test')->plainTextToken;
+        $headers = ['X-Business-Id' => (string) $business->id];
+
+        for ($i = 1; $i <= 30; $i++) {
+            $this->withToken($token)->withHeaders($headers)
+                ->postJson('/api/v1/accounting/warehouses', ['name' => 'انبار شماره '.$i])
+                ->assertCreated();
+        }
+        $this->withToken($token)->withHeaders($headers)
+            ->postJson('/api/v1/accounting/warehouses', ['name' => 'انبار غیرفعال', 'is_active' => false])
+            ->assertCreated();
+
+        $lookup = $this->withToken($token)->withHeaders($headers)
+            ->getJson('/api/v1/accounting/warehouses/lookup')
+            ->assertOk();
+        $this->assertCount(30, $lookup->json('data'));
+        $this->assertSame('انبار شماره ۳۰', $lookup->json('data.29.name'));
+        $this->assertNotContains('انبار غیرفعال', array_column($lookup->json('data'), 'name'));
+    }
+
 }
