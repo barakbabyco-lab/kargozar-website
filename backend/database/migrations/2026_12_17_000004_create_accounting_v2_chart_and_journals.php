@@ -43,10 +43,10 @@ return new class extends Migration
             $table->timestamps();
             $table->unique(['business_id', 'number']);
             $table->unique(['business_id', 'id']);
-            $table->unique(['business_id', 'source_type', 'source_id']);
+            $table->unique(['business_id', 'source_type', 'source_id'], 'acct_v2_journal_source_unique');
             $table->foreign(['business_id', 'reversal_of_id'], 'acct_v2_journal_reversal_fk')
                 ->references(['business_id', 'id'])->on('accounting_v2_journal_entries')->restrictOnDelete();
-            $table->index(['business_id', 'entry_date', 'status']);
+            $table->index(['business_id', 'entry_date', 'status'], 'acct_v2_journal_date_status_idx');
         });
 
         Schema::create('accounting_v2_journal_lines', function (Blueprint $table): void {
