@@ -42,6 +42,15 @@ class InventoryAdjustmentController extends Controller
         return response()->json(['data' => $record], 201);
     }
 
+    public function reverse(Request $request, int $adjustment, InventoryAdjustmentService $adjustments): JsonResponse
+    {
+        $validated = $request->validate(['reversal_date' => ['nullable', 'date']]);
+        $businessId = (int) $request->attributes->get('current_business')->id;
+        $record = $adjustments->reverse($businessId, $adjustment, $validated['reversal_date'] ?? now()->toDateString());
+
+        return response()->json(['data' => $record]);
+    }
+
     public function issue(Request $request, int $adjustment, InventoryAdjustmentService $adjustments): JsonResponse
     {
         $membership = $request->attributes->get('business_membership');
