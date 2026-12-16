@@ -11,6 +11,7 @@ use App\Http\Controllers\Api\V1\Accounting\WarehouseController;
 use App\Http\Controllers\Api\V1\Accounting\InventoryDocumentController;
 use App\Http\Controllers\Api\V1\Accounting\JournalEntryController;
 use App\Http\Controllers\Api\V1\Accounting\JournalTemplateController;
+use App\Http\Controllers\Api\V1\Accounting\JournalEntryAttachmentController;
 use App\Http\Controllers\Api\V1\Accounting\AccountController;
 use App\Http\Controllers\Api\V1\Accounting\AccountingDimensionController;
 use App\Http\Controllers\Api\V1\Accounting\AccountingPeriodController;
@@ -118,6 +119,10 @@ Route::prefix('v1')->group(function (): void {
             Route::get('trial-balance', [JournalEntryController::class, 'trialBalance']);
             Route::get('party-balances', [JournalEntryController::class, 'partyBalances']);
             Route::get('account-reconciliation', [JournalEntryController::class, 'reconciliation']);
+            Route::get('journal-entries/{entry}/attachments', [JournalEntryAttachmentController::class, 'index']);
+            Route::post('journal-entries/{entry}/attachments', [JournalEntryAttachmentController::class, 'store']);
+            Route::get('journal-entry-attachments/{attachment}/download', [JournalEntryAttachmentController::class, 'download']);
+            Route::delete('journal-entry-attachments/{attachment}', [JournalEntryAttachmentController::class, 'destroy']);
             Route::get('journal-entries/{entry}', [JournalEntryController::class, 'show']);
             Route::get('items/{item}/inventory-card', [InventoryDocumentController::class, 'card']);
             Route::get('inventory-balances', [InventoryDocumentController::class, 'balances']);
