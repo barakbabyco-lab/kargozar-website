@@ -93,8 +93,10 @@ Route::prefix('v1')->group(function (): void {
         Route::prefix('accounting-v2')->middleware('business.context')->group(function (): void {
             Route::get('parties', [AccountingV2MasterDataController::class, 'parties']);
             Route::post('parties', [AccountingV2MasterDataController::class, 'storeParty']);
+            Route::patch('parties/{party}', [AccountingV2MasterDataController::class, 'updateParty']);
             Route::get('items', [AccountingV2MasterDataController::class, 'items']);
             Route::post('items', [AccountingV2MasterDataController::class, 'storeItem']);
+            Route::patch('items/{item}', [AccountingV2MasterDataController::class, 'updateItem']);
             Route::get('sales-invoices', [AccountingV2SalesInvoiceController::class, 'index']);
             Route::post('sales-invoices', [AccountingV2SalesInvoiceController::class, 'store']);
             Route::get('sales-invoices/{invoice}', [AccountingV2SalesInvoiceController::class, 'show']);
