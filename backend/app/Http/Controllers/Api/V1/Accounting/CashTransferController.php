@@ -158,4 +158,74 @@ class CashTransferController extends Controller
 
         return response()->json(['data' => $record]);
     }
+    public function reverse(Request $request, int $transfer, BusinessSequenceService $sequences, AccountingPeriodService $periods): JsonResponse
+    {
+        $businessId = $this->businessId($request);
+        $record = DB::transaction(function () use ($businessId, $transfer, $sequences, $periods): BusinessCashTransfer {
+            $document = BusinessCashTransfer::query()->where('business_id', $businessId)
+                ->lockForUpdate()->findOrFail($transfer);
+            if ($document->status !== 'posted') {
+                abort(response()->json(['error' => ['code' => 'TRANSFER_STATUS_INVALID', 'message' => 'فقط انتقال ثبت‌شده در دفتر قابل برگشت است.']], 409));
+            }
+
+            $lockedAccounts = BusinessCashAccount::query()
+                ->where('business_id', $businessId)
+                ->whereIn('id', [$document->from_cash_account_id, $document->to_cash_account_id])
+                ->orderBy('id')->lockForUpdate()->get()->keyBy('id');
+            if ($lockedAccounts->count() !== 2) {
+                abort(response()->json(['error' => ['code' => 'TRANSFER_ACCOUNTS_MISSING', 'message' => 'حساب مبدأ یا مقصد انتقال پیدا نشد؛ برگشت انجام نشد.']], 409));
+            }
+
+            $originalEntry = JournalEntry::query()
+                ->where('business_id', $businessId)
+                ->where('source_type', 'cash_transfer')
+                ->where('source_id', $document->id)
+                ->where('status', 'posted')
+                ->with('lines')
+                ->lockForUpdate()
+                ->first();
+            if (! $originalEntry || $originalEntry->lines->isEmpty()) {
+                abort(response()->json(['error' => ['code' => 'TRANSFER_JOURNAL_MISSING', 'message' => 'سند حسابداری اصلی انتقال پیدا نشد؛ برگشت انجام نشد.']], 409));
+            }
+            if (JournalEntry::query()->where('business_id', $businessId)->where('source_type', 'cash_transfer_reversal')->where('source_id', $document->id)->exists()) {
+                abort(response()->json(['error' => ['code' => 'TRANSFER_ALREADY_REVERSED', 'message' => 'برای این انتقال قبلاً سند برگشت صادر شده است.']], 409));
+            }
+
+            $reversalDate = now()->toDateString();
+            $periods->assertOpen($businessId, $reversalDate);
+            $reversal = JournalEntry::create([
+                'business_id' => $businessId,
+                'number' => $sequences->next($businessId, 'journal'),
+                'entry_date' => $reversalDate,
+                'status' => 'posted',
+                'source_type' => 'cash_transfer_reversal',
+                'source_id' => $document->id,
+                'description' => 'برگشت انتقال وجه شماره '.$document->number,
+                'posted_at' => now(),
+            ]);
+
+            foreach ($originalEntry->lines as $line) {
+                $reversal->lines()->create([
+                    'business_account_id' => $line->business_account_id,
+                    'party_id' => $line->party_id,
+                    'cost_center_id' => $line->cost_center_id,
+                    'project_id' => $line->project_id,
+                    'description' => 'برگشت: '.($line->description ?: $originalEntry->description),
+                    'debit' => $line->credit,
+                    'credit' => $line->debit,
+                ]);
+            }
+
+            $document->update([
+                'status' => 'reversed',
+                'reversed_at' => now(),
+                'reversal_journal_entry_id' => $reversal->id,
+            ]);
+
+            return $document->fresh()->load(['fromCashAccount:id,name,type', 'toCashAccount:id,name,type']);
+        });
+
+        return response()->json(['data' => $record]);
+    }
+
 }
