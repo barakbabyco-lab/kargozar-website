@@ -324,6 +324,60 @@ class AccountingV2ApiTest extends TestCase
             ->where('source_id', $invoiceId)->count());
     }
 
+    public function test_sales_finalization_rejects_insufficient_stock_without_partial_posting(): void
+    {
+        $party = Party::query()->create([
+            'business_id' => $this->business->id,
+            'code' => 1,
+            'name' => 'مشتری موجودی',
+            'kind' => 'customer',
+            'is_active' => true,
+        ]);
+        $item = Item::query()->create([
+            'business_id' => $this->business->id,
+            'code' => 1,
+            'name' => 'کالای کم‌موجودی',
+            'kind' => 'goods',
+            'unit' => 'عدد',
+            'sale_price' => 100000,
+            'purchase_price' => 50000,
+            'tax_rate' => 0,
+            'tracks_inventory' => true,
+            'is_active' => true,
+        ]);
+
+        $created = $this->withHeaders($this->businessHeaders())
+            ->postJson('/api/v1/accounting-v2/sales-invoices', [
+                'party_id' => $party->id,
+                'invoice_date' => '2026-12-17',
+                'settlement_type' => 'cash',
+                'lines' => [['item_id' => $item->id, 'quantity' => 2]],
+            ])
+            ->assertCreated();
+
+        $invoiceId = $created->json('data.id');
+        $this->withHeaders($this->businessHeaders())
+            ->postJson('/api/v1/accounting-v2/sales-invoices/'.$invoiceId.'/issue')
+            ->assertUnprocessable();
+
+        $this->assertDatabaseHas('accounting_v2_sales_invoices', [
+            'id' => $invoiceId,
+            'business_id' => $this->business->id,
+            'status' => 'draft',
+            'journal_entry_id' => null,
+        ]);
+        $this->assertDatabaseMissing('accounting_v2_journal_entries', [
+            'business_id' => $this->business->id,
+            'source_type' => 'sales_invoice',
+            'source_id' => $invoiceId,
+        ]);
+        $this->assertDatabaseMissing('accounting_v2_stock_movements', [
+            'business_id' => $this->business->id,
+            'source_type' => 'sales_invoice',
+            'source_id' => $invoiceId,
+        ]);
+    }
+
     public function test_issuing_credit_purchase_invoice_posts_inventory_and_payable(): void
     {
         $supplier = Party::query()->create([
