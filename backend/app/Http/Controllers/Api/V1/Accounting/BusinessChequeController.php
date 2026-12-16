@@ -57,8 +57,8 @@ class BusinessChequeController extends Controller
 
         $data = $validator->validated();
         $businessId = (int) $request->attributes->get('current_business')->id;
-        if (! BusinessCashAccount::query()->where('business_id', $businessId)->where('is_active', true)->whereKey($data['cash_account_id'])->exists()) {
-            return response()->json(['error' => ['code' => 'CASH_ACCOUNT_NOT_FOUND', 'message' => 'حساب بانکی فعال متعلق به این کسب‌وکار پیدا نشد.']], 422);
+        if (! BusinessCashAccount::query()->where('business_id', $businessId)->where('is_active', true)->where('type', 'bank')->whereKey($data['cash_account_id'])->exists()) {
+            return response()->json(['error' => ['code' => 'CASH_ACCOUNT_NOT_FOUND', 'message' => 'حساب بانکی فعال متعلق به این کسب‌وکار پیدا نشد؛ چک فقط به حساب بانکی متصل می‌شود.']], 422);
         }
         if (! BusinessParty::query()->where('business_id', $businessId)->whereKey($data['party_id'])->exists()) {
             return response()->json(['error' => ['code' => 'PARTY_NOT_FOUND', 'message' => 'طرف‌حساب متعلق به این کسب‌وکار پیدا نشد.']], 422);
