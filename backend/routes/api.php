@@ -86,6 +86,7 @@ Route::prefix('v1')->group(function (): void {
             Route::post('periods', [AccountingPeriodController::class, 'store']);
             Route::post('periods/{period}/close', [AccountingPeriodController::class, 'close']);
             Route::post('periods/{period}/reopen', [AccountingPeriodController::class, 'reopen']);
+            Route::get('parties/lookup', [PartyController::class, 'lookup']);
             Route::apiResource('parties', PartyController::class);
             Route::apiResource('items', ItemController::class);
             Route::apiResource('warehouses', WarehouseController::class);
