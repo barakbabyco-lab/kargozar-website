@@ -40,6 +40,22 @@ jobs:
           print('Extracted accounting JavaScript for syntax validation.')
           PY
           node --check /tmp/accounting-app.js
+          node - <<'JS'
+          const fs = require('fs');
+          const vm = require('vm');
+          const source = fs.readFileSync('backend/resources/views/accounting/app.blade.php', 'utf8');
+          const start = source.indexOf('function latinDigits');
+          const end = source.indexOf('function todayForJalaliInput', start);
+          if (start < 0 || end < 0) throw new Error('Jalali conversion helpers were not found.');
+          const helpers = source.slice(start, end);
+          const context = { Intl, Date, Number, String };
+          vm.runInNewContext(helpers + `
+            const iso = toGregorianDate('۱۴۰۵/۰۱/۰۱');
+            if (!iso || toJalaliDate(iso) !== '۱۴۰۵/۰۱/۰۱') throw new Error('Jalali date round-trip failed.');
+            if (toGregorianDate('۱۴۰۴/۱۲/۳۰') !== null) throw new Error('Invalid Jalali leap-day was accepted.');
+          `, context);
+          console.log('Jalali conversion round-trip and invalid-date checks passed.');
+          JS
 
       - name: Set up PHP and Composer
         uses: shivammathur/setup-php@v2
