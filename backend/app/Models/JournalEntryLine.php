@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class JournalEntryLine extends Model
 {
     protected $fillable = [
-        'journal_entry_id', 'business_account_id', 'party_id', 'description', 'debit', 'credit',
+        'journal_entry_id', 'business_account_id', 'party_id', 'cost_center_id', 'project_id', 'description', 'debit', 'credit',
     ];
 
     protected function casts(): array
