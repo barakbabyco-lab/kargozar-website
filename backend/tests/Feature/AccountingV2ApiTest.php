@@ -1059,6 +1059,61 @@ class AccountingV2ApiTest extends TestCase
             ->assertJsonPath('data.id', $reversalId);
     }
 
+    public function test_sales_invoice_draft_can_be_updated_and_deleted_via_api(): void
+    {
+        $party = Party::query()->create([
+            'business_id' => $this->business->id,
+            'code' => 1,
+            'name' => 'مشتری پیش‌نویس',
+            'kind' => 'customer',
+            'is_active' => true,
+        ]);
+        $item = Item::query()->create([
+            'business_id' => $this->business->id,
+            'code' => 1,
+            'name' => 'کالای پیش‌نویس',
+            'kind' => 'goods',
+            'unit' => 'عدد',
+            'sale_price' => 100000,
+            'purchase_price' => 70000,
+            'tax_rate' => 0,
+            'tracks_inventory' => true,
+            'is_active' => true,
+        ]);
+
+        $created = $this->withHeaders($this->businessHeaders())
+            ->postJson('/api/v1/accounting-v2/sales-invoices', [
+                'party_id' => $party->id,
+                'invoice_date' => '2026-12-17',
+                'settlement_type' => 'cash',
+                'lines' => [['item_id' => $item->id, 'quantity' => 1]],
+            ])
+            ->assertCreated();
+
+        $invoiceId = $created->json('data.id');
+        $number = $created->json('data.number');
+
+        $this->withHeaders($this->businessHeaders())
+            ->patchJson('/api/v1/accounting-v2/sales-invoices/'.$invoiceId, [
+                'party_id' => $party->id,
+                'invoice_date' => '2026-12-18',
+                'settlement_type' => 'cash',
+                'lines' => [['item_id' => $item->id, 'quantity' => 2]],
+            ])
+            ->assertOk()
+            ->assertJsonPath('data.number', $number)
+            ->assertJsonPath('data.grand_total', '200000.00');
+
+        $this->withHeaders($this->businessHeaders())
+            ->deleteJson('/api/v1/accounting-v2/sales-invoices/'.$invoiceId)
+            ->assertOk()
+            ->assertJsonPath('data.deleted', true);
+
+        $this->withHeaders($this->businessHeaders())
+            ->getJson('/api/v1/accounting-v2/sales-invoices/'.$invoiceId)
+            ->assertNotFound();
+    }
+
     public function test_business_context_rejects_an_unrelated_business(): void
     {
         $other = Business::query()->create([
