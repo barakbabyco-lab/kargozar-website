@@ -129,7 +129,7 @@ function todayForJalaliInput(){return toJalaliDate(todayForDateInput())}
 function formatDate(value){const iso=String(value??'').slice(0,10);return toJalaliDate(iso)||'—'}
 function gregorianDateFromForm(value,label='تاریخ'){const iso=toGregorianDate(value);if(!iso)throw new Error('فرمت '+label+' معتبر نیست؛ تاریخ را به شکل ۱۴۰۵/۰۱/۰۱ وارد کنید.');return iso}
 function downloadAccountingCsv(filename,headers,rows){
- const quote=value=>{const text=String(value??'');return '"'+text.replace(/"/g,'""')+'"';};
+ const quote=value=>{let text=String(value??'');if(/^[\\s]*[=+@\\-]/.test(text))text="'"+text;return '"'+text.replace(/"/g,'""')+'"';};
  const csv='\uFEFF'+[headers,...rows].map(row=>row.map(quote).join(',')).join('\r\n');
  const blob=new Blob([csv],{type:'text/csv;charset=utf-8;'});
  const url=URL.createObjectURL(blob),link=document.createElement('a');
