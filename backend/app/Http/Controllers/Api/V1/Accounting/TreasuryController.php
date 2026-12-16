@@ -174,7 +174,7 @@ class TreasuryController extends Controller
                 $data['currency_code'] ?? $baseCurrency,
                 $data['document_date']
             );
-        } catch (\\DomainException $exception) {
+        } catch (\DomainException $exception) {
             return response()->json(['error' => ['code' => 'TREASURY_CURRENCY_INVALID', 'message' => $exception->getMessage()]], 422);
         }
 
