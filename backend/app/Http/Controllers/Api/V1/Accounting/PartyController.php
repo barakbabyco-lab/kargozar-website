@@ -184,7 +184,7 @@ class PartyController extends Controller
             return true;
         }
         $parent = BusinessParty::query()->where('business_id', $businessId)->find($parentId);
-        if (! $parent || ($parent->type !== $type && $parent->type !== 'both' && $type !== 'both')) {
+        if (! $parent || ($parent->type !== $type && $parent->type !== 'both' && $type !== 'both') || $this->hasFinancialUsage($parent)) {
             return false;
         }
         $visited = [];
@@ -201,6 +201,14 @@ class PartyController extends Controller
                 : null;
         }
         return true;
+    }
+
+    private function hasFinancialUsage(BusinessParty $party): bool
+    {
+        return (float) $party->opening_balance > 0
+            || SalesInvoice::where('business_id', $party->business_id)->where('party_id', $party->id)->exists()
+            || PurchaseInvoice::where('business_id', $party->business_id)->where('party_id', $party->id)->exists()
+            || DB::table('journal_entry_lines')->where('party_id', $party->id)->exists();
     }
 
     private function validOpeningSide(string $type, ?string $side): bool
