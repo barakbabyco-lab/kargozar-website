@@ -31,7 +31,7 @@ class JournalEntryController extends Controller
     {
         $rows = JournalEntry::query()
             ->where('business_id', $request->attributes->get('current_business')->id)
-            ->with('lines.account:id,code,name')
+            ->with(['lines.account:id,code,name', 'lines.costCenter:id,code,name', 'lines.project:id,code,name'])
             ->orderByDesc('entry_date')
             ->orderByDesc('number')
             ->paginate(25);
@@ -118,7 +118,7 @@ class JournalEntryController extends Controller
                 ]);
             }
 
-            return $entry->fresh()->load('lines.account:id,code,name');
+            return $entry->fresh()->load(['lines.account:id,code,name', 'lines.costCenter:id,code,name', 'lines.project:id,code,name']);
         });
 
         return response()->json(['data' => $entry], 201);
