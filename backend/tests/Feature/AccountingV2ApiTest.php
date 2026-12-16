@@ -1287,6 +1287,12 @@ class AccountingV2ApiTest extends TestCase
             ->assertOk()
             ->assertJsonPath('data.status', 'issued');
 
+        $this->withHeaders($this->businessHeaders())
+            ->get('/api/v1/accounting-v2/inventory-transfers/'.$transferId.'/print')
+            ->assertOk()
+            ->assertSee('حواله انتقال بین انبارها')
+            ->assertSee('انبار دوم');
+
         $source = \App\Models\AccountingV2\InventoryBalance::query()
             ->where('warehouse_id', $from->id)->where('item_id', $item->id)->firstOrFail();
         $destination = \App\Models\AccountingV2\InventoryBalance::query()
