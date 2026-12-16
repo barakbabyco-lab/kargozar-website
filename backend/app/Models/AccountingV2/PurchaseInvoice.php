@@ -11,7 +11,7 @@ class PurchaseInvoice extends Model
     protected $table = 'accounting_v2_purchase_invoices';
 
     protected $fillable = [
-        'business_id', 'party_id', 'warehouse_id', 'number', 'invoice_date', 'status',
+        'business_id', 'party_id', 'warehouse_id', 'cash_account_id', 'number', 'invoice_date', 'status',
         'settlement_type', 'subtotal', 'discount_total', 'tax_total',
         'grand_total', 'description', 'issued_at', 'journal_entry_id',
     ];
@@ -26,6 +26,11 @@ class PurchaseInvoice extends Model
             'tax_total' => 'decimal:2',
             'grand_total' => 'decimal:2',
         ];
+    }
+
+    public function cashAccount(): BelongsTo
+    {
+        return $this->belongsTo(CashAccount::class, 'cash_account_id');
     }
 
     public function warehouse(): BelongsTo
