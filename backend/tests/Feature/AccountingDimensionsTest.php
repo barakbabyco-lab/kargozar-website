@@ -205,8 +205,8 @@ class AccountingDimensionsTest extends TestCase
                 'entry_date' => now()->toDateString(),
                 'description' => 'سند دارای پیوست',
                 'lines' => [
-                    ['business_account_id' => $debitAccount, 'debit' => 100, 'credit' => 0],
-                    ['business_account_id' => $creditAccount, 'debit' => 0, 'credit' => 100],
+                    ['account_id' => $debitAccount, 'debit' => 100, 'credit' => 0],
+                    ['account_id' => $creditAccount, 'debit' => 0, 'credit' => 100],
                 ],
             ])->assertCreated();
         $entryId = $journal->json('data.id');
