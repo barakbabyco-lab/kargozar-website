@@ -388,6 +388,23 @@ class InvoiceController extends Controller
                 ], 409));
             }
 
+            $invoiceType = $kind === 'sales' ? 'sales' : 'purchase';
+            $hasPostedAllocations = DB::table('treasury_allocations')
+                ->join('treasury_documents', 'treasury_documents.id', '=', 'treasury_allocations.treasury_document_id')
+                ->where('treasury_allocations.business_id', $businessId)
+                ->where('treasury_allocations.invoice_type', $invoiceType)
+                ->where('treasury_allocations.invoice_id', $record->id)
+                ->where('treasury_documents.status', 'posted')
+                ->exists();
+            if ($hasPostedAllocations) {
+                abort(response()->json([
+                    'error' => [
+                        'code' => 'INVOICE_HAS_SETTLEMENTS',
+                        'message' => 'این فاکتور دریافت یا پرداخت ثبت‌شده دارد؛ ابتدا سند تسویه یا تخصیص آن را تعیین تکلیف کنید، سپس برگشت فاکتور انجام شود.',
+                    ],
+                ], 409));
+            }
+
             $reversalType = $kind.'_invoice_reversal';
             if (JournalEntry::query()->where('business_id', $businessId)
                 ->where('source_type', $reversalType)->where('source_id', $record->id)->exists()) {
