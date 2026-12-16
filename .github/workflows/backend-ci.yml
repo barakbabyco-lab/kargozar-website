@@ -37,9 +37,15 @@ jobs:
           if not match:
               raise SystemExit('Accounting application script block was not found.')
           Path('/tmp/accounting-app.js').write_text(match.group(1))
-          print('Extracted accounting JavaScript for syntax validation.')
+          workspace = Path('backend/resources/views/accounting/workspace-v2.blade.php').read_text()
+          workspace_match = re.search(r'<script>(.*?)</script>', workspace, re.S)
+          if not workspace_match:
+              raise SystemExit('Accounting v2 workspace script block was not found.')
+          Path('/tmp/accounting-v2-workspace.js').write_text(workspace_match.group(1))
+          print('Extracted legacy and v2 accounting JavaScript for syntax validation.')
           PY
           node --check /tmp/accounting-app.js
+          node --check /tmp/accounting-v2-workspace.js
           node - <<'JS'
           const fs = require('fs');
           const vm = require('vm');
@@ -104,7 +110,7 @@ jobs:
     runs-on: ubuntu-latest
     services:
       mysql:
-        image: mysql:8.0
+        image: mariadb:10.11
         env:
           MYSQL_ROOT_PASSWORD: root
           MYSQL_DATABASE: kargozar_test
@@ -136,7 +142,7 @@ jobs:
       - name: Prepare application key
         run: cp .env.example .env && php artisan key:generate
 
-      - name: Verify MySQL 8 migrations and seed data
+      - name: Verify MariaDB 10.11 migrations and seed data
         env:
           DB_CONNECTION: mysql
           DB_HOST: 127.0.0.1
