@@ -105,6 +105,16 @@ class AccountingDimensionController extends Controller
         return response()->json(['data' => ['deleted' => true]]);
     }
 
+    public function costCenterReport(Request $request): JsonResponse
+    {
+        return $this->report($request, 'cost-centers');
+    }
+
+    public function projectReport(Request $request): JsonResponse
+    {
+        return $this->report($request, 'projects');
+    }
+
     public function report(Request $request, string $dimension): JsonResponse
     {
         $config = match ($dimension) {
