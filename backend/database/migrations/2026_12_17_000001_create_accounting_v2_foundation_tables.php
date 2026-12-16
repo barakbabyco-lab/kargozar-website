@@ -25,6 +25,7 @@ return new class extends Migration
             $table->boolean('is_active')->default(true);
             $table->timestamps();
             $table->unique(['business_id', 'code']);
+            $table->unique(['business_id', 'id']);
             $table->index(['business_id', 'name']);
             $table->index(['business_id', 'kind', 'is_active']);
         });
@@ -46,6 +47,7 @@ return new class extends Migration
             $table->boolean('is_active')->default(true);
             $table->timestamps();
             $table->unique(['business_id', 'code']);
+            $table->unique(['business_id', 'id']);
             $table->unique(['business_id', 'sku']);
             $table->index(['business_id', 'name']);
             $table->index(['business_id', 'barcode']);
@@ -55,7 +57,7 @@ return new class extends Migration
             $table->engine = 'InnoDB';
             $table->id();
             $table->foreignId('business_id')->constrained('businesses')->cascadeOnDelete();
-            $table->foreignId('party_id')->constrained('accounting_v2_parties')->restrictOnDelete();
+            $table->unsignedBigInteger('party_id');
             $table->unsignedBigInteger('number');
             $table->date('invoice_date');
             $table->string('status', 20)->default('draft');
@@ -67,7 +69,9 @@ return new class extends Migration
             $table->text('description')->nullable();
             $table->timestamp('issued_at')->nullable();
             $table->timestamps();
+            $table->foreign(['business_id', 'party_id'])->references(['business_id', 'id'])->on('accounting_v2_parties')->restrictOnDelete();
             $table->unique(['business_id', 'number']);
+            $table->unique(['business_id', 'id']);
             $table->index(['business_id', 'invoice_date']);
             $table->index(['business_id', 'status']);
         });
@@ -75,8 +79,9 @@ return new class extends Migration
         Schema::create('accounting_v2_sales_invoice_lines', function (Blueprint $table): void {
             $table->engine = 'InnoDB';
             $table->id();
-            $table->foreignId('invoice_id')->constrained('accounting_v2_sales_invoices')->cascadeOnDelete();
-            $table->foreignId('item_id')->constrained('accounting_v2_items')->restrictOnDelete();
+            $table->unsignedBigInteger('business_id');
+            $table->unsignedBigInteger('invoice_id');
+            $table->unsignedBigInteger('item_id');
             $table->unsignedInteger('position');
             $table->string('item_code_snapshot', 64);
             $table->string('item_name_snapshot', 191);
@@ -88,6 +93,8 @@ return new class extends Migration
             $table->decimal('tax_amount', 20, 2)->default(0);
             $table->decimal('line_total', 20, 2);
             $table->timestamps();
+            $table->foreign(['business_id', 'invoice_id'])->references(['business_id', 'id'])->on('accounting_v2_sales_invoices')->cascadeOnDelete();
+            $table->foreign(['business_id', 'item_id'])->references(['business_id', 'id'])->on('accounting_v2_items')->restrictOnDelete();
             $table->unique(['invoice_id', 'position']);
         });
 
