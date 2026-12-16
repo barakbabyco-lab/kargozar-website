@@ -220,7 +220,7 @@ class AccountingCurrencyTest extends TestCase
         $this->assertDatabaseCount('journal_entries', 0);
     }
 
-    public function test_sales_and_purchase_invoices_keep_foreign_totals_and_post_base_currency_journals(): void
+    public function test_sales_and_purchase_invoices_keep_foreign_totals_post_base_journals_and_reverse_foreign_values(): void
     {
         [$business, $token] = $this->context('09127771007');
         $headers = ['X-Business-Id' => (string) $business->id];
@@ -318,7 +318,35 @@ class AccountingCurrencyTest extends TestCase
         $this->assertDatabaseHas('journal_entry_lines', [
             'journal_entry_id' => $salesJournal->id,
             'business_account_id' => $accounts['1100'],
+            'currency_code' => 'USD',
+            'exchange_rate' => '750000.0000000000',
+            'foreign_debit' => '19.80',
+            'foreign_credit' => '0.00',
             'debit' => '14850000.00',
+        ]);
+        $this->assertDatabaseHas('journal_entry_lines', [
+            'journal_entry_id' => $salesJournal->id,
+            'business_account_id' => $accounts['4100'],
+            'currency_code' => 'USD',
+            'foreign_debit' => '0.00',
+            'foreign_credit' => '20.00',
+            'credit' => '15000000.00',
+        ]);
+        $this->assertDatabaseHas('journal_entry_lines', [
+            'journal_entry_id' => $salesJournal->id,
+            'business_account_id' => $accounts['4200'],
+            'currency_code' => 'USD',
+            'foreign_debit' => '2.00',
+            'foreign_credit' => '0.00',
+            'debit' => '1500000.00',
+        ]);
+        $this->assertDatabaseHas('journal_entry_lines', [
+            'journal_entry_id' => $salesJournal->id,
+            'business_account_id' => $accounts['2200'],
+            'currency_code' => 'USD',
+            'foreign_debit' => '0.00',
+            'foreign_credit' => '1.80',
+            'credit' => '1350000.00',
         ]);
 
         $purchase = $this->withToken($token)->withHeaders($headers)->postJson('/api/v1/accounting/purchase-invoices', [
@@ -353,9 +381,59 @@ class AccountingCurrencyTest extends TestCase
         $this->assertDatabaseHas('journal_entry_lines', [
             'journal_entry_id' => $purchaseJournal->id,
             'business_account_id' => $accounts['2100'],
+            'currency_code' => 'USD',
+            'exchange_rate' => '750000.0000000000',
+            'foreign_debit' => '0.00',
+            'foreign_credit' => '12.65',
             'credit' => '9487500.00',
         ]);
+        $this->assertDatabaseHas('journal_entry_lines', [
+            'journal_entry_id' => $purchaseJournal->id,
+            'business_account_id' => $accounts['5100'],
+            'currency_code' => 'USD',
+            'foreign_debit' => '11.50',
+            'foreign_credit' => '0.00',
+            'debit' => '8625000.00',
+        ]);
+        $this->assertDatabaseHas('journal_entry_lines', [
+            'journal_entry_id' => $purchaseJournal->id,
+            'business_account_id' => $accounts['1300'],
+            'currency_code' => 'USD',
+            'foreign_debit' => '1.15',
+            'foreign_credit' => '0.00',
+            'debit' => '862500.00',
+        ]);
+
+        $this->withToken($token)->withHeaders($headers)
+            ->postJson('/api/v1/accounting/sales-invoices/'.$salesId.'/reverse')
+            ->assertOk()->assertJsonPath('data.invoice.status', 'reversed');
+        $salesReversal = DB::table('journal_entries')->where('business_id', $business->id)
+            ->where('source_type', 'sales_invoice_reversal')->where('source_id', $salesId)->first();
+        $this->assertNotNull($salesReversal);
+        $this->assertDatabaseHas('journal_entry_lines', [
+            'journal_entry_id' => $salesReversal->id,
+            'business_account_id' => $accounts['1100'],
+            'currency_code' => 'USD',
+            'foreign_debit' => '0.00',
+            'foreign_credit' => '19.80',
+            'debit' => '0.00',
+            'credit' => '14850000.00',
+        ]);
+
+        $this->withToken($token)->withHeaders($headers)
+            ->postJson('/api/v1/accounting/purchase-invoices/'.$purchaseId.'/reverse')
+            ->assertOk()->assertJsonPath('data.invoice.status', 'reversed');
+        $purchaseReversal = DB::table('journal_entries')->where('business_id', $business->id)
+            ->where('source_type', 'purchase_invoice_reversal')->where('source_id', $purchaseId)->first();
+        $this->assertNotNull($purchaseReversal);
+        $this->assertDatabaseHas('journal_entry_lines', [
+            'journal_entry_id' => $purchaseReversal->id,
+            'business_account_id' => $accounts['2100'],
+            'currency_code' => 'USD',
+            'foreign_debit' => '12.65',
+            'foreign_credit' => '0.00',
+            'debit' => '9487500.00',
+            'credit' => '0.00',
+        ]);
     }
-
-
 }
