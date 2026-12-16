@@ -106,4 +106,56 @@ class AccountingMasterDataTest extends TestCase
             ->assertStatus(422)
             ->assertJsonPath('error.code', 'BUSINESS_CONTEXT_REQUIRED');
     }
+
+    public function test_full_lookups_return_all_active_items_and_mark_non_postable_party_groups(): void
+    {
+        $owner = Customer::create(['mobile' => '09121110015', 'status' => 'active']);
+        $business = $this->workspace($owner, 'فهرست کامل');
+        $otherBusiness = $this->workspace($owner, 'فضای دوم');
+        $token = $owner->createToken('complete-lookups')->plainTextToken;
+        $headers = ['X-Business-Id' => (string) $business->id];
+
+        $root = $this->withToken($token)->withHeaders($headers)
+            ->postJson('/api/v1/accounting/parties', ['name' => 'گروه مشتریان'])
+            ->assertCreated();
+        $child = $this->withToken($token)->withHeaders($headers)
+            ->postJson('/api/v1/accounting/parties', [
+                'name' => 'مشتری نهایی',
+                'parent_id' => $root->json('data.id'),
+            ])->assertCreated();
+
+        for ($i = 1; $i <= 30; $i++) {
+            $this->withToken($token)->withHeaders($headers)
+                ->postJson('/api/v1/accounting/items', [
+                    'name' => 'کالای شماره '.$i,
+                    'type' => 'goods',
+                ])->assertCreated();
+        }
+        $this->withToken($token)->withHeaders($headers)
+            ->postJson('/api/v1/accounting/items', [
+                'name' => 'کالای غیرفعال',
+                'type' => 'goods',
+                'is_active' => false,
+            ])->assertCreated();
+        $this->withToken($token)->withHeader('X-Business-Id', (string) $otherBusiness->id)
+            ->postJson('/api/v1/accounting/items', ['name' => 'کالای فضای دوم'])
+            ->assertCreated();
+
+        $partyLookup = $this->withToken($token)->withHeaders($headers)
+            ->getJson('/api/v1/accounting/parties/lookup')
+            ->assertOk();
+        $this->assertSame(1, $partyLookup->json('data.0.children_count'));
+        $this->assertSame(0, $partyLookup->json('data.1.children_count'));
+        $this->assertSame($root->json('data.id'), $partyLookup->json('data.0.id'));
+        $this->assertSame($child->json('data.id'), $partyLookup->json('data.1.id'));
+
+        $itemLookup = $this->withToken($token)->withHeaders($headers)
+            ->getJson('/api/v1/accounting/items/lookup')
+            ->assertOk();
+        $this->assertCount(30, $itemLookup->json('data'));
+        $this->assertSame('کالای شماره ۳۰', $itemLookup->json('data.29.name'));
+        $this->assertNotContains('کالای غیرفعال', array_column($itemLookup->json('data'), 'name'));
+        $this->assertNotContains('کالای فضای دوم', array_column($itemLookup->json('data'), 'name'));
+    }
+
 }
