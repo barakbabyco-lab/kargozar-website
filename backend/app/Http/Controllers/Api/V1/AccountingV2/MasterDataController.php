@@ -7,6 +7,7 @@ use App\Models\AccountingV2\Item;
 use App\Models\AccountingV2\Party;
 use App\Services\AccountingV2\SequenceService;
 use App\Services\AccountingV2\AccessService;
+use App\Services\AccountingV2\AccessService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -163,6 +164,15 @@ class MasterDataController extends Controller
             'tax_rate' => ['sometimes', 'nullable', 'numeric', 'between:0,100'],
             'tracks_inventory' => ['sometimes', 'boolean'],
         ])->validate();
+
+        $pricingFields = ['sale_price', 'purchase_price', 'tax_rate'];
+        $pricingChanged = collect($pricingFields)->contains(
+            fn (string $field): bool => array_key_exists($field, $validated)
+                && abs((float) $validated[$field] - (float) $record->{$field}) > 0.0001
+        );
+        if ($pricingChanged && ! app(AccessService::class)->canOverrideItemPricing($request)) {
+            return response()->json(['error' => ['code' => 'PRICE_OVERRIDE_FORBIDDEN', 'message' => 'مجوز تغییر قیمت یا نرخ مالیات کالا را ندارید.']], 403);
+        }
 
         if (array_key_exists('tracks_inventory', $validated) && ! $validated['tracks_inventory']) {
             $hasStock = \App\Models\AccountingV2\InventoryBalance::query()
