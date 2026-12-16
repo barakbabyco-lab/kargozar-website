@@ -382,8 +382,8 @@ class AccountingTreasuryTest extends TestCase
         $reversal = DB::table('journal_entries')->where('business_id', $business->id)
             ->where('source_type', 'cheque_return')->where('source_id', $chequeId)->first();
         $this->assertNotNull($reversal);
-        $this->assertSame('500.00', DB::table('journal_entry_lines')->where('journal_entry_id', $reversal->id)->sum('debit'));
-        $this->assertSame('500.00', DB::table('journal_entry_lines')->where('journal_entry_id', $reversal->id)->sum('credit'));
+        $this->assertEquals(500.0, (float) DB::table('journal_entry_lines')->where('journal_entry_id', $reversal->id)->sum('debit'));
+        $this->assertEquals(500.0, (float) DB::table('journal_entry_lines')->where('journal_entry_id', $reversal->id)->sum('credit'));
     }
 
 }
