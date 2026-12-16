@@ -116,6 +116,7 @@ Route::prefix('v1')->group(function (): void {
             Route::post('accounts', [AccountingV2AccountController::class, 'store']);
             Route::patch('accounts/{account}', [AccountingV2AccountController::class, 'update']);
             Route::get('journal-entries', [AccountingV2JournalEntryController::class, 'index']);
+            Route::post('journal-entries', [AccountingV2JournalEntryController::class, 'store']);
             Route::get('reports/trial-balance', [AccountingV2ReportController::class, 'trialBalance']);
             Route::get('reports/general-ledger', [AccountingV2ReportController::class, 'generalLedger']);
             Route::get('reports/income-statement', [AccountingV2ReportController::class, 'incomeStatement']);
