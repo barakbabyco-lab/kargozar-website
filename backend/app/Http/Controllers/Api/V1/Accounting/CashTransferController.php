@@ -97,20 +97,34 @@ class CashTransferController extends Controller
             }
             $periods->assertOpen($businessId, $document->transfer_date->toDateString());
 
-            $from = BusinessCashAccount::query()->where('business_id', $businessId)->where('is_active', true)->with('account')->findOrFail($document->from_cash_account_id);
-            $to = BusinessCashAccount::query()->where('business_id', $businessId)->where('is_active', true)->with('account')->findOrFail($document->to_cash_account_id);
+            // Lock both cash accounts in a stable order so concurrent opposite transfers cannot overdraw or deadlock.
+            $lockedAccounts = BusinessCashAccount::query()
+                ->where('business_id', $businessId)
+                ->where('is_active', true)
+                ->whereIn('id', [$document->from_cash_account_id, $document->to_cash_account_id])
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->with('account')
+                ->get()
+                ->keyBy('id');
+            $from = $lockedAccounts->get($document->from_cash_account_id);
+            $to = $lockedAccounts->get($document->to_cash_account_id);
+            if (! $from || ! $to) {
+                abort(response()->json(['error' => ['code' => 'CASH_ACCOUNT_NOT_FOUND', 'message' => 'حساب مبدأ یا مقصد دیگر فعال و در دسترس نیست.']], 409));
+            }
             if ($from->id === $to->id) {
                 abort(response()->json(['error' => ['code' => 'TRANSFER_SAME_ACCOUNT', 'message' => 'حساب مبدأ و مقصد نمی‌توانند یکسان باشند.']], 422));
             }
 
-            $balance = (float) DB::table('journal_entry_lines')
+            $balanceCents = (int) round((float) DB::table('journal_entry_lines')
                 ->join('journal_entries', 'journal_entries.id', '=', 'journal_entry_lines.journal_entry_id')
                 ->where('journal_entries.business_id', $businessId)
                 ->where('journal_entries.status', 'posted')
                 ->where('journal_entry_lines.business_account_id', $from->business_account_id)
                 ->selectRaw('COALESCE(SUM(journal_entry_lines.debit - journal_entry_lines.credit), 0) as balance')
-                ->value('balance');
-            if ($balance + 0.0001 < (float) $document->amount) {
+                ->value('balance') * 100);
+            $amountCents = (int) round((float) $document->amount * 100);
+            if ($balanceCents < $amountCents) {
                 abort(response()->json(['error' => ['code' => 'INSUFFICIENT_CASH_BALANCE', 'message' => 'مانده حساب مبدأ برای انجام این انتقال کافی نیست.']], 409));
             }
 
