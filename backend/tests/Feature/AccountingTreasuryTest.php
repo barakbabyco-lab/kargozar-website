@@ -100,6 +100,22 @@ class AccountingTreasuryTest extends TestCase
         $this->assertSame(4000.0, $fromBalance);
         $this->assertSame(1000.0, $toBalance);
 
+        $excessTransfer = $this->withToken($token)->withHeaders($headers)->postJson('/api/v1/accounting/cash-transfers', [
+            'from_cash_account_id' => $cashId,
+            'to_cash_account_id' => $secondCashId,
+            'transfer_date' => now()->toDateString(),
+            'amount' => 5000,
+        ])->assertCreated();
+        $excessTransferId = $excessTransfer->json('data.id');
+        $this->withToken($token)->withHeaders($headers)
+            ->postJson('/api/v1/accounting/cash-transfers/'.$excessTransferId.'/post')
+            ->assertStatus(409)->assertJsonPath('error.code', 'INSUFFICIENT_CASH_BALANCE');
+        $this->assertDatabaseHas('business_cash_transfers', [
+            'id' => $excessTransferId,
+            'business_id' => $business->id,
+            'status' => 'draft',
+        ]);
+
         $sale = $this->withToken($token)->withHeaders($headers)->postJson('/api/v1/accounting/sales-invoices', [
             'party_id'=>$party->id,'invoice_date'=>now()->toDateString(),
             'lines'=>[['item_id'=>$service->id,'quantity'=>1,'unit_price'=>1000]],
