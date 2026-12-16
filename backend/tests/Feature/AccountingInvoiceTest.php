@@ -321,5 +321,33 @@ class AccountingInvoiceTest extends TestCase
         ]);
     }
 
+    public function test_draft_invoice_update_rejects_group_party_and_keeps_original_party(): void
+    {
+        $owner = Customer::create(['mobile' => '09121112008', 'status' => 'active']);
+        $business = Business::create(['owner_customer_id'=>$owner->id,'display_name'=>'آزمون گروه تفصیلی فاکتور','status'=>'active']);
+        BusinessMembership::create(['business_id'=>$business->id,'customer_id'=>$owner->id,'role'=>'owner','status'=>'active','joined_at'=>now()]);
+        DB::table('business_sequences')->insert(['business_id'=>$business->id,'sequence_key'=>'sales_invoice','next_value'=>1,'created_at'=>now(),'updated_at'=>now()]);
+        $group = BusinessParty::create(['business_id'=>$business->id,'code'=>1,'name'=>'گروه مشتریان','type'=>'customer']);
+        $leaf = BusinessParty::create(['business_id'=>$business->id,'code'=>2,'name'=>'مشتری نهایی','type'=>'customer','parent_id'=>$group->id]);
+        $item = BusinessItem::create(['business_id'=>$business->id,'code'=>1,'name'=>'کالای تست','type'=>'goods','unit'=>'عدد']);
+        $token = $owner->createToken('invoice-party-group-test')->plainTextToken;
+        $headers = ['X-Business-Id' => (string) $business->id];
+
+        $created = $this->withToken($token)->withHeaders($headers)->postJson('/api/v1/accounting/sales-invoices', [
+            'party_id'=>$leaf->id,
+            'invoice_date'=>now()->toDateString(),
+            'lines'=>[['item_id'=>$item->id,'quantity'=>1,'unit_price'=>1000]],
+        ])->assertCreated();
+        $invoiceId = $created->json('data.id');
+
+        $this->withToken($token)->withHeaders($headers)->patchJson('/api/v1/accounting/sales-invoices/'.$invoiceId, [
+            'party_id'=>$group->id,
+            'invoice_date'=>now()->toDateString(),
+            'lines'=>[['item_id'=>$item->id,'quantity'=>2,'unit_price'=>1000]],
+        ])->assertStatus(422)->assertJsonPath('error.code','PARTY_GROUP_NOT_POSTABLE');
+
+        $this->assertDatabaseHas('sales_invoices', ['id'=>$invoiceId,'party_id'=>$leaf->id,'grand_total'=>'1000.00']);
+        $this->assertDatabaseCount('sales_invoice_lines',1);
+    }
 
 }
