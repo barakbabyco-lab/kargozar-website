@@ -22,6 +22,17 @@ class AccountingPartyHierarchyTest extends TestCase
             'business_id' => $business->id, 'sequence_key' => 'party', 'next_value' => 10001122,
             'created_at' => now(), 'updated_at' => now(),
         ]);
+        DB::table('business_sequences')->insert([
+            'business_id' => $business->id, 'sequence_key' => 'journal', 'next_value' => 1,
+            'created_at' => now(), 'updated_at' => now(),
+        ]);
+        foreach ([['1100', 'بانک', 'asset', 'debit'], ['4100', 'درآمد', 'revenue', 'credit']] as [$code, $name, $category, $normal]) {
+            DB::table('business_accounts')->insert([
+                'business_id' => $business->id, 'code' => $code, 'name' => $name, 'category' => $category,
+                'normal_balance' => $normal, 'is_system' => true, 'is_active' => true, 'allow_posting' => true,
+                'created_at' => now(), 'updated_at' => now(),
+            ]);
+        }
         return [$business, $owner->createToken('party-hierarchy-test')->plainTextToken];
     }
 
@@ -44,6 +55,15 @@ class AccountingPartyHierarchyTest extends TestCase
             ->assertOk()
             ->assertJsonPath('data.data.1.parent.id', $parentId)
             ->assertJsonPath('data.data.0.children_count', 1);
+
+        $accounts = DB::table('business_accounts')->where('business_id', $business->id)->orderBy('code')->pluck('id')->values();
+        $this->withToken($token)->withHeaders($headers)->postJson('/api/v1/accounting/journal-entries', [
+            'entry_date' => '2026-06-15',
+            'lines' => [
+                ['account_id' => $accounts[0], 'party_id' => $parentId, 'debit' => 100, 'credit' => 0],
+                ['account_id' => $accounts[1], 'debit' => 0, 'credit' => 100],
+            ],
+        ])->assertStatus(422)->assertJsonPath('error.code', 'PARTY_GROUP_NOT_POSTABLE');
 
         $this->withToken($token)->withHeaders($headers)->patchJson('/api/v1/accounting/parties/'.$parentId, [
             'parent_id' => $childId,
