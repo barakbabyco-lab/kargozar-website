@@ -10,6 +10,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rule;
 
 class MasterDataController extends Controller
 {
@@ -60,9 +61,10 @@ class MasterDataController extends Controller
 
     public function storeItem(Request $request, SequenceService $sequences): JsonResponse
     {
+        $businessId = (int) $request->attributes->get('current_business')->id;
         $validated = Validator::make($request->all(), [
-            'sku' => ['nullable', 'string', 'max:64'],
-            'barcode' => ['nullable', 'string', 'max:64'],
+            'sku' => ['nullable', 'string', 'max:64', Rule::unique('accounting_v2_items', 'sku')->where('business_id', $businessId)],
+            'barcode' => ['nullable', 'string', 'max:64', Rule::unique('accounting_v2_items', 'barcode')->where('business_id', $businessId)],
             'name' => ['required', 'string', 'min:2', 'max:191'],
             'kind' => ['required', 'in:goods,service'],
             'unit' => ['required', 'string', 'max:32'],
@@ -72,7 +74,6 @@ class MasterDataController extends Controller
             'tracks_inventory' => ['sometimes', 'boolean'],
         ])->validate();
 
-        $businessId = (int) $request->attributes->get('current_business')->id;
         $item = DB::transaction(function () use ($businessId, $validated, $sequences): Item {
             return Item::query()->create([
                 ...$validated,
