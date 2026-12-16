@@ -95,6 +95,10 @@ class CashAccountController extends Controller
             }
 
             $row->update($validated);
+            if (array_key_exists('is_active', $validated)) {
+                BusinessAccount::query()->where('business_id', $businessId)
+                    ->whereKey($row->business_account_id)->update(['is_active' => $validated['is_active']]);
+            }
             if (array_key_exists('name', $validated)) {
                 $prefix = $row->type === 'bank' ? 'بانک - ' : ($row->type === 'petty_cash' ? 'تنخواه - ' : 'صندوق - ');
                 BusinessAccount::query()->where('business_id', $businessId)
