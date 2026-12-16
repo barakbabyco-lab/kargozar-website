@@ -15,6 +15,7 @@ use App\Http\Controllers\Api\V1\Accounting\JournalEntryAttachmentController;
 use App\Http\Controllers\Api\V1\Accounting\AccountController;
 use App\Http\Controllers\Api\V1\Accounting\AccountingDimensionController;
 use App\Http\Controllers\Api\V1\Accounting\AccountingPeriodController;
+use App\Http\Controllers\Api\V1\Accounting\AccountingCurrencyController;
 use App\Http\Controllers\Api\V1\Accounting\CashAccountController;
 use App\Http\Controllers\Api\V1\Accounting\TreasuryController;
 use App\Http\Controllers\Api\V1\Accounting\BusinessChequeController;
