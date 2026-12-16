@@ -20,13 +20,16 @@ class AccountController extends Controller
     public function index(Request $request, AccountingAccessService $access): JsonResponse
     {
         $query = BusinessAccount::query()
-            ->where('business_id', $this->businessId($request));
-        $access->applyAccountVisibility($query, $request, 'business_accounts.id');
-        $rows = $query
+            ->where('business_id', $this->businessId($request))
             ->with('parent:id,code,name')
             ->withCount('children')
-            ->orderBy('code')
-            ->get();
+            ->orderBy('code');
+        $rows = $query->get();
+        $allowedAccountIds = $access->selectedAccountIds($request);
+        if ($allowedAccountIds !== null) {
+            $allowedLookup = array_fill_keys($allowedAccountIds, true);
+            $rows = $rows->filter(fn (BusinessAccount $account): bool => isset($allowedLookup[(int) $account->id]))->values();
+        }
 
         return response()->json(['data' => $rows]);
     }
