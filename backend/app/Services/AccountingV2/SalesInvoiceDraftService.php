@@ -140,6 +140,12 @@ class SalesInvoiceDraftService
                 ]);
             }
 
+            if ($input['settlement_type'] === 'cash' && $termsTotal > 0) {
+                throw ValidationException::withMessages([
+                    'payment_terms' => 'برای تسویه نقدی نباید سررسید اعتباری ثبت شود.',
+                ]);
+            }
+
             if ($termsTotal > $grandTotal) {
                 throw ValidationException::withMessages([
                     'payment_terms' => 'جمع برنامه پرداخت نمی‌تواند از مبلغ فاکتور بیشتر باشد.',
