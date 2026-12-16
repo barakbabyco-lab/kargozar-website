@@ -15,7 +15,7 @@ class PurchaseInvoicePrintController extends Controller
 
         $record = PurchaseInvoice::query()
             ->where('business_id', $business->id)
-            ->with(['party', 'warehouse', 'lines', 'paymentTerms'])
+            ->with(['party', 'warehouse', 'cashAccount', 'lines', 'paymentTerms'])
             ->findOrFail($invoice);
 
         return view('accounting.print.purchase-invoice-v2', [
