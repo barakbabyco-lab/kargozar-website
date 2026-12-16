@@ -344,7 +344,23 @@ $('mainDashboard').innerHTML+='<section class="section"><h2>ثبت سند حسا
  $('resetCostCenterForm').onclick=resetCostCenterForm;$('resetProjectForm').onclick=resetProjectForm;
  $('costCenterForm').onsubmit=async e=>{e.preventDefault();const fd=new FormData(e.target);try{await api('/accounting/analytic-dimensions/cost-centers'+(editingCostCenterId?'/'+editingCostCenterId:''),{method:editingCostCenterId?'PATCH':'POST',body:JSON.stringify({code:fd.get('code'),name:fd.get('name'),description:fd.get('description')||null})});await renderFinance()}catch(error){$('costCenterStatus').textContent=error.message}};
  $('projectForm').onsubmit=async e=>{e.preventDefault();const fd=new FormData(e.target);try{const payload={code:fd.get('code'),name:fd.get('name'),description:fd.get('description')||null,status:fd.get('status')};if(fd.get('starts_on'))payload.starts_on=gregorianDateFromForm(fd.get('starts_on'),'شروع پروژه');if(fd.get('ends_on'))payload.ends_on=gregorianDateFromForm(fd.get('ends_on'),'پایان پروژه');await api('/accounting/analytic-dimensions/projects'+(editingProjectId?'/'+editingProjectId:''),{method:editingProjectId?'PATCH':'POST',body:JSON.stringify(payload)});await renderFinance()}catch(error){$('projectStatus').textContent=error.message}};
- async function openAnalyticLedger(kind,id){try{const result=await api('/accounting/analytic-dimensions/'+kind+'/'+id+'/ledger');const d=result.dimension;showDocumentDialog('گردش '+d.type+' '+d.code+' - '+d.name,'ریز اسناد ثبت‌شده در این بعد تحلیلی',['تاریخ','شماره سند','کد حساب','عنوان حساب','طرف‌حساب','شرح','بدهکار','بستانکار','مانده'],(result.data||[]).map(x=>[formatDate(x.entry_date),money(x.entry_number),x.account_code,x.account_name,x.party_name||'—',x.description||'—',money(x.debit),money(x.credit),money(x.running_balance)]),[['مانده ابتدای دوره',money(result.opening_balance)],['جمع بدهکار',money(result.total_debit)],['جمع بستانکار',money(result.total_credit)],['مانده پایان دوره',money(result.closing_balance)]])}catch(error){alert(error.message)}}
+ async function openAnalyticLedger(kind,id){
+ try{
+  const result=await api('/accounting/analytic-dimensions/'+kind+'/'+id+'/ledger'),d=result.dimension,entries=result.data||[];
+  const title='گردش '+d.type+' '+d.code+' - '+d.name;
+  const columns=['تاریخ','شماره سند','کد حساب','عنوان حساب','طرف‌حساب','شرح','بدهکار (ریال)','بستانکار (ریال)','مانده (ریال)'];
+  const rows=entries.map(x=>[formatDate(x.entry_date),money(x.entry_number),x.account_code,x.account_name,x.party_name||'—',x.description||'—',money(x.debit),money(x.credit),money(x.running_balance)]);
+  const summary=[['مانده ابتدای دوره',money(result.opening_balance)],['جمع بدهکار',money(result.total_debit)],['جمع بستانکار',money(result.total_credit)],['مانده پایان دوره',money(result.closing_balance)]];
+  showDocumentDialog(title,'ریز اسناد ثبت‌شده در این بعد تحلیلی',columns,rows,summary);
+  const actionBar=document.createElement('div');actionBar.className='form-actions';
+  const exportButton=document.createElement('button');exportButton.type='button';exportButton.className='secondary';exportButton.textContent='خروجی Excel / CSV';
+  exportButton.onclick=()=>downloadAccountingCsv('kargozar-analytic-ledger-'+kind+'-'+d.code,columns,rows);
+  const printButton=document.createElement('button');printButton.type='button';printButton.className='secondary';printButton.textContent='چاپ دفتر تحلیلی';
+  printButton.onclick=()=>{const w=openPrintWindow();if(!w)return;printAccountingDocument(w,{title,printProfile:'report',date:todayForDateInput(),extraMeta:[['نوع بعد تحلیلی',d.type],['کد',d.code],['عنوان',d.name]],columns,rows,summary:summary.map(x=>[x[0],x[1]+' ریال']),showSignatures:false})};
+  actionBar.append(exportButton,printButton);
+  $('accountingDialog').querySelector('.accounting-dialog-body').prepend(actionBar);
+ }catch(error){alert(error.message)}
+}
  document.querySelectorAll('[data-cost-center-ledger]').forEach(button=>button.onclick=()=>openAnalyticLedger('cost-centers',button.dataset.costCenterLedger));
  document.querySelectorAll('[data-project-ledger]').forEach(button=>button.onclick=()=>openAnalyticLedger('projects',button.dataset.projectLedger));
  document.querySelectorAll('[data-cost-center-edit]').forEach(button=>button.onclick=()=>{const item=costCenters.find(x=>String(x.id)===button.dataset.costCenterEdit);if(!item)return;editingCostCenterId=item.id;$('costCenterForm').elements.code.value=item.code;$('costCenterForm').elements.name.value=item.name;$('costCenterForm').elements.description.value=item.description||'';$('costCenterForm').scrollIntoView({behavior:'smooth',block:'center'})});
