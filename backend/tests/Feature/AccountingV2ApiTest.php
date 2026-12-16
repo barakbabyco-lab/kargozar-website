@@ -1353,8 +1353,9 @@ class AccountingV2ApiTest extends TestCase
             ->postJson('/api/v1/accounting-v2/purchase-invoices', [
                 'party_id' => $supplier->id,
                 'invoice_date' => '2026-12-17',
-                'settlement_type' => 'cash',
+                'settlement_type' => 'credit',
                 'lines' => [['item_id' => $item->id, 'quantity' => 2]],
+                'payment_terms' => [['due_date' => '2027-01-17', 'amount' => 110]],
             ])->assertCreated();
         $this->withHeaders($this->businessHeaders())
             ->postJson('/api/v1/accounting-v2/purchase-invoices/'.$purchase->json('data.id').'/issue')
