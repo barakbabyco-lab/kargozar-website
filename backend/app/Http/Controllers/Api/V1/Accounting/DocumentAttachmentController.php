@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1\Accounting;
 
 use App\Http\Controllers\Controller;
 use App\Models\BusinessDocumentAttachment;
+use App\Models\BusinessCheque;
 use App\Models\InventoryDocument;
 use App\Models\JournalEntry;
 use App\Models\PurchaseInvoice;
@@ -18,7 +19,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class DocumentAttachmentController extends Controller
 {
-    private const DOCUMENT_TYPES = ['journal_entry', 'sales_invoice', 'purchase_invoice', 'treasury_document', 'inventory_document'];
+    private const DOCUMENT_TYPES = ['journal_entry', 'sales_invoice', 'purchase_invoice', 'treasury_document', 'inventory_document', 'business_cheque'];
 
     public function index(Request $request): JsonResponse
     {
@@ -120,6 +121,7 @@ class DocumentAttachmentController extends Controller
             'purchase_invoice' => PurchaseInvoice::query()->where('business_id', $businessId)->whereKey($id)->exists(),
             'treasury_document' => TreasuryDocument::query()->where('business_id', $businessId)->whereKey($id)->exists(),
             'inventory_document' => InventoryDocument::query()->where('business_id', $businessId)->whereKey($id)->exists(),
+            'business_cheque' => BusinessCheque::query()->where('business_id', $businessId)->whereKey($id)->exists(),
             default => false,
         };
         abort_unless($exists, 404);
