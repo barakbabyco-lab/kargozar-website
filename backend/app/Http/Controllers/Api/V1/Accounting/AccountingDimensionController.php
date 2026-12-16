@@ -104,4 +104,85 @@ class AccountingDimensionController extends Controller
         $row->delete();
         return response()->json(['data' => ['deleted' => true]]);
     }
+
+    public function report(Request $request, string $dimension): JsonResponse
+    {
+        $config = match ($dimension) {
+            'cost-centers' => ['table' => 'business_cost_centers', 'column' => 'cost_center_id', 'label' => 'مرکز هزینه'],
+            'projects' => ['table' => 'business_projects', 'column' => 'project_id', 'label' => 'پروژه'],
+            default => abort(404),
+        };
+        $businessId = $this->businessId($request);
+        $filters = $request->validate([
+            'from_date' => ['nullable', 'date'],
+            'to_date' => ['nullable', 'date', 'after_or_equal:from_date'],
+            'account_id' => ['nullable', 'integer', Rule::exists('business_accounts', 'id')->where('business_id', $businessId)],
+        ]);
+
+        $query = DB::table('journal_entry_lines as lines')
+            ->join('journal_entries as entries', 'entries.id', '=', 'lines.journal_entry_id')
+            ->join('business_accounts as accounts', 'accounts.id', '=', 'lines.business_account_id')
+            ->join($config['table'].' as dimensions', 'dimensions.id', '=', 'lines.'.$config['column'])
+            ->where('entries.business_id', $businessId)
+            ->where('entries.status', 'posted')
+            ->where('dimensions.business_id', $businessId)
+            ->where('accounts.business_id', $businessId)
+            ->whereNotNull('lines.'.$config['column']);
+        if (! empty($filters['from_date'])) {
+            $query->whereDate('entries.entry_date', '>=', $filters['from_date']);
+        }
+        if (! empty($filters['to_date'])) {
+            $query->whereDate('entries.entry_date', '<=', $filters['to_date']);
+        }
+        if (! empty($filters['account_id'])) {
+            $query->where('lines.business_account_id', $filters['account_id']);
+        }
+
+        $rows = $query->select([
+                'dimensions.id as dimension_id', 'dimensions.code as dimension_code',
+                'dimensions.name as dimension_name', 'accounts.id as account_id',
+                'accounts.code as account_code', 'accounts.name as account_name',
+            ])
+            ->selectRaw('COALESCE(SUM(lines.debit), 0) as debit_total')
+            ->selectRaw('COALESCE(SUM(lines.credit), 0) as credit_total')
+            ->groupBy('dimensions.id', 'dimensions.code', 'dimensions.name', 'accounts.id', 'accounts.code', 'accounts.name')
+            ->orderBy('dimensions.code')->orderBy('accounts.code')->get();
+
+        $data = $rows->groupBy('dimension_id')->map(function ($items): array {
+            $first = $items->first();
+            $debit = round($items->sum(fn ($row): float => (float) $row->debit_total), 2);
+            $credit = round($items->sum(fn ($row): float => (float) $row->credit_total), 2);
+            return [
+                'id' => (int) $first->dimension_id,
+                'code' => $first->dimension_code,
+                'name' => $first->dimension_name,
+                'debit_total' => number_format($debit, 2, '.', ''),
+                'credit_total' => number_format($credit, 2, '.', ''),
+                'net_balance' => number_format($debit - $credit, 2, '.', ''),
+                'accounts' => $items->map(fn ($row): array => [
+                    'account_id' => (int) $row->account_id,
+                    'account_code' => $row->account_code,
+                    'account_name' => $row->account_name,
+                    'debit_total' => number_format((float) $row->debit_total, 2, '.', ''),
+                    'credit_total' => number_format((float) $row->credit_total, 2, '.', ''),
+                    'net_balance' => number_format((float) $row->debit_total - (float) $row->credit_total, 2, '.', ''),
+                ])->values(),
+            ];
+        })->values();
+
+        $debitTotal = round($rows->sum(fn ($row): float => (float) $row->debit_total), 2);
+        $creditTotal = round($rows->sum(fn ($row): float => (float) $row->credit_total), 2);
+        return response()->json([
+            'dimension' => $config['label'],
+            'filters' => $filters,
+            'data' => $data,
+            'summary' => [
+                'dimension_count' => $data->count(),
+                'debit_total' => number_format($debitTotal, 2, '.', ''),
+                'credit_total' => number_format($creditTotal, 2, '.', ''),
+                'net_balance' => number_format($debitTotal - $creditTotal, 2, '.', ''),
+            ],
+        ]);
+    }
+
 }
