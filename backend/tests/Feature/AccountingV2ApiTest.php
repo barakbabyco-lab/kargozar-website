@@ -580,9 +580,9 @@ class AccountingV2ApiTest extends TestCase
         $journal = \App\Models\AccountingV2\JournalEntry::query()
             ->where('business_id', $this->business->id)
             ->where('source_type', 'cash_receipt')->firstOrFail();
-        $this->assertSame($customer->id, $journal->lines()->where('account_id', function ($query) {
-            $query->select('id')->from('accounting_v2_accounts')->where('business_id', $this->business->id)->where('code', '1200');
-        })->value('party_id'));
+        $receivableAccountId = \App\Models\AccountingV2\Account::query()
+            ->where('business_id', $this->business->id)->where('code', '1200')->value('id');
+        $this->assertSame($customer->id, $journal->lines()->where('account_id', $receivableAccountId)->value('party_id'));
     }
 
     public function test_chart_of_accounts_is_seeded_and_editable_by_business_owner(): void
