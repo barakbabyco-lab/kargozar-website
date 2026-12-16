@@ -233,6 +233,7 @@ class AccountingInvoiceTest extends TestCase
             'party_id'=>$party->id,'invoice_date'=>now()->toDateString(),
             'lines'=>[
                 ['item_id'=>$goods->id,'quantity'=>4,'unit_price'=>800,'discount_amount'=>400],
+                ['item_id'=>$goods->id,'quantity'=>2,'unit_price'=>1000],
                 ['item_id'=>$service->id,'quantity'=>1,'unit_price'=>5000],
             ],
         ])->assertCreated();
@@ -243,10 +244,12 @@ class AccountingInvoiceTest extends TestCase
             ->assertOk()->assertJsonPath('data.invoice.status','posted')
             ->assertJsonPath('data.inventory_document.type','receipt')
             ->assertJsonPath('data.inventory_document.lines.0.unit_cost','700.00')
+            ->assertJsonPath('data.inventory_document.lines.1.unit_cost','1000.00')
             ->assertJsonPath('data.journal_entry.source_type','purchase_invoice');
 
         $this->assertDatabaseHas('inventory_balances', [
-            'business_id'=>$business->id,'warehouse_id'=>$warehouse->id,'item_id'=>$goods->id,'quantity'=>4,
+            'business_id'=>$business->id,'warehouse_id'=>$warehouse->id,'item_id'=>$goods->id,'quantity'=>6,
+            'average_unit_cost'=>'800.00',
         ]);
         $this->assertDatabaseMissing('inventory_balances', [
             'business_id'=>$business->id,'warehouse_id'=>$warehouse->id,'item_id'=>$service->id,
@@ -257,8 +260,8 @@ class AccountingInvoiceTest extends TestCase
         $journal = DB::table('journal_entries')->where('business_id', $business->id)
             ->where('source_type', 'purchase_invoice')->where('source_id', $invoiceId)->first();
         $this->assertNotNull($journal);
-        $this->assertEquals(7800, (float) DB::table('journal_entry_lines')->where('journal_entry_id', $journal->id)->sum('debit'));
-        $this->assertEquals(7800, (float) DB::table('journal_entry_lines')->where('journal_entry_id', $journal->id)->sum('credit'));
+        $this->assertEquals(9800, (float) DB::table('journal_entry_lines')->where('journal_entry_id', $journal->id)->sum('debit'));
+        $this->assertEquals(9800, (float) DB::table('journal_entry_lines')->where('journal_entry_id', $journal->id)->sum('credit'));
     }
 
 
