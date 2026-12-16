@@ -132,6 +132,7 @@ Route::post('cash-transfers/{transfer}/reverse', [CashTransferController::class,
             Route::post('treasury-documents', [TreasuryController::class, 'store']);
             Route::get('treasury-documents/{document}', [TreasuryController::class, 'show']);
             Route::post('treasury-documents/{document}/post', [TreasuryController::class, 'post']);
+Route::post('treasury-documents/{document}/reverse', [TreasuryController::class, 'reverse']);
             Route::get('inventory-documents', [InventoryDocumentController::class, 'index']);
             Route::post('inventory-documents', [InventoryDocumentController::class, 'store']);
             Route::get('inventory-documents/{document}', [InventoryDocumentController::class, 'show']);
