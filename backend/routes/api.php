@@ -108,6 +108,8 @@ Route::prefix('v1')->group(function (): void {
             Route::get('reports/income-statement', [AccountingV2ReportsController::class, 'incomeStatement']);
             Route::get('reports/balance-sheet', [AccountingV2ReportsController::class, 'balanceSheet']);
             Route::get('reports/accounts/{account}/ledger', [AccountingV2ReportsController::class, 'accountLedger']);
+            Route::get('reports/party-balances', [AccountingV2ReportsController::class, 'partyBalances']);
+            Route::get('reports/parties/{party}/ledger', [AccountingV2ReportsController::class, 'partyLedger']);
             Route::get('cash-accounts', [AccountingV2CashAccountController::class, 'index']);
             Route::post('cash-accounts', [AccountingV2CashAccountController::class, 'store']);
             Route::get('cash-transactions', [AccountingV2CashTransactionController::class, 'index']);
