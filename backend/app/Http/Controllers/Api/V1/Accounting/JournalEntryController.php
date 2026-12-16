@@ -257,17 +257,17 @@ class JournalEntryController extends Controller
             'to_date' => ['nullable', 'date', 'after_or_equal:from_date'],
         ]);
         $businessId = (int) $request->attributes->get('current_business')->id;
+        $fromDate = $validated['from_date'] ?? null;
+        $toDate = $validated['to_date'] ?? null;
+
         $rows = DB::table('business_accounts as accounts')
             ->leftJoin('journal_entry_lines as lines', 'lines.business_account_id', '=', 'accounts.id')
-            ->leftJoin('journal_entries as entries', function ($join) use ($businessId, $validated): void {
+            ->leftJoin('journal_entries as entries', function ($join) use ($businessId, $toDate): void {
                 $join->on('entries.id', '=', 'lines.journal_entry_id')
                     ->where('entries.business_id', $businessId)
                     ->where('entries.status', 'posted');
-                if (! empty($validated['from_date'])) {
-                    $join->whereDate('entries.entry_date', '>=', $validated['from_date']);
-                }
-                if (! empty($validated['to_date'])) {
-                    $join->whereDate('entries.entry_date', '<=', $validated['to_date']);
+                if ($toDate) {
+                    $join->whereDate('entries.entry_date', '<=', $toDate);
                 }
             })
             ->where('accounts.business_id', $businessId)
@@ -279,14 +279,31 @@ class JournalEntryController extends Controller
                 'accounts.category',
                 'accounts.normal_balance',
             ])
-            ->selectRaw('COALESCE(SUM(CASE WHEN entries.id IS NOT NULL THEN lines.debit ELSE 0 END), 0) as debit_total')
-            ->selectRaw('COALESCE(SUM(CASE WHEN entries.id IS NOT NULL THEN lines.credit ELSE 0 END), 0) as credit_total')
+            ->selectRaw(
+                'COALESCE(SUM(CASE WHEN entries.id IS NOT NULL AND (? IS NULL OR DATE(entries.entry_date) < ?) THEN lines.debit ELSE 0 END), 0) as opening_debit_total',
+                [$fromDate, $fromDate]
+            )
+            ->selectRaw(
+                'COALESCE(SUM(CASE WHEN entries.id IS NOT NULL AND (? IS NULL OR DATE(entries.entry_date) < ?) THEN lines.credit ELSE 0 END), 0) as opening_credit_total',
+                [$fromDate, $fromDate]
+            )
+            ->selectRaw(
+                'COALESCE(SUM(CASE WHEN entries.id IS NOT NULL AND (? IS NULL OR DATE(entries.entry_date) >= ?) THEN lines.debit ELSE 0 END), 0) as period_debit_total',
+                [$fromDate, $fromDate]
+            )
+            ->selectRaw(
+                'COALESCE(SUM(CASE WHEN entries.id IS NOT NULL AND (? IS NULL OR DATE(entries.entry_date) >= ?) THEN lines.credit ELSE 0 END), 0) as period_credit_total',
+                [$fromDate, $fromDate]
+            )
             ->groupBy('accounts.id', 'accounts.code', 'accounts.name', 'accounts.category', 'accounts.normal_balance')
             ->orderBy('accounts.code')
             ->get()
             ->map(function ($row): array {
-                $debit = round((float) $row->debit_total, 2);
-                $credit = round((float) $row->credit_total, 2);
+                $openingDebit = round((float) $row->opening_debit_total, 2);
+                $openingCredit = round((float) $row->opening_credit_total, 2);
+                $periodDebit = round((float) $row->period_debit_total, 2);
+                $periodCredit = round((float) $row->period_credit_total, 2);
+                $closingNet = round(($openingDebit - $openingCredit) + ($periodDebit - $periodCredit), 2);
 
                 return [
                     'id' => $row->id,
@@ -294,26 +311,43 @@ class JournalEntryController extends Controller
                     'name' => $row->name,
                     'category' => $row->category,
                     'normal_balance' => $row->normal_balance,
-                    'debit_total' => number_format($debit, 2, '.', ''),
-                    'credit_total' => number_format($credit, 2, '.', ''),
-                    'debit_balance' => number_format(max(0, $debit - $credit), 2, '.', ''),
-                    'credit_balance' => number_format(max(0, $credit - $debit), 2, '.', ''),
+                    'opening_debit_total' => number_format($openingDebit, 2, '.', ''),
+                    'opening_credit_total' => number_format($openingCredit, 2, '.', ''),
+                    'period_debit_total' => number_format($periodDebit, 2, '.', ''),
+                    'period_credit_total' => number_format($periodCredit, 2, '.', ''),
+                    'closing_debit_balance' => number_format(max(0, $closingNet), 2, '.', ''),
+                    'closing_credit_balance' => number_format(max(0, -$closingNet), 2, '.', ''),
+                    // Backward-compatible aliases used by existing report screens.
+                    'debit_total' => number_format($periodDebit, 2, '.', ''),
+                    'credit_total' => number_format($periodCredit, 2, '.', ''),
+                    'debit_balance' => number_format(max(0, $closingNet), 2, '.', ''),
+                    'credit_balance' => number_format(max(0, -$closingNet), 2, '.', ''),
                 ];
             });
 
-        $totalDebit = round($rows->sum(fn (array $row): float => (float) $row['debit_total']), 2);
-        $totalCredit = round($rows->sum(fn (array $row): float => (float) $row['credit_total']), 2);
+        $totalOpeningDebit = round($rows->sum(fn (array $row): float => (float) $row['opening_debit_total']), 2);
+        $totalOpeningCredit = round($rows->sum(fn (array $row): float => (float) $row['opening_credit_total']), 2);
+        $totalPeriodDebit = round($rows->sum(fn (array $row): float => (float) $row['period_debit_total']), 2);
+        $totalPeriodCredit = round($rows->sum(fn (array $row): float => (float) $row['period_credit_total']), 2);
+        $totalClosingDebit = round($rows->sum(fn (array $row): float => (float) $row['closing_debit_balance']), 2);
+        $totalClosingCredit = round($rows->sum(fn (array $row): float => (float) $row['closing_credit_balance']), 2);
 
         return response()->json([
             'data' => $rows,
             'summary' => [
-                'total_debit' => number_format($totalDebit, 2, '.', ''),
-                'total_credit' => number_format($totalCredit, 2, '.', ''),
-                'is_balanced' => abs($totalDebit - $totalCredit) < 0.01,
+                'opening_debit_total' => number_format($totalOpeningDebit, 2, '.', ''),
+                'opening_credit_total' => number_format($totalOpeningCredit, 2, '.', ''),
+                'period_debit_total' => number_format($totalPeriodDebit, 2, '.', ''),
+                'period_credit_total' => number_format($totalPeriodCredit, 2, '.', ''),
+                'closing_debit_total' => number_format($totalClosingDebit, 2, '.', ''),
+                'closing_credit_total' => number_format($totalClosingCredit, 2, '.', ''),
+                // Existing labels refer to period movement totals.
+                'total_debit' => number_format($totalPeriodDebit, 2, '.', ''),
+                'total_credit' => number_format($totalPeriodCredit, 2, '.', ''),
+                'is_balanced' => abs($totalClosingDebit - $totalClosingCredit) < 0.01,
             ],
         ]);
     }
-
 
 
     public function partyBalances(Request $request): JsonResponse
