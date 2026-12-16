@@ -354,22 +354,27 @@ jobs:
             done
           fi
 
-          echo "Publishing Blade views individually through cPanel's text-file API."
+          echo "Uploading complete Blade views with cPanel multipart upload (large views must not be sent as text form fields)."
           for file in login.blade.php app.blade.php; do
-            code="$(curl --silent --show-error --connect-timeout 15 --max-time 90 \
-              --output "$work/save-view-$file.json" --write-out "%{http_code}" \
+            code="$(curl --silent --show-error --connect-timeout 15 --max-time 180 \
+              --output "$work/upload-view-$file.json" --write-out "%{http_code}" \
               --request POST --header "Authorization: cpanel ${CPANEL_USERNAME}:${CPANEL_API_TOKEN}" \
-              --data-urlencode "dir=$target" --data-urlencode "file=$file" \
-              --data-urlencode "content@$work/$file" --data-urlencode "charset=utf-8" \
-              "$base/Fileman/save_file_content")"
+              --form-string "dir=$target" --form-string "overwrite=1" \
+              --form "file-0=@$work/$file;filename=$file" \
+              "$base/Fileman/upload_files")"
             [[ "$code" == "200" ]]
-            python3 - "$work/save-view-$file.json" <<'PY'
+            python3 - "$work/upload-view-$file.json" "$file" <<'PY'
           import json,sys
           o=json.load(open(sys.argv[1]))
-          if o.get("status") != 1:
-              raise SystemExit("Accounting view publish failed: "+str(o.get("errors")))
+          result=o.get("result",o)
+          if result.get("status") != 1:
+              raise SystemExit("Accounting view upload failed: "+str(result.get("errors")))
+          data=result.get("data",{})
+          uploads=data.get("uploads",[]) if isinstance(data,dict) else []
+          if not any(x.get("file")==sys.argv[2] and x.get("status")==1 for x in uploads):
+              raise SystemExit("cPanel did not confirm upload of "+sys.argv[2]+": "+str(uploads))
           PY
-            echo "Published: $target/$file"
+            echo "Uploaded complete file: $target/$file ($(wc -c < "$work/$file") bytes)"
           done
 
           echo "Verifying live runtime files. Blade files are checked by application markers because cPanel may normalize line endings."
@@ -398,7 +403,7 @@ jobs:
           elif kind == "views" and sys.argv[2].endswith("login.blade.php"):
               required=["const API='/api/v1'","test_mode","location.replace('/accounting')","توکن ورود موجود است"]
           elif kind == "views":
-              required=['id="mainDashboard"',"function showStartupError","async function init()","loadBusinesses()","function showDocumentDialog(","async function renderInventory()","async function renderHome()",'id="invoiceTotals"',"Accounting workspace visual system","Native accounting document detail dialog","data-warehouse-default","خلاصه سود و زیان بر اساس تراز آزمایشی"]
+              required=['id="mainDashboard"',"function showStartupError","async function init()","loadBusinesses()","function showDocumentDialog(","async function renderInventory(","async function renderHome()",'id="invoiceTotals"',"Accounting workspace visual system","Native accounting document detail dialog","data-warehouse-default","خلاصه سود و زیان بر اساس تراز آزمایشی"]
           else:
               required=[]
           missing=[x for x in required if x not in live]
