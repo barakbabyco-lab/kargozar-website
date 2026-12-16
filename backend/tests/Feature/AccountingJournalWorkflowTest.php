@@ -184,7 +184,8 @@ class AccountingJournalWorkflowTest extends TestCase
 
         $this->withToken($token)->withHeaders($headers)
             ->postJson('/api/v1/accounting/journal-entries/'.$entryId.'/reverse')
-            ->assertOk()->assertJsonPath('data.status', 'posted')->assertJsonPath('data.reversed_at', fn ($value) => $value !== null);
+            ->assertOk()->assertJsonPath('data.status', 'posted');
+        $this->assertNotNull(DB::table('journal_entries')->where('id', $entryId)->value('reversed_at'));
         $this->withToken($token)->withHeaders($headers)
             ->getJson('/api/v1/accounting/trial-balance')
             ->assertOk()
