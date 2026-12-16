@@ -8,6 +8,7 @@ use App\Models\Customer;
 use App\Services\Accounting\AccountingAccessService;
 use Illuminate\Http\Request;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
@@ -134,6 +135,9 @@ class AccountingAccessTest extends TestCase
         $accessRequest->setUserResolver(fn () => $member);
         $this->assertSame([$selectedDebit, $selectedCredit], app(AccountingAccessService::class)->selectedAccountIds($accessRequest));
 
+        // Each simulated HTTP request must resolve the bearer token afresh; otherwise
+        // Sanctum's cached guard user can leak the previous owner's identity into this request.
+        Auth::forgetGuards();
         $accountResponse = $this->withToken($memberToken)->withHeaders($headers)
             ->getJson('/api/v1/accounting/accounts')
             ->assertOk();
