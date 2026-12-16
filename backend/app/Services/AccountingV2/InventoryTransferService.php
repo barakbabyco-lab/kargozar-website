@@ -171,8 +171,11 @@ class InventoryTransferService
                     ]);
                 }
 
-                $unitCost = (float) $line->unit_cost;
-                $totalCost = round((float) $line->total_cost, 2);
+                $unitCost = (float) $destination->average_unit_cost;
+                if ($unitCost <= 0) {
+                    throw ValidationException::withMessages(['transfer' => 'بهای تمام‌شده موجودی مقصد برای برگشت انتقال مشخص نیست.']);
+                }
+                $totalCost = round($quantity * $unitCost, 2);
                 $destinationQuantity = round($available - $quantity, 3);
                 $destinationValue = max(0, round((float) $destination->total_value - $totalCost, 2));
                 $destination->forceFill([
