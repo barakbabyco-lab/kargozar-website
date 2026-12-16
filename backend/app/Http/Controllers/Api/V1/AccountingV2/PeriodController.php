@@ -11,6 +11,7 @@ use App\Models\AccountingV2\SalesInvoice;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 class PeriodController extends Controller
@@ -27,12 +28,12 @@ class PeriodController extends Controller
     public function store(Request $request): JsonResponse
     {
         $this->authorizePeriodManagement($request, ['owner', 'admin']);
+        $businessId = (int) $request->attributes->get('current_business')->id;
         $validated = $request->validate([
-            'name' => ['required', 'string', 'min:2', 'max:100'],
+            'name' => ['required', 'string', 'min:2', 'max:100', Rule::unique('accounting_v2_periods', 'name')->where('business_id', $businessId)],
             'starts_on' => ['required', 'date'],
             'ends_on' => ['required', 'date', 'after_or_equal:starts_on'],
         ]);
-        $businessId = (int) $request->attributes->get('current_business')->id;
 
         $period = DB::transaction(function () use ($businessId, $validated): AccountingPeriod {
             DB::table('businesses')->where('id', $businessId)->lockForUpdate()->first();
