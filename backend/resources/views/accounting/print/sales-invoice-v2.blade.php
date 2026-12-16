@@ -3,13 +3,13 @@
         if (! $date) {
             return '—';
         }
-        if (class_exists(\\IntlDateFormatter::class)) {
-            $formatter = new \\IntlDateFormatter(
+        if (class_exists(\IntlDateFormatter::class)) {
+            $formatter = new \IntlDateFormatter(
                 'fa_IR@calendar=persian',
-                \\IntlDateFormatter::NONE,
-                \\IntlDateFormatter::NONE,
+                \IntlDateFormatter::NONE,
+                \IntlDateFormatter::NONE,
                 'Asia/Tehran',
-                \\IntlDateFormatter::TRADITIONAL,
+                \IntlDateFormatter::TRADITIONAL,
                 'yyyy/MM/dd'
             );
             $formatted = $formatter->format($date);
