@@ -102,7 +102,7 @@ Route::prefix('v1')->group(function (): void {
             Route::get('inventory-balances', [InventoryDocumentController::class, 'balances']);
             Route::get('cash-accounts', [CashAccountController::class, 'index']);
             Route::post('cash-accounts', [CashAccountController::class, 'store']);
-            Route::get('treasury-open-invoices', [TreasuryController::class, 'openInvoices']);
+            Route::get('treasury-open-invoices', [TreasuryController::class, 'openInvoices']);\n            Route::get('cheques', [BusinessChequeController::class, 'index']);\n            Route::post('cheques', [BusinessChequeController::class, 'store']);\n            Route::post('cheques/{cheque}/transition', [BusinessChequeController::class, 'transition']);
             Route::get('treasury-documents', [TreasuryController::class, 'index']);
             Route::post('treasury-documents', [TreasuryController::class, 'store']);
             Route::get('treasury-documents/{document}', [TreasuryController::class, 'show']);
