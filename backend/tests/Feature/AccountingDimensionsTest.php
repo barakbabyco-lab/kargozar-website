@@ -180,7 +180,7 @@ class AccountingDimensionsTest extends TestCase
         $this->withToken($token)->withHeader('X-Business-Id', (string) $otherBusiness->id)
             ->getJson('/api/v1/accounting/journal-templates')
             ->assertOk()->assertJsonCount(0, 'data');
-        $this->withToken($otherToken)->withHeader('X-Business-Id', (string) $otherBusiness->id)
+        $this->withToken($token)->withHeader('X-Business-Id', (string) $otherBusiness->id)
             ->deleteJson('/api/v1/accounting/journal-templates/'.$templateId)
             ->assertNotFound();
 
