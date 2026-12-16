@@ -90,6 +90,11 @@ class AccountingTreasuryTest extends TestCase
         $this->withToken($token)->withHeaders($headers)
             ->postJson('/api/v1/accounting/treasury-documents/'.$receiptId.'/post')
             ->assertOk()->assertJsonPath('data.status','posted');
+        $this->withToken($token)->withHeaders($headers)
+            ->postJson('/api/v1/accounting/sales-invoices/'.$saleId.'/reverse')
+            ->assertStatus(409)->assertJsonPath('error.code','INVOICE_HAS_SETTLEMENTS');
+        $this->assertDatabaseHas('sales_invoices', ['id'=>$saleId,'status'=>'posted']);
+
 
         $open = $this->withToken($token)->withHeaders($headers)
             ->getJson('/api/v1/accounting/treasury-open-invoices?type=receipt')->assertOk();
@@ -122,6 +127,11 @@ class AccountingTreasuryTest extends TestCase
         $this->withToken($token)->withHeaders($headers)
             ->postJson('/api/v1/accounting/treasury-documents/'.$paymentId.'/post')
             ->assertOk()->assertJsonPath('data.status','posted');
+        $this->withToken($token)->withHeaders($headers)
+            ->postJson('/api/v1/accounting/purchase-invoices/'.$purchaseId.'/reverse')
+            ->assertStatus(409)->assertJsonPath('error.code','INVOICE_HAS_SETTLEMENTS');
+        $this->assertDatabaseHas('purchase_invoices', ['id'=>$purchaseId,'status'=>'posted']);
+
 
         $receivableBalances = $this->withToken($token)->withHeaders($headers)
             ->getJson('/api/v1/accounting/party-balances?type=receivable')->assertOk();
@@ -365,6 +375,25 @@ class AccountingTreasuryTest extends TestCase
         $this->withToken($token)->withHeaders($headers)->getJson('/api/v1/accounting/treasury-open-invoices?type=receipt')
             ->assertOk()->assertJsonCount(0, 'data');
         $this->assertDatabaseHas('journal_entries', ['business_id' => $business->id, 'source_type' => 'treasury_receipt']);
+
+        // A bank return after clearance reverses the original journal and reopens the receivable.
+        $this->withToken($token)->withHeaders($headers)->postJson('/api/v1/accounting/cheques/'.$chequeId.'/transition', [
+            'action' => 'return',
+        ])->assertOk()->assertJsonPath('data.status', 'returned');
+
+        $this->withToken($token)->withHeaders($headers)->getJson('/api/v1/accounting/cash-accounts')
+            ->assertOk()->assertJsonPath('data.0.balance', '1000.00');
+        $this->withToken($token)->withHeaders($headers)->getJson('/api/v1/accounting/treasury-open-invoices?type=receipt')
+            ->assertOk()->assertJsonPath('data.0.remaining_amount', '500.00');
+        $this->assertDatabaseHas('treasury_documents', [
+            'id' => $cheque->json('data.treasury_document_id'),
+            'status' => 'reversed',
+        ]);
+        $reversal = DB::table('journal_entries')->where('business_id', $business->id)
+            ->where('source_type', 'cheque_return')->where('source_id', $chequeId)->first();
+        $this->assertNotNull($reversal);
+        $this->assertEquals(500.0, (float) DB::table('journal_entry_lines')->where('journal_entry_id', $reversal->id)->sum('debit'));
+        $this->assertEquals(500.0, (float) DB::table('journal_entry_lines')->where('journal_entry_id', $reversal->id)->sum('credit'));
     }
 
 }

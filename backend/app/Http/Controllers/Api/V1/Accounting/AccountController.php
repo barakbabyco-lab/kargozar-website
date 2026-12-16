@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1\Accounting;
 
 use App\Http\Controllers\Controller;
 use App\Models\BusinessAccount;
+use App\Services\Accounting\AccountingAccessService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -16,14 +17,19 @@ class AccountController extends Controller
         return (int) $request->attributes->get('current_business')->id;
     }
 
-    public function index(Request $request): JsonResponse
+    public function index(Request $request, AccountingAccessService $access): JsonResponse
     {
-        $rows = BusinessAccount::query()
+        $query = BusinessAccount::query()
             ->where('business_id', $this->businessId($request))
             ->with('parent:id,code,name')
             ->withCount('children')
-            ->orderBy('code')
-            ->get();
+            ->orderBy('code');
+        $rows = $query->get();
+        $allowedAccountIds = $access->selectedAccountIds($request);
+        if ($allowedAccountIds !== null) {
+            $allowedLookup = array_fill_keys($allowedAccountIds, true);
+            $rows = $rows->filter(fn (BusinessAccount $account): bool => isset($allowedLookup[(int) $account->id]))->values();
+        }
 
         return response()->json(['data' => $rows]);
     }
@@ -85,9 +91,11 @@ class AccountController extends Controller
         $parentId = array_key_exists('parent_id', $data) ? $data['parent_id'] : $record->parent_id;
         if ($parentId) {
             $parent = BusinessAccount::query()->where('business_id', $businessId)->find($parentId);
-            if (! $parent || $parent->category !== $category || $parent->allow_posting) {
+            if (! $parent || $parent->category !== $category) {
                 return response()->json(['error' => ['code' => 'INVALID_ACCOUNT_PARENT', 'message' => 'حساب بالادستی معتبر نیست.']], 422);
             }
+            // Detect a cycle before checking whether the proposed parent is postable.
+            // A descendant can be a postable leaf, but it must never become its own ancestor.
             $ancestor = $parent;
             while ($ancestor) {
                 if ($ancestor->id === $record->id) {
@@ -96,6 +104,9 @@ class AccountController extends Controller
                 $ancestor = $ancestor->parent_id
                     ? BusinessAccount::query()->where('business_id', $businessId)->find($ancestor->parent_id)
                     : null;
+            }
+            if ($parent->allow_posting) {
+                return response()->json(['error' => ['code' => 'INVALID_ACCOUNT_PARENT', 'message' => 'حساب بالادستی باید گروه غیرقابل ثبت باشد.']], 422);
             }
         }
         $hasFinancialUsage = DB::table('journal_entry_lines')->where('business_account_id', $record->id)->exists()

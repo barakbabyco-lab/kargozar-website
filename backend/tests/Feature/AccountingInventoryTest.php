@@ -206,4 +206,171 @@ class AccountingInventoryTest extends TestCase
     }
 
 
+
+    public function test_duplicate_item_lines_keep_weighted_receipt_cost_and_aggregate_issue_cost(): void
+    {
+        $owner = Customer::create(['mobile' => '09121114005', 'status' => 'active']);
+        [$business, $warehouse, , $item] = $this->setupBusiness($owner);
+        $token = $owner->createToken('inventory-weighted-cost-test')->plainTextToken;
+        $headers = ['X-Business-Id' => (string) $business->id];
+
+        $receipt = $this->withToken($token)->withHeaders($headers)->postJson('/api/v1/accounting/inventory-documents', [
+            'type' => 'receipt',
+            'warehouse_id' => $warehouse->id,
+            'document_date' => now()->toDateString(),
+            'lines' => [
+                ['item_id' => $item->id, 'quantity' => 2, 'unit_cost' => 100],
+                ['item_id' => $item->id, 'quantity' => 3, 'unit_cost' => 200],
+            ],
+        ])->assertCreated();
+
+        $postedReceipt = $this->withToken($token)->withHeaders($headers)
+            ->postJson('/api/v1/accounting/inventory-documents/'.$receipt->json('data.id').'/post')
+            ->assertOk();
+
+        $this->assertDatabaseHas('inventory_balances', [
+            'business_id' => $business->id,
+            'warehouse_id' => $warehouse->id,
+            'item_id' => $item->id,
+            'quantity' => '5.000',
+            'average_unit_cost' => '160.00',
+        ]);
+        $this->assertSame('100.00', $postedReceipt->json('data.lines.0.unit_cost'));
+        $this->assertSame('200.00', $postedReceipt->json('data.lines.1.unit_cost'));
+
+        $receiptEntry = DB::table('journal_entries')
+            ->where('business_id', $business->id)
+            ->where('source_type', 'inventory_receipt')
+            ->where('source_id', $receipt->json('data.id'))
+            ->first();
+        $this->assertNotNull($receiptEntry);
+        $this->assertDatabaseHas('journal_entry_lines', [
+            'journal_entry_id' => $receiptEntry->id,
+            'debit' => '800.00',
+        ]);
+
+        $issue = $this->withToken($token)->withHeaders($headers)->postJson('/api/v1/accounting/inventory-documents', [
+            'type' => 'issue',
+            'warehouse_id' => $warehouse->id,
+            'document_date' => now()->toDateString(),
+            'lines' => [
+                ['item_id' => $item->id, 'quantity' => 1],
+                ['item_id' => $item->id, 'quantity' => 1],
+            ],
+        ])->assertCreated();
+
+        $postedIssue = $this->withToken($token)->withHeaders($headers)
+            ->postJson('/api/v1/accounting/inventory-documents/'.$issue->json('data.id').'/post')
+            ->assertOk();
+        $this->assertSame('160.00', $postedIssue->json('data.lines.0.unit_cost'));
+        $this->assertSame('160.00', $postedIssue->json('data.lines.1.unit_cost'));
+        $this->assertDatabaseHas('inventory_balances', [
+            'business_id' => $business->id,
+            'warehouse_id' => $warehouse->id,
+            'item_id' => $item->id,
+            'quantity' => '3.000',
+            'average_unit_cost' => '160.00',
+        ]);
+
+        $issueEntry = DB::table('journal_entries')
+            ->where('business_id', $business->id)
+            ->where('source_type', 'inventory_issue')
+            ->where('source_id', $issue->json('data.id'))
+            ->first();
+        $this->assertNotNull($issueEntry);
+        $this->assertDatabaseHas('journal_entry_lines', [
+            'journal_entry_id' => $issueEntry->id,
+            'debit' => '320.00',
+        ]);
+    }
+
+
+    public function test_draft_inventory_document_can_be_deleted_without_leaving_lines(): void
+    {
+        $owner = Customer::create(['mobile' => '09121114006', 'status' => 'active']);
+        [$business, $warehouse, , $item] = $this->setupBusiness($owner);
+        $token = $owner->createToken('inventory-draft-delete-test')->plainTextToken;
+        $headers = ['X-Business-Id' => (string) $business->id];
+
+        $draft = $this->withToken($token)->withHeaders($headers)->postJson('/api/v1/accounting/inventory-documents', [
+            'type' => 'receipt',
+            'warehouse_id' => $warehouse->id,
+            'document_date' => now()->toDateString(),
+            'lines' => [['item_id' => $item->id, 'quantity' => 2, 'unit_cost' => 50]],
+        ])->assertCreated();
+
+        $documentId = $draft->json('data.id');
+        $this->withToken($token)->withHeaders($headers)
+            ->deleteJson('/api/v1/accounting/inventory-documents/'.$documentId)
+            ->assertOk()->assertJsonPath('data.deleted', true);
+
+        $this->assertDatabaseMissing('inventory_documents', ['id' => $documentId]);
+        $this->assertDatabaseMissing('inventory_document_lines', ['inventory_document_id' => $documentId]);
+    }
+
+
+    public function test_inventory_card_reconciles_receipt_issue_and_transfer_by_warehouse_and_date(): void
+    {
+        $owner = Customer::create(['mobile' => '09121114009', 'status' => 'active']);
+        [$business, $warehouse, $destination, $item] = $this->setupBusiness($owner);
+        $token = $owner->createToken('inventory-card-test')->plainTextToken;
+        $headers = ['X-Business-Id' => (string) $business->id];
+        $date = now()->toDateString();
+
+        $receipt = $this->withToken($token)->withHeaders($headers)
+            ->postJson('/api/v1/accounting/inventory-documents', [
+                'type' => 'receipt', 'warehouse_id' => $warehouse->id, 'document_date' => $date,
+                'lines' => [['item_id' => $item->id, 'quantity' => 10, 'unit_cost' => 500]],
+            ])->assertCreated();
+        $this->withToken($token)->withHeaders($headers)
+            ->postJson('/api/v1/accounting/inventory-documents/'.$receipt->json('data.id').'/post')
+            ->assertOk();
+
+        $issue = $this->withToken($token)->withHeaders($headers)
+            ->postJson('/api/v1/accounting/inventory-documents', [
+                'type' => 'issue', 'warehouse_id' => $warehouse->id, 'document_date' => $date,
+                'lines' => [['item_id' => $item->id, 'quantity' => 3]],
+            ])->assertCreated();
+        $this->withToken($token)->withHeaders($headers)
+            ->postJson('/api/v1/accounting/inventory-documents/'.$issue->json('data.id').'/post')
+            ->assertOk();
+
+        $transfer = $this->withToken($token)->withHeaders($headers)
+            ->postJson('/api/v1/accounting/inventory-documents', [
+                'type' => 'transfer', 'warehouse_id' => $warehouse->id,
+                'destination_warehouse_id' => $destination->id, 'document_date' => $date,
+                'lines' => [['item_id' => $item->id, 'quantity' => 2]],
+            ])->assertCreated();
+        $this->withToken($token)->withHeaders($headers)
+            ->postJson('/api/v1/accounting/inventory-documents/'.$transfer->json('data.id').'/post')
+            ->assertOk();
+
+        $all = $this->withToken($token)->withHeaders($headers)
+            ->getJson('/api/v1/accounting/items/'.$item->id.'/inventory-card')
+            ->assertOk()
+            ->assertJsonPath('data.opening_quantity', '0.000')
+            ->assertJsonPath('data.total_in', '12.000')
+            ->assertJsonPath('data.total_out', '5.000')
+            ->assertJsonPath('data.closing_quantity', '7.000');
+        $this->assertCount(4, $all->json('data.movements'));
+
+        $source = $this->withToken($token)->withHeaders($headers)
+            ->getJson('/api/v1/accounting/items/'.$item->id.'/inventory-card?warehouse_id='.$warehouse->id)
+            ->assertOk()
+            ->assertJsonPath('data.total_in', '10.000')
+            ->assertJsonPath('data.total_out', '5.000')
+            ->assertJsonPath('data.closing_quantity', '5.000');
+        $this->assertCount(3, $source->json('data.movements'));
+
+        $tomorrow = now()->addDay()->toDateString();
+        $period = $this->withToken($token)->withHeaders($headers)
+            ->getJson('/api/v1/accounting/items/'.$item->id.'/inventory-card?from_date='.$tomorrow.'&to_date='.$tomorrow)
+            ->assertOk()
+            ->assertJsonPath('data.opening_quantity', '7.000')
+            ->assertJsonPath('data.total_in', '0.000')
+            ->assertJsonPath('data.total_out', '0.000')
+            ->assertJsonPath('data.closing_quantity', '7.000');
+        $this->assertCount(0, $period->json('data.movements'));
+    }
+
 }

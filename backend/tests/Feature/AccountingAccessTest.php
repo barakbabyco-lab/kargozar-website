@@ -1,0 +1,209 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Business;
+use App\Models\BusinessMembership;
+use App\Models\Customer;
+use App\Services\Accounting\AccountingAccessService;
+use Illuminate\Http\Request;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Tests\TestCase;
+
+class AccountingAccessTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private function businessContext(string $suffix = '01'): array
+    {
+        $owner = Customer::create(['mobile' => '091266600'.$suffix, 'status' => 'active']);
+        $member = Customer::create(['mobile' => '091277700'.$suffix, 'status' => 'active']);
+        $business = Business::create([
+            'owner_customer_id' => $owner->id,
+            'display_name' => 'کسب‌وکار دسترسی',
+            'status' => 'active',
+        ]);
+        BusinessMembership::create([
+            'business_id' => $business->id,
+            'customer_id' => $owner->id,
+            'role' => 'owner',
+            'status' => 'active',
+            'joined_at' => now(),
+        ]);
+        $memberMembership = BusinessMembership::create([
+            'business_id' => $business->id,
+            'customer_id' => $member->id,
+            'role' => 'accountant',
+            'status' => 'active',
+            'joined_at' => now(),
+        ]);
+
+        return [
+            $business,
+            $owner->createToken('account-access-owner')->plainTextToken,
+            $member->createToken('account-access-member')->plainTextToken,
+            $memberMembership,
+        ];
+    }
+
+    private function createAccount(int $businessId, string $code): int
+    {
+        return (int) DB::table('business_accounts')->insertGetId([
+            'business_id' => $businessId,
+            'code' => $code,
+            'name' => 'حساب '.$code,
+            'category' => 'asset',
+            'normal_balance' => 'debit',
+            'is_system' => false,
+            'is_active' => true,
+            'allow_posting' => true,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+    }
+
+    private function createJournal(int $businessId, int $number, int $debitAccountId, int $creditAccountId): int
+    {
+        $entryId = (int) DB::table('journal_entries')->insertGetId([
+            'business_id' => $businessId,
+            'number' => $number,
+            'entry_date' => '2026-12-10',
+            'status' => 'posted',
+            'source_type' => 'manual',
+            'source_id' => $number,
+            'description' => 'سند '.$number,
+            'posted_at' => now(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        DB::table('journal_entry_lines')->insert([
+            [
+                'journal_entry_id' => $entryId,
+                'business_account_id' => $debitAccountId,
+                'description' => 'بدهکار',
+                'debit' => '100.00',
+                'credit' => '0.00',
+                'created_at' => now(),
+                'updated_at' => now(),
+            ],
+            [
+                'journal_entry_id' => $entryId,
+                'business_account_id' => $creditAccountId,
+                'description' => 'بستانکار',
+                'debit' => '0.00',
+                'credit' => '100.00',
+                'created_at' => now(),
+                'updated_at' => now(),
+            ],
+        ]);
+
+        return $entryId;
+    }
+
+    public function test_owner_can_limit_member_to_selected_accounts_and_documents(): void
+    {
+        [$business, $ownerToken, $memberToken, $membership] = $this->businessContext('01');
+        $headers = ['X-Business-Id' => (string) $business->id];
+
+        $selectedDebit = $this->createAccount($business->id, '1101');
+        $selectedCredit = $this->createAccount($business->id, '3101');
+        $hiddenDebit = $this->createAccount($business->id, '1102');
+        $hiddenCredit = $this->createAccount($business->id, '3102');
+
+        $selectedEntry = $this->createJournal($business->id, 1, $selectedDebit, $selectedCredit);
+        $hiddenEntry = $this->createJournal($business->id, 2, $hiddenDebit, $hiddenCredit);
+
+        $this->withToken($ownerToken)->withHeaders($headers)
+            ->putJson('/api/v1/accounting/access/memberships/'.$membership->id, [
+                'accounts_mode' => 'selected',
+                'account_ids' => [$selectedDebit, $selectedCredit],
+                'documents_mode' => 'selected',
+                'document_ids' => [$selectedEntry],
+            ])->assertOk()
+            ->assertJsonPath('data.permissions.accounting.accounts.mode', 'selected')
+            ->assertJsonPath('data.permissions.accounting.documents.mode', 'selected');
+
+        $stored = json_decode((string) DB::table('business_memberships')->where('id', $membership->id)->value('permissions'), true);
+        $this->assertSame([$selectedDebit, $selectedCredit], $stored['accounting']['accounts']['ids']);
+
+        $member = Customer::query()->where('mobile', '09127770001')->first();
+        $accessRequest = Request::create('/api/v1/accounting/accounts', 'GET');
+        $accessRequest->attributes->set('current_business', $business);
+        $accessRequest->setUserResolver(fn () => $member);
+        $this->assertSame([$selectedDebit, $selectedCredit], app(AccountingAccessService::class)->selectedAccountIds($accessRequest));
+
+        // Each simulated HTTP request must resolve the bearer token afresh; otherwise
+        // Sanctum's cached guard user can leak the previous owner's identity into this request.
+        Auth::forgetGuards();
+        $accountResponse = $this->withToken($memberToken)->withHeaders($headers)
+            ->getJson('/api/v1/accounting/accounts')
+            ->assertOk();
+        $visibleAccountIds = collect($accountResponse->json('data'))->pluck('id')->map(fn ($id) => (int) $id)->all();
+        $this->assertContains($selectedDebit, $visibleAccountIds);
+        $this->assertNotContains($hiddenDebit, $visibleAccountIds);
+
+        $entries = $this->withToken($memberToken)->withHeaders($headers)
+            ->getJson('/api/v1/accounting/journal-entries')
+            ->assertOk();
+        $this->assertSame([$selectedEntry], collect($entries->json('data.data'))->pluck('id')->map(fn ($id) => (int) $id)->all());
+
+        $this->withToken($memberToken)->withHeaders($headers)
+            ->getJson('/api/v1/accounting/journal-entries/'.$selectedEntry)
+            ->assertOk();
+        $this->withToken($memberToken)->withHeaders($headers)
+            ->getJson('/api/v1/accounting/journal-entries/'.$hiddenEntry)
+            ->assertNotFound();
+
+        $this->withToken($memberToken)->withHeaders($headers)
+            ->getJson('/api/v1/accounting/general-ledger?account_id='.$hiddenDebit)
+            ->assertNotFound();
+
+        $trial = $this->withToken($memberToken)->withHeaders($headers)
+            ->getJson('/api/v1/accounting/trial-balance')
+            ->assertOk();
+        $visibleIds = collect($trial->json('data'))->pluck('id')->map(fn ($id) => (int) $id)->all();
+        $this->assertContains($selectedDebit, $visibleIds);
+        $this->assertNotContains($hiddenDebit, $visibleIds);
+    }
+
+    public function test_owner_admin_default_access_is_not_limited_and_non_manager_cannot_change_permissions(): void
+    {
+        [$business, $ownerToken, $memberToken, $membership] = $this->businessContext('02');
+        $headers = ['X-Business-Id' => (string) $business->id];
+        $this->createAccount($business->id, '1110');
+        $this->createAccount($business->id, '1120');
+
+        $this->withToken($memberToken)->withHeaders($headers)
+            ->putJson('/api/v1/accounting/access/memberships/'.$membership->id, [
+                'accounts_mode' => 'all',
+                'documents_mode' => 'all',
+            ])->assertForbidden()
+            ->assertJsonPath('error.code', 'ACCOUNTING_ACCESS_MANAGEMENT_FORBIDDEN');
+
+        $this->withToken($ownerToken)->withHeaders($headers)
+            ->getJson('/api/v1/accounting/accounts')
+            ->assertOk()
+            ->assertJsonFragment(['id' => DB::table('business_accounts')->where('business_id', $business->id)->where('code', '1110')->value('id')])
+            ->assertJsonFragment(['id' => DB::table('business_accounts')->where('business_id', $business->id)->where('code', '1120')->value('id')]);
+    }
+
+    public function test_access_configuration_rejects_accounts_and_documents_from_other_businesses(): void
+    {
+        [$business, $ownerToken, , $membership] = $this->businessContext('03');
+        [$otherBusiness] = $this->businessContext('04');
+        $headers = ['X-Business-Id' => (string) $business->id];
+        $foreignAccount = $this->createAccount($otherBusiness->id, '1199');
+
+        $this->withToken($ownerToken)->withHeaders($headers)
+            ->putJson('/api/v1/accounting/access/memberships/'.$membership->id, [
+                'accounts_mode' => 'selected',
+                'account_ids' => [$foreignAccount],
+                'documents_mode' => 'all',
+                'document_ids' => [],
+            ])->assertStatus(422)
+            ->assertJsonPath('error.code', 'ACCOUNT_ACCESS_SCOPE_INVALID');
+    }
+}

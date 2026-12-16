@@ -102,6 +102,9 @@ class BusinessWorkspaceController extends Controller
                 ['code'=>'4200','name'=>'تخفیفات فروش','category'=>'revenue','normal_balance'=>'debit'],
                 ['code'=>'5100','name'=>'هزینه خدمات خریداری‌شده','category'=>'expense','normal_balance'=>'debit'],
                 ['code'=>'5200','name'=>'بهای تمام‌شده کالای فروش‌رفته','category'=>'expense','normal_balance'=>'debit'],
+                ['code'=>'5300','name'=>'تعدیلات بهای تمام‌شده موجودی','category'=>'expense','normal_balance'=>'debit'],
+                ['code'=>'4300','name'=>'سود تسعیر ارز','category'=>'revenue','normal_balance'=>'credit'],
+                ['code'=>'5400','name'=>'زیان تسعیر ارز','category'=>'expense','normal_balance'=>'debit'],
                 ['code'=>'3900','name'=>'مانده افتتاحیه و تعدیلات موجودی','category'=>'equity','normal_balance'=>'credit'],
                 ['code'=>'3100','name'=>'سرمایه و مانده افتتاحیه صندوق و بانک','category'=>'equity','normal_balance'=>'credit'],
             ];

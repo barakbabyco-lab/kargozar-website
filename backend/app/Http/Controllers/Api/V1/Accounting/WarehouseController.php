@@ -23,6 +23,17 @@ class WarehouseController extends Controller
         return response()->json(['data' => $rows]);
     }
 
+    public function lookup(Request $request): JsonResponse
+    {
+        $rows = BusinessWarehouse::query()
+            ->where('business_id', $request->attributes->get('current_business')->id)
+            ->orderByDesc('is_default')
+            ->orderBy('code')
+            ->get(['id', 'code', 'name', 'location', 'is_default', 'is_active']);
+
+        return response()->json(['data' => $rows]);
+    }
+
     public function store(Request $request, BusinessSequenceService $sequences): JsonResponse
     {
         $validator = Validator::make($request->all(), [

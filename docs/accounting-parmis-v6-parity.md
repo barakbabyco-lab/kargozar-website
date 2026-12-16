@@ -1,0 +1,42 @@
+# Accounting parity checklist — Parmis Star Web v6
+
+Baseline: the official Parmis Star web accounting subsystem feature catalogue (version 6). This checklist covers the accounting subsystem only. CRM, HR/payroll, manufacturing, customer portal and other independent modules remain separate modules beside accounting; they are not children of the accounting module.
+
+## Implemented in the Kargozar accounting branch
+
+- [x] Hierarchical chart of accounts with parent accounts and posting restrictions.
+- [x] Multi-level party subledger with group/leaf validation and aggregated party ledger.
+- [x] Sales and purchase invoices, automatic accounting entries and inventory postings.
+- [x] Full invoice reversal with retained audit trail; reversal is blocked while posted receipts/payments remain allocated.
+- [x] Inventory receipts, issues, transfers, moving-average cost, and stock card with opening/running balances.
+- [x] Cash/bank accounts, treasury receipts/payments and cheque register.
+- [x] Manual journal entries with cost center/project dimensions.
+- [x] Secondary journal document numbers (2 and 3).
+- [x] Reusable manual journal templates.
+- [x] Journal-entry attachments (PDF, image, spreadsheet and document files; 10 MB limit).
+- [x] General ledger, party ledger, trial balance (8-column layout), cost-center and project reports.
+- [x] Reconciliation checks between receivable/payable subledgers and control accounts.
+- [x] Complete lookups for parties, items and warehouses; paginated document/ledger lists.
+- [x] Excel-compatible CSV exports for core lists, invoices, ledgers and reports.
+
+## Partial or not yet implemented
+
+- [x] Multi-currency foundation: business currency registry, date-effective exchange rates, foreign amounts and base-currency equivalents on manual journals and invoices, separate foreign-currency values on journal lines and trial-balance currency detail.
+- [x] Foreign-currency receipts/payments: invoice allocations are kept in invoice currency, base carrying values are posted to the ledger, and realized exchange gains/losses are posted to dedicated accounts.
+- [ ] Period-end foreign-currency revaluation and unrealized FX gains/losses; validate the remaining 14-currency behaviours against the deployed Parmis edition.
+- [ ] 10-column and 12-column trial-balance layouts; the current base-currency report retains its 8-column layout and shows foreign-currency balances separately. Exact Parmis column definitions are not present in the public feature catalogue and must be checked against a report sample before matching the layouts.
+- [ ] Per-user access restrictions for selected accounts and accounting documents.
+- [ ] Bulk status changes for manual journal entries.
+- [ ] Official-style print layouts for ledgers and journals, including sequential print.
+- [ ] Native XLSX export; current export is UTF-8 CSV that opens in Excel.
+- [ ] Default descriptions and reusable description dictionaries beyond journal templates.
+- [ ] Composite statements and grouped journal reporting.
+- [ ] Journal filtering by line-level criteria and aggregate journal reports.
+- [ ] Chart-based accounting reports and account-matrix reports.
+- [ ] Remaining version-specific accounting settings and controls, to be verified against the exact deployed Parmis edition.
+
+## Verification and release
+
+- The feature branch and PR remain separate from main.
+- A green test suite does not mean full feature parity or production deployment.
+- Before release: complete the remaining checklist, run the full backend and MySQL migration suites on the final head commit, perform browser acceptance testing, then deploy to a staging site before production.

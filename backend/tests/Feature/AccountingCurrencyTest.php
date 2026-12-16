@@ -1,0 +1,465 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Business;
+use App\Models\BusinessMembership;
+use App\Models\BusinessItem;
+use App\Models\BusinessParty;
+use App\Models\Customer;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Tests\TestCase;
+
+class AccountingCurrencyTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private function context(string $mobile): array
+    {
+        $owner = Customer::create(['mobile' => $mobile, 'status' => 'active']);
+        $business = Business::create([
+            'owner_customer_id' => $owner->id,
+            'display_name' => 'کسب‌وکار ارزی',
+            'status' => 'active',
+        ]);
+        BusinessMembership::create([
+            'business_id' => $business->id,
+            'customer_id' => $owner->id,
+            'role' => 'owner',
+            'status' => 'active',
+            'joined_at' => now(),
+        ]);
+
+        return [$business, $owner->createToken('currency-test')->plainTextToken, $owner];
+    }
+
+    private function addCurrency(string $token, array $headers, string $code = 'USD'): void
+    {
+        $this->withToken($token)->withHeaders($headers)->postJson('/api/v1/accounting/currencies', [
+            'code' => $code,
+            'name' => $code === 'EUR' ? 'یورو' : 'دلار آمریکا',
+            'symbol' => $code === 'EUR' ? '€' : '$',
+            'decimal_places' => 2,
+        ])->assertCreated();
+    }
+
+    private function addJournalAccounts(Business $business): array
+    {
+        DB::table('business_sequences')->insert([
+            'business_id' => $business->id,
+            'sequence_key' => 'journal',
+            'next_value' => 1,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $debit = DB::table('business_accounts')->insertGetId([
+            'business_id' => $business->id,
+            'code' => '1100',
+            'name' => 'حساب دریافتنی',
+            'category' => 'asset',
+            'normal_balance' => 'debit',
+            'is_system' => true,
+            'is_active' => true,
+            'allow_posting' => true,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        $credit = DB::table('business_accounts')->insertGetId([
+            'business_id' => $business->id,
+            'code' => '3100',
+            'name' => 'سرمایه',
+            'category' => 'equity',
+            'normal_balance' => 'credit',
+            'is_system' => true,
+            'is_active' => true,
+            'allow_posting' => true,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        return [$debit, $credit];
+    }
+
+    public function test_currency_registry_seeds_base_currency_and_accepts_additional_currency(): void
+    {
+        [$business, $token] = $this->context('09127771001');
+        $headers = ['X-Business-Id' => (string) $business->id];
+
+        $this->withToken($token)->withHeaders($headers)->getJson('/api/v1/accounting/currencies')
+            ->assertOk()
+            ->assertJsonPath('data.0.code', 'IRR')
+            ->assertJsonPath('data.0.is_base', true);
+
+        $this->addCurrency($token, $headers);
+
+        $this->assertDatabaseHas('business_currencies', [
+            'business_id' => $business->id,
+            'code' => 'USD',
+            'is_base' => false,
+            'is_active' => true,
+        ]);
+    }
+
+    public function test_exchange_rates_are_date_specific_and_isolated_by_business(): void
+    {
+        [$business, $token, $owner] = $this->context('09127771002');
+        [$otherBusiness] = $this->context('09127771003');
+        BusinessMembership::create([
+            'business_id' => $otherBusiness->id,
+            'customer_id' => $owner->id,
+            'role' => 'accountant',
+            'status' => 'active',
+            'joined_at' => now(),
+        ]);
+        $headers = ['X-Business-Id' => (string) $business->id];
+        $otherHeaders = ['X-Business-Id' => (string) $otherBusiness->id];
+
+        $this->withToken($token)->withHeaders($headers)->getJson('/api/v1/accounting/currencies')->assertOk();
+        $this->addCurrency($token, $headers, 'EUR');
+
+        $this->withToken($token)->withHeaders($headers)->postJson('/api/v1/accounting/exchange-rates', [
+            'currency_code' => 'EUR',
+            'rate_date' => '2026-12-01',
+            'rate' => '750000.0000000000',
+            'source' => 'ثبت دستی',
+        ])->assertCreated()->assertJsonPath('data.currency_code', 'EUR');
+
+        $this->withToken($token)->withHeaders($headers)
+            ->getJson('/api/v1/accounting/exchange-rates?currency_code=EUR&from_date=2026-12-01')
+            ->assertOk()->assertJsonPath('data.total', 1);
+
+        $this->withToken($token)->withHeaders($otherHeaders)
+            ->getJson('/api/v1/accounting/exchange-rates?currency_code=EUR')
+            ->assertOk()->assertJsonPath('data.total', 0);
+    }
+
+    public function test_base_currency_does_not_accept_a_separate_exchange_rate(): void
+    {
+        [$business, $token] = $this->context('09127771004');
+        $headers = ['X-Business-Id' => (string) $business->id];
+        $this->withToken($token)->withHeaders($headers)->getJson('/api/v1/accounting/currencies')->assertOk();
+
+        $this->withToken($token)->withHeaders($headers)->postJson('/api/v1/accounting/exchange-rates', [
+            'currency_code' => 'IRR',
+            'rate_date' => '2026-12-01',
+            'rate' => 1,
+        ])->assertStatus(422)->assertJsonPath('error.code', 'BASE_CURRENCY_RATE_NOT_REQUIRED');
+    }
+
+    public function test_manual_journal_stores_foreign_amount_and_historical_rate(): void
+    {
+        [$business, $token] = $this->context('09127771005');
+        $headers = ['X-Business-Id' => (string) $business->id];
+        $this->withToken($token)->withHeaders($headers)->getJson('/api/v1/accounting/currencies')->assertOk();
+        $this->addCurrency($token, $headers);
+        $this->withToken($token)->withHeaders($headers)->postJson('/api/v1/accounting/exchange-rates', [
+            'currency_code' => 'USD',
+            'rate_date' => '2026-12-01',
+            'rate' => '750000',
+        ])->assertCreated();
+
+        [$debitAccount, $creditAccount] = $this->addJournalAccounts($business);
+
+        $response = $this->withToken($token)->withHeaders($headers)->postJson('/api/v1/accounting/journal-entries', [
+            'entry_date' => '2026-12-16',
+            'description' => 'سند دریافت ارزی',
+            'lines' => [
+                [
+                    'account_id' => $debitAccount,
+                    'currency_code' => 'USD',
+                    'foreign_debit' => 10,
+                    'foreign_credit' => 0,
+                    'debit' => 7500000,
+                    'credit' => 0,
+                ],
+                ['account_id' => $creditAccount, 'debit' => 0, 'credit' => 7500000],
+            ],
+        ])->assertCreated();
+
+        $this->assertDatabaseHas('journal_entry_lines', [
+            'journal_entry_id' => $response->json('data.id'),
+            'currency_code' => 'USD',
+            'exchange_rate' => '750000.0000000000',
+            'foreign_debit' => '10.00',
+            'foreign_credit' => '0.00',
+            'debit' => '7500000.00',
+        ]);
+    }
+
+    public function test_foreign_journal_line_rejects_base_amount_that_does_not_match_saved_rate(): void
+    {
+        [$business, $token] = $this->context('09127771006');
+        $headers = ['X-Business-Id' => (string) $business->id];
+        $this->withToken($token)->withHeaders($headers)->getJson('/api/v1/accounting/currencies')->assertOk();
+        $this->addCurrency($token, $headers);
+        $this->withToken($token)->withHeaders($headers)->postJson('/api/v1/accounting/exchange-rates', [
+            'currency_code' => 'USD',
+            'rate_date' => '2026-12-01',
+            'rate' => 750000,
+        ])->assertCreated();
+
+        [$debitAccount, $creditAccount] = $this->addJournalAccounts($business);
+
+        $this->withToken($token)->withHeaders($headers)->postJson('/api/v1/accounting/journal-entries', [
+            'entry_date' => '2026-12-16',
+            'lines' => [
+                [
+                    'account_id' => $debitAccount,
+                    'currency_code' => 'USD',
+                    'foreign_debit' => 10,
+                    'foreign_credit' => 0,
+                    'debit' => 7000000,
+                    'credit' => 0,
+                ],
+                ['account_id' => $creditAccount, 'debit' => 0, 'credit' => 7000000],
+            ],
+        ])->assertStatus(422)->assertJsonPath('error.code', 'FOREIGN_AMOUNT_CONVERSION_MISMATCH');
+
+        $this->assertDatabaseCount('journal_entries', 0);
+    }
+
+    public function test_sales_and_purchase_invoices_keep_foreign_totals_post_base_journals_and_reverse_foreign_values(): void
+    {
+        [$business, $token] = $this->context('09127771007');
+        $headers = ['X-Business-Id' => (string) $business->id];
+        $this->withToken($token)->withHeaders($headers)->getJson('/api/v1/accounting/currencies')->assertOk();
+        $this->addCurrency($token, $headers);
+        $this->withToken($token)->withHeaders($headers)->postJson('/api/v1/accounting/exchange-rates', [
+            'currency_code' => 'USD',
+            'rate_date' => '2026-12-01',
+            'rate' => '750000',
+        ])->assertCreated();
+
+        $now = now();
+        foreach ([
+            ['sales_invoice', 1],
+            ['purchase_invoice', 1],
+            ['journal', 1],
+        ] as [$key, $next]) {
+            DB::table('business_sequences')->insert([
+                'business_id' => $business->id,
+                'sequence_key' => $key,
+                'next_value' => $next,
+                'created_at' => $now,
+                'updated_at' => $now,
+            ]);
+        }
+
+        $accounts = [];
+        foreach ([
+            ['1100', 'حساب دریافتنی', 'asset', 'debit'],
+            ['1200', 'موجودی کالا', 'asset', 'debit'],
+            ['1300', 'مالیات خرید', 'asset', 'debit'],
+            ['2100', 'حساب پرداختنی', 'liability', 'credit'],
+            ['2200', 'مالیات فروش', 'liability', 'credit'],
+            ['4100', 'درآمد فروش', 'revenue', 'credit'],
+            ['4200', 'تخفیف فروش', 'revenue', 'debit'],
+            ['5100', 'هزینه خدمات خرید', 'expense', 'debit'],
+            ['5200', 'بهای تمام‌شده', 'expense', 'debit'],
+            ['5300', 'تعدیلات موجودی', 'expense', 'debit'],
+        ] as [$code, $name, $category, $normal]) {
+            $accounts[$code] = DB::table('business_accounts')->insertGetId([
+                'business_id' => $business->id,
+                'code' => $code,
+                'name' => $name,
+                'category' => $category,
+                'normal_balance' => $normal,
+                'is_system' => true,
+                'is_active' => true,
+                'allow_posting' => true,
+                'created_at' => $now,
+                'updated_at' => $now,
+            ]);
+        }
+
+        $customer = BusinessParty::create([
+            'business_id' => $business->id, 'code' => 1, 'name' => 'مشتری ارزی', 'type' => 'customer',
+        ]);
+        $supplier = BusinessParty::create([
+            'business_id' => $business->id, 'code' => 2, 'name' => 'تأمین‌کننده ارزی', 'type' => 'supplier',
+        ]);
+        $service = BusinessItem::create([
+            'business_id' => $business->id, 'code' => 1, 'name' => 'خدمت ارزی',
+            'type' => 'service', 'unit' => 'عدد', 'sale_price' => 10, 'purchase_price' => 4,
+        ]);
+
+        $sales = $this->withToken($token)->withHeaders($headers)->postJson('/api/v1/accounting/sales-invoices', [
+            'party_id' => $customer->id,
+            'invoice_date' => '2026-12-16',
+            'currency_code' => 'USD',
+            'lines' => [[
+                'item_id' => $service->id, 'quantity' => 2, 'unit_price' => 10,
+                'discount_amount' => 2, 'tax_rate' => 10,
+            ]],
+        ])->assertCreated()
+            ->assertJsonPath('data.currency_code', 'USD')
+            ->assertJsonPath('data.exchange_rate', '750000.0000000000')
+            ->assertJsonPath('data.foreign_subtotal', '20.00')
+            ->assertJsonPath('data.foreign_discount_total', '2.00')
+            ->assertJsonPath('data.foreign_tax_total', '1.80')
+            ->assertJsonPath('data.foreign_grand_total', '19.80')
+            ->assertJsonPath('data.subtotal', '15000000.00')
+            ->assertJsonPath('data.discount_total', '1500000.00')
+            ->assertJsonPath('data.tax_total', '1350000.00')
+            ->assertJsonPath('data.grand_total', '14850000.00');
+
+        $salesId = $sales->json('data.id');
+        $this->withToken($token)->withHeaders($headers)
+            ->postJson('/api/v1/accounting/sales-invoices/'.$salesId.'/post')
+            ->assertOk()->assertJsonPath('data.invoice.status', 'posted');
+
+        $salesJournal = DB::table('journal_entries')->where('business_id', $business->id)
+            ->where('source_type', 'sales_invoice')->where('source_id', $salesId)->first();
+        $this->assertNotNull($salesJournal);
+        $this->assertSame(16350000.0, (float) DB::table('journal_entry_lines')->where('journal_entry_id', $salesJournal->id)->sum('debit'));
+        $this->assertSame(16350000.0, (float) DB::table('journal_entry_lines')->where('journal_entry_id', $salesJournal->id)->sum('credit'));
+        $this->assertDatabaseHas('journal_entry_lines', [
+            'journal_entry_id' => $salesJournal->id,
+            'business_account_id' => $accounts['1100'],
+            'currency_code' => 'USD',
+            'exchange_rate' => '750000.0000000000',
+            'foreign_debit' => '19.80',
+            'foreign_credit' => '0.00',
+            'debit' => '14850000.00',
+        ]);
+        $this->assertDatabaseHas('journal_entry_lines', [
+            'journal_entry_id' => $salesJournal->id,
+            'business_account_id' => $accounts['4100'],
+            'currency_code' => 'USD',
+            'foreign_debit' => '0.00',
+            'foreign_credit' => '20.00',
+            'credit' => '15000000.00',
+        ]);
+        $this->assertDatabaseHas('journal_entry_lines', [
+            'journal_entry_id' => $salesJournal->id,
+            'business_account_id' => $accounts['4200'],
+            'currency_code' => 'USD',
+            'foreign_debit' => '2.00',
+            'foreign_credit' => '0.00',
+            'debit' => '1500000.00',
+        ]);
+        $this->assertDatabaseHas('journal_entry_lines', [
+            'journal_entry_id' => $salesJournal->id,
+            'business_account_id' => $accounts['2200'],
+            'currency_code' => 'USD',
+            'foreign_debit' => '0.00',
+            'foreign_credit' => '1.80',
+            'credit' => '1350000.00',
+        ]);
+
+        $purchase = $this->withToken($token)->withHeaders($headers)->postJson('/api/v1/accounting/purchase-invoices', [
+            'party_id' => $supplier->id,
+            'invoice_date' => '2026-12-16',
+            'currency_code' => 'USD',
+            'lines' => [[
+                'item_id' => $service->id, 'quantity' => 3, 'unit_price' => 4,
+                'discount_amount' => 0.5, 'tax_rate' => 10,
+            ]],
+        ])->assertCreated()
+            ->assertJsonPath('data.currency_code', 'USD')
+            ->assertJsonPath('data.foreign_subtotal', '12.00')
+            ->assertJsonPath('data.foreign_discount_total', '0.50')
+            ->assertJsonPath('data.foreign_tax_total', '1.15')
+            ->assertJsonPath('data.foreign_grand_total', '12.65')
+            ->assertJsonPath('data.subtotal', '9000000.00')
+            ->assertJsonPath('data.discount_total', '375000.00')
+            ->assertJsonPath('data.tax_total', '862500.00')
+            ->assertJsonPath('data.grand_total', '9487500.00');
+
+        $purchaseId = $purchase->json('data.id');
+        $this->withToken($token)->withHeaders($headers)
+            ->postJson('/api/v1/accounting/purchase-invoices/'.$purchaseId.'/post')
+            ->assertOk()->assertJsonPath('data.invoice.status', 'posted');
+
+        $purchaseJournal = DB::table('journal_entries')->where('business_id', $business->id)
+            ->where('source_type', 'purchase_invoice')->where('source_id', $purchaseId)->first();
+        $this->assertNotNull($purchaseJournal);
+        $this->assertSame(9487500.0, (float) DB::table('journal_entry_lines')->where('journal_entry_id', $purchaseJournal->id)->sum('debit'));
+        $this->assertSame(9487500.0, (float) DB::table('journal_entry_lines')->where('journal_entry_id', $purchaseJournal->id)->sum('credit'));
+        $this->assertDatabaseHas('journal_entry_lines', [
+            'journal_entry_id' => $purchaseJournal->id,
+            'business_account_id' => $accounts['2100'],
+            'currency_code' => 'USD',
+            'exchange_rate' => '750000.0000000000',
+            'foreign_debit' => '0.00',
+            'foreign_credit' => '12.65',
+            'credit' => '9487500.00',
+        ]);
+        $this->assertDatabaseHas('journal_entry_lines', [
+            'journal_entry_id' => $purchaseJournal->id,
+            'business_account_id' => $accounts['5100'],
+            'currency_code' => 'USD',
+            'foreign_debit' => '11.50',
+            'foreign_credit' => '0.00',
+            'debit' => '8625000.00',
+        ]);
+        $this->assertDatabaseHas('journal_entry_lines', [
+            'journal_entry_id' => $purchaseJournal->id,
+            'business_account_id' => $accounts['1300'],
+            'currency_code' => 'USD',
+            'foreign_debit' => '1.15',
+            'foreign_credit' => '0.00',
+            'debit' => '862500.00',
+        ]);
+
+        $trialResponse = $this->withToken($token)->withHeaders($headers)
+            ->getJson('/api/v1/accounting/trial-balance')->assertOk();
+        $trialRows = collect($trialResponse->json('data'));
+        $receivableTrial = $trialRows->firstWhere('id', $accounts['1100']);
+        $revenueTrial = $trialRows->firstWhere('id', $accounts['4100']);
+        $this->assertSame('14850000.00', $receivableTrial['period_debit_total']);
+        $this->assertSame('19.80', collect($receivableTrial['currency_balances'])
+            ->firstWhere('currency_code', 'USD')['period_debit_total']);
+        $this->assertSame('15000000.00', $revenueTrial['period_credit_total']);
+        $this->assertSame('20.00', collect($revenueTrial['currency_balances'])
+            ->firstWhere('currency_code', 'USD')['period_credit_total']);
+        $this->assertSame(1, $trialResponse->json('summary.currency_count'));
+
+        $trialResponse = $this->withToken($token)->withHeaders($headers)
+            ->getJson('/api/v1/accounting/trial-balance?from_date=2026-12-16&to_date=2026-12-16')
+            ->assertOk();
+        $trialReceivable = collect($trialResponse->json('data'))->firstWhere('id', $accounts['1100']);
+        $trialPayable = collect($trialResponse->json('data'))->firstWhere('id', $accounts['2100']);
+        $receivableUsd = collect($trialReceivable['currency_balances'] ?? [])->firstWhere('currency_code', 'USD');
+        $payableUsd = collect($trialPayable['currency_balances'] ?? [])->firstWhere('currency_code', 'USD');
+        $this->assertSame('19.80', $receivableUsd['period_debit_total'] ?? null);
+        $this->assertSame('19.80', $receivableUsd['closing_debit_balance'] ?? null);
+        $this->assertSame('12.65', $payableUsd['period_credit_total'] ?? null);
+        $this->assertSame('12.65', $payableUsd['closing_credit_balance'] ?? null);
+        $this->assertSame('IRR', $trialResponse->json('summary.base_currency'));
+
+        $this->withToken($token)->withHeaders($headers)
+            ->postJson('/api/v1/accounting/sales-invoices/'.$salesId.'/reverse')
+            ->assertOk()->assertJsonPath('data.invoice.status', 'reversed');
+        $salesReversal = DB::table('journal_entries')->where('business_id', $business->id)
+            ->where('source_type', 'sales_invoice_reversal')->where('source_id', $salesId)->first();
+        $this->assertNotNull($salesReversal);
+        $this->assertDatabaseHas('journal_entry_lines', [
+            'journal_entry_id' => $salesReversal->id,
+            'business_account_id' => $accounts['1100'],
+            'currency_code' => 'USD',
+            'foreign_debit' => '0.00',
+            'foreign_credit' => '19.80',
+            'debit' => '0.00',
+            'credit' => '14850000.00',
+        ]);
+
+        $this->withToken($token)->withHeaders($headers)
+            ->postJson('/api/v1/accounting/purchase-invoices/'.$purchaseId.'/reverse')
+            ->assertOk()->assertJsonPath('data.invoice.status', 'reversed');
+        $purchaseReversal = DB::table('journal_entries')->where('business_id', $business->id)
+            ->where('source_type', 'purchase_invoice_reversal')->where('source_id', $purchaseId)->first();
+        $this->assertNotNull($purchaseReversal);
+        $this->assertDatabaseHas('journal_entry_lines', [
+            'journal_entry_id' => $purchaseReversal->id,
+            'business_account_id' => $accounts['2100'],
+            'currency_code' => 'USD',
+            'foreign_debit' => '12.65',
+            'foreign_credit' => '0.00',
+            'debit' => '9487500.00',
+            'credit' => '0.00',
+        ]);
+    }
+}

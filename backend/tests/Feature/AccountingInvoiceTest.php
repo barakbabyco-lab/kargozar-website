@@ -29,6 +29,8 @@ class AccountingInvoiceTest extends TestCase
             ['code'=>'4200','name'=>'تخفیفات فروش','category'=>'revenue','normal_balance'=>'debit'],
             ['code'=>'5100','name'=>'هزینه خدمات خریداری‌شده','category'=>'expense','normal_balance'=>'debit'],
             ['code'=>'5200','name'=>'بهای تمام‌شده کالای فروش‌رفته','category'=>'expense','normal_balance'=>'debit'],
+            ['code'=>'3900','name'=>'مانده افتتاحیه و تعدیلات موجودی','category'=>'equity','normal_balance'=>'credit'],
+            ['code'=>'5300','name'=>'تعدیلات بهای تمام‌شده موجودی','category'=>'expense','normal_balance'=>'debit'],
         ];
         foreach ($accounts as $account) {
             DB::table('business_accounts')->insert([
@@ -175,12 +177,15 @@ class AccountingInvoiceTest extends TestCase
         $party = BusinessParty::create(['business_id'=>$business->id,'code'=>1,'name'=>'مشتری','type'=>'customer']);
         $item = BusinessItem::create(['business_id'=>$business->id,'code'=>1,'name'=>'کالای فروش','type'=>'goods','unit'=>'عدد']);
         $warehouse = BusinessWarehouse::create(['business_id'=>$business->id,'code'=>1,'name'=>'انبار اصلی','is_default'=>true,'is_active'=>true]);
-        DB::table('inventory_balances')->insert(['business_id'=>$business->id,'warehouse_id'=>$warehouse->id,'item_id'=>$item->id,'quantity'=>'10.000','created_at'=>now(),'updated_at'=>now()]);
+        DB::table('inventory_balances')->insert(['business_id'=>$business->id,'warehouse_id'=>$warehouse->id,'item_id'=>$item->id,'quantity'=>'10.000','average_unit_cost'=>'400.00','created_at'=>now(),'updated_at'=>now()]);
         $token = $owner->createToken('invoice-sales-post-test')->plainTextToken;
         $headers = ['X-Business-Id'=>(string)$business->id];
         $created = $this->withToken($token)->withHeaders($headers)->postJson('/api/v1/accounting/sales-invoices', [
             'party_id'=>$party->id,'invoice_date'=>now()->toDateString(),
-            'lines'=>[['item_id'=>$item->id,'quantity'=>3,'unit_price'=>1200,'discount_amount'=>200,'tax_rate'=>10]],
+            'lines'=>[
+                ['item_id'=>$item->id,'quantity'=>3,'unit_price'=>1200,'discount_amount'=>200,'tax_rate'=>10],
+                ['item_id'=>$item->id,'quantity'=>2,'unit_price'=>1200,'tax_rate'=>10],
+            ],
         ])->assertCreated();
         $invoiceId = $created->json('data.id');
 
@@ -189,10 +194,12 @@ class AccountingInvoiceTest extends TestCase
             ->assertOk()->assertJsonPath('data.invoice.status','posted')
             ->assertJsonPath('data.inventory_document.type','issue')
             ->assertJsonPath('data.inventory_document.source_type','sales_invoice')
+            ->assertJsonPath('data.inventory_document.lines.0.unit_cost','400.00')
+            ->assertJsonPath('data.inventory_document.lines.1.unit_cost','400.00')
             ->assertJsonPath('data.journal_entry.source_type','sales_invoice');
 
         $this->assertDatabaseHas('inventory_balances', [
-            'business_id'=>$business->id,'warehouse_id'=>$warehouse->id,'item_id'=>$item->id,'quantity'=>7,
+            'business_id'=>$business->id,'warehouse_id'=>$warehouse->id,'item_id'=>$item->id,'quantity'=>'5.000','average_unit_cost'=>'400.00',
         ]);
         $this->assertDatabaseHas('inventory_documents', [
             'business_id'=>$business->id,'source_type'=>'sales_invoice','source_id'=>$invoiceId,'status'=>'posted',
@@ -200,15 +207,30 @@ class AccountingInvoiceTest extends TestCase
         $journal = DB::table('journal_entries')->where('business_id', $business->id)
             ->where('source_type', 'sales_invoice')->where('source_id', $invoiceId)->first();
         $this->assertNotNull($journal);
-        $this->assertEquals(3940, (float) DB::table('journal_entry_lines')->where('journal_entry_id', $journal->id)->sum('debit'));
-        $this->assertEquals(3940, (float) DB::table('journal_entry_lines')->where('journal_entry_id', $journal->id)->sum('credit'));
+        $this->assertEquals(8580, (float) DB::table('journal_entry_lines')->where('journal_entry_id', $journal->id)->sum('debit'));
+        $this->assertEquals(8580, (float) DB::table('journal_entry_lines')->where('journal_entry_id', $journal->id)->sum('credit'));
+        $receivableAccountId = DB::table('business_accounts')->where('business_id',$business->id)->where('code','1100')->value('id');
+        $this->withToken($token)->withHeaders($headers)->getJson('/api/v1/accounting/general-ledger?account_id='.$receivableAccountId)
+            ->assertOk()->assertJsonPath('account.code','1100')->assertJsonPath('closing_balance','6380.00');
+        $this->withToken($token)->withHeaders($headers)->getJson('/api/v1/accounting/party-balances?type=receivable')
+            ->assertOk()->assertJsonPath('summary.outstanding_balance','6380.00');
+        $this->withToken($token)->withHeaders($headers)->getJson('/api/v1/accounting/account-reconciliation')
+            ->assertOk()->assertJsonPath('data.receivables.subledger_balance','6380.00')
+            ->assertJsonPath('data.receivables.general_ledger_balance','6380.00')
+            ->assertJsonPath('data.receivables.difference','0.00')
+            ->assertJsonPath('data.receivables.is_reconciled',true)
+            ->assertJsonPath('data.is_reconciled',true);
+        $this->withToken($token)->withHeaders($headers)->getJson('/api/v1/accounting/trial-balance')
+            ->assertOk()->assertJsonPath('summary.is_balanced',true);
+
+
 
         $this->withToken($token)->withHeaders($headers)
             ->postJson('/api/v1/accounting/sales-invoices/'.$invoiceId.'/post')
             ->assertStatus(409)->assertJsonPath('error.code','INVOICE_LOCKED');
 
         $this->assertDatabaseHas('inventory_balances', [
-            'business_id'=>$business->id,'warehouse_id'=>$warehouse->id,'item_id'=>$item->id,'quantity'=>'7.000',
+            'business_id'=>$business->id,'warehouse_id'=>$warehouse->id,'item_id'=>$item->id,'quantity'=>'5.000','average_unit_cost'=>'400.00',
         ]);
         $this->assertDatabaseCount('inventory_documents',1);
     }
@@ -233,6 +255,7 @@ class AccountingInvoiceTest extends TestCase
             'party_id'=>$party->id,'invoice_date'=>now()->toDateString(),
             'lines'=>[
                 ['item_id'=>$goods->id,'quantity'=>4,'unit_price'=>800,'discount_amount'=>400],
+                ['item_id'=>$goods->id,'quantity'=>2,'unit_price'=>1000],
                 ['item_id'=>$service->id,'quantity'=>1,'unit_price'=>5000],
             ],
         ])->assertCreated();
@@ -243,10 +266,12 @@ class AccountingInvoiceTest extends TestCase
             ->assertOk()->assertJsonPath('data.invoice.status','posted')
             ->assertJsonPath('data.inventory_document.type','receipt')
             ->assertJsonPath('data.inventory_document.lines.0.unit_cost','700.00')
+            ->assertJsonPath('data.inventory_document.lines.1.unit_cost','1000.00')
             ->assertJsonPath('data.journal_entry.source_type','purchase_invoice');
 
         $this->assertDatabaseHas('inventory_balances', [
-            'business_id'=>$business->id,'warehouse_id'=>$warehouse->id,'item_id'=>$goods->id,'quantity'=>4,
+            'business_id'=>$business->id,'warehouse_id'=>$warehouse->id,'item_id'=>$goods->id,'quantity'=>6,
+            'average_unit_cost'=>'800.00',
         ]);
         $this->assertDatabaseMissing('inventory_balances', [
             'business_id'=>$business->id,'warehouse_id'=>$warehouse->id,'item_id'=>$service->id,
@@ -257,8 +282,23 @@ class AccountingInvoiceTest extends TestCase
         $journal = DB::table('journal_entries')->where('business_id', $business->id)
             ->where('source_type', 'purchase_invoice')->where('source_id', $invoiceId)->first();
         $this->assertNotNull($journal);
-        $this->assertEquals(7800, (float) DB::table('journal_entry_lines')->where('journal_entry_id', $journal->id)->sum('debit'));
-        $this->assertEquals(7800, (float) DB::table('journal_entry_lines')->where('journal_entry_id', $journal->id)->sum('credit'));
+        $this->assertEquals(9800, (float) DB::table('journal_entry_lines')->where('journal_entry_id', $journal->id)->sum('debit'));
+        $this->assertEquals(9800, (float) DB::table('journal_entry_lines')->where('journal_entry_id', $journal->id)->sum('credit'));
+        $payableAccountId = DB::table('business_accounts')->where('business_id',$business->id)->where('code','2100')->value('id');
+        $this->withToken($token)->withHeaders($headers)->getJson('/api/v1/accounting/general-ledger?account_id='.$payableAccountId)
+            ->assertOk()->assertJsonPath('account.code','2100')->assertJsonPath('closing_balance','-9800.00');
+        $this->withToken($token)->withHeaders($headers)->getJson('/api/v1/accounting/party-balances?type=payable')
+            ->assertOk()->assertJsonPath('summary.outstanding_balance','9800.00');
+        $this->withToken($token)->withHeaders($headers)->getJson('/api/v1/accounting/account-reconciliation')
+            ->assertOk()->assertJsonPath('data.payables.subledger_balance','9800.00')
+            ->assertJsonPath('data.payables.general_ledger_balance','9800.00')
+            ->assertJsonPath('data.payables.difference','0.00')
+            ->assertJsonPath('data.payables.is_reconciled',true)
+            ->assertJsonPath('data.is_reconciled',true);
+        $this->withToken($token)->withHeaders($headers)->getJson('/api/v1/accounting/trial-balance')
+            ->assertOk()->assertJsonPath('summary.is_balanced',true);
+
+
     }
 
 
@@ -321,5 +361,203 @@ class AccountingInvoiceTest extends TestCase
         ]);
     }
 
+    public function test_draft_invoice_update_rejects_group_party_and_keeps_original_party(): void
+    {
+        $owner = Customer::create(['mobile' => '09121112008', 'status' => 'active']);
+        $business = Business::create(['owner_customer_id'=>$owner->id,'display_name'=>'آزمون گروه تفصیلی فاکتور','status'=>'active']);
+        BusinessMembership::create(['business_id'=>$business->id,'customer_id'=>$owner->id,'role'=>'owner','status'=>'active','joined_at'=>now()]);
+        DB::table('business_sequences')->insert(['business_id'=>$business->id,'sequence_key'=>'sales_invoice','next_value'=>1,'created_at'=>now(),'updated_at'=>now()]);
+        $group = BusinessParty::create(['business_id'=>$business->id,'code'=>1,'name'=>'گروه مشتریان','type'=>'customer']);
+        $leaf = BusinessParty::create(['business_id'=>$business->id,'code'=>2,'name'=>'مشتری نهایی','type'=>'customer','parent_id'=>$group->id]);
+        $item = BusinessItem::create(['business_id'=>$business->id,'code'=>1,'name'=>'کالای تست','type'=>'goods','unit'=>'عدد']);
+        $token = $owner->createToken('invoice-party-group-test')->plainTextToken;
+        $headers = ['X-Business-Id' => (string) $business->id];
+
+        $created = $this->withToken($token)->withHeaders($headers)->postJson('/api/v1/accounting/sales-invoices', [
+            'party_id'=>$leaf->id,
+            'invoice_date'=>now()->toDateString(),
+            'lines'=>[['item_id'=>$item->id,'quantity'=>1,'unit_price'=>1000]],
+        ])->assertCreated();
+        $invoiceId = $created->json('data.id');
+
+        $this->withToken($token)->withHeaders($headers)->patchJson('/api/v1/accounting/sales-invoices/'.$invoiceId, [
+            'party_id'=>$group->id,
+            'invoice_date'=>now()->toDateString(),
+            'lines'=>[['item_id'=>$item->id,'quantity'=>2,'unit_price'=>1000]],
+        ])->assertStatus(422)->assertJsonPath('error.code','PARTY_GROUP_NOT_POSTABLE');
+
+        $this->assertDatabaseHas('sales_invoices', ['id'=>$invoiceId,'party_id'=>$leaf->id,'grand_total'=>'1000.00']);
+        $this->assertDatabaseCount('sales_invoice_lines',1);
+    }
+
+
+    public function test_sales_invoice_reversal_restores_stock_and_posts_exact_mirror_journal_once(): void
+    {
+        $owner = Customer::create(['mobile' => '09121112009', 'status' => 'active']);
+        $business = Business::create(['owner_customer_id'=>$owner->id,'display_name'=>'آزمون برگشت فروش','status'=>'active']);
+        $this->seedDefaultAccounts($business);
+        BusinessMembership::create(['business_id'=>$business->id,'customer_id'=>$owner->id,'role'=>'owner','status'=>'active','joined_at'=>now()]);
+        foreach (['sales_invoice','warehouse_issue','warehouse_receipt'] as $key) {
+            DB::table('business_sequences')->insert(['business_id'=>$business->id,'sequence_key'=>$key,'next_value'=>1,'created_at'=>now(),'updated_at'=>now()]);
+        }
+        $party = BusinessParty::create(['business_id'=>$business->id,'code'=>1,'name'=>'مشتری برگشت فروش','type'=>'customer']);
+        $item = BusinessItem::create(['business_id'=>$business->id,'code'=>1,'name'=>'کالای برگشتی','type'=>'goods','unit'=>'عدد']);
+        $warehouse = BusinessWarehouse::create(['business_id'=>$business->id,'code'=>1,'name'=>'انبار اصلی','is_default'=>true,'is_active'=>true]);
+        DB::table('inventory_balances')->insert(['business_id'=>$business->id,'warehouse_id'=>$warehouse->id,'item_id'=>$item->id,'quantity'=>'10.000','average_unit_cost'=>'400.00','created_at'=>now(),'updated_at'=>now()]);
+        $token = $owner->createToken('sales-invoice-reversal-test')->plainTextToken;
+        $headers = ['X-Business-Id'=>(string)$business->id];
+
+        $created = $this->withToken($token)->withHeaders($headers)->postJson('/api/v1/accounting/sales-invoices', [
+            'party_id'=>$party->id,'invoice_date'=>now()->toDateString(),
+            'lines'=>[['item_id'=>$item->id,'quantity'=>2,'unit_price'=>1000,'tax_rate'=>10]],
+        ])->assertCreated();
+        $invoiceId = $created->json('data.id');
+        $this->withToken($token)->withHeaders($headers)
+            ->postJson('/api/v1/accounting/sales-invoices/'.$invoiceId.'/post')->assertOk();
+
+        $reversed = $this->withToken($token)->withHeaders($headers)
+            ->postJson('/api/v1/accounting/sales-invoices/'.$invoiceId.'/reverse')
+            ->assertOk()
+            ->assertJsonPath('data.invoice.status','reversed')
+            ->assertJsonPath('data.inventory_document.type','receipt')
+            ->assertJsonPath('data.inventory_document.lines.0.unit_cost','400.00')
+            ->assertJsonPath('data.journal_entry.source_type','sales_invoice_reversal');
+
+        $this->assertDatabaseHas('inventory_balances', [
+            'business_id'=>$business->id,'warehouse_id'=>$warehouse->id,'item_id'=>$item->id,
+            'quantity'=>'10.000','average_unit_cost'=>'400.00',
+        ]);
+        $reversalId = $reversed->json('data.journal_entry.id');
+        $this->assertEquals(
+            (float) DB::table('journal_entry_lines')->where('journal_entry_id',$reversalId)->sum('debit'),
+            (float) DB::table('journal_entry_lines')->where('journal_entry_id',$reversalId)->sum('credit')
+        );
+        $this->withToken($token)->withHeaders($headers)
+            ->postJson('/api/v1/accounting/sales-invoices/'.$invoiceId.'/reverse')
+            ->assertStatus(409)->assertJsonPath('error.code','INVOICE_NOT_REVERSIBLE');
+        $this->assertDatabaseCount('inventory_documents',2);
+        $this->assertDatabaseCount('journal_entries',2);
+        $receivableId = DB::table('business_accounts')->where('business_id',$business->id)->where('code','1100')->value('id');
+        $this->withToken($token)->withHeaders($headers)->getJson('/api/v1/accounting/general-ledger?account_id='.$receivableId)
+            ->assertOk()->assertJsonPath('closing_balance','0.00');
+        $this->withToken($token)->withHeaders($headers)->getJson('/api/v1/accounting/party-balances?type=receivable')
+            ->assertOk()->assertJsonPath('summary.outstanding_balance','0.00');
+        $this->withToken($token)->withHeaders($headers)->getJson('/api/v1/accounting/account-reconciliation')
+            ->assertOk()->assertJsonPath('data.receivables.is_reconciled',true)
+            ->assertJsonPath('data.is_reconciled',true);
+
+    }
+
+    public function test_purchase_invoice_reversal_uses_current_weighted_cost_and_books_variance(): void
+    {
+        $owner = Customer::create(['mobile' => '09121112010', 'status' => 'active']);
+        $business = Business::create(['owner_customer_id'=>$owner->id,'display_name'=>'آزمون برگشت خرید','status'=>'active']);
+        $this->seedDefaultAccounts($business);
+        BusinessMembership::create(['business_id'=>$business->id,'customer_id'=>$owner->id,'role'=>'owner','status'=>'active','joined_at'=>now()]);
+        foreach (['purchase_invoice','warehouse_receipt','warehouse_issue'] as $key) {
+            DB::table('business_sequences')->insert(['business_id'=>$business->id,'sequence_key'=>$key,'next_value'=>1,'created_at'=>now(),'updated_at'=>now()]);
+        }
+        $party = BusinessParty::create(['business_id'=>$business->id,'code'=>1,'name'=>'تأمین‌کننده برگشت خرید','type'=>'supplier']);
+        $item = BusinessItem::create(['business_id'=>$business->id,'code'=>1,'name'=>'کالای خریداری‌شده','type'=>'goods','unit'=>'عدد']);
+        BusinessWarehouse::create(['business_id'=>$business->id,'code'=>1,'name'=>'انبار اصلی','is_default'=>true,'is_active'=>true]);
+        $token = $owner->createToken('purchase-invoice-reversal-test')->plainTextToken;
+        $headers = ['X-Business-Id'=>(string)$business->id];
+
+        $first = $this->withToken($token)->withHeaders($headers)->postJson('/api/v1/accounting/purchase-invoices', [
+            'party_id'=>$party->id,'invoice_date'=>now()->toDateString(),
+            'lines'=>[['item_id'=>$item->id,'quantity'=>4,'unit_price'=>100]],
+        ])->assertCreated();
+        $firstId = $first->json('data.id');
+        $this->withToken($token)->withHeaders($headers)
+            ->postJson('/api/v1/accounting/purchase-invoices/'.$firstId.'/post')->assertOk();
+
+        $second = $this->withToken($token)->withHeaders($headers)->postJson('/api/v1/accounting/purchase-invoices', [
+            'party_id'=>$party->id,'invoice_date'=>now()->toDateString(),
+            'lines'=>[['item_id'=>$item->id,'quantity'=>4,'unit_price'=>200]],
+        ])->assertCreated();
+        $this->withToken($token)->withHeaders($headers)
+            ->postJson('/api/v1/accounting/purchase-invoices/'.$second->json('data.id').'/post')->assertOk();
+
+        $reversed = $this->withToken($token)->withHeaders($headers)
+            ->postJson('/api/v1/accounting/purchase-invoices/'.$firstId.'/reverse')
+            ->assertOk()
+            ->assertJsonPath('data.invoice.status','reversed')
+            ->assertJsonPath('data.inventory_document.type','issue')
+            ->assertJsonPath('data.inventory_document.lines.0.unit_cost','150.00')
+            ->assertJsonPath('data.journal_entry.source_type','purchase_invoice_reversal');
+
+        $this->assertDatabaseHas('inventory_balances', [
+            'business_id'=>$business->id,'item_id'=>$item->id,'quantity'=>'4.000','average_unit_cost'=>'150.00',
+        ]);
+        $reversalId = $reversed->json('data.journal_entry.id');
+        $adjustmentId = DB::table('business_accounts')->where('business_id',$business->id)->where('code','5300')->value('id');
+        $this->assertDatabaseHas('journal_entry_lines', [
+            'journal_entry_id'=>$reversalId,'business_account_id'=>$adjustmentId,'debit'=>'200.00','credit'=>'0.00',
+        ]);
+        $this->assertEquals(
+            (float) DB::table('journal_entry_lines')->where('journal_entry_id',$reversalId)->sum('debit'),
+            (float) DB::table('journal_entry_lines')->where('journal_entry_id',$reversalId)->sum('credit')
+        );
+        $payableId = DB::table('business_accounts')->where('business_id',$business->id)->where('code','2100')->value('id');
+        $this->withToken($token)->withHeaders($headers)->getJson('/api/v1/accounting/general-ledger?account_id='.$payableId)
+            ->assertOk()->assertJsonPath('closing_balance','-800.00');
+        $this->withToken($token)->withHeaders($headers)->getJson('/api/v1/accounting/party-balances?type=payable')
+            ->assertOk()->assertJsonPath('summary.outstanding_balance','800.00');
+        $this->withToken($token)->withHeaders($headers)->getJson('/api/v1/accounting/account-reconciliation')
+            ->assertOk()->assertJsonPath('data.payables.general_ledger_balance','800.00')
+            ->assertJsonPath('data.payables.subledger_balance','800.00')
+            ->assertJsonPath('data.payables.is_reconciled',true)
+            ->assertJsonPath('data.is_reconciled',true);
+
+    }
+
+
+    public function test_purchase_invoice_rounding_adjustment_matches_stock_ledger_value(): void
+    {
+        $owner = Customer::create(['mobile' => '09121112011', 'status' => 'active']);
+        $business = Business::create(['owner_customer_id'=>$owner->id,'display_name'=>'آزمون گرد کردن بهای خرید','status'=>'active']);
+        $this->seedDefaultAccounts($business);
+        BusinessMembership::create(['business_id'=>$business->id,'customer_id'=>$owner->id,'role'=>'owner','status'=>'active','joined_at'=>now()]);
+        foreach (['purchase_invoice','warehouse_receipt'] as $key) {
+            DB::table('business_sequences')->insert(['business_id'=>$business->id,'sequence_key'=>$key,'next_value'=>1,'created_at'=>now(),'updated_at'=>now()]);
+        }
+        $party = BusinessParty::create(['business_id'=>$business->id,'code'=>1,'name'=>'تأمین‌کننده','type'=>'supplier']);
+        $item = BusinessItem::create(['business_id'=>$business->id,'code'=>1,'name'=>'کالای کسری','type'=>'goods','unit'=>'عدد']);
+        $warehouse = BusinessWarehouse::create(['business_id'=>$business->id,'code'=>1,'name'=>'انبار اصلی','is_default'=>true,'is_active'=>true]);
+        $token = $owner->createToken('purchase-rounding-test')->plainTextToken;
+        $headers = ['X-Business-Id'=>(string)$business->id];
+
+        $invoice = $this->withToken($token)->withHeaders($headers)->postJson('/api/v1/accounting/purchase-invoices', [
+            'party_id'=>$party->id,'invoice_date'=>now()->toDateString(),
+            'lines'=>[['item_id'=>$item->id,'quantity'=>3,'unit_price'=>100,'discount_amount'=>1]],
+        ])->assertCreated()->assertJsonPath('data.grand_total','299.00');
+        $invoiceId = $invoice->json('data.id');
+
+        $posted = $this->withToken($token)->withHeaders($headers)
+            ->postJson('/api/v1/accounting/purchase-invoices/'.$invoiceId.'/post')
+            ->assertOk()->assertJsonPath('data.inventory_document.lines.0.unit_cost','99.67');
+
+        $journalId = $posted->json('data.journal_entry.id');
+        $inventoryAccountId = DB::table('business_accounts')->where('business_id',$business->id)->where('code','1200')->value('id');
+        $adjustmentAccountId = DB::table('business_accounts')->where('business_id',$business->id)->where('code','5300')->value('id');
+        $this->assertDatabaseHas('inventory_balances', [
+            'business_id'=>$business->id,'warehouse_id'=>$warehouse->id,'item_id'=>$item->id,
+            'quantity'=>'3.000','average_unit_cost'=>'99.67',
+        ]);
+        $this->assertDatabaseHas('journal_entry_lines', [
+            'journal_entry_id'=>$journalId,'business_account_id'=>$inventoryAccountId,'debit'=>'299.01','credit'=>'0.00',
+        ]);
+        $this->assertDatabaseHas('journal_entry_lines', [
+            'journal_entry_id'=>$journalId,'business_account_id'=>$adjustmentAccountId,'debit'=>'0.00','credit'=>'0.01',
+        ]);
+        $this->assertEquals(
+            (float) DB::table('journal_entry_lines')->where('journal_entry_id',$journalId)->sum('debit'),
+            (float) DB::table('journal_entry_lines')->where('journal_entry_id',$journalId)->sum('credit')
+        );
+        $this->withToken($token)->withHeaders($headers)->getJson('/api/v1/accounting/general-ledger?account_id='.$inventoryAccountId)
+            ->assertOk()->assertJsonPath('closing_balance','299.01');
+        $this->withToken($token)->withHeaders($headers)->getJson('/api/v1/accounting/account-reconciliation')
+            ->assertOk()->assertJsonPath('data.payables.is_reconciled',true);
+    }
 
 }
