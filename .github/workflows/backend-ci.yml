@@ -99,7 +99,7 @@ jobs:
 
       - name: Inspect PHPUnit isolation metadata
         run: |
-          php -r 'require "vendor/autoload.php"; $c=new ReflectionClass(Tests\\Feature\\AccountingV2ApiTest::class); $m=$c->getMethod("test_master_data_endpoints_assign_business_scoped_codes"); echo "CLASS_DOC=".$c->getDocComment().PHP_EOL; echo "METHOD_DOC=".$m->getDocComment().PHP_EOL; echo "CLASS_ATTRS=".json_encode(array_map(fn($a)=>$a->getName(),$c->getAttributes())).PHP_EOL; echo "METHOD_ATTRS=".json_encode(array_map(fn($a)=>$a->getName(),$m->getAttributes())).PHP_EOL;'
+          php -r 'require "vendor/autoload.php"; $c=new ReflectionClass(Tests\Feature\AccountingV2ApiTest::class); $m=$c->getMethod("test_master_data_endpoints_assign_business_scoped_codes"); echo "CLASS_DOC=".$c->getDocComment().PHP_EOL; echo "METHOD_DOC=".$m->getDocComment().PHP_EOL; echo "CLASS_ATTRS=".json_encode(array_map(fn($a)=>$a->getName(),$c->getAttributes())).PHP_EOL; echo "METHOD_ATTRS=".json_encode(array_map(fn($a)=>$a->getName(),$m->getAttributes())).PHP_EOL;'
 
       - name: Run accounting v2 API tests in isolation
         env:
