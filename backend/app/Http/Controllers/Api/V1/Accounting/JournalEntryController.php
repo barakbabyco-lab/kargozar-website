@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Api\V1\Accounting;
 use App\Http\Controllers\Controller;
 use App\Models\BusinessAccount;
 use App\Models\BusinessParty;
+use App\Models\BusinessCurrency;
+use App\Models\BusinessExchangeRate;
 use App\Models\PurchaseInvoice;
 use App\Models\SalesInvoice;
 use App\Models\JournalEntry;
@@ -51,6 +53,9 @@ class JournalEntryController extends Controller
             'lines.*.party_id' => ['nullable', 'integer', 'min:1'],
             'lines.*.cost_center_id' => ['nullable', 'integer', 'min:1'],
             'lines.*.project_id' => ['nullable', 'integer', 'min:1'],
+            'lines.*.currency_code' => ['nullable', 'string', 'size:3', 'regex:/^[A-Za-z]{3}$/'],
+            'lines.*.foreign_debit' => ['nullable', 'numeric', 'min:0', 'max:999999999999999999'],
+            'lines.*.foreign_credit' => ['nullable', 'numeric', 'min:0', 'max:999999999999999999'],
             'lines.*.description' => ['nullable', 'string', 'max:500'],
             'lines.*.debit' => ['required', 'numeric', 'min:0', 'max:999999999999999999'],
             'lines.*.credit' => ['required', 'numeric', 'min:0', 'max:999999999999999999'],
@@ -85,6 +90,51 @@ class JournalEntryController extends Controller
         if ($projectIds->isNotEmpty() && DB::table('business_projects')->where('business_id', $businessId)->where('status', 'active')->whereIn('id', $projectIds)->count() !== $projectIds->count()) {
             return response()->json(['error' => ['code' => 'PROJECT_NOT_FOUND', 'message' => 'یکی از پروژه‌های فعال متعلق به این کسب‌وکار نیست.']], 422);
         }
+
+        $business = $request->attributes->get('current_business');
+        $baseCurrency = strtoupper($business->base_currency ?: 'IRR');
+        $currencyCodes = collect($validated['lines'])->pluck('currency_code')->filter()->map(fn ($code) => strtoupper($code))->unique()->values();
+        $currencies = BusinessCurrency::query()->where('business_id', $businessId)->where('is_active', true)
+            ->whereIn('code', $currencyCodes)->get()->keyBy('code');
+        foreach ($currencyCodes as $code) {
+            if ($code !== $baseCurrency && ! $currencies->has($code)) {
+                return response()->json(['error' => ['code' => 'CURRENCY_NOT_FOUND', 'message' => 'ارز انتخاب‌شده برای این کسب‌وکار فعال نیست.']], 422);
+            }
+        }
+
+        foreach ($validated['lines'] as &$line) {
+            $code = strtoupper($line['currency_code'] ?? $baseCurrency);
+            if ($code === $baseCurrency) {
+                if (isset($line['foreign_debit']) || isset($line['foreign_credit'])) {
+                    return response()->json(['error' => ['code' => 'BASE_CURRENCY_FOREIGN_AMOUNT_INVALID', 'message' => 'برای ارز پایه مبلغ ارزی جداگانه وارد نمی‌شود.']], 422);
+                }
+                $line['currency_code'] = $baseCurrency;
+                $line['exchange_rate'] = '1.0000000000';
+                $line['foreign_debit'] = $line['debit'];
+                $line['foreign_credit'] = $line['credit'];
+                continue;
+            }
+
+            $rate = BusinessExchangeRate::query()->where('business_id', $businessId)
+                ->where('currency_code', $code)->whereDate('rate_date', '<=', $validated['entry_date'])
+                ->orderByDesc('rate_date')->first();
+            if (! $rate) {
+                return response()->json(['error' => ['code' => 'EXCHANGE_RATE_NOT_FOUND', 'message' => 'برای ارز انتخاب‌شده تا تاریخ سند نرخ معتبری ثبت نشده است.']], 422);
+            }
+            $foreignDebit = (float) ($line['foreign_debit'] ?? 0);
+            $foreignCredit = (float) ($line['foreign_credit'] ?? 0);
+            if (($foreignDebit > 0 && $foreignCredit > 0) || ($foreignDebit <= 0 && $foreignCredit <= 0)) {
+                return response()->json(['error' => ['code' => 'INVALID_FOREIGN_JOURNAL_LINE', 'message' => 'هر ردیف ارزی باید فقط در یک طرف و با مبلغ بیشتر از صفر ثبت شود.']], 422);
+            }
+            $expectedDebit = round($foreignDebit * (float) $rate->rate, 2);
+            $expectedCredit = round($foreignCredit * (float) $rate->rate, 2);
+            if (round((float) $line['debit'], 2) !== $expectedDebit || round((float) $line['credit'], 2) !== $expectedCredit) {
+                return response()->json(['error' => ['code' => 'FOREIGN_AMOUNT_CONVERSION_MISMATCH', 'message' => 'مبلغ پایه باید با نرخ ثبت‌شده در تاریخ سند مطابقت داشته باشد.']], 422);
+            }
+            $line['currency_code'] = $code;
+            $line['exchange_rate'] = $rate->rate;
+        }
+        unset($line);
 
         $debitTotal = 0;
         $creditTotal = 0;
@@ -123,6 +173,10 @@ class JournalEntryController extends Controller
                     'party_id' => $line['party_id'] ?? null,
                     'cost_center_id' => $line['cost_center_id'] ?? null,
                     'project_id' => $line['project_id'] ?? null,
+                    'currency_code' => $line['currency_code'] ?? null,
+                    'exchange_rate' => $line['exchange_rate'] ?? null,
+                    'foreign_debit' => number_format(round((float) $line['foreign_debit'], 2), 2, '.', ''),
+                    'foreign_credit' => number_format(round((float) $line['foreign_credit'], 2), 2, '.', ''),
                     'description' => $line['description'] ?? null,
                     'debit' => number_format(round((float) $line['debit'], 2), 2, '.', ''),
                     'credit' => number_format(round((float) $line['credit'], 2), 2, '.', ''),
