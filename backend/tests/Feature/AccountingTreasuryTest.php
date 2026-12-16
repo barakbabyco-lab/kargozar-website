@@ -383,6 +383,21 @@ class AccountingTreasuryTest extends TestCase
         $saleId = $sale->json('data.id');
         $this->withToken($token)->withHeaders($headers)->postJson('/api/v1/accounting/sales-invoices/'.$saleId.'/post')->assertOk();
 
+        $promissoryNote = $this->withToken($token)->withHeaders($headers)->postJson('/api/v1/accounting/cheques', [
+            'type' => 'received', 'instrument_type' => 'promissory_note', 'purpose' => 'guarantee',
+            'cash_account_id' => $cashId, 'party_id' => $party->id,
+            'invoice_id' => $saleId, 'cheque_number' => 'PN-1001',
+            'amount' => 100, 'issue_date' => now()->toDateString(),
+            'due_date' => now()->addDays(10)->toDateString(),
+        ])->assertCreated()
+            ->assertJsonPath('data.instrument_type', 'promissory_note')
+            ->assertJsonPath('data.purpose', 'guarantee');
+        $this->assertDatabaseHas('business_cheques', [
+            'id' => $promissoryNote->json('data.id'),
+            'instrument_type' => 'promissory_note',
+            'purpose' => 'guarantee',
+        ]);
+
         $cheque = $this->withToken($token)->withHeaders($headers)->postJson('/api/v1/accounting/cheques', [
             'type' => 'received', 'cash_account_id' => $cashId, 'party_id' => $party->id,
             'invoice_id' => $saleId, 'cheque_number' => 'CHQ-10001', 'bank_name' => 'بانک آزمایشی',
