@@ -414,6 +414,69 @@ class JournalEntryController extends Controller
                 ];
             });
 
+        $baseCurrency = strtoupper((string) DB::table('businesses')->where('id', $businessId)->value('base_currency') ?: 'IRR');
+
+        // Keep currency ledgers separate. The legacy/base columns above remain
+        // unchanged and continue to drive the 8-column base-currency report.
+        $currencyRows = DB::table('journal_entry_lines as lines')
+            ->join('journal_entries as entries', 'entries.id', '=', 'lines.journal_entry_id')
+            ->join('business_accounts as accounts', 'accounts.id', '=', 'lines.business_account_id')
+            ->where('entries.business_id', $businessId)
+            ->where('entries.status', 'posted')
+            ->where('accounts.business_id', $businessId)
+            ->where('accounts.is_active', true)
+            ->when($toDate, fn ($query) => $query->whereDate('entries.entry_date', '<=', $toDate))
+            ->select([
+                'accounts.id as account_id',
+                'lines.currency_code',
+            ])
+            ->selectRaw('COALESCE(lines.currency_code, ?) as resolved_currency_code', [$baseCurrency])
+            ->selectRaw(
+                'COALESCE(SUM(CASE WHEN (? IS NOT NULL AND DATE(entries.entry_date) < ?) THEN CASE WHEN COALESCE(lines.currency_code, ?) = ? THEN COALESCE(lines.foreign_debit, lines.debit) ELSE COALESCE(lines.foreign_debit, 0) END ELSE 0 END), 0) as opening_debit_total',
+                [$fromDate, $fromDate, $baseCurrency, $baseCurrency]
+            )
+            ->selectRaw(
+                'COALESCE(SUM(CASE WHEN (? IS NOT NULL AND DATE(entries.entry_date) < ?) THEN CASE WHEN COALESCE(lines.currency_code, ?) = ? THEN COALESCE(lines.foreign_credit, lines.credit) ELSE COALESCE(lines.foreign_credit, 0) END ELSE 0 END), 0) as opening_credit_total',
+                [$fromDate, $fromDate, $baseCurrency, $baseCurrency]
+            )
+            ->selectRaw(
+                'COALESCE(SUM(CASE WHEN (? IS NULL OR DATE(entries.entry_date) >= ?) THEN CASE WHEN COALESCE(lines.currency_code, ?) = ? THEN COALESCE(lines.foreign_debit, lines.debit) ELSE COALESCE(lines.foreign_debit, 0) END ELSE 0 END), 0) as period_debit_total',
+                [$fromDate, $fromDate, $baseCurrency, $baseCurrency]
+            )
+            ->selectRaw(
+                'COALESCE(SUM(CASE WHEN (? IS NULL OR DATE(entries.entry_date) >= ?) THEN CASE WHEN COALESCE(lines.currency_code, ?) = ? THEN COALESCE(lines.foreign_credit, lines.credit) ELSE COALESCE(lines.foreign_credit, 0) END ELSE 0 END), 0) as period_credit_total',
+                [$fromDate, $fromDate, $baseCurrency, $baseCurrency]
+            )
+            ->groupBy('accounts.id', 'lines.currency_code')
+            ->orderBy('accounts.id')
+            ->orderBy('lines.currency_code')
+            ->get()
+            ->map(function ($row): array {
+                $openingDebit = round((float) $row->opening_debit_total, 2);
+                $openingCredit = round((float) $row->opening_credit_total, 2);
+                $periodDebit = round((float) $row->period_debit_total, 2);
+                $periodCredit = round((float) $row->period_credit_total, 2);
+                $closingNet = round(($openingDebit - $openingCredit) + ($periodDebit - $periodCredit), 2);
+
+                return [
+                    'currency_code' => $row->resolved_currency_code,
+                    'opening_debit_total' => number_format($openingDebit, 2, '.', ''),
+                    'opening_credit_total' => number_format($openingCredit, 2, '.', ''),
+                    'period_debit_total' => number_format($periodDebit, 2, '.', ''),
+                    'period_credit_total' => number_format($periodCredit, 2, '.', ''),
+                    'closing_debit_balance' => number_format(max(0, $closingNet), 2, '.', ''),
+                    'closing_credit_balance' => number_format(max(0, -$closingNet), 2, '.', ''),
+                ];
+            })
+            ->groupBy(fn (array $row) => $row['currency_code']);
+
+        $currencyBalancesByAccount = $currencyRows->map(fn ($balances) => $balances->values());
+        $rows = $rows->map(function (array $row) use ($currencyRows): array {
+            $row['currency_balances'] = $currencyRows->get($row['id'], collect())->values()->all();
+
+            return $row;
+        });
+
         $totalOpeningDebit = round($rows->sum(fn (array $row): float => (float) $row['opening_debit_total']), 2);
         $totalOpeningCredit = round($rows->sum(fn (array $row): float => (float) $row['opening_credit_total']), 2);
         $totalPeriodDebit = round($rows->sum(fn (array $row): float => (float) $row['period_debit_total']), 2);
@@ -430,9 +493,10 @@ class JournalEntryController extends Controller
                 'period_credit_total' => number_format($totalPeriodCredit, 2, '.', ''),
                 'closing_debit_total' => number_format($totalClosingDebit, 2, '.', ''),
                 'closing_credit_total' => number_format($totalClosingCredit, 2, '.', ''),
-                // Existing labels refer to period movement totals.
                 'total_debit' => number_format($totalPeriodDebit, 2, '.', ''),
                 'total_credit' => number_format($totalPeriodCredit, 2, '.', ''),
+                'base_currency' => $baseCurrency,
+                'currency_count' => $currencyBalancesByAccount->flatten(1)->pluck('currency_code')->unique()->count(),
                 'is_balanced' => abs($totalClosingDebit - $totalClosingCredit) < 0.01,
             ],
         ]);
