@@ -418,6 +418,53 @@ class AccountingTreasuryTest extends TestCase
     }
 
 
+
+    public function test_cash_account_metadata_can_be_updated_and_deactivated_after_pending_documents_clear(): void
+    {
+        [$owner, $business, $party, $service, $token] = $this->setupTreasuryBusiness();
+        $headers = ['X-Business-Id' => (string) $business->id];
+        $cash = $this->withToken($token)->withHeaders($headers)->postJson('/api/v1/accounting/cash-accounts', [
+            'name' => 'بانک اولیه', 'type' => 'bank', 'bank_name' => 'بانک آزمایشی',
+        ])->assertCreated();
+        $cashId = $cash->json('data.id');
+        $accountId = $cash->json('data.account.id');
+
+        $this->withToken($token)->withHeaders($headers)->patchJson('/api/v1/accounting/cash-accounts/'.$cashId, [
+            'name' => 'بانک مرکزی', 'branch_name' => 'شعبه تهران', 'branch_code' => '001',
+            'iban' => 'IR000000000000000000000000', 'card_number' => '6037990000000000',
+            'account_holder' => 'شرکت نمونه', 'pos_terminal_id' => 'POS-100',
+            'signatories' => 'مدیرعامل و صاحب امضا',
+        ])->assertOk()->assertJsonPath('data.name', 'بانک مرکزی')
+            ->assertJsonPath('data.account.name', 'بانک - بانک مرکزی');
+
+        $invoice = $this->withToken($token)->withHeaders($headers)->postJson('/api/v1/accounting/sales-invoices', [
+            'party_id' => $party->id,
+            'invoice_date' => now()->toDateString(),
+            'lines' => [['item_id' => $service->id, 'quantity' => 1, 'unit_price' => 100]],
+        ])->assertCreated();
+        $invoiceId = $invoice->json('data.id');
+        $this->withToken($token)->withHeaders($headers)->postJson('/api/v1/accounting/sales-invoices/'.$invoiceId.'/post')->assertOk();
+
+        $draft = $this->withToken($token)->withHeaders($headers)->postJson('/api/v1/accounting/treasury-documents', [
+            'type' => 'receipt', 'cash_account_id' => $cashId, 'party_id' => $party->id,
+            'document_date' => now()->toDateString(), 'amount' => 100,
+            'allocations' => [['invoice_id' => $invoiceId, 'amount' => 100]],
+        ])->assertCreated();
+        $this->withToken($token)->withHeaders($headers)->patchJson('/api/v1/accounting/cash-accounts/'.$cashId, [
+            'is_active' => false,
+        ])->assertStatus(409)->assertJsonPath('error.code', 'CASH_ACCOUNT_HAS_PENDING_DOCUMENTS');
+
+        $this->withToken($token)->withHeaders($headers)->postJson('/api/v1/accounting/treasury-documents/'.$draft->json('data.id').'/post')->assertOk();
+        $this->withToken($token)->withHeaders($headers)->patchJson('/api/v1/accounting/cash-accounts/'.$cashId, [
+            'is_active' => false,
+        ])->assertOk()->assertJsonPath('data.is_active', false);
+        $this->assertDatabaseHas('business_accounts', [
+            'id' => $accountId,
+            'business_id' => $business->id,
+            'is_active' => false,
+        ]);
+    }
+
     public function test_received_cheque_does_not_change_bank_until_cleared(): void
     {
         [$owner, $business, $party, $service, $token] = $this->setupTreasuryBusiness();
