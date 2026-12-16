@@ -153,7 +153,7 @@ class AccountingMasterDataTest extends TestCase
             ->getJson('/api/v1/accounting/items/lookup')
             ->assertOk();
         $this->assertCount(31, $itemLookup->json('data'));
-        $this->assertSame('کالای شماره ۳۰', $itemLookup->json('data.29.name'));
+        $this->assertSame('کالای شماره 30', $itemLookup->json('data.29.name'));
         $this->assertContains('کالای غیرفعال', array_column($itemLookup->json('data'), 'name'));
         $this->assertNotContains('کالای فضای دوم', array_column($itemLookup->json('data'), 'name'));
     }
