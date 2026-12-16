@@ -32,7 +32,7 @@ class JournalEntryController extends Controller
     {
         $rows = JournalEntry::query()
             ->where('business_id', $request->attributes->get('current_business')->id)
-            ->with('lines.account:id,code,name')
+            ->with('lines.account:id,code,name', 'lines.party:id,name', 'lines.costCenter:id,code,name', 'lines.project:id,code,name')
             ->orderByDesc('entry_date')
             ->orderByDesc('number')
             ->paginate(25);
@@ -49,6 +49,8 @@ class JournalEntryController extends Controller
             'lines' => ['required', 'array', 'min:2', 'max:200'],
             'lines.*.account_id' => ['required', 'integer', 'min:1'],
             'lines.*.party_id' => ['nullable', 'integer', 'min:1'],
+            'lines.*.cost_center_id' => ['nullable', 'integer', 'min:1'],
+            'lines.*.project_id' => ['nullable', 'integer', 'min:1'],
             'lines.*.description' => ['nullable', 'string', 'max:500'],
             'lines.*.debit' => ['required', 'numeric', 'min:0', 'max:999999999999999999'],
             'lines.*.credit' => ['required', 'numeric', 'min:0', 'max:999999999999999999'],
@@ -70,6 +72,14 @@ class JournalEntryController extends Controller
             if ($validParties !== $partyIds->count()) {
                 return response()->json(['error' => ['code' => 'PARTY_NOT_FOUND', 'message' => 'یکی از طرف‌حساب‌ها متعلق به این کسب‌وکار نیست.']], 422);
             }
+        }
+        $costCenterIds = collect($validated['lines'])->pluck('cost_center_id')->filter()->unique()->values();
+        if ($costCenterIds->isNotEmpty() && DB::table('business_cost_centers')->where('business_id', $businessId)->whereIn('id', $costCenterIds)->where('is_active', true)->count() !== $costCenterIds->count()) {
+            return response()->json(['error' => ['code' => 'COST_CENTER_NOT_FOUND', 'message' => 'مرکز هزینه انتخاب‌شده معتبر یا فعال نیست.']], 422);
+        }
+        $projectIds = collect($validated['lines'])->pluck('project_id')->filter()->unique()->values();
+        if ($projectIds->isNotEmpty() && DB::table('business_projects')->where('business_id', $businessId)->whereIn('id', $projectIds)->where('status', 'active')->count() !== $projectIds->count()) {
+            return response()->json(['error' => ['code' => 'PROJECT_NOT_FOUND', 'message' => 'پروژه انتخاب‌شده معتبر یا فعال نیست.']], 422);
         }
 
         $debitTotal = 0;
@@ -105,6 +115,8 @@ class JournalEntryController extends Controller
                 $entry->lines()->create([
                     'business_account_id' => $accounts->get($line['account_id'])->id,
                     'party_id' => $line['party_id'] ?? null,
+                    'cost_center_id' => $line['cost_center_id'] ?? null,
+                    'project_id' => $line['project_id'] ?? null,
                     'description' => $line['description'] ?? null,
                     'debit' => number_format(round((float) $line['debit'], 2), 2, '.', ''),
                     'credit' => number_format(round((float) $line['credit'], 2), 2, '.', ''),
@@ -148,6 +160,8 @@ class JournalEntryController extends Controller
             'lines' => ['required', 'array', 'min:2', 'max:200'],
             'lines.*.account_id' => ['required', 'integer', 'min:1'],
             'lines.*.party_id' => ['nullable', 'integer', 'min:1'],
+            'lines.*.cost_center_id' => ['nullable', 'integer', 'min:1'],
+            'lines.*.project_id' => ['nullable', 'integer', 'min:1'],
             'lines.*.description' => ['nullable', 'string', 'max:500'],
             'lines.*.debit' => ['required', 'numeric', 'min:0', 'max:999999999999999999'],
             'lines.*.credit' => ['required', 'numeric', 'min:0', 'max:999999999999999999'],
@@ -168,6 +182,14 @@ class JournalEntryController extends Controller
             if ($validParties !== $partyIds->count()) {
                 return response()->json(['error' => ['code' => 'PARTY_NOT_FOUND', 'message' => 'یکی از طرف‌حساب‌ها متعلق به این کسب‌وکار نیست.']], 422);
             }
+        }
+        $costCenterIds = collect($validated['lines'])->pluck('cost_center_id')->filter()->unique()->values();
+        if ($costCenterIds->isNotEmpty() && DB::table('business_cost_centers')->where('business_id', $businessId)->whereIn('id', $costCenterIds)->where('is_active', true)->count() !== $costCenterIds->count()) {
+            return response()->json(['error' => ['code' => 'COST_CENTER_NOT_FOUND', 'message' => 'مرکز هزینه انتخاب‌شده معتبر یا فعال نیست.']], 422);
+        }
+        $projectIds = collect($validated['lines'])->pluck('project_id')->filter()->unique()->values();
+        if ($projectIds->isNotEmpty() && DB::table('business_projects')->where('business_id', $businessId)->whereIn('id', $projectIds)->where('status', 'active')->count() !== $projectIds->count()) {
+            return response()->json(['error' => ['code' => 'PROJECT_NOT_FOUND', 'message' => 'پروژه انتخاب‌شده معتبر یا فعال نیست.']], 422);
         }
 
         $debitTotal = 0;
@@ -200,6 +222,8 @@ class JournalEntryController extends Controller
                 $journal->lines()->create([
                     'business_account_id' => $accounts->get($line['account_id'])->id,
                     'party_id' => $line['party_id'] ?? null,
+                    'cost_center_id' => $line['cost_center_id'] ?? null,
+                    'project_id' => $line['project_id'] ?? null,
                     'description' => $line['description'] ?? null,
                     'debit' => number_format(round((float) $line['debit'], 2), 2, '.', ''),
                     'credit' => number_format(round((float) $line['credit'], 2), 2, '.', ''),
@@ -267,6 +291,8 @@ class JournalEntryController extends Controller
             'lines' => ['required', 'array', 'min:2', 'max:200'],
             'lines.*.account_id' => ['required', 'integer', 'min:1'],
             'lines.*.party_id' => ['nullable', 'integer', 'min:1'],
+            'lines.*.cost_center_id' => ['nullable', 'integer', 'min:1'],
+            'lines.*.project_id' => ['nullable', 'integer', 'min:1'],
             'lines.*.description' => ['nullable', 'string', 'max:500'],
             'lines.*.debit' => ['required', 'numeric', 'min:0', 'max:999999999999999999'],
             'lines.*.credit' => ['required', 'numeric', 'min:0', 'max:999999999999999999'],
@@ -284,6 +310,14 @@ class JournalEntryController extends Controller
         $partyIds = collect($validated['lines'])->pluck('party_id')->filter()->unique()->values();
         if ($partyIds->isNotEmpty() && BusinessParty::query()->where('business_id', $businessId)->whereIn('id', $partyIds)->count() !== $partyIds->count()) {
             return response()->json(['error' => ['code' => 'PARTY_NOT_FOUND', 'message' => 'یکی از طرف‌حساب‌های الگو متعلق به این کسب‌وکار نیست.']], 422);
+        }
+        $costCenterIds = collect($validated['lines'])->pluck('cost_center_id')->filter()->unique()->values();
+        if ($costCenterIds->isNotEmpty() && DB::table('business_cost_centers')->where('business_id', $businessId)->whereIn('id', $costCenterIds)->where('is_active', true)->count() !== $costCenterIds->count()) {
+            return response()->json(['error' => ['code' => 'COST_CENTER_NOT_FOUND', 'message' => 'مرکز هزینه انتخاب‌شده معتبر یا فعال نیست.']], 422);
+        }
+        $projectIds = collect($validated['lines'])->pluck('project_id')->filter()->unique()->values();
+        if ($projectIds->isNotEmpty() && DB::table('business_projects')->where('business_id', $businessId)->whereIn('id', $projectIds)->where('status', 'active')->count() !== $projectIds->count()) {
+            return response()->json(['error' => ['code' => 'PROJECT_NOT_FOUND', 'message' => 'پروژه انتخاب‌شده معتبر یا فعال نیست.']], 422);
         }
 
         $debitTotal = 0;
@@ -316,6 +350,8 @@ class JournalEntryController extends Controller
                 $template->lines()->create([
                     'business_account_id' => $line['account_id'],
                     'party_id' => $line['party_id'] ?? null,
+                    'cost_center_id' => $line['cost_center_id'] ?? null,
+                    'project_id' => $line['project_id'] ?? null,
                     'description' => $line['description'] ?? null,
                     'debit' => number_format(round((float) $line['debit'], 2), 2, '.', ''),
                     'credit' => number_format(round((float) $line['credit'], 2), 2, '.', ''),
@@ -332,7 +368,7 @@ class JournalEntryController extends Controller
     {
         $row = BusinessJournalTemplate::query()
             ->where('business_id', $request->attributes->get('current_business')->id)
-            ->with('lines.account:id,code,name', 'lines.party:id,name')
+            ->with('lines.account:id,code,name', 'lines.party:id,name', 'lines.costCenter:id,code,name', 'lines.project:id,code,name')
             ->findOrFail($template);
 
         return response()->json(['data' => $row]);
