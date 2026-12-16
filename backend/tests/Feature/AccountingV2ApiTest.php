@@ -721,9 +721,32 @@ class AccountingV2ApiTest extends TestCase
             'allow_posting' => true,
             'is_active' => true,
         ]);
-        $entry = \App\Models\AccountingV2\JournalEntry::query()->create([
+        $capital = \App\Models\AccountingV2\Account::query()->create([
+            'business_id' => $this->business->id,
+            'code' => '3000',
+            'name' => 'سرمایه',
+            'category' => 'equity',
+            'normal_balance' => 'credit',
+            'allow_posting' => true,
+            'is_active' => true,
+        ]);
+        $opening = \App\Models\AccountingV2\JournalEntry::query()->create([
             'business_id' => $this->business->id,
             'number' => 1,
+            'entry_date' => '2026-11-30',
+            'source_type' => 'test',
+            'source_id' => 2,
+            'status' => 'posted',
+            'description' => 'مانده افتتاحیه',
+            'posted_at' => now(),
+        ]);
+        $opening->lines()->createMany([
+            ['business_id' => $this->business->id, 'account_id' => $cash->id, 'position' => 1, 'debit' => 100000, 'credit' => 0],
+            ['business_id' => $this->business->id, 'account_id' => $capital->id, 'position' => 2, 'debit' => 0, 'credit' => 100000],
+        ]);
+        $entry = \App\Models\AccountingV2\JournalEntry::query()->create([
+            'business_id' => $this->business->id,
+            'number' => 2,
             'entry_date' => '2026-12-17',
             'source_type' => 'test',
             'source_id' => 1,
@@ -740,8 +763,9 @@ class AccountingV2ApiTest extends TestCase
             ->getJson('/api/v1/accounting-v2/reports/trial-balance?from=2026-12-01&to=2026-12-31')
             ->assertOk()
             ->assertJsonPath('data.0.code', '1000')
-            ->assertJsonPath('data.0.debit_balance', 250000)
-            ->assertJsonPath('data.1.credit_balance', 250000);
+            ->assertJsonPath('data.0.debit_balance', 350000)
+            ->assertJsonPath('data.1.credit_balance', 100000)
+            ->assertJsonPath('data.2.credit_balance', 250000);
 
         $this->withHeaders($this->businessHeaders())
             ->getJson('/api/v1/accounting-v2/reports/income-statement?from=2026-12-01&to=2026-12-31')
@@ -752,9 +776,10 @@ class AccountingV2ApiTest extends TestCase
         $this->withHeaders($this->businessHeaders())
             ->getJson('/api/v1/accounting-v2/reports/balance-sheet?to=2026-12-31')
             ->assertOk()
-            ->assertJsonPath('totals.assets', 250000)
+            ->assertJsonPath('totals.assets', 350000)
+            ->assertJsonPath('totals.equity', 100000)
             ->assertJsonPath('totals.current_earnings', 250000)
-            ->assertJsonPath('totals.liabilities_and_equity', 250000);
+            ->assertJsonPath('totals.liabilities_and_equity', 350000);
 
         $this->withHeaders($this->businessHeaders())
             ->getJson('/api/v1/accounting-v2/reports/general-ledger?account_id='.$cash->id.'&from=2026-12-01&to=2026-12-31')
