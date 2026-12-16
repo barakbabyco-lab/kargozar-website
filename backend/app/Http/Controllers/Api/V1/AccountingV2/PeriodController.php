@@ -35,6 +35,7 @@ class PeriodController extends Controller
         $businessId = (int) $request->attributes->get('current_business')->id;
 
         $period = DB::transaction(function () use ($businessId, $validated): AccountingPeriod {
+            DB::table('businesses')->where('id', $businessId)->lockForUpdate()->first();
             $overlap = AccountingPeriod::query()->where('business_id', $businessId)
                 ->whereDate('starts_on', '<=', $validated['ends_on'])
                 ->whereDate('ends_on', '>=', $validated['starts_on'])
@@ -104,12 +105,17 @@ class PeriodController extends Controller
         $this->authorizePeriodManagement($request, ['owner']);
         $businessId = (int) $request->attributes->get('current_business')->id;
 
-        $record = AccountingPeriod::query()->where('business_id', $businessId)->findOrFail($period);
-        $record->forceFill([
-            'status' => 'open',
-            'closed_at' => null,
-            'closed_by_membership_id' => null,
-        ])->save();
+        $record = DB::transaction(function () use ($businessId, $period): AccountingPeriod {
+            $record = AccountingPeriod::query()->where('business_id', $businessId)
+                ->lockForUpdate()->findOrFail($period);
+            $record->forceFill([
+                'status' => 'open',
+                'closed_at' => null,
+                'closed_by_membership_id' => null,
+            ])->save();
+
+            return $record;
+        }, 3);
 
         return response()->json(['data' => $record]);
     }
