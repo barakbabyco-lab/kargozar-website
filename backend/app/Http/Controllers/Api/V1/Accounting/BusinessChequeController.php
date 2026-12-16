@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\BusinessCheque;
 use App\Models\BusinessCashAccount;
 use App\Models\BusinessParty;
+use App\Models\JournalEntry;
 use App\Models\TreasuryDocument;
 use App\Services\Accounting\AccountingPeriodService;
 use App\Services\Accounting\BusinessSequenceService;
@@ -142,9 +143,71 @@ class BusinessChequeController extends Controller
                     return $response;
                 }
                 $record->update(['status' => 'cleared', 'cleared_at' => now()]);
+            } elseif ($action === 'return' && $record->status === 'cleared') {
+                if (! $record->treasury_document_id) {
+                    return response()->json(['error' => ['code' => 'CHEQUE_TREASURY_DOCUMENT_MISSING', 'message' => 'سند خزانه چک وصول‌شده پیدا نشد؛ برگشت خودکار ممکن نیست.']], 409);
+                }
+
+                $treasuryDocument = TreasuryDocument::query()
+                    ->where('business_id', $businessId)
+                    ->lockForUpdate()
+                    ->find($record->treasury_document_id);
+                if (! $treasuryDocument || $treasuryDocument->status !== 'posted') {
+                    return response()->json(['error' => ['code' => 'CHEQUE_TREASURY_DOCUMENT_NOT_POSTED', 'message' => 'سند خزانه اصلی در وضعیت ثبت‌شده نیست.']], 409);
+                }
+
+                $sourceType = 'treasury_'.$treasuryDocument->type;
+                $originalEntry = JournalEntry::query()
+                    ->where('business_id', $businessId)
+                    ->where('source_type', $sourceType)
+                    ->where('source_id', $treasuryDocument->id)
+                    ->where('status', 'posted')
+                    ->with('lines')
+                    ->lockForUpdate()
+                    ->first();
+                if (! $originalEntry || $originalEntry->lines->isEmpty()) {
+                    return response()->json(['error' => ['code' => 'CHEQUE_ORIGINAL_ENTRY_MISSING', 'message' => 'سند حسابداری اصلی چک پیدا نشد؛ برای جلوگیری از مغایرت، برگشت انجام نشد.']], 409);
+                }
+
+                $reversalSource = $sourceType.'_return';
+                if (JournalEntry::query()->where('business_id', $businessId)->where('source_type', $reversalSource)->where('source_id', $treasuryDocument->id)->exists()) {
+                    return response()->json(['error' => ['code' => 'CHEQUE_ALREADY_REVERSED', 'message' => 'برای این چک قبلاً سند برگشت صادر شده است.']], 409);
+                }
+
+                $reversalDate = now()->toDateString();
+                $periods->assertOpen($businessId, $reversalDate);
+                $reversal = JournalEntry::create([
+                    'business_id' => $businessId,
+                    'number' => $sequences->next($businessId, 'journal'),
+                    'entry_date' => $reversalDate,
+                    'status' => 'posted',
+                    'source_type' => $reversalSource,
+                    'source_id' => $treasuryDocument->id,
+                    'description' => 'برگشت چک شماره ثبت '.$record->number.' / شماره چک '.$record->cheque_number,
+                    'posted_at' => now(),
+                ]);
+
+                foreach ($originalEntry->lines as $line) {
+                    $reversal->lines()->create([
+                        'business_account_id' => $line->business_account_id,
+                        'party_id' => $line->party_id,
+                        'cost_center_id' => $line->cost_center_id,
+                        'project_id' => $line->project_id,
+                        'description' => 'برگشت: '.($line->description ?: $originalEntry->description),
+                        'debit' => $line->credit,
+                        'credit' => $line->debit,
+                    ]);
+                }
+
+                $treasuryDocument->update([
+                    'status' => 'reversed',
+                    'reversed_at' => now(),
+                    'reversal_journal_entry_id' => $reversal->id,
+                ]);
+                $record->update(['status' => 'returned', 'returned_at' => now()]);
             } elseif (in_array($action, ['return', 'cancel'], true)) {
                 if (! in_array($record->status, ['registered', 'deposited'], true)) {
-                    return response()->json(['error' => ['code' => 'INVALID_CHEQUE_TRANSITION', 'message' => 'چک وصول‌شده یا تعیین‌تکلیف‌شده قابل برگشت یا ابطال نیست.']], 409);
+                    return response()->json(['error' => ['code' => 'INVALID_CHEQUE_TRANSITION', 'message' => 'فقط چک ثبت‌شده یا واگذارشده و هنوز وصول‌نشده قابل برگشت یا ابطال است.']], 409);
                 }
                 if ($record->treasury_document_id) {
                     TreasuryDocument::query()->where('business_id', $businessId)
