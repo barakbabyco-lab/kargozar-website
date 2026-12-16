@@ -18,7 +18,7 @@ class AccountingCurrencyTest extends TestCase
         $business = Business::create(['owner_customer_id' => $owner->id, 'display_name' => 'کسب‌وکار ارزی', 'status' => 'active']);
         BusinessMembership::create(['business_id' => $business->id, 'customer_id' => $owner->id, 'role' => 'owner', 'status' => 'active', 'joined_at' => now()]);
 
-        return [$business, $owner->createToken('currency-test')->plainTextToken];
+        return [$business, $owner->createToken('currency-test')->plainTextToken, $owner];
     }
 
     public function test_currency_registry_seeds_base_currency_and_accepts_additional_iso_currency(): void
@@ -38,8 +38,9 @@ class AccountingCurrencyTest extends TestCase
 
     public function test_exchange_rates_are_date_specific_and_isolated_by_business(): void
     {
-        [$business, $token] = $this->context('09127771002');
-        [$otherBusiness, $otherToken] = $this->context('09127771003');
+        [$business, $token, $owner] = $this->context('09127771002');
+        [$otherBusiness] = $this->context('09127771003');
+        BusinessMembership::create(['business_id' => $otherBusiness->id, 'customer_id' => $owner->id, 'role' => 'accountant', 'status' => 'active', 'joined_at' => now()]);
         $headers = ['X-Business-Id' => (string) $business->id];
         $otherHeaders = ['X-Business-Id' => (string) $otherBusiness->id];
 
@@ -54,7 +55,7 @@ class AccountingCurrencyTest extends TestCase
         $this->withToken($token)->withHeaders($headers)->getJson('/api/v1/accounting/exchange-rates?currency_code=EUR&from_date=2026-12-01')
             ->assertOk()->assertJsonPath('data.total', 1);
 
-        $this->withToken($otherToken)->withHeaders($otherHeaders)->getJson('/api/v1/accounting/exchange-rates?currency_code=EUR')
+        $this->withToken($token)->withHeaders($otherHeaders)->getJson('/api/v1/accounting/exchange-rates?currency_code=EUR')
             ->assertOk()->assertJsonPath('data.total', 0);
     }
 
