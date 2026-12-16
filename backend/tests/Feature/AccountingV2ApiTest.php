@@ -379,6 +379,39 @@ class AccountingV2ApiTest extends TestCase
             ->assertJsonPath('data.name', 'ویرایش مجاز');
     }
 
+    public function test_chart_of_accounts_is_seeded_and_editable_by_business_owner(): void
+    {
+        $this->withHeaders($this->businessHeaders())
+            ->getJson('/api/v1/accounting-v2/accounts')
+            ->assertOk()
+            ->assertJsonFragment(['code' => '1100', 'name' => 'صندوق و وجه نقد']);
+
+        $this->withHeaders($this->businessHeaders())
+            ->postJson('/api/v1/accounting-v2/accounts', [
+                'code' => '1130',
+                'name' => 'تنخواه‌گردان',
+                'category' => 'asset',
+                'normal_balance' => 'debit',
+                'allow_posting' => true,
+            ])
+            ->assertCreated()
+            ->assertJsonPath('data.code', '1130');
+
+        BusinessMembership::query()->where('business_id', $this->business->id)
+            ->where('customer_id', $this->customer->id)
+            ->update(['role' => 'accountant']);
+
+        $this->withHeaders($this->businessHeaders())
+            ->postJson('/api/v1/accounting-v2/accounts', [
+                'code' => '1140',
+                'name' => 'حساب غیرمجاز',
+                'category' => 'asset',
+                'normal_balance' => 'debit',
+            ])
+            ->assertForbidden()
+            ->assertJsonPath('error.code', 'CHART_EDIT_FORBIDDEN');
+    }
+
     public function test_business_context_rejects_an_unrelated_business(): void
     {
         $other = Business::query()->create([
