@@ -29,7 +29,8 @@ class AccountingInvoiceTest extends TestCase
             ['code'=>'4200','name'=>'تخفیفات فروش','category'=>'revenue','normal_balance'=>'debit'],
             ['code'=>'5100','name'=>'هزینه خدمات خریداری‌شده','category'=>'expense','normal_balance'=>'debit'],
             ['code'=>'5200','name'=>'بهای تمام‌شده کالای فروش‌رفته','category'=>'expense','normal_balance'=>'debit'],
-            ['code'=>'3900','name'=>'تعدیلات موجودی','category'=>'revenue','normal_balance'=>'credit'],
+            ['code'=>'3900','name'=>'مانده افتتاحیه و تعدیلات موجودی','category'=>'equity','normal_balance'=>'credit'],
+            ['code'=>'5300','name'=>'تعدیلات بهای تمام‌شده موجودی','category'=>'expense','normal_balance'=>'debit'],
         ];
         foreach ($accounts as $account) {
             DB::table('business_accounts')->insert([
@@ -483,7 +484,7 @@ class AccountingInvoiceTest extends TestCase
             'business_id'=>$business->id,'item_id'=>$item->id,'quantity'=>'4.000','average_unit_cost'=>'150.00',
         ]);
         $reversalId = $reversed->json('data.journal_entry.id');
-        $adjustmentId = DB::table('business_accounts')->where('business_id',$business->id)->where('code','3900')->value('id');
+        $adjustmentId = DB::table('business_accounts')->where('business_id',$business->id)->where('code','5300')->value('id');
         $this->assertDatabaseHas('journal_entry_lines', [
             'journal_entry_id'=>$reversalId,'business_account_id'=>$adjustmentId,'debit'=>'200.00','credit'=>'0.00',
         ]);
