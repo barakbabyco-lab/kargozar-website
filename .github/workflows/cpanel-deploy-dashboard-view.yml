@@ -40,7 +40,7 @@ jobs:
 
           echo "Downloading the approved four-page public website view from the repository."
           curl --fail --silent --show-error --location --max-time 45 \
-            "https://raw.githubusercontent.com/barakbabyco-lab/kargozar-website/main/backend/resources/views/welcome.blade.php" \
+            "https://raw.githubusercontent.com/barakbabyco-lab/kargozar-website/${GITHUB_SHA}/backend/resources/views/welcome.blade.php" \
             --output "$work/welcome.new"
           grep -q 'data-kargozar-shell="public-four-page"' "$work/welcome.new"
           grep -q 'class="icon-row"' "$work/welcome.new"
@@ -139,7 +139,7 @@ jobs:
           for file in manifest.webmanifest service-worker.js kargozar-pwa.svg kargozar-logo-transparent.svg favicon.svg; do
             echo "Downloading and validating $file."
             curl --fail --silent --show-error --location --max-time 45 \
-              "https://raw.githubusercontent.com/barakbabyco-lab/kargozar-website/main/backend/public/$file" \
+              "https://raw.githubusercontent.com/barakbabyco-lab/kargozar-website/${GITHUB_SHA}/backend/public/$file" \
               --output "$work/$file"
             test -s "$work/$file"
 
@@ -245,7 +245,7 @@ jobs:
           download() {
             local path="$1" out="$2"
             curl --fail --silent --show-error --location --max-time 60 \
-              "https://raw.githubusercontent.com/barakbabyco-lab/kargozar-website/main/backend/$path" \
+              "https://raw.githubusercontent.com/barakbabyco-lab/kargozar-website/${GITHUB_SHA}/backend/$path" \
               --output "$out"
             test -s "$out"
           }
@@ -398,7 +398,7 @@ jobs:
           elif kind == "views" and sys.argv[2].endswith("login.blade.php"):
               required=["const API='/api/v1'","test_mode","location.replace('/accounting')","توکن ورود موجود است"]
           elif kind == "views":
-              required=['id="mainDashboard"',"function showStartupError","async function init()","loadBusinesses()","function showDocumentDialog(","async function renderInventory()","async function renderHome()",'id="invoiceTotals"',"Accounting workspace visual system","Native accounting document detail dialog"]
+              required=['id="mainDashboard"',"function showStartupError","async function init()","loadBusinesses()","function showDocumentDialog(","async function renderInventory()","async function renderHome()",'id="invoiceTotals"',"Accounting workspace visual system","Native accounting document detail dialog","data-warehouse-default","خلاصه سود و زیان بر اساس تراز آزمایشی"]
           else:
               required=[]
           missing=[x for x in required if x not in live]
