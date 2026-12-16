@@ -27,6 +27,7 @@ use App\Http\Controllers\Api\V1\AccountingV2\PurchaseInvoiceController as Accoun
 use App\Http\Controllers\Api\V1\AccountingV2\PurchaseInvoicePrintController as AccountingV2PurchaseInvoicePrintController;
 use App\Http\Controllers\Api\V1\AccountingV2\JournalEntryController as AccountingV2JournalEntryController;
 use App\Http\Controllers\Api\V1\AccountingV2\AccountController as AccountingV2AccountController;
+use App\Http\Controllers\Api\V1\AccountingV2\WarehouseController as AccountingV2WarehouseController;
 use App\Http\Controllers\Api\V1\AccountingV2\JournalEntryPrintController as AccountingV2JournalEntryPrintController;
 use App\Http\Controllers\Api\V1\ServiceCategoryController;
 use App\Http\Controllers\Api\V1\ServiceController;
@@ -94,6 +95,8 @@ Route::prefix('v1')->group(function (): void {
             ->middleware('business.context');
 
         Route::prefix('accounting-v2')->middleware('business.context')->group(function (): void {
+            Route::get('warehouses', [AccountingV2WarehouseController::class, 'index']);
+            Route::post('warehouses', [AccountingV2WarehouseController::class, 'store']);
             Route::get('accounts', [AccountingV2AccountController::class, 'index']);
             Route::post('accounts', [AccountingV2AccountController::class, 'store']);
             Route::patch('accounts/{account}', [AccountingV2AccountController::class, 'update']);
