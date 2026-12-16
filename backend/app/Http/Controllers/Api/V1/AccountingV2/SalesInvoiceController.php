@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Api\V1\AccountingV2;
 use App\Http\Controllers\Controller;
 use App\Models\AccountingV2\SalesInvoice;
 use App\Services\AccountingV2\SalesInvoiceDraftService;
+use App\Models\AccountingV2\Item;
+use App\Services\AccountingV2\AccessService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -39,6 +41,19 @@ class SalesInvoiceController extends Controller
     public function store(Request $request, SalesInvoiceDraftService $drafts): JsonResponse
     {
         $businessId = (int) $request->attributes->get('current_business')->id;
+        if (! app(AccessService::class)->canOverrideItemPricing($request)) {
+            foreach ((array) $request->input('lines', []) as $line) {
+                $item = Item::query()->where('business_id', $businessId)->find($line['item_id'] ?? 0);
+                if (! $item) {
+                    continue;
+                }
+                $priceChanged = isset($line['unit_price']) && abs((float) $line['unit_price'] - (float) $item->sale_price) > 0.0001;
+                $taxChanged = isset($line['tax_rate']) && abs((float) $line['tax_rate'] - (float) $item->tax_rate) > 0.0001;
+                if ($priceChanged || $taxChanged) {
+                    return response()->json(['error' => ['code' => 'PRICE_OVERRIDE_FORBIDDEN', 'message' => 'فقط مالک، مدیر یا کاربر دارای مجوز می‌تواند قیمت/مالیات پیش‌فرض کالا را تغییر دهد.']], 403);
+                }
+            }
+        }
         $invoice = $drafts->create($businessId, $request->all());
 
         return response()->json(['data' => $invoice], 201);
