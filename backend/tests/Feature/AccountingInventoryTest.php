@@ -206,4 +206,82 @@ class AccountingInventoryTest extends TestCase
     }
 
 
+
+    public function test_duplicate_item_lines_keep_weighted_receipt_cost_and_aggregate_issue_cost(): void
+    {
+        $owner = Customer::create(['mobile' => '09121114005', 'status' => 'active']);
+        [$business, $warehouse, , $item] = $this->setupBusiness($owner);
+        $token = $owner->createToken('inventory-weighted-cost-test')->plainTextToken;
+        $headers = ['X-Business-Id' => (string) $business->id];
+
+        $receipt = $this->withToken($token)->withHeaders($headers)->postJson('/api/v1/accounting/inventory-documents', [
+            'type' => 'receipt',
+            'warehouse_id' => $warehouse->id,
+            'document_date' => now()->toDateString(),
+            'lines' => [
+                ['item_id' => $item->id, 'quantity' => 2, 'unit_cost' => 100],
+                ['item_id' => $item->id, 'quantity' => 3, 'unit_cost' => 200],
+            ],
+        ])->assertCreated();
+
+        $postedReceipt = $this->withToken($token)->withHeaders($headers)
+            ->postJson('/api/v1/accounting/inventory-documents/'.$receipt->json('data.id').'/post')
+            ->assertOk();
+
+        $this->assertDatabaseHas('inventory_balances', [
+            'business_id' => $business->id,
+            'warehouse_id' => $warehouse->id,
+            'item_id' => $item->id,
+            'quantity' => '5.000',
+            'average_unit_cost' => '160.00',
+        ]);
+        $this->assertSame('100.00', $postedReceipt->json('data.lines.0.unit_cost'));
+        $this->assertSame('200.00', $postedReceipt->json('data.lines.1.unit_cost'));
+
+        $receiptEntry = DB::table('journal_entries')
+            ->where('business_id', $business->id)
+            ->where('source_type', 'inventory_receipt')
+            ->where('source_id', $receipt->json('data.id'))
+            ->first();
+        $this->assertNotNull($receiptEntry);
+        $this->assertDatabaseHas('journal_entry_lines', [
+            'journal_entry_id' => $receiptEntry->id,
+            'debit' => '800.00',
+        ]);
+
+        $issue = $this->withToken($token)->withHeaders($headers)->postJson('/api/v1/accounting/inventory-documents', [
+            'type' => 'issue',
+            'warehouse_id' => $warehouse->id,
+            'document_date' => now()->toDateString(),
+            'lines' => [
+                ['item_id' => $item->id, 'quantity' => 1],
+                ['item_id' => $item->id, 'quantity' => 1],
+            ],
+        ])->assertCreated();
+
+        $postedIssue = $this->withToken($token)->withHeaders($headers)
+            ->postJson('/api/v1/accounting/inventory-documents/'.$issue->json('data.id').'/post')
+            ->assertOk();
+        $this->assertSame('160.00', $postedIssue->json('data.lines.0.unit_cost'));
+        $this->assertSame('160.00', $postedIssue->json('data.lines.1.unit_cost'));
+        $this->assertDatabaseHas('inventory_balances', [
+            'business_id' => $business->id,
+            'warehouse_id' => $warehouse->id,
+            'item_id' => $item->id,
+            'quantity' => '3.000',
+            'average_unit_cost' => '160.00',
+        ]);
+
+        $issueEntry = DB::table('journal_entries')
+            ->where('business_id', $business->id)
+            ->where('source_type', 'inventory_issue')
+            ->where('source_id', $issue->json('data.id'))
+            ->first();
+        $this->assertNotNull($issueEntry);
+        $this->assertDatabaseHas('journal_entry_lines', [
+            'journal_entry_id' => $issueEntry->id,
+            'debit' => '320.00',
+        ]);
+    }
+
 }
