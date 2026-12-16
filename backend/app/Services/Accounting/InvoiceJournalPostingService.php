@@ -20,11 +20,11 @@ class InvoiceJournalPostingService
     ): JournalEntry {
         $requiredCodes = $kind === 'sales'
             ? ['1100', '1200', '4100', '4200', '2200', '5200']
-            : ['1200', '1300', '2100', '3900', '5100'];
+            : ['1200', '1300', '2100', '5100'];
 
         $accounts = BusinessAccount::query()
             ->where('business_id', $businessId)
-            ->whereIn('code', $requiredCodes)
+            ->whereIn('code', array_merge($requiredCodes, $kind === 'purchase' ? ['3900'] : []))
             ->where('is_active', true)
             ->where('allow_posting', true)
             ->get()->keyBy('code');
@@ -93,7 +93,7 @@ class InvoiceJournalPostingService
                     $goodsNet += $net;
                     // Inventory unit costs are stored to two decimal places;
                     // post the exact value represented by the stock ledger.
-                    $unitCost = round($net / (float) $line->quantity, 2);
+                    $unitCost = round(($net / 100) / (float) $line->quantity, 2);
                     $goodsInventoryValue += $this->toCents(round((float) $line->quantity * $unitCost, 2));
                 } else {
                     $serviceNet += $net;
@@ -104,6 +104,9 @@ class InvoiceJournalPostingService
                 $addLine('1200', $goodsInventoryValue, 0, null, 'افزایش بهای موجودی کالا');
             }
             $inventoryRoundingDifference = $goodsInventoryValue - $goodsNet;
+            if ($inventoryRoundingDifference !== 0 && ! $accounts->has('3900')) {
+                throw new DomainException('برای ثبت اختلاف گرد کردن بهای موجودی، حساب تعدیلات موجودی با کد 3900 باید فعال باشد.');
+            }
             if ($inventoryRoundingDifference > 0) {
                 $addLine('3900', 0, $inventoryRoundingDifference, null, 'تعدیل گرد کردن بهای واحد موجودی خرید');
             } elseif ($inventoryRoundingDifference < 0) {
