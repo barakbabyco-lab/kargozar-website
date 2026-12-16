@@ -32,6 +32,17 @@ class PurchaseInvoiceController extends Controller
         return response()->json(['data' => $record]);
     }
 
+    public function reverse(Request $request, int $invoice, InvoicePostingService $posting): JsonResponse
+    {
+        $validated = $request->validate([
+            'reversal_date' => ['nullable', 'date'],
+        ]);
+        $businessId = (int) $request->attributes->get('current_business')->id;
+        $record = $posting->reversePurchase($businessId, $invoice, $validated['reversal_date'] ?? now()->toDateString());
+
+        return response()->json(['data' => $record], 200);
+    }
+
     public function issue(Request $request, int $invoice, InvoicePostingService $posting): JsonResponse
     {
         $businessId = (int) $request->attributes->get('current_business')->id;
