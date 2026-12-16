@@ -27,6 +27,12 @@ class BusinessChequeController extends Controller
         if ($request->filled('type') && in_array($request->query('type'), ['received', 'issued'], true)) {
             $query->where('type', $request->query('type'));
         }
+        if ($request->filled('instrument_type') && in_array($request->query('instrument_type'), ['cheque', 'promissory_note'], true)) {
+            $query->where('instrument_type', $request->query('instrument_type'));
+        }
+        if ($request->filled('purpose') && in_array($request->query('purpose'), ['standard', 'guarantee'], true)) {
+            $query->where('purpose', $request->query('purpose'));
+        }
         if ($request->filled('status') && in_array($request->query('status'), ['registered', 'deposited', 'cleared', 'returned', 'cancelled'], true)) {
             $query->where('status', $request->query('status'));
         }
@@ -38,12 +44,14 @@ class BusinessChequeController extends Controller
     {
         $validator = Validator::make($request->all(), [
             'type' => ['required', 'in:received,issued'],
+            'instrument_type' => ['sometimes', 'in:cheque,promissory_note'],
+            'purpose' => ['sometimes', 'in:standard,guarantee'],
             'cash_account_id' => ['required', 'integer'],
             'party_id' => ['required', 'integer'],
             'invoice_id' => ['required', 'integer'],
             'allocation_type' => ['nullable', 'in:invoice,opening_balance'],
             'cheque_number' => ['required', 'string', 'max:64'],
-            'bank_name' => ['required', 'string', 'max:160'],
+            'bank_name' => ['nullable', 'required_if:instrument_type,cheque', 'required_without:instrument_type', 'string', 'max:160'],
             'branch' => ['nullable', 'string', 'max:160'],
             'account_number' => ['nullable', 'string', 'max:64'],
             'amount' => ['required', 'numeric', 'gt:0', 'max:999999999999999999'],
@@ -64,7 +72,7 @@ class BusinessChequeController extends Controller
         if (! BusinessParty::query()->where('business_id', $businessId)->whereKey($data['party_id'])->exists()) {
             return response()->json(['error' => ['code' => 'PARTY_NOT_FOUND', 'message' => 'طرف‌حساب متعلق به این کسب‌وکار پیدا نشد.']], 422);
         }
-        if (BusinessCheque::query()->where('business_id', $businessId)->where('type', $data['type'])->where('cheque_number', $data['cheque_number'])->exists()) {
+        if (BusinessCheque::query()->where('business_id', $businessId)->where('type', $data['type'])->where('instrument_type', $data['instrument_type'] ?? 'cheque')->where('cheque_number', $data['cheque_number'])->exists()) {
             return response()->json(['error' => ['code' => 'DUPLICATE_CHEQUE_NUMBER', 'message' => 'این شماره چک قبلاً برای همین نوع ثبت شده است.']], 409);
         }
 
@@ -95,6 +103,8 @@ class BusinessChequeController extends Controller
                 'business_id' => $businessId,
                 'number' => $sequences->next($businessId, 'cheque'),
                 'type' => $data['type'],
+                'instrument_type' => $data['instrument_type'] ?? 'cheque',
+                'purpose' => $data['purpose'] ?? 'standard',
                 'party_id' => $data['party_id'],
                 'cash_account_id' => $data['cash_account_id'],
                 'treasury_document_id' => $treasuryDocumentId,
@@ -111,6 +121,16 @@ class BusinessChequeController extends Controller
         });
 
         return response()->json(['data' => $record], 201);
+    }
+
+    public function show(Request $request, int $cheque): JsonResponse
+    {
+        $record = BusinessCheque::query()
+            ->where('business_id', $request->attributes->get('current_business')->id)
+            ->with(['party:id,name', 'cashAccount:id,name,type', 'treasuryDocument:id,number,status'])
+            ->findOrFail($cheque);
+
+        return response()->json(['data' => $record]);
     }
 
     public function transition(
