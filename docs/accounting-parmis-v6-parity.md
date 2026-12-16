@@ -21,8 +21,10 @@ Baseline: the official Parmis Star web accounting subsystem feature catalogue (v
 
 ## Partial or not yet implemented
 
-- [ ] Multi-currency accounting and exchange-rate differences (catalogue includes 14 currencies).
-- [ ] 10-column and 12-column trial-balance layouts; current report is 8-column.
+- [x] Multi-currency foundation: business currency registry, date-effective exchange rates, foreign amounts and base-currency equivalents on manual journals and invoices, separate foreign-currency values on journal lines and trial-balance currency detail.
+- [x] Foreign-currency receipts/payments: invoice allocations are kept in invoice currency, base carrying values are posted to the ledger, and realized exchange gains/losses are posted to dedicated accounts.
+- [ ] Period-end foreign-currency revaluation and unrealized FX gains/losses; validate the remaining 14-currency behaviours against the deployed Parmis edition.
+- [ ] 10-column and 12-column trial-balance layouts; the current base-currency report retains its 8-column layout and shows foreign-currency balances separately. Exact Parmis column definitions are not present in the public feature catalogue and must be checked against a report sample before matching the layouts.
 - [ ] Per-user access restrictions for selected accounts and accounting documents.
 - [ ] Bulk status changes for manual journal entries.
 - [ ] Official-style print layouts for ledgers and journals, including sequential print.
