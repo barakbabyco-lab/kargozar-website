@@ -115,6 +115,7 @@ Route::prefix('v1')->group(function (): void {
             Route::get('party-balances', [JournalEntryController::class, 'partyBalances']);
             Route::get('account-reconciliation', [JournalEntryController::class, 'reconciliation']);
             Route::get('journal-entries/{entry}', [JournalEntryController::class, 'show']);
+            Route::get('items/{item}/inventory-card', [InventoryDocumentController::class, 'card']);
             Route::get('inventory-balances', [InventoryDocumentController::class, 'balances']);
             Route::get('cash-accounts', [CashAccountController::class, 'index']);
             Route::post('cash-accounts', [CashAccountController::class, 'store']);
