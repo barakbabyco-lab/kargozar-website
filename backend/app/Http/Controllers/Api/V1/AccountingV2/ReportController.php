@@ -4,7 +4,6 @@ namespace App\Http\Controllers\Api\V1\AccountingV2;
 
 use App\Http\Controllers\Controller;
 use App\Models\AccountingV2\Account;
-use Illuminate\Database\Query\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -24,7 +23,7 @@ class ReportController extends Controller
                 $entry->where('status', 'posted')->when($filters['to'] ?? null, fn ($q, $date) => $q->whereDate('entry_date', '<=', $date));
             })], 'debit')
             ->withSum(['journalLines as credit_total' => fn ($q) => $q->whereHas('entry', function ($entry) use ($filters): void {
-                $entry->where('status', 'posted')->when($filters['from'] ?? null, fn ($q, $date) => $q->whereDate('entry_date', '>=', $date))->when($filters['to'] ?? null, fn ($q, $date) => $q->whereDate('entry_date', '<=', $date));
+                $entry->where('status', 'posted')->when($filters['to'] ?? null, fn ($q, $date) => $q->whereDate('entry_date', '<=', $date));
             })], 'credit')
             ->orderBy('code')->get()
             ->map(function (Account $account): array {
