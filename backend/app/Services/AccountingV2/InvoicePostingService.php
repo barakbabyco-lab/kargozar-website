@@ -209,7 +209,7 @@ class InvoicePostingService
             $original = JournalEntry::query()->where('business_id', $businessId)
                 ->with('lines')->lockForUpdate()->findOrFail($invoice->journal_entry_id);
             $this->inventory->reversePurchase($invoice);
-            $cashAccount = $this->cashAccounts->defaultAccount($businessId);
+            $cashAccount = $this->cashAccounts->resolve($businessId, $invoice->cash_account_id);
             $cashIn = round((float) $original->lines->where('account_id', $cashAccount->account_id)->sum('credit'), 2);
             if ($cashIn > 0) {
                 $cashAccount->current_balance = round((float) $cashAccount->current_balance + $cashIn, 2);
