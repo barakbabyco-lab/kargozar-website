@@ -390,6 +390,64 @@ class AccountingV2ApiTest extends TestCase
         ]);
     }
 
+    public function test_sales_invoice_uses_selected_bank_account_for_cash_settlement(): void
+    {
+        $party = Party::query()->create([
+            'business_id' => $this->business->id,
+            'code' => 1,
+            'name' => 'مشتری بانکی',
+            'kind' => 'customer',
+            'is_active' => true,
+        ]);
+        $item = Item::query()->create([
+            'business_id' => $this->business->id,
+            'code' => 1,
+            'name' => 'خدمت بانکی',
+            'kind' => 'service',
+            'unit' => 'خدمت',
+            'sale_price' => 100000,
+            'purchase_price' => 0,
+            'tax_rate' => 0,
+            'tracks_inventory' => false,
+            'is_active' => true,
+        ]);
+        $bank = app(\App\Services\AccountingV2\CashAccountBootstrapService::class)->create(
+            $this->business->id,
+            'بانک منتخب',
+            'bank',
+            0,
+            'بانک آزمون',
+            '987654',
+        );
+
+        $created = $this->withHeaders($this->businessHeaders())
+            ->postJson('/api/v1/accounting-v2/sales-invoices', [
+                'party_id' => $party->id,
+                'cash_account_id' => $bank->id,
+                'invoice_date' => '2026-12-17',
+                'settlement_type' => 'cash',
+                'lines' => [['item_id' => $item->id, 'quantity' => 1]],
+            ])
+            ->assertCreated();
+
+        $invoiceId = $created->json('data.id');
+        $this->withHeaders($this->businessHeaders())
+            ->postJson('/api/v1/accounting-v2/sales-invoices/'.$invoiceId.'/issue')
+            ->assertOk();
+
+        $bank->refresh();
+        $this->assertSame('100000.00', $bank->current_balance);
+        $this->assertDatabaseMissing('accounting_v2_cash_accounts', [
+            'business_id' => $this->business->id,
+            'is_default' => true,
+        ]);
+        $this->assertDatabaseHas('accounting_v2_journal_lines', [
+            'business_id' => $this->business->id,
+            'account_id' => $bank->account_id,
+            'debit' => 100000,
+        ]);
+    }
+
     public function test_issuing_credit_purchase_invoice_posts_inventory_and_payable(): void
     {
         $supplier = Party::query()->create([
