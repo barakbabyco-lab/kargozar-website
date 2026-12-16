@@ -74,8 +74,8 @@ class AccountingTreasuryTest extends TestCase
         $this->assertDatabaseHas('journal_entry_lines',['journal_entry_id'=>$openingEntry->id,'business_account_id'=>$equityAccountId,'credit'=>'5000.00']);
 
         $secondCash = $this->withToken($token)->withHeaders($headers)->postJson('/api/v1/accounting/cash-accounts', [
-            'name' => 'صندوق مقصد انتقال',
-            'type' => 'cash',
+            'name' => 'تنخواه مقصد انتقال',
+            'type' => 'petty_cash',
             'opening_balance' => 0,
         ])->assertCreated();
         $secondCashId = $secondCash->json('data.id');
