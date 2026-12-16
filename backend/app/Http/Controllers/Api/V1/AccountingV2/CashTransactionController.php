@@ -22,6 +22,10 @@ class CashTransactionController extends Controller
 
     public function store(Request $request, CashTransactionService $transactions): JsonResponse
     {
+        $membership = $request->attributes->get('business_membership');
+        if (! $membership || ! in_array($membership->role, ['owner', 'admin', 'accountant', 'finance'], true)) {
+            return response()->json(['error' => ['code' => 'CASH_TRANSACTION_FORBIDDEN', 'message' => 'مجوز ثبت عملیات خزانه را ندارید.']], 403);
+        }
         $businessId = (int) $request->attributes->get('current_business')->id;
         $record = $transactions->create($businessId, $request->all());
 
