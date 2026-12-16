@@ -51,6 +51,7 @@ class PurchaseInvoiceDraftService
             'payment_terms.*.amount' => ['required_with:payment_terms', 'numeric', 'gt:0'],
             'payment_terms.*.description' => ['nullable', 'string', 'max:191'],
         ])->validate();
+        app(PeriodGuard::class)->assertOpen($businessId, $input['invoice_date']);
 
         return DB::transaction(function () use ($businessId, $input, $invoiceId): PurchaseInvoice {
             $business = Business::query()->findOrFail($businessId);
