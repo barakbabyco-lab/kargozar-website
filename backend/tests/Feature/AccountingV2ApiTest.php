@@ -769,6 +769,35 @@ class AccountingV2ApiTest extends TestCase
             ->assertJsonPath('error.code', 'CHART_EDIT_FORBIDDEN');
     }
 
+    public function test_customer_opening_balance_creates_party_dimension_journal(): void
+    {
+        $created = $this->withHeaders($this->businessHeaders())
+            ->postJson('/api/v1/accounting-v2/parties', [
+                'name' => 'مشتری دارای مانده',
+                'kind' => 'customer',
+                'opening_debit' => 175000,
+                'opening_credit' => 0,
+            ])
+            ->assertCreated();
+
+        $partyId = $created->json('data.id');
+        $journal = \App\Models\AccountingV2\JournalEntry::query()
+            ->where('business_id', $this->business->id)
+            ->where('source_type', 'party_opening_balance')
+            ->where('source_id', $partyId)->firstOrFail();
+        $this->assertEquals(175000.00, (float) $journal->lines()->sum('debit'));
+        $this->assertEquals(175000.00, (float) $journal->lines()->sum('credit'));
+
+        $receivableId = \App\Models\AccountingV2\Account::query()
+            ->where('business_id', $this->business->id)->where('code', '1200')->value('id');
+        $this->assertSame($partyId, $journal->lines()->where('account_id', $receivableId)->value('party_id'));
+
+        $this->withHeaders($this->businessHeaders())
+            ->patchJson('/api/v1/accounting-v2/parties/'.$partyId, ['opening_debit' => 200000])
+            ->assertUnprocessable()
+            ->assertJsonPath('error.code', 'OPENING_BALANCE_IMMUTABLE');
+    }
+
     public function test_financial_reports_return_business_scoped_balances(): void
     {
         $cash = \App\Models\AccountingV2\Account::query()->create([
