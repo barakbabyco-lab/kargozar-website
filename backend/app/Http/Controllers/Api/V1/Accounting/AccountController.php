@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1\Accounting;
 
 use App\Http\Controllers\Controller;
 use App\Models\BusinessAccount;
+use App\Services\Accounting\AccountingAccessService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -16,10 +17,12 @@ class AccountController extends Controller
         return (int) $request->attributes->get('current_business')->id;
     }
 
-    public function index(Request $request): JsonResponse
+    public function index(Request $request, AccountingAccessService $access): JsonResponse
     {
-        $rows = BusinessAccount::query()
-            ->where('business_id', $this->businessId($request))
+        $query = BusinessAccount::query()
+            ->where('business_id', $this->businessId($request));
+        $access->applyAccountVisibility($query, $request, 'business_accounts.id');
+        $rows = $query
             ->with('parent:id,code,name')
             ->withCount('children')
             ->orderBy('code')
