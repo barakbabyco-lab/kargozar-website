@@ -622,6 +622,70 @@ class AccountingV2ApiTest extends TestCase
             ->assertJsonPath('error.code', 'CHART_EDIT_FORBIDDEN');
     }
 
+    public function test_financial_reports_return_business_scoped_balances(): void
+    {
+        $cash = \App\Models\AccountingV2\Account::query()->create([
+            'business_id' => $this->business->id,
+            'code' => '1000',
+            'name' => 'صندوق',
+            'category' => 'asset',
+            'normal_balance' => 'debit',
+            'is_system' => false,
+            'allow_posting' => true,
+            'is_active' => true,
+        ]);
+        $sales = \App\Models\AccountingV2\Account::query()->create([
+            'business_id' => $this->business->id,
+            'code' => '4000',
+            'name' => 'فروش',
+            'category' => 'revenue',
+            'normal_balance' => 'credit',
+            'is_system' => false,
+            'allow_posting' => true,
+            'is_active' => true,
+        ]);
+        $entry = \App\Models\AccountingV2\JournalEntry::query()->create([
+            'business_id' => $this->business->id,
+            'number' => 1,
+            'entry_date' => '2026-12-17',
+            'source_type' => 'test',
+            'source_id' => 1,
+            'status' => 'posted',
+            'description' => 'ثبت آزمایشی گزارش‌ها',
+            'posted_at' => now(),
+        ]);
+        $entry->lines()->createMany([
+            ['business_id' => $this->business->id, 'account_id' => $cash->id, 'position' => 1, 'debit' => 250000, 'credit' => 0],
+            ['business_id' => $this->business->id, 'account_id' => $sales->id, 'position' => 2, 'debit' => 0, 'credit' => 250000],
+        ]);
+
+        $this->withHeaders($this->businessHeaders())
+            ->getJson('/api/v1/accounting-v2/reports/trial-balance?from=2026-12-01&to=2026-12-31')
+            ->assertOk()
+            ->assertJsonPath('data.0.code', '1000')
+            ->assertJsonPath('data.0.debit_balance', 250000)
+            ->assertJsonPath('data.1.credit_balance', 250000);
+
+        $this->withHeaders($this->businessHeaders())
+            ->getJson('/api/v1/accounting-v2/reports/income-statement?from=2026-12-01&to=2026-12-31')
+            ->assertOk()
+            ->assertJsonPath('totals.revenue', 250000)
+            ->assertJsonPath('totals.net_income', 250000);
+
+        $this->withHeaders($this->businessHeaders())
+            ->getJson('/api/v1/accounting-v2/reports/balance-sheet?to=2026-12-31')
+            ->assertOk()
+            ->assertJsonPath('totals.assets', 250000)
+            ->assertJsonPath('totals.current_earnings', 250000)
+            ->assertJsonPath('totals.liabilities_and_equity', 250000);
+
+        $this->withHeaders($this->businessHeaders())
+            ->getJson('/api/v1/accounting-v2/reports/general-ledger?account_id='.$cash->id.'&from=2026-12-01&to=2026-12-31')
+            ->assertOk()
+            ->assertJsonPath('data.0.debit', 250000)
+            ->assertJsonPath('data.0.balance', 250000);
+    }
+
     public function test_business_context_rejects_an_unrelated_business(): void
     {
         $other = Business::query()->create([
