@@ -181,5 +181,34 @@ class AccountingJournalWorkflowTest extends TestCase
             'project_id' => $projectId,
         ]);
         $this->assertSame(1, DB::table('journal_entries')->where('business_id', $business->id)->count());
+
+        $this->withToken($token)->withHeaders($headers)
+            ->postJson('/api/v1/accounting/journal-entries/'.$entryId.'/reverse')
+            ->assertOk()->assertJsonPath('data.status', 'reversed');
+        $this->withToken($token)->withHeaders($headers)
+            ->getJson('/api/v1/accounting/trial-balance')
+            ->assertOk()
+            ->assertJsonPath('summary.total_debit', '0.00')
+            ->assertJsonPath('summary.total_credit', '0.00');
+        $this->withToken($token)->withHeaders($headers)
+            ->getJson('/api/v1/accounting/analytic-dimensions/cost-centers/'.$costCenterId.'/ledger')
+            ->assertOk()
+            ->assertJsonPath('closing_balance', '0.00');
+        $this->assertDatabaseHas('journal_entries', [
+            'business_id' => $business->id,
+            'source_type' => 'manual_journal_reversal',
+            'source_id' => $entryId,
+            'status' => 'posted',
+        ]);
+        $this->assertDatabaseHas('journal_entry_lines', [
+            'business_account_id' => $debitAccount,
+            'cost_center_id' => $costCenterId,
+            'project_id' => $projectId,
+            'credit' => '130000.00',
+        ]);
+        $this->withToken($token)->withHeaders($headers)
+            ->postJson('/api/v1/accounting/journal-entries/'.$entryId.'/reverse')
+            ->assertStatus(409)->assertJsonPath('error.code', 'JOURNAL_NOT_REVERSIBLE');
+        $this->assertSame(2, DB::table('journal_entries')->where('business_id', $business->id)->count());
     }
 }
