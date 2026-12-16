@@ -69,6 +69,9 @@ class JournalEntryController extends Controller
             if ($validParties !== $partyIds->count()) {
                 return response()->json(['error' => ['code' => 'PARTY_NOT_FOUND', 'message' => 'یکی از طرف‌حساب‌ها متعلق به این کسب‌وکار نیست.']], 422);
             }
+            if (BusinessParty::query()->where('business_id', $businessId)->whereIn('parent_id', $partyIds)->exists()) {
+                return response()->json(['error' => ['code' => 'PARTY_GROUP_NOT_POSTABLE', 'message' => 'برای ثبت سند باید تفصیلی نهایی را انتخاب کنید؛ گروه تفصیلی قابل ثبت نیست.']], 422);
+            }
         }
 
         $costCenterIds = collect($validated['lines'])->pluck('cost_center_id')->filter()->unique()->values();
