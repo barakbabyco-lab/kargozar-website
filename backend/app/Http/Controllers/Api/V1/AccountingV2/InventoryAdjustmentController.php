@@ -32,6 +32,10 @@ class InventoryAdjustmentController extends Controller
 
     public function store(Request $request, InventoryAdjustmentService $adjustments): JsonResponse
     {
+        $membership = $request->attributes->get('business_membership');
+        if (! $membership || ! in_array($membership->role, ['owner', 'admin', 'accountant', 'inventory'], true)) {
+            return response()->json(['error' => ['code' => 'INVENTORY_POST_FORBIDDEN', 'message' => 'مجوز ثبت تعدیل موجودی را ندارید.']], 403);
+        }
         $businessId = (int) $request->attributes->get('current_business')->id;
         $record = $adjustments->createDraft($businessId, $request->all());
 
