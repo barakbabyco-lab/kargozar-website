@@ -398,7 +398,7 @@ jobs:
           elif kind == "views" and sys.argv[2].endswith("login.blade.php"):
               required=["const API='/api/v1'","test_mode","location.replace('/accounting')","توکن ورود موجود است"]
           elif kind == "views":
-              required=['id="mainDashboard"',"function showStartupError","async function init()","loadBusinesses()"]
+              required=['id="mainDashboard"',"function showStartupError","async function init()","loadBusinesses()","function showDocumentDialog(","async function renderInventory()","async function renderHome()",'id="invoiceTotals"',"Accounting workspace visual system","Native accounting document detail dialog"]
           else:
               required=[]
           missing=[x for x in required if x not in live]
