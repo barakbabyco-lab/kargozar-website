@@ -181,11 +181,24 @@ class AccountingJournalWorkflowTest extends TestCase
             'project_id' => $projectId,
         ]);
         $this->assertSame(1, DB::table('journal_entries')->where('business_id', $business->id)->count());
+        $this->withToken($token)->withHeaders($headers)->getJson('/api/v1/accounting/journal-book')
+            ->assertOk()->assertJsonPath('summary.entry_count', 1)
+            ->assertJsonPath('summary.line_count', 2)
+            ->assertJsonPath('summary.total_debit', '130000.00')
+            ->assertJsonPath('summary.total_credit', '130000.00');
+
 
         $this->withToken($token)->withHeaders($headers)
             ->postJson('/api/v1/accounting/journal-entries/'.$entryId.'/reverse')
             ->assertOk()->assertJsonPath('data.status', 'posted');
         $this->assertNotNull(DB::table('journal_entries')->where('id', $entryId)->value('reversed_at'));
+        $this->withToken($token)->withHeaders($headers)->getJson('/api/v1/accounting/journal-book')
+            ->assertOk()->assertJsonPath('summary.entry_count', 2)
+            ->assertJsonPath('summary.line_count', 4)
+            ->assertJsonPath('summary.total_debit', '260000.00')
+            ->assertJsonPath('summary.total_credit', '260000.00')
+            ->assertJsonPath('data.data.0.is_reversed', true);
+
         $this->withToken($token)->withHeaders($headers)
             ->getJson('/api/v1/accounting/trial-balance')
             ->assertOk()
