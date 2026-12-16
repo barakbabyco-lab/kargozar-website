@@ -118,6 +118,49 @@ class AccountingV2ApiTest extends TestCase
             ->assertSee('background:#fff');
     }
 
+    public function test_purchase_api_returns_white_print_layout_with_supplier_as_vendor(): void
+    {
+        $supplier = Party::query()->create([
+            'business_id' => $this->business->id,
+            'code' => 1,
+            'name' => 'تأمین‌کننده چاپ',
+            'kind' => 'supplier',
+            'is_active' => true,
+        ]);
+        $item = Item::query()->create([
+            'business_id' => $this->business->id,
+            'code' => 1,
+            'name' => 'کالای خرید',
+            'kind' => 'goods',
+            'unit' => 'عدد',
+            'sale_price' => 150000,
+            'purchase_price' => 90000,
+            'tax_rate' => 0,
+            'tracks_inventory' => true,
+            'is_active' => true,
+        ]);
+
+        $response = $this->withHeaders($this->businessHeaders())
+            ->postJson('/api/v1/accounting-v2/purchase-invoices', [
+                'party_id' => $supplier->id,
+                'invoice_date' => '2026-12-17',
+                'settlement_type' => 'cash',
+                'lines' => [['item_id' => $item->id, 'quantity' => 2]],
+            ])
+            ->assertCreated()
+            ->assertJsonPath('data.grand_total', '180000.00');
+
+        $invoiceId = $response->json('data.id');
+
+        $this->withHeaders($this->businessHeaders())
+            ->get('/api/v1/accounting-v2/purchase-invoices/'.$invoiceId.'/print')
+            ->assertOk()
+            ->assertSee('فاکتور خرید')
+            ->assertSee('تأمین‌کننده چاپ')
+            ->assertSee('کالای خرید')
+            ->assertSee('خریدار');
+    }
+
     public function test_non_owner_cannot_override_saved_item_pricing(): void
     {
         $party = Party::query()->create([
