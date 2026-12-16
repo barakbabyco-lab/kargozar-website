@@ -17,6 +17,11 @@ class JournalEntry extends Model
         return ['entry_date' => 'date', 'posted_at' => 'datetime'];
     }
 
+    public function attachments(): HasMany
+    {
+        return $this->hasMany(JournalEntryAttachment::class);
+    }
+
     public function lines(): HasMany
     {
         return $this->hasMany(JournalEntryLine::class);
