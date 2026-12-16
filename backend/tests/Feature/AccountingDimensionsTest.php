@@ -129,17 +129,19 @@ class AccountingDimensionsTest extends TestCase
     public function test_chart_of_accounts_rejects_parent_from_another_business(): void
     {
         [$business, $token] = $this->businessContext('09128880106');
-        [$otherBusiness, $otherToken] = $this->businessContext('09128880107');
-        $otherGroup = $this->withToken($otherToken)->withHeaders(['X-Business-Id' => (string) $otherBusiness->id])
-            ->postJson('/api/v1/accounting/accounts', [
-                'code' => '1200', 'name' => 'گروه خارجی', 'category' => 'asset',
-                'normal_balance' => 'debit', 'allow_posting' => false,
-            ])->assertCreated();
+        [$otherBusiness] = $this->businessContext('09128880107');
+        // Seed the foreign parent directly so this test does not switch Sanctum identities
+        // midway through one test case; the request itself must remain authenticated as owner.
+        $otherGroupId = DB::table('business_accounts')->insertGetId([
+            'business_id' => $otherBusiness->id, 'code' => '1200', 'name' => 'گروه خارجی',
+            'category' => 'asset', 'normal_balance' => 'debit', 'is_system' => false,
+            'is_active' => true, 'allow_posting' => false, 'created_at' => now(), 'updated_at' => now(),
+        ]);
 
         $this->withToken($token)->withHeaders(['X-Business-Id' => (string) $business->id])
             ->postJson('/api/v1/accounting/accounts', [
                 'code' => '1201', 'name' => 'حساب وابسته', 'category' => 'asset',
-                'normal_balance' => 'debit', 'parent_id' => $otherGroup->json('data.id'),
+                'normal_balance' => 'debit', 'parent_id' => $otherGroupId,
             ])->assertStatus(422)->assertJsonPath('error.code', 'INVALID_ACCOUNT_PARENT');
     }
 
