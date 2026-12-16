@@ -154,7 +154,7 @@ class AccountingDimensionsTest extends TestCase
     public function test_journal_templates_are_business_scoped_and_reusable(): void
     {
         [$business, $token] = $this->businessContext('09128880115');
-        [$otherBusiness] = $this->businessContext('09128880116');
+        [$otherBusiness, $otherToken] = $this->businessContext('09128880116');
         $headers = ['X-Business-Id' => (string) $business->id];
         $accountId = DB::table('business_accounts')->where('business_id', $business->id)->where('code', '1100')->value('id');
         $offsetAccountId = DB::table('business_accounts')->where('business_id', $business->id)->where('code', '4100')->value('id');
@@ -176,10 +176,10 @@ class AccountingDimensionsTest extends TestCase
             ->assertOk()->assertJsonCount(1, 'data')
             ->assertJsonPath('data.0.lines.0.account_id', $accountId);
 
-        $this->withToken($token)->withHeader('X-Business-Id', (string) $otherBusiness->id)
+        $this->withToken($otherToken)->withHeader('X-Business-Id', (string) $otherBusiness->id)
             ->getJson('/api/v1/accounting/journal-templates')
             ->assertOk()->assertJsonCount(0, 'data');
-        $this->withToken($token)->withHeader('X-Business-Id', (string) $otherBusiness->id)
+        $this->withToken($otherToken)->withHeader('X-Business-Id', (string) $otherBusiness->id)
             ->deleteJson('/api/v1/accounting/journal-templates/'.$templateId)
             ->assertNotFound();
 
