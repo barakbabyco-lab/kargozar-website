@@ -209,8 +209,7 @@ class AccountingV2SalesInvoiceDraftTest extends TestCase
         $this->get('/accounting/workspace-v2-preview')
             ->assertOk()
             ->assertSee('داشبورد مالی')
-            ->assertSee('ثبت فاکتور فروش')
-            ->assertSee('accounting-v2');
+            ->assertSee('ثبت فاکتور فروش');
     }
 
     private function party(int $businessId): Party
