@@ -89,6 +89,7 @@ Route::prefix('v1')->group(function (): void {
             Route::apiResource('parties', PartyController::class);
             Route::apiResource('items', ItemController::class);
             Route::apiResource('warehouses', WarehouseController::class);
+            Route::get('analytic-dimensions/{kind}/{dimension}/ledger', [AnalyticDimensionController::class, 'ledger'])->whereIn('kind', ['cost-centers', 'projects']);
             Route::get('analytic-dimensions/{kind}', [AnalyticDimensionController::class, 'index'])->whereIn('kind', ['cost-centers', 'projects']);
             Route::post('analytic-dimensions/{kind}', [AnalyticDimensionController::class, 'store'])->whereIn('kind', ['cost-centers', 'projects']);
             Route::patch('analytic-dimensions/{kind}/{dimension}', [AnalyticDimensionController::class, 'update'])->whereIn('kind', ['cost-centers', 'projects']);
