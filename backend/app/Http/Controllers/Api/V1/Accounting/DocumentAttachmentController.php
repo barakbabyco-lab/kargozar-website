@@ -36,7 +36,18 @@ class DocumentAttachmentController extends Controller
             ->where('document_id', $validated['document_id'])
             ->with('uploadedBy:id,full_name')
             ->orderBy('created_at')
-            ->get(['id', 'business_id', 'document_type', 'document_id', 'original_name', 'mime_type', 'size_bytes', 'description', 'uploaded_by_customer_id', 'created_at']);
+            ->get(['id', 'business_id', 'document_type', 'document_id', 'original_name', 'mime_type', 'size_bytes', 'description', 'uploaded_by_customer_id', 'created_at'])
+            ->map(fn (BusinessDocumentAttachment $attachment): array => [
+                'id' => $attachment->id,
+                'document_type' => $attachment->document_type,
+                'document_id' => $attachment->document_id,
+                'original_name' => $attachment->original_name,
+                'mime_type' => $attachment->mime_type,
+                'size_bytes' => $attachment->size_bytes,
+                'description' => $attachment->description,
+                'uploaded_by' => $attachment->uploadedBy?->full_name,
+                'created_at' => $attachment->created_at,
+            ]);
 
         return response()->json(['data' => $attachments]);
     }
