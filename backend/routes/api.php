@@ -10,6 +10,7 @@ use App\Http\Controllers\Api\V1\Accounting\PartyController;
 use App\Http\Controllers\Api\V1\Accounting\WarehouseController;
 use App\Http\Controllers\Api\V1\Accounting\InventoryDocumentController;
 use App\Http\Controllers\Api\V1\Accounting\JournalEntryController;
+use App\Http\Controllers\Api\V1\Accounting\JournalTemplateController;
 use App\Http\Controllers\Api\V1\Accounting\AccountController;
 use App\Http\Controllers\Api\V1\Accounting\AccountingDimensionController;
 use App\Http\Controllers\Api\V1\Accounting\AccountingPeriodController;
@@ -109,6 +110,9 @@ Route::prefix('v1')->group(function (): void {
             Route::delete('accounts/{account}', [AccountController::class, 'destroy']);
             Route::get('general-ledger', [JournalEntryController::class, 'generalLedger']);
             Route::get('party-ledger', [JournalEntryController::class, 'partyLedger']);
+            Route::get('journal-templates', [JournalTemplateController::class, 'index']);
+            Route::post('journal-templates', [JournalTemplateController::class, 'store']);
+            Route::delete('journal-templates/{template}', [JournalTemplateController::class, 'destroy']);
             Route::get('journal-entries', [JournalEntryController::class, 'index']);
             Route::post('journal-entries', [JournalEntryController::class, 'store']);
             Route::get('trial-balance', [JournalEntryController::class, 'trialBalance']);
