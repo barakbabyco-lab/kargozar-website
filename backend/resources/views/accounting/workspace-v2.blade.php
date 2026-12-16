@@ -82,7 +82,48 @@ async function showJournal(id){try{const r=await api('/accounting-v2/journal-ent
 async function printJournal(id){const w=window.open('about:blank','_blank');if(!w){alert('مرورگر پنجره چاپ را مسدود کرد.');return}try{const headers={'Authorization':'Bearer '+(localStorage.getItem(tokenKey)||''),'X-Business-Id':String(activeBusinessId),'Accept':'text/html'};const r=await fetch(API+'/accounting-v2/journal-entries/'+id+'/print',{headers});if(!r.ok)throw new Error('دریافت نسخه چاپی سند ناموفق بود.');const blob=await r.blob();w.location.href=URL.createObjectURL(blob)}catch(e){w.close();alert(e.message)}}
 async function loadPurchaseList(){try{await loadInvoices();$('purchaseRows').innerHTML=purchaseInvoices.map(x=>'<tr><td>'+digits(x.number)+'</td><td>'+esc(x.invoice_date)+'</td><td>'+esc(x.party?.name||'—')+'</td><td>'+money(x.grand_total)+'</td><td><span class="tag">'+({draft:'پیش‌نویس',issued:'قطعی',reversed:'برگشت‌شده'}[x.status]||x.status)+'</span></td><td><button class="btn" data-purchase-print="'+x.id+'">چاپ</button> '+(x.status==='draft'?'<button class="btn red" data-issue-purchase="'+x.id+'">قطعی‌سازی</button>':(x.status==='issued'?'<button class="btn" data-reverse-purchase="'+x.id+'">برگشت</button>':''))+'</td></tr>').join('')||'<tr><td colspan="6" class="empty">فاکتور خریدی ثبت نشده است.</td></tr>';document.querySelectorAll('[data-purchase-print]').forEach(b=>b.onclick=()=>printDocument('purchase',b.dataset.purchasePrint));document.querySelectorAll('[data-issue-purchase]').forEach(b=>b.onclick=()=>issueInvoice('purchase',b.dataset.issuePurchase));document.querySelectorAll('[data-reverse-purchase]').forEach(b=>b.onclick=()=>reverseInvoice('purchase',b.dataset.reversePurchase))}catch(e){$('purchaseRows').innerHTML='<tr><td colspan="6" class="error">'+esc(e.message)+'</td></tr>'}}
 async function loadReports(){try{const r=await api('/accounting-v2/accounts');reportAccounts=r.data||[];$('reportAccount').innerHTML='<option value="">انتخاب حساب</option>'+reportAccounts.map(a=>'<option value="'+a.id+'">'+esc(a.code)+' - '+esc(a.name)+'</option>').join('');$('reportFrom').value='';$('reportTo').value=new Date().toISOString().slice(0,10)}catch(e){$('reportStatus').textContent=e.message;$('reportStatus').className='status error'}}
-async function runReport(type){const status=$('reportStatus'),result=$('reportResult');status.textContent='در حال تهیه گزارش…';status.className='status';const params=new URLSearchParams();if($('reportFrom').value)params.set('from',$('reportFrom').value);if($('reportTo').value)params.set('to',$('reportTo').value);if(type==='general-ledger'){if(!$('reportAccount').value){status.textContent='برای دفتر کل، ابتدا یک حساب انتخاب کنید.';status.className='status error';return}params.set('account_id',$('reportAccount').value)}try{const r=await api('/accounting-v2/reports/'+type+'?'+params.toString());let rows=[],headers=[],totals='';if(type==='trial-balance'){rows=r.data||[];headers=['کد حساب','عنوان حساب','بدهکار','بستانکار','مانده بدهکار','مانده بستانکار'];rows=rows.map(x=>[x.code,x.name,money(x.debit),money(x.credit),money(x.debit_balance),money(x.credit_balance)])}else if(type==='general-ledger'){rows=r.data||[];headers=['شماره سند','تاریخ','شرح','بدهکار','بستانکار','مانده'];rows=rows.map(x=>[digits(x.journal_number),x.entry_date,x.description,money(x.debit),money(x.credit),money(x.balance)]);totals='<h2>'+esc(r.account?.code||'')+' - '+esc(r.account?.name||'')+'</h2>'}else if(type==='income-statement'){rows=r.data||[];headers=['کد حساب','عنوان حساب','بدهکار','بستانکار'];rows=rows.map(x=>[x.code,x.name,money(x.debit),money(x.credit)]);totals='<div class="grid"><div class="card"><small>درآمد خالص</small><strong>'+money(r.totals?.revenue)+'</strong></div><div class="card"><small>هزینه خالص</small><strong>'+money(r.totals?.expenses)+'</strong></div><div class="card"><small>سود / زیان خالص</small><strong>'+money(r.totals?.net_income)+'</strong></div></div>'}else{rows=r.data||[];headers=['کد حساب','عنوان حساب','بدهکار','بستانکار'];rows=rows.map(x=>[x.code,x.name,money(x.debit),money(x.credit)]);totals='<div class="grid"><div class="card"><small>جمع دارایی‌ها</small><strong>'+money(r.totals?.assets)+'</strong></div><div class="card"><small>جمع بدهی‌ها</small><strong>'+money(r.totals?.liabilities)+'</strong></div><div class="card"><small>حقوق مالکانه</small><strong>'+money(r.totals?.equity)+'</strong></div><div class="card"><small>سود انباشته دوره جاری</small><strong>'+money(r.totals?.current_earnings)+'</strong></div></div>'}result.innerHTML=totals+'<div class="tablewrap"><table><thead><tr>'+headers.map(h=>'<th>'+h+'</th>').join('')+'</tr></thead><tbody>'+rows.map(row=>'<tr>'+row.map(v=>'<td>'+esc(v)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>'+(rows.length?'':'<div class="empty">برای بازه انتخاب‌شده داده‌ای وجود ندارد.</div>');status.textContent='گزارش با موفقیت تهیه شد.';status.className='status success';result.dataset.reportTitle=({ 'trial-balance':'تراز آزمایشی','general-ledger':'دفتر کل','income-statement':'صورت سود و زیان','balance-sheet':'ترازنامه'})[type]}catch(e){status.textContent=e.message;status.className='status error';result.innerHTML='<div class="empty error">'+esc(e.message)+'</div>'}}
+async function runReport(type){
+ const status=$('reportStatus'),result=$('reportResult');
+ status.textContent='در حال تهیه گزارش…';status.className='status';
+ const params=new URLSearchParams();
+ if($('reportFrom').value)params.set('from',$('reportFrom').value);
+ if($('reportTo').value)params.set('to',$('reportTo').value);
+ try{
+  let r;
+  if(type==='general-ledger'){
+   if(!$('reportAccount').value){status.textContent='برای دفتر کل، ابتدا یک حساب انتخاب کنید.';status.className='status error';return}
+   r=await api('/accounting-v2/reports/accounts/'+$('reportAccount').value+'/ledger?'+params.toString());
+  }else{
+   r=await api('/accounting-v2/reports/'+type+'?'+params.toString());
+  }
+  let rows=[],headers=[],totals='';
+  if(type==='trial-balance'){
+   rows=r.data||[];
+   headers=['کد حساب','عنوان حساب','گردش بدهکار','گردش بستانکار','مانده بدهکار','مانده بستانکار'];
+   rows=rows.map(x=>[x.code,x.name,money(x.total_debit),money(x.total_credit),money(x.debit_balance),money(x.credit_balance)]);
+   totals='<div class="grid"><div class="card"><small>جمع گردش بدهکار</small><strong>'+money(r.totals.debit)+'</strong></div><div class="card"><small>جمع گردش بستانکار</small><strong>'+money(r.totals.credit)+'</strong></div></div>';
+  }else if(type==='general-ledger'){
+   rows=r.data?.data||[];
+   headers=['شماره سند','تاریخ','شرح','بدهکار','بستانکار'];
+   rows=rows.map(x=>[digits(x.journal_number),x.entry_date,x.line_description||x.journal_description,money(x.debit),money(x.credit)]);
+   totals='<h2>'+esc(r.account?.code||'')+' - '+esc(r.account?.name||'')+'</h2><p>مانده ابتدای بازه: '+money(r.opening_balance)+'</p>';
+  }else if(type==='income-statement'){
+   const d=r.data;
+   rows=[...(d.revenue_accounts||[]),...(d.expense_accounts||[])];
+   headers=['کد حساب','عنوان حساب','گردش بدهکار','گردش بستانکار'];
+   rows=rows.map(x=>[x.code,x.name,money(x.total_debit),money(x.total_credit)]);
+   totals='<div class="grid"><div class="card"><small>درآمد خالص</small><strong>'+money(d.revenue)+'</strong></div><div class="card"><small>هزینه‌ها</small><strong>'+money(d.expenses)+'</strong></div><div class="card"><small>سود / زیان خالص</small><strong>'+money(d.net_profit)+'</strong></div></div>';
+  }else{
+   const d=r.data;
+   headers=['سرفصل','مبلغ (ریال)'];
+   rows=[['دارایی‌ها',money(d.assets)],['بدهی‌ها',money(d.liabilities)],['حقوق مالکانه',money(d.equity)],['سود / زیان دوره',money(d.current_period_profit)],['بدهی و حقوق مالکانه',money(d.liabilities_and_equity)]];
+   totals='<span class="tag">'+(d.is_balanced?'تراز است':'نیازمند بررسی')+'</span>';
+  }
+  result.innerHTML=totals+'<div class="tablewrap"><table><thead><tr>'+headers.map(h=>'<th>'+h+'</th>').join('')+'</tr></thead><tbody>'+rows.map(row=>'<tr>'+row.map(v=>'<td>'+esc(v)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>'+(rows.length?'':'<div class="empty">برای بازه انتخاب‌شده داده‌ای وجود ندارد.</div>');
+  status.textContent='گزارش با موفقیت تهیه شد.';status.className='status success';
+  result.dataset.reportTitle=({'trial-balance':'تراز آزمایشی','general-ledger':'دفتر کل','income-statement':'صورت سود و زیان','balance-sheet':'ترازنامه'})[type];
+ }catch(e){status.textContent=e.message;status.className='status error';result.innerHTML='<div class="empty error">'+esc(e.message)+'</div>'}
+}
 document.querySelectorAll('[data-report]').forEach(b=>b.onclick=()=>runReport(b.dataset.report));$('printReport').onclick=()=>{const content=$('reportResult').innerHTML;if(!content.trim())return;const w=window.open('','_blank');if(!w){alert('مرورگر پنجره چاپ را مسدود کرد.');return}w.document.write('<html lang="fa" dir="rtl"><meta charset="utf-8"><title>'+esc($('reportResult').dataset.reportTitle||'گزارش کارگزار')+'</title><style>body{font:13px Tahoma;padding:24px;color:#111}h2{font-size:16px}table{width:100%;border-collapse:collapse;margin-top:20px}td,th{border:1px solid #999;padding:8px;text-align:right}.grid{display:flex;gap:12px}.card{border:1px solid #aaa;padding:12px;flex:1}</style><h1>کارگزار - '+esc($('reportResult').dataset.reportTitle||'گزارش مالی')+'</h1>'+content+'</html>');w.document.close();w.focus();w.print()};
 $('logoutBtn').onclick=signedOut;
 boot();
