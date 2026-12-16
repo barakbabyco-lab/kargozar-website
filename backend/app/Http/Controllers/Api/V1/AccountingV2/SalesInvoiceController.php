@@ -61,6 +61,90 @@ class SalesInvoiceController extends Controller
         ]);
     }
 
+    public function storeParty(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'type' => ['required', 'in:customer,supplier,both'],
+            'display_name' => ['required', 'string', 'min:2', 'max:191'],
+            'national_id' => ['nullable', 'string', 'max:20'],
+            'mobile' => ['nullable', 'string', 'max:24'],
+            'phone' => ['nullable', 'string', 'max:24'],
+            'email' => ['nullable', 'email', 'max:191'],
+            'address' => ['nullable', 'string', 'max:5000'],
+        ]);
+
+        $business = $request->attributes->get('current_business');
+        $party = DB::transaction(function () use ($business, $validated): AccountingV2Party {
+            DB::table('accounting_v2_document_sequences')->insertOrIgnore([
+                'business_id' => $business->id,
+                'document_type' => 'party',
+                'next_number' => 1,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+            $sequence = AccountingV2DocumentSequence::query()
+                ->where('business_id', $business->id)
+                ->where('document_type', 'party')
+                ->lockForUpdate()
+                ->firstOrFail();
+            $number = (int) $sequence->next_number;
+            $sequence->increment('next_number');
+
+            return AccountingV2Party::create([
+                ...$validated,
+                'business_id' => $business->id,
+                'code' => 'P-'.str_pad((string) $number, 8, '0', STR_PAD_LEFT),
+                'opening_balance' => 0,
+                'opening_balance_side' => 'receivable',
+                'is_active' => true,
+            ]);
+        }, 3);
+
+        return response()->json(['data' => $party], 201);
+    }
+
+    public function storeItem(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'item_type' => ['required', 'in:goods,service'],
+            'name' => ['required', 'string', 'min:2', 'max:191'],
+            'barcode' => ['nullable', 'string', 'max:80'],
+            'unit' => ['required', 'string', 'max:32'],
+            'default_sales_price' => ['required', 'numeric', 'min:0'],
+            'default_purchase_price' => ['sometimes', 'numeric', 'min:0'],
+            'tax_rate' => ['sometimes', 'numeric', 'min:0', 'max:100'],
+        ]);
+
+        $business = $request->attributes->get('current_business');
+        $item = DB::transaction(function () use ($business, $validated): AccountingV2Item {
+            DB::table('accounting_v2_document_sequences')->insertOrIgnore([
+                'business_id' => $business->id,
+                'document_type' => 'item',
+                'next_number' => 1,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+            $sequence = AccountingV2DocumentSequence::query()
+                ->where('business_id', $business->id)
+                ->where('document_type', 'item')
+                ->lockForUpdate()
+                ->firstOrFail();
+            $number = (int) $sequence->next_number;
+            $sequence->increment('next_number');
+
+            return AccountingV2Item::create([
+                ...$validated,
+                'business_id' => $business->id,
+                'code' => 'I-'.str_pad((string) $number, 8, '0', STR_PAD_LEFT),
+                'default_purchase_price' => $validated['default_purchase_price'] ?? 0,
+                'tax_rate' => $validated['tax_rate'] ?? 0,
+                'is_active' => true,
+            ]);
+        }, 3);
+
+        return response()->json(['data' => $item], 201);
+    }
+
     public function index(Request $request): JsonResponse
     {
         $business = $request->attributes->get('current_business');
