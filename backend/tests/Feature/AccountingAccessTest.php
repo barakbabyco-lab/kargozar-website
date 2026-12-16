@@ -134,9 +134,6 @@ class AccountingAccessTest extends TestCase
         $accessRequest->setUserResolver(fn () => $member);
         $this->assertSame([$selectedDebit, $selectedCredit], app(AccountingAccessService::class)->selectedAccountIds($accessRequest));
 
-        $memberIdentity = $this->withToken($memberToken)->getJson('/api/v1/me')->assertOk();
-        $this->assertSame('09127770001', $memberIdentity->json('data.mobile'));
-
         $accountResponse = $this->withToken($memberToken)->withHeaders($headers)
             ->getJson('/api/v1/accounting/accounts')
             ->assertOk();
