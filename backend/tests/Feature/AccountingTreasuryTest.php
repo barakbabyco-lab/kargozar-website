@@ -399,6 +399,14 @@ class AccountingTreasuryTest extends TestCase
             'purpose' => 'guarantee',
         ]);
 
+        $promissoryNoteId = $promissoryNote->json('data.id');
+        $this->withToken($token)->withHeaders($headers)->getJson('/api/v1/accounting/cheques/'.$promissoryNoteId)
+            ->assertOk()->assertJsonPath('data.instrument_type', 'promissory_note')
+            ->assertJsonPath('data.purpose', 'guarantee');
+        $this->withToken($token)->withHeaders($headers)->getJson('/api/v1/accounting/cheques?instrument_type=promissory_note&purpose=guarantee')
+            ->assertOk()->assertJsonCount(1, 'data.data')
+            ->assertJsonPath('data.data.0.id', $promissoryNoteId);
+
         $cheque = $this->withToken($token)->withHeaders($headers)->postJson('/api/v1/accounting/cheques', [
             'type' => 'received', 'cash_account_id' => $cashId, 'party_id' => $party->id,
             'invoice_id' => $saleId, 'cheque_number' => 'CHQ-10001', 'bank_name' => 'بانک آزمایشی',
