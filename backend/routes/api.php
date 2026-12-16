@@ -14,6 +14,7 @@ use App\Http\Controllers\Api\V1\Accounting\AccountController;
 use App\Http\Controllers\Api\V1\Accounting\AnalyticDimensionController;
 use App\Http\Controllers\Api\V1\Accounting\AccountingPeriodController;
 use App\Http\Controllers\Api\V1\Accounting\CashAccountController;
+use App\Http\Controllers\Api\V1\Accounting\CashTransferController;
 use App\Http\Controllers\Api\V1\Accounting\TreasuryController;
 use App\Http\Controllers\Api\V1\Accounting\BusinessChequeController;
 use App\Http\Controllers\Api\V1\ServiceCategoryController;
@@ -114,6 +115,10 @@ Route::prefix('v1')->group(function (): void {
             Route::get('account-reconciliation', [JournalEntryController::class, 'reconciliation']);
             Route::get('journal-entries/{entry}', [JournalEntryController::class, 'show']);
             Route::get('inventory-balances', [InventoryDocumentController::class, 'balances']);
+            Route::get('cash-transfers', [CashTransferController::class, 'index']);
+            Route::post('cash-transfers', [CashTransferController::class, 'store']);
+            Route::get('cash-transfers/{transfer}', [CashTransferController::class, 'show']);
+            Route::post('cash-transfers/{transfer}/post', [CashTransferController::class, 'post']);
             Route::get('cash-accounts', [CashAccountController::class, 'index']);
             Route::post('cash-accounts', [CashAccountController::class, 'store']);
             Route::get('treasury-open-invoices', [TreasuryController::class, 'openInvoices']);
