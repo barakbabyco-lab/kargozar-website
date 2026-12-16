@@ -63,8 +63,8 @@ class AccountingTreasuryTest extends TestCase
         $headers = ['X-Business-Id'=>(string)$business->id];
 
         $cash = $this->withToken($token)->withHeaders($headers)->postJson('/api/v1/accounting/cash-accounts', [
-            'name'=>'حساب بانکی اصلی','type'=>'bank','account_number'=>'IR0001','opening_balance'=>5000,
-        ])->assertCreated()->assertJsonPath('data.account.code','10001');
+            'name'=>'حساب بانکی اصلی','type'=>'bank','account_number'=>'00012345','bank_name'=>'بانک تست','branch_name'=>'شعبه مرکزی','branch_code'=>'0123','iban'=>'IR000000000000000000000000','card_number'=>'6037990000000000','account_holder'=>'صاحب حساب آزمایشی','pos_terminal_id'=>'POS-01','signatories'=>'امضادار اول','opening_balance'=>5000,
+        ])->assertCreated()->assertJsonPath('data.account.code','10001')->assertJsonPath('data.bank_name','بانک تست')->assertJsonPath('data.branch_name','شعبه مرکزی')->assertJsonPath('data.iban','IR000000000000000000000000');
         $cashId = $cash->json('data.id');
         $cashGlId = $cash->json('data.business_account_id') ?: DB::table('business_cash_accounts')->where('id',$cashId)->value('business_account_id');
         $openingEntry = DB::table('journal_entries')->where('business_id',$business->id)->where('source_type','cash_account_opening')->first();
