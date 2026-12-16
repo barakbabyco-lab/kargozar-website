@@ -55,6 +55,7 @@ return new class extends Migration
             $table->unsignedBigInteger('business_id');
             $table->unsignedBigInteger('journal_entry_id');
             $table->unsignedBigInteger('account_id');
+            $table->unsignedBigInteger('party_id')->nullable();
             $table->unsignedInteger('position');
             $table->decimal('debit', 20, 2)->default(0);
             $table->decimal('credit', 20, 2)->default(0);
@@ -64,6 +65,8 @@ return new class extends Migration
                 ->references(['business_id', 'id'])->on('accounting_v2_journal_entries')->cascadeOnDelete();
             $table->foreign(['business_id', 'account_id'], 'acct_v2_journal_line_account_fk')
                 ->references(['business_id', 'id'])->on('accounting_v2_accounts')->restrictOnDelete();
+            $table->foreign(['business_id', 'party_id'], 'acct_v2_journal_line_party_fk')
+                ->references(['business_id', 'id'])->on('accounting_v2_parties')->restrictOnDelete();
             $table->unique(['journal_entry_id', 'position']);
             $table->index(['business_id', 'account_id']);
         });
