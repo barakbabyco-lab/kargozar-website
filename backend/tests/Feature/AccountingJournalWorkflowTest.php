@@ -163,6 +163,17 @@ class AccountingJournalWorkflowTest extends TestCase
             ->assertOk()
             ->assertJsonPath('data.status', 'posted');
 
+        $this->withToken($token)->withHeaders($headers)
+            ->getJson('/api/v1/accounting/analytic-dimensions/cost-centers/'.$costCenterId.'/ledger')
+            ->assertOk()
+            ->assertJsonPath('total_debit', '130000.00')
+            ->assertJsonPath('total_credit', '130000.00');
+        $this->withToken($token)->withHeaders($headers)
+            ->getJson('/api/v1/accounting/analytic-dimensions/projects/'.$projectId.'/ledger')
+            ->assertOk()
+            ->assertJsonPath('total_debit', '130000.00')
+            ->assertJsonPath('total_credit', '130000.00');
+
         $this->assertDatabaseHas('journal_entry_lines', [
             'journal_entry_id' => $entryId,
             'business_account_id' => $debitAccount,
