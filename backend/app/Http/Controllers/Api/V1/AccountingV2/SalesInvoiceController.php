@@ -71,12 +71,13 @@ class SalesInvoiceController extends Controller
     public function destroy(Request $request, int $invoice): JsonResponse
     {
         $businessId = (int) $request->attributes->get('current_business')->id;
-        $record = SalesInvoice::query()->where('business_id', $businessId)->lockForUpdate()->findOrFail($invoice);
-        if ($record->status !== 'draft' || $record->journal_entry_id) {
-            throw ValidationException::withMessages(['invoice' => 'فقط پیش‌نویس فاکتور قابل حذف است.']);
-        }
-
-        DB::transaction(fn () => $record->delete(), 3);
+        DB::transaction(function () use ($businessId, $invoice): void {
+            $record = SalesInvoice::query()->where('business_id', $businessId)->lockForUpdate()->findOrFail($invoice);
+            if ($record->status !== 'draft' || $record->journal_entry_id) {
+                throw ValidationException::withMessages(['invoice' => 'فقط پیش‌نویس فاکتور قابل حذف است.']);
+            }
+            $record->delete();
+        }, 3);
 
         return response()->json(['data' => ['deleted' => true]]);
     }
