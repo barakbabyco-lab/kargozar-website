@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\V1\AccountingV2\SalesInvoiceController as AccountingV2SalesInvoiceController;
 use App\Http\Controllers\Api\V1\Auth\LogoutController;
 use App\Http\Controllers\Api\V1\Auth\OtpController;
 use App\Http\Controllers\Api\V1\CustomerAccountController;
@@ -76,6 +77,16 @@ Route::prefix('v1')->group(function (): void {
         });
 
     Route::middleware('auth:sanctum')->group(function (): void {
+        Route::prefix('accounting-v2')->middleware('business.context')->group(function (): void {
+            Route::get('items', [AccountingV2SalesInvoiceController::class, 'items']);
+            Route::post('items', [AccountingV2SalesInvoiceController::class, 'storeItem']);
+            Route::get('parties', [AccountingV2SalesInvoiceController::class, 'parties']);
+            Route::post('parties', [AccountingV2SalesInvoiceController::class, 'storeParty']);
+            Route::get('sales-invoices', [AccountingV2SalesInvoiceController::class, 'index']);
+            Route::post('sales-invoices', [AccountingV2SalesInvoiceController::class, 'store']);
+        });
+
+
         Route::get('businesses', [BusinessWorkspaceController::class, 'index']);
         Route::post('businesses', [BusinessWorkspaceController::class, 'store']);
         Route::get('businesses/{business}', [BusinessWorkspaceController::class, 'show'])
