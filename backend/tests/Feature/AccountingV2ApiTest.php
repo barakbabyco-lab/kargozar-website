@@ -760,9 +760,11 @@ class AccountingV2ApiTest extends TestCase
             ['business_id' => $this->business->id, 'account_id' => $sales->id, 'position' => 2, 'debit' => 0, 'credit' => 250000],
         ]);
 
-        $this->withHeaders($this->businessHeaders())
+        $reportResponse = $this->withHeaders($this->businessHeaders())
             ->getJson('/api/v1/accounting-v2/reports/trial-balance?from=2026-12-01&to=2026-12-31')
-            ->assertOk()
+            ->assertOk();
+        fwrite(STDERR, 'FINANCIAL_REPORT_DEBUG='.json_encode($reportResponse->json()).PHP_EOL);
+        $reportResponse
             ->assertJsonPath('data.0.code', '1000')
             ->assertJsonPath('data.0.debit_balance', 350000)
             ->assertJsonPath('data.1.credit_balance', 100000)
