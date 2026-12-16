@@ -301,6 +301,10 @@ class JournalEntryController extends Controller
             return response()->json(['error' => ['code' => 'TEMPLATE_NOT_BALANCED', 'message' => 'جمع بدهکار و بستانکار الگو باید برابر باشد.']], 422);
         }
 
+        if (DB::table('business_journal_templates')->where('business_id', $businessId)->where('name', $validated['name'])->exists()) {
+            return response()->json(['error' => ['code' => 'JOURNAL_TEMPLATE_NAME_EXISTS', 'message' => 'الگویی با این نام قبلاً ثبت شده است.']], 409);
+        }
+
         $template = DB::transaction(function () use ($businessId, $validated, $request): BusinessJournalTemplate {
             $template = BusinessJournalTemplate::create([
                 'business_id' => $businessId,
