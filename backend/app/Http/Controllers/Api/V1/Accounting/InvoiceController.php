@@ -172,9 +172,13 @@ class InvoiceController extends Controller
 
         try {
             $currency = $this->resolveInvoiceCurrency($request, $businessId, $data['invoice_date'], $data['currency_code'] ?? null);
+        } catch (\InvalidArgumentException $exception) {
+            return response()->json(['error' => ['code' => 'INVOICE_CURRENCY_INVALID', 'message' => $exception->getMessage()]], 422);
+        }
+        try {
             $amounts = $this->prepareInvoiceAmounts($data['lines'], $items, $currency['exchange_rate']);
         } catch (\InvalidArgumentException $exception) {
-            return response()->json(['error' => ['code' => 'INVOICE_CURRENCY_OR_LINE_INVALID', 'message' => $exception->getMessage()]], 422);
+            return response()->json(['error' => ['code' => 'INVALID_INVOICE_LINE', 'message' => $exception->getMessage()]], 422);
         }
 
         $invoice = DB::transaction(function () use ($model, $lineModel, $sequences, $sequence, $businessId, $data, $currency, $amounts): object {
@@ -245,9 +249,13 @@ class InvoiceController extends Controller
 
         try {
             $currency = $this->resolveInvoiceCurrency($request, $businessId, $data['invoice_date'], $data['currency_code'] ?? null);
+        } catch (\InvalidArgumentException $exception) {
+            return response()->json(['error' => ['code' => 'INVOICE_CURRENCY_INVALID', 'message' => $exception->getMessage()]], 422);
+        }
+        try {
             $amounts = $this->prepareInvoiceAmounts($data['lines'], $items, $currency['exchange_rate']);
         } catch (\InvalidArgumentException $exception) {
-            return response()->json(['error' => ['code' => 'INVOICE_CURRENCY_OR_LINE_INVALID', 'message' => $exception->getMessage()]], 422);
+            return response()->json(['error' => ['code' => 'INVALID_INVOICE_LINE', 'message' => $exception->getMessage()]], 422);
         }
 
         try {
