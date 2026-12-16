@@ -16,7 +16,11 @@ class ReportsController extends Controller
     {
         $businessId = (int) $request->attributes->get('current_business')->id;
         [$from, $to] = $this->dateRange($request);
-        $rows = $this->accountTotals($businessId, null, $to)->map(function (object $row): array {
+        $periodRows = $this->accountTotals($businessId, $from, $to)->keyBy('id');
+        $closingRows = $this->accountTotals($businessId, null, $to);
+
+        $rows = $closingRows->map(function (object $row) use ($periodRows): array {
+            $period = $periodRows->get($row->id);
             $balance = $row->normal_balance === 'debit'
                 ? $row->total_debit - $row->total_credit
                 : $row->total_credit - $row->total_debit;
@@ -26,8 +30,8 @@ class ReportsController extends Controller
                 'code' => $row->code,
                 'name' => $row->name,
                 'category' => $row->category,
-                'total_debit' => round($row->total_debit, 2),
-                'total_credit' => round($row->total_credit, 2),
+                'total_debit' => round((float) ($period?->total_debit ?? 0), 2),
+                'total_credit' => round((float) ($period?->total_credit ?? 0), 2),
                 'debit_balance' => round(max($balance, 0), 2),
                 'credit_balance' => round(max(-$balance, 0), 2),
             ];
@@ -36,8 +40,8 @@ class ReportsController extends Controller
         return response()->json([
             'data' => $rows,
             'totals' => [
-                'debit' => round($rows->sum('total_debit'), 2),
-                'credit' => round($rows->sum('total_credit'), 2),
+                'debit' => round($periodRows->sum('total_debit'), 2),
+                'credit' => round($periodRows->sum('total_credit'), 2),
                 'debit_balance' => round($rows->sum('debit_balance'), 2),
                 'credit_balance' => round($rows->sum('credit_balance'), 2),
             ],
