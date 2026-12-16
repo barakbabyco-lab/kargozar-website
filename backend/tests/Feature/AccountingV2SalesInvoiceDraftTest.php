@@ -229,6 +229,34 @@ class AccountingV2SalesInvoiceDraftTest extends TestCase
         $this->assertTrue($access->canOverrideItemPricing($request));
     }
 
+    public function test_sales_invoice_draft_can_be_edited_without_changing_its_number(): void
+    {
+        $party = $this->party($this->businessId);
+        $item = $this->item($this->businessId, 120000, 9);
+        $service = app(\App\Services\AccountingV2\SalesInvoiceDraftService::class);
+
+        $draft = $service->create($this->businessId, [
+            'party_id' => $party->id,
+            'invoice_date' => '2026-12-17',
+            'settlement_type' => 'cash',
+            'lines' => [['item_id' => $item->id, 'quantity' => 1]],
+        ]);
+
+        $updated = $service->update($this->businessId, $draft->id, [
+            'party_id' => $party->id,
+            'invoice_date' => '2026-12-18',
+            'settlement_type' => 'credit',
+            'lines' => [['item_id' => $item->id, 'quantity' => 2, 'unit_price' => 110000]],
+            'payment_terms' => [['due_date' => '2027-01-18', 'amount' => 239800]],
+        ]);
+
+        $this->assertSame($draft->number, $updated->number);
+        $this->assertSame('2026-12-18', $updated->invoice_date->format('Y-m-d'));
+        $this->assertSame('239800.00', $updated->grand_total);
+        $this->assertSame('110000.00', $updated->lines->first()->unit_price);
+        $this->assertCount(1, $updated->paymentTerms);
+    }
+
     private function party(int $businessId): Party
     {
         return Party::query()->create([
