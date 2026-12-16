@@ -5,6 +5,8 @@ namespace Tests\Feature;
 use App\Models\Business;
 use App\Models\BusinessMembership;
 use App\Models\Customer;
+use App\Services\Accounting\AccountingAccessService;
+use Illuminate\Http\Request;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
@@ -122,6 +124,15 @@ class AccountingAccessTest extends TestCase
             ])->assertOk()
             ->assertJsonPath('data.permissions.accounting.accounts.mode', 'selected')
             ->assertJsonPath('data.permissions.accounting.documents.mode', 'selected');
+
+        $stored = json_decode((string) DB::table('business_memberships')->where('id', $membership->id)->value('permissions'), true);
+        $this->assertSame([$selectedDebit, $selectedCredit], $stored['accounting']['accounts']['ids']);
+
+        $member = Customer::query()->where('mobile', '09127770001')->first();
+        $accessRequest = Request::create('/api/v1/accounting/accounts', 'GET');
+        $accessRequest->attributes->set('current_business', $business);
+        $accessRequest->setUserResolver(fn () => $member);
+        $this->assertSame([$selectedDebit, $selectedCredit], app(AccountingAccessService::class)->selectedAccountIds($accessRequest));
 
         $this->withToken($memberToken)->withHeaders($headers)
             ->getJson('/api/v1/accounting/accounts')
