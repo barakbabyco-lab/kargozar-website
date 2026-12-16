@@ -39,6 +39,8 @@ class CashTransactionService
             throw ValidationException::withMessages(['party_id' => 'برای دریافت یا پرداخت، طرف حساب را انتخاب کنید.']);
         }
 
+        app(PeriodGuard::class)->assertOpen($businessId, $validated['transaction_date']);
+
         return DB::transaction(function () use ($businessId, $validated): CashTransaction {
             $cashAccount = CashAccount::query()->where('business_id', $businessId)
                 ->where('is_active', true)->lockForUpdate()->find($validated['cash_account_id']);
@@ -158,6 +160,7 @@ class CashTransactionService
             if ($transaction->status === 'reversed') {
                 return $transaction->load(['cashAccount', 'relatedCashAccount', 'party', 'journalEntry']);
             }
+            app(PeriodGuard::class)->assertOpen($businessId, $reversalDate);
 
             $original = JournalEntry::query()->where('business_id', $businessId)
                 ->with('lines')->lockForUpdate()->findOrFail($transaction->journal_entry_id);
