@@ -9,6 +9,7 @@ use App\Models\JournalEntry;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 class AccountingDocumentAttachmentTest extends TestCase
@@ -37,7 +38,7 @@ class AccountingDocumentAttachmentTest extends TestCase
         ])->assertCreated()->assertJsonPath('data.original_name', 'supporting-invoice.pdf');
 
         $attachmentId = $uploaded->json('data.id');
-        $storedPath = $uploaded->json('data.file_path');
+        $storedPath = DB::table('business_document_attachments')->where('id', $attachmentId)->value('file_path');
         Storage::disk('local')->assertExists($storedPath);
 
         $this->withToken($token)->withHeaders($headers)
