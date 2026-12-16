@@ -783,11 +783,11 @@ class AccountingV2ApiTest extends TestCase
             ->assertJsonPath('totals.liabilities_and_equity', 350000);
 
         $this->withHeaders($this->businessHeaders())
-            ->getJson('/api/v1/accounting-v2/reports/general-ledger?account_id='.$cash->id.'&from=2026-12-01&to=2026-12-31')
+            ->getJson('/api/v1/accounting-v2/reports/accounts/'.$cash->id.'/ledger?from=2026-12-01&to=2026-12-31')
             ->assertOk()
             ->assertJsonPath('opening_balance', 100000)
-            ->assertJsonPath('data.0.debit', 250000)
-            ->assertJsonPath('data.0.balance', 350000);
+            ->assertJsonPath('data.data.0.debit', 250000)
+            ->assertJsonPath('data.data.0.balance', 350000);
     }
 
     public function test_manual_journal_entry_requires_balanced_business_owned_posting_accounts(): void
