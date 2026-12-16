@@ -110,7 +110,7 @@ class BusinessChequeController extends Controller
                 'cash_account_id' => $data['cash_account_id'],
                 'treasury_document_id' => $treasuryDocumentId,
                 'cheque_number' => $data['cheque_number'],
-                'bank_name' => $data['bank_name'],
+                'bank_name' => $data['bank_name'] ?? null,
                 'branch' => $data['branch'] ?? null,
                 'account_number' => $data['account_number'] ?? null,
                 'amount' => $data['amount'],
