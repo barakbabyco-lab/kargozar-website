@@ -89,6 +89,22 @@ class AccountingJournalWorkflowTest extends TestCase
             ->assertJsonPath('summary.total_credit', '0.00');
 
         $this->withToken($token)->withHeaders($headers)
+            ->postJson('/api/v1/accounting/journal-entries/'.$entryId.'/transition', ['status' => 'temporary'])
+            ->assertOk()
+            ->assertJsonPath('data.status', 'temporary');
+
+        $this->withToken($token)->withHeaders($headers)
+            ->postJson('/api/v1/accounting/journal-entries/'.$entryId.'/transition', ['status' => 'approved'])
+            ->assertOk()
+            ->assertJsonPath('data.status', 'approved');
+
+        $this->withToken($token)->withHeaders($headers)
+            ->getJson('/api/v1/accounting/trial-balance')
+            ->assertOk()
+            ->assertJsonPath('summary.total_debit', '0.00')
+            ->assertJsonPath('summary.total_credit', '0.00');
+
+        $this->withToken($token)->withHeaders($headers)
             ->postJson('/api/v1/accounting/journal-entries/'.$entryId.'/post')
             ->assertOk()
             ->assertJsonPath('data.status', 'posted');
