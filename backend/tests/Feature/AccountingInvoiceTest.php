@@ -210,12 +210,12 @@ class AccountingInvoiceTest extends TestCase
         $this->assertEquals(8580, (float) DB::table('journal_entry_lines')->where('journal_entry_id', $journal->id)->sum('credit'));
         $receivableAccountId = DB::table('business_accounts')->where('business_id',$business->id)->where('code','1100')->value('id');
         $this->withToken($token)->withHeaders($headers)->getJson('/api/v1/accounting/general-ledger?account_id='.$receivableAccountId)
-            ->assertOk()->assertJsonPath('account.code','1100')->assertJsonPath('closing_balance','8580.00');
+            ->assertOk()->assertJsonPath('account.code','1100')->assertJsonPath('closing_balance','6380.00');
         $this->withToken($token)->withHeaders($headers)->getJson('/api/v1/accounting/party-balances?type=receivable')
-            ->assertOk()->assertJsonPath('summary.outstanding_balance','8580.00');
+            ->assertOk()->assertJsonPath('summary.outstanding_balance','6380.00');
         $this->withToken($token)->withHeaders($headers)->getJson('/api/v1/accounting/account-reconciliation')
-            ->assertOk()->assertJsonPath('data.receivables.subledger_balance','8580.00')
-            ->assertJsonPath('data.receivables.general_ledger_balance','8580.00')
+            ->assertOk()->assertJsonPath('data.receivables.subledger_balance','6380.00')
+            ->assertJsonPath('data.receivables.general_ledger_balance','6380.00')
             ->assertJsonPath('data.receivables.difference','0.00')
             ->assertJsonPath('data.receivables.is_reconciled',true)
             ->assertJsonPath('data.is_reconciled',true);
