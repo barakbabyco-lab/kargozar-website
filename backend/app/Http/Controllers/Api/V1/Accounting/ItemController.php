@@ -24,6 +24,17 @@ class ItemController extends Controller
         return response()->json(['data' => $items]);
     }
 
+    public function lookup(Request $request): JsonResponse
+    {
+        $rows = BusinessItem::query()
+            ->where('business_id', $request->attributes->get('current_business')->id)
+            ->where('is_active', true)
+            ->orderBy('code')
+            ->get(['id', 'code', 'name', 'type', 'unit', 'sale_price', 'purchase_price']);
+
+        return response()->json(['data' => $rows]);
+    }
+
     public function store(Request $request, BusinessSequenceService $sequences): JsonResponse
     {
         $validator = Validator::make($request->all(), [
