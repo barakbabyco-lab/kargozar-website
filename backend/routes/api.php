@@ -128,15 +128,11 @@ Route::prefix('v1')->group(function (): void {
             Route::get('parties', [AccountingV2MasterDataController::class, 'parties']);
             Route::post('parties', [AccountingV2MasterDataController::class, 'storeParty']);
             Route::patch('parties/{party}', [AccountingV2MasterDataController::class, 'updateParty']);
-            Route::patch('parties/{party}', [AccountingV2MasterDataController::class, 'updateParty']);
             Route::get('items', [AccountingV2MasterDataController::class, 'items']);
             Route::post('items', [AccountingV2MasterDataController::class, 'storeItem']);
             Route::patch('items/{item}', [AccountingV2MasterDataController::class, 'updateItem']);
-            Route::patch('items/{item}', [AccountingV2MasterDataController::class, 'updateItem']);
             Route::get('sales-invoices', [AccountingV2SalesInvoiceController::class, 'index']);
             Route::post('sales-invoices', [AccountingV2SalesInvoiceController::class, 'store']);
-            Route::patch('sales-invoices/{invoice}', [AccountingV2SalesInvoiceController::class, 'update']);
-            Route::delete('sales-invoices/{invoice}', [AccountingV2SalesInvoiceController::class, 'destroy']);
             Route::patch('sales-invoices/{invoice}', [AccountingV2SalesInvoiceController::class, 'update']);
             Route::delete('sales-invoices/{invoice}', [AccountingV2SalesInvoiceController::class, 'destroy']);
             Route::post('sales-invoices/{invoice}/issue', [AccountingV2SalesInvoiceController::class, 'issue']);
@@ -145,8 +141,6 @@ Route::prefix('v1')->group(function (): void {
             Route::get('sales-invoices/{invoice}/print', [AccountingV2SalesInvoicePrintController::class, 'show']);
             Route::get('purchase-invoices', [AccountingV2PurchaseInvoiceController::class, 'index']);
             Route::post('purchase-invoices', [AccountingV2PurchaseInvoiceController::class, 'store']);
-            Route::patch('purchase-invoices/{invoice}', [AccountingV2PurchaseInvoiceController::class, 'update']);
-            Route::delete('purchase-invoices/{invoice}', [AccountingV2PurchaseInvoiceController::class, 'destroy']);
             Route::patch('purchase-invoices/{invoice}', [AccountingV2PurchaseInvoiceController::class, 'update']);
             Route::delete('purchase-invoices/{invoice}', [AccountingV2PurchaseInvoiceController::class, 'destroy']);
             Route::post('purchase-invoices/{invoice}/issue', [AccountingV2PurchaseInvoiceController::class, 'issue']);
@@ -229,7 +223,6 @@ Route::prefix('v1')->group(function (): void {
             Route::delete('{kind}-invoices/{invoice}', [InvoiceController::class, 'destroy'])->whereIn('kind', ['sales', 'purchase']);
         });
 
-        Route::post('auth/logout', LogoutController::class);
         Route::get('me', [CustomerAccountController::class, 'show']);
         Route::patch('me/profile', [CustomerAccountController::class, 'update']);
         Route::get('me/documents', [CustomerAccountController::class, 'documents']);
