@@ -20,6 +20,22 @@ class CashTransactionController extends Controller
         return response()->json(['data' => $rows]);
     }
 
+    public function reverse(Request $request, int $transaction, CashTransactionService $transactions): JsonResponse
+    {
+        $membership = $request->attributes->get('business_membership');
+        if (! $membership || ! in_array($membership->role, ['owner', 'admin', 'accountant', 'finance'], true)) {
+            return response()->json(['error' => ['code' => 'CASH_TRANSACTION_FORBIDDEN', 'message' => 'مجوز برگشت عملیات خزانه را ندارید.']], 403);
+        }
+
+        $validated = $request->validate([
+            'reversal_date' => ['nullable', 'date'],
+        ]);
+        $businessId = (int) $request->attributes->get('current_business')->id;
+        $record = $transactions->reverse($businessId, $transaction, $validated['reversal_date'] ?? now()->toDateString());
+
+        return response()->json(['data' => $record], 200);
+    }
+
     public function store(Request $request, CashTransactionService $transactions): JsonResponse
     {
         $membership = $request->attributes->get('business_membership');
