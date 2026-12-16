@@ -72,14 +72,14 @@ return new class extends Migration
             $table->unsignedBigInteger('journal_entry_id')->nullable()->after('issued_at');
             $table->unique(['business_id', 'journal_entry_id'], 'acct_v2_sales_journal_unique');
             $table->foreign(['business_id', 'journal_entry_id'], 'acct_v2_sales_journal_fk')
-                ->references(['business_id', 'id'])->on('accounting_v2_journal_entries')->nullOnDelete();
+                ->references(['business_id', 'id'])->on('accounting_v2_journal_entries')->restrictOnDelete();
         });
 
         Schema::table('accounting_v2_purchase_invoices', function (Blueprint $table): void {
             $table->unsignedBigInteger('journal_entry_id')->nullable()->after('issued_at');
             $table->unique(['business_id', 'journal_entry_id'], 'acct_v2_purchase_journal_unique');
             $table->foreign(['business_id', 'journal_entry_id'], 'acct_v2_purchase_journal_fk')
-                ->references(['business_id', 'id'])->on('accounting_v2_journal_entries')->nullOnDelete();
+                ->references(['business_id', 'id'])->on('accounting_v2_journal_entries')->restrictOnDelete();
         });
     }
 
