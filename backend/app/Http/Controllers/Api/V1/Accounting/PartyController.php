@@ -36,7 +36,7 @@ class PartyController extends Controller
         ]);
         $businessId = (int) $request->attributes->get('current_business')->id;
         $parties = BusinessParty::query()->where('business_id', $businessId)
-            ->orderBy('code')->get(['id', 'code', 'name', 'type', 'parent_id']);
+            ->orderBy('code')->get(['id', 'code', 'name', 'type', 'parent_id', 'mobile', 'phone', 'email', 'address', 'opening_balance', 'opening_balance_side']);
         $periodQuery = DB::table('journal_entry_lines as lines')
             ->join('journal_entries as entries', 'entries.id', '=', 'lines.journal_entry_id')
             ->where('entries.business_id', $businessId)->where('entries.status', 'posted')
