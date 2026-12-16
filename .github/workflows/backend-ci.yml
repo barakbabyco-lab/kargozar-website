@@ -104,7 +104,7 @@ jobs:
           CACHE_STORE: array
           SESSION_DRIVER: array
           QUEUE_CONNECTION: sync
-        run: php artisan test --filter=AccountingV2ApiTest
+        run: php artisan test --filter=AccountingV2ApiTest --debug
 
       - name: Run backend tests
         env:
