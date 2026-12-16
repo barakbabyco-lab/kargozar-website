@@ -24,6 +24,7 @@ use App\Http\Controllers\Api\V1\AccountingV2\SalesInvoiceController as Accountin
 use App\Http\Controllers\Api\V1\AccountingV2\MasterDataController as AccountingV2MasterDataController;
 use App\Http\Controllers\Api\V1\AccountingV2\SalesInvoicePrintController as AccountingV2SalesInvoicePrintController;
 use App\Http\Controllers\Api\V1\AccountingV2\PurchaseInvoiceController as AccountingV2PurchaseInvoiceController;
+use App\Http\Controllers\Api\V1\AccountingV2\PurchaseInvoicePrintController as AccountingV2PurchaseInvoicePrintController;
 use App\Http\Controllers\Api\V1\ServiceCategoryController;
 use App\Http\Controllers\Api\V1\ServiceController;
 use App\Http\Controllers\Api\V1\ServiceRequestController;
@@ -101,6 +102,7 @@ Route::prefix('v1')->group(function (): void {
             Route::get('purchase-invoices', [AccountingV2PurchaseInvoiceController::class, 'index']);
             Route::post('purchase-invoices', [AccountingV2PurchaseInvoiceController::class, 'store']);
             Route::get('purchase-invoices/{invoice}', [AccountingV2PurchaseInvoiceController::class, 'show']);
+            Route::get('purchase-invoices/{invoice}/print', [AccountingV2PurchaseInvoicePrintController::class, 'show']);
         });
 
         Route::prefix('accounting')->middleware('business.context')->group(function (): void {
