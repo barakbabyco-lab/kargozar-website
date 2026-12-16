@@ -117,6 +117,7 @@ Route::prefix('v1')->group(function (): void {
             Route::patch('accounts/{account}', [AccountingV2AccountController::class, 'update']);
             Route::get('journal-entries', [AccountingV2JournalEntryController::class, 'index']);
             Route::post('journal-entries', [AccountingV2JournalEntryController::class, 'store']);
+            Route::post('journal-entries/{entry}/reverse', [AccountingV2JournalEntryController::class, 'reverse']);
             Route::get('journal-entries/{entry}', [AccountingV2JournalEntryController::class, 'show']);
             Route::get('journal-entries/{entry}/print', [AccountingV2JournalEntryPrintController::class, 'show']);
             Route::get('parties', [AccountingV2MasterDataController::class, 'parties']);
