@@ -59,7 +59,7 @@ class InvoiceController extends Controller
             $foreignBase = round($quantity * $foreignUnitPrice, 2);
             $foreignDiscount = round((float) ($line['discount_amount'] ?? 0), 2);
             if ($foreignDiscount > $foreignBase) {
-                throw new \\InvalidArgumentException('تخفیف هر ردیف نمی‌تواند از مبلغ آن بیشتر باشد.');
+                throw new \InvalidArgumentException('تخفیف هر ردیف نمی‌تواند از مبلغ آن بیشتر باشد.');
             }
 
             // Preserve the invoice currency values while keeping all existing
@@ -68,7 +68,7 @@ class InvoiceController extends Controller
             $base = round($quantity * $baseUnitPrice, 2);
             $baseDiscount = round($foreignDiscount * (float) $exchangeRate, 2);
             if ($baseDiscount > $base) {
-                throw new \\InvalidArgumentException('تخفیف تبدیل‌شده هر ردیف از مبلغ پایه آن بیشتر است.');
+                throw new \InvalidArgumentException('تخفیف تبدیل‌شده هر ردیف از مبلغ پایه آن بیشتر است.');
             }
 
             $taxRate = (float) ($line['tax_rate'] ?? 0);
@@ -123,14 +123,14 @@ class InvoiceController extends Controller
     {
         $business = $request->attributes->get('current_business');
         try {
-            return app(\\App\\Services\\Accounting\\InvoiceCurrencyResolver::class)->resolve(
+            return app(\App\Services\Accounting\InvoiceCurrencyResolver::class)->resolve(
                 $businessId,
                 (string) ($business->base_currency ?: 'IRR'),
                 $currencyCode,
                 $invoiceDate
             );
-        } catch (\\DomainException $exception) {
-            throw new \\InvalidArgumentException($exception->getMessage());
+        } catch (\DomainException $exception) {
+            throw new \InvalidArgumentException($exception->getMessage());
         }
     }
 
@@ -173,7 +173,7 @@ class InvoiceController extends Controller
         try {
             $currency = $this->resolveInvoiceCurrency($request, $businessId, $data['invoice_date'], $data['currency_code'] ?? null);
             $amounts = $this->prepareInvoiceAmounts($data['lines'], $items, $currency['exchange_rate']);
-        } catch (\\InvalidArgumentException $exception) {
+        } catch (\InvalidArgumentException $exception) {
             return response()->json(['error' => ['code' => 'INVOICE_CURRENCY_OR_LINE_INVALID', 'message' => $exception->getMessage()]], 422);
         }
 
@@ -246,7 +246,7 @@ class InvoiceController extends Controller
         try {
             $currency = $this->resolveInvoiceCurrency($request, $businessId, $data['invoice_date'], $data['currency_code'] ?? null);
             $amounts = $this->prepareInvoiceAmounts($data['lines'], $items, $currency['exchange_rate']);
-        } catch (\\InvalidArgumentException $exception) {
+        } catch (\InvalidArgumentException $exception) {
             return response()->json(['error' => ['code' => 'INVOICE_CURRENCY_OR_LINE_INVALID', 'message' => $exception->getMessage()]], 422);
         }
 
@@ -254,7 +254,7 @@ class InvoiceController extends Controller
             $updated = DB::transaction(function () use ($model, $lineModel, $businessId, $invoice, $data, $currency, $amounts): object {
                 $record = $model::query()->where('business_id', $businessId)->lockForUpdate()->findOrFail($invoice);
                 if ($record->status !== 'draft') {
-                    throw new \\DomainException('فقط پیش‌نویس قابل ویرایش است.');
+                    throw new \DomainException('فقط پیش‌نویس قابل ویرایش است.');
                 }
                 $record->update([
                     'party_id' => $data['party_id'],
@@ -279,7 +279,7 @@ class InvoiceController extends Controller
 
                 return $record->fresh()->load(['party:id,name', 'lines']);
             });
-        } catch (\\DomainException $exception) {
+        } catch (\DomainException $exception) {
             return response()->json(['error' => ['code' => 'INVOICE_LOCKED', 'message' => $exception->getMessage()]], 409);
         }
 
