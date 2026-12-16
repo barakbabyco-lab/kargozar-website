@@ -36,6 +36,11 @@ return new class extends Migration
         });
 
         foreach (DB::table('businesses')->pluck('id') as $businessId) {
+            $now = now();
+            DB::table('business_accounts')->insertOrIgnore([
+                ['business_id' => $businessId, 'code' => '1120', 'name' => 'چک‌های دریافتنی', 'category' => 'asset', 'normal_balance' => 'debit', 'is_system' => true, 'is_active' => true, 'allow_posting' => true, 'created_at' => $now, 'updated_at' => $now],
+                ['business_id' => $businessId, 'code' => '2120', 'name' => 'چک‌های پرداختنی', 'category' => 'liability', 'normal_balance' => 'credit', 'is_system' => true, 'is_active' => true, 'allow_posting' => true, 'created_at' => $now, 'updated_at' => $now],
+            ]);
             DB::table('business_sequences')->insertOrIgnore([
                 'business_id' => $businessId,
                 'sequence_key' => 'cheque',
