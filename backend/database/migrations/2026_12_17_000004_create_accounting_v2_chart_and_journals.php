@@ -45,7 +45,7 @@ return new class extends Migration
             $table->unique(['business_id', 'id']);
             $table->unique(['business_id', 'source_type', 'source_id']);
             $table->foreign(['business_id', 'reversal_of_id'], 'acct_v2_journal_reversal_fk')
-                ->references(['business_id', 'id'])->on('accounting_v2_journal_entries')->nullOnDelete();
+                ->references(['business_id', 'id'])->on('accounting_v2_journal_entries')->restrictOnDelete();
             $table->index(['business_id', 'entry_date', 'status']);
         });
 
