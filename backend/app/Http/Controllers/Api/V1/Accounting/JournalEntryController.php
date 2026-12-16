@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1\Accounting;
 
 use App\Http\Controllers\Controller;
 use App\Models\BusinessAccount;
+use App\Models\BusinessJournalTemplate;
 use App\Models\BusinessParty;
 use App\Models\PurchaseInvoice;
 use App\Models\SalesInvoice;
@@ -245,6 +246,102 @@ class JournalEntryController extends Controller
         });
 
         return response()->json(['data' => $record]);
+    }
+
+    public function templates(Request $request): JsonResponse
+    {
+        $rows = BusinessJournalTemplate::query()
+            ->where('business_id', $request->attributes->get('current_business')->id)
+            ->withCount('lines')
+            ->orderBy('name')
+            ->get();
+
+        return response()->json(['data' => $rows]);
+    }
+
+    public function storeTemplate(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'min:2', 'max:191'],
+            'description' => ['nullable', 'string', 'max:2000'],
+            'lines' => ['required', 'array', 'min:2', 'max:200'],
+            'lines.*.account_id' => ['required', 'integer', 'min:1'],
+            'lines.*.party_id' => ['nullable', 'integer', 'min:1'],
+            'lines.*.description' => ['nullable', 'string', 'max:500'],
+            'lines.*.debit' => ['required', 'numeric', 'min:0', 'max:999999999999999999'],
+            'lines.*.credit' => ['required', 'numeric', 'min:0', 'max:999999999999999999'],
+        ]);
+
+        $businessId = (int) $request->attributes->get('current_business')->id;
+        $accountIds = collect($validated['lines'])->pluck('account_id')->unique()->values();
+        $accounts = BusinessAccount::query()->where('business_id', $businessId)
+            ->where('is_active', true)->where('allow_posting', true)
+            ->whereIn('id', $accountIds)->get()->keyBy('id');
+        if ($accounts->count() !== $accountIds->count()) {
+            return response()->json(['error' => ['code' => 'ACCOUNT_NOT_FOUND', 'message' => 'یکی از حساب‌های الگو معتبر نیست.']], 422);
+        }
+
+        $partyIds = collect($validated['lines'])->pluck('party_id')->filter()->unique()->values();
+        if ($partyIds->isNotEmpty() && BusinessParty::query()->where('business_id', $businessId)->whereIn('id', $partyIds)->count() !== $partyIds->count()) {
+            return response()->json(['error' => ['code' => 'PARTY_NOT_FOUND', 'message' => 'یکی از طرف‌حساب‌های الگو متعلق به این کسب‌وکار نیست.']], 422);
+        }
+
+        $debitTotal = 0;
+        $creditTotal = 0;
+        foreach ($validated['lines'] as $line) {
+            $debit = (int) round((float) $line['debit'] * 100);
+            $credit = (int) round((float) $line['credit'] * 100);
+            if (($debit > 0 && $credit > 0) || ($debit === 0 && $credit === 0)) {
+                return response()->json(['error' => ['code' => 'INVALID_TEMPLATE_LINE', 'message' => 'هر ردیف الگو باید فقط یک طرف و مبلغ مثبت داشته باشد.']], 422);
+            }
+            $debitTotal += $debit;
+            $creditTotal += $credit;
+        }
+        if ($debitTotal !== $creditTotal) {
+            return response()->json(['error' => ['code' => 'TEMPLATE_NOT_BALANCED', 'message' => 'جمع بدهکار و بستانکار الگو باید برابر باشد.']], 422);
+        }
+
+        $template = DB::transaction(function () use ($businessId, $validated, $request): BusinessJournalTemplate {
+            $template = BusinessJournalTemplate::create([
+                'business_id' => $businessId,
+                'name' => $validated['name'],
+                'description' => $validated['description'] ?? null,
+                'created_by_customer_id' => $request->user()->id,
+            ]);
+            foreach ($validated['lines'] as $index => $line) {
+                $template->lines()->create([
+                    'business_account_id' => $line['account_id'],
+                    'party_id' => $line['party_id'] ?? null,
+                    'description' => $line['description'] ?? null,
+                    'debit' => number_format(round((float) $line['debit'], 2), 2, '.', ''),
+                    'credit' => number_format(round((float) $line['credit'], 2), 2, '.', ''),
+                    'position' => $index,
+                ]);
+            }
+            return $template->fresh()->load('lines.account:id,code,name', 'lines.party:id,name');
+        });
+
+        return response()->json(['data' => $template], 201);
+    }
+
+    public function showTemplate(Request $request, int $template): JsonResponse
+    {
+        $row = BusinessJournalTemplate::query()
+            ->where('business_id', $request->attributes->get('current_business')->id)
+            ->with('lines.account:id,code,name', 'lines.party:id,name')
+            ->findOrFail($template);
+
+        return response()->json(['data' => $row]);
+    }
+
+    public function destroyTemplate(Request $request, int $template): JsonResponse
+    {
+        $row = BusinessJournalTemplate::query()
+            ->where('business_id', $request->attributes->get('current_business')->id)
+            ->findOrFail($template);
+        $row->delete();
+
+        return response()->json(['data' => ['deleted' => true]]);
     }
 
     public function show(Request $request, int $entry): JsonResponse
