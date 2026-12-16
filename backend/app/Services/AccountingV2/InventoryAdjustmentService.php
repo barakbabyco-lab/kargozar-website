@@ -119,6 +119,9 @@ class InventoryAdjustmentService
                         ]);
                     }
                     $unitCost = (float) $balance->average_unit_cost;
+                    if ($unitCost <= 0) {
+                        throw ValidationException::withMessages(['lines' => 'برای ثبت کسری، بهای تمام‌شده موجودی باید مشخص باشد.']);
+                    }
                     $totalCost = round($quantity * $unitCost, 2);
                     $newQuantity = round($available - $quantity, 3);
                     $newValue = round(max(0, (float) $balance->total_value - $totalCost), 2);
