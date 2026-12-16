@@ -207,18 +207,16 @@ class InventoryPostingService
 
     private function lockedBalance(int $businessId, int $warehouseId, int $itemId): InventoryBalance
     {
-        InventoryBalance::query()->firstOrCreate(
-            [
-                'business_id' => $businessId,
-                'warehouse_id' => $warehouseId,
-                'item_id' => $itemId,
-            ],
-            [
-                'quantity' => 0,
-                'average_unit_cost' => 0,
-                'total_value' => 0,
-            ],
-        );
+        DB::table('accounting_v2_inventory_balances')->insertOrIgnore([
+            'business_id' => $businessId,
+            'warehouse_id' => $warehouseId,
+            'item_id' => $itemId,
+            'quantity' => 0,
+            'average_unit_cost' => 0,
+            'total_value' => 0,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
 
         return InventoryBalance::query()
             ->where('business_id', $businessId)
