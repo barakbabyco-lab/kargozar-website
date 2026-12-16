@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Api\V1\AccountingV2;
 
 use App\Http\Controllers\Controller;
 use App\Models\AccountingV2\SalesInvoice;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use App\Services\AccountingV2\SalesInvoiceDraftService;
 use App\Services\AccountingV2\InvoicePostingService;
 use App\Models\AccountingV2\Item;
@@ -56,6 +58,27 @@ class SalesInvoiceController extends Controller
         $invoiceRecord = $posting->issueSales($businessId, $invoice);
 
         return response()->json(['data' => $invoiceRecord], 200);
+    }
+
+    public function update(Request $request, int $invoice, SalesInvoiceDraftService $drafts): JsonResponse
+    {
+        $businessId = (int) $request->attributes->get('current_business')->id;
+        $record = $drafts->update($businessId, $invoice, $request->all());
+
+        return response()->json(['data' => $record]);
+    }
+
+    public function destroy(Request $request, int $invoice): JsonResponse
+    {
+        $businessId = (int) $request->attributes->get('current_business')->id;
+        $record = SalesInvoice::query()->where('business_id', $businessId)->lockForUpdate()->findOrFail($invoice);
+        if ($record->status !== 'draft' || $record->journal_entry_id) {
+            throw ValidationException::withMessages(['invoice' => 'فقط پیش‌نویس فاکتور قابل حذف است.']);
+        }
+
+        DB::transaction(fn () => $record->delete(), 3);
+
+        return response()->json(['data' => ['deleted' => true]]);
     }
 
     public function store(Request $request, SalesInvoiceDraftService $drafts): JsonResponse
