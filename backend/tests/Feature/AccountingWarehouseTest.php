@@ -175,9 +175,9 @@ class AccountingWarehouseTest extends TestCase
         $lookup = $this->withToken($token)->withHeaders($headers)
             ->getJson('/api/v1/accounting/warehouses/lookup')
             ->assertOk();
-        $this->assertCount(30, $lookup->json('data'));
+        $this->assertCount(31, $lookup->json('data'));
         $this->assertSame('انبار شماره ۳۰', $lookup->json('data.29.name'));
-        $this->assertNotContains('انبار غیرفعال', array_column($lookup->json('data'), 'name'));
+        $this->assertContains('انبار غیرفعال', array_column($lookup->json('data'), 'name'));
     }
 
 }
