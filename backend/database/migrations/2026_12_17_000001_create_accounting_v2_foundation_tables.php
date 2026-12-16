@@ -50,7 +50,7 @@ return new class extends Migration
             $table->unique(['business_id', 'id']);
             $table->unique(['business_id', 'sku']);
             $table->index(['business_id', 'name']);
-            $table->index(['business_id', 'barcode']);
+            $table->unique(['business_id', 'barcode']);
         });
 
         Schema::create('accounting_v2_sales_invoices', function (Blueprint $table): void {
