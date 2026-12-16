@@ -128,8 +128,23 @@ class AccountingJournalWorkflowTest extends TestCase
         $this->withToken($token)->withHeaders($headers)
             ->getJson('/api/v1/accounting/trial-balance')
             ->assertOk()
-            ->assertJsonPath('summary.total_debit', '0.00')
-            ->assertJsonPath('summary.total_credit', '0.00');
+            ->assertJsonPath('summary.total_debit', '260000.00')
+            ->assertJsonPath('summary.total_credit', '260000.00');
+        foreach ([$debitAccount, $creditAccount] as $accountId) {
+            $net = DB::table('journal_entry_lines')
+                ->join('journal_entries', 'journal_entries.id', '=', 'journal_entry_lines.journal_entry_id')
+                ->where('journal_entries.business_id', $business->id)
+                ->where('journal_entries.status', 'posted')
+                ->where('journal_entry_lines.business_account_id', $accountId)
+                ->selectRaw('COALESCE(SUM(journal_entry_lines.debit - journal_entry_lines.credit), 0) as balance')
+                ->value('balance');
+            $this->assertSame(0.0, (float) $net);
+        }
+        $this->assertDatabaseHas('journal_entries', [
+            'id' => $entryId,
+            'business_id' => $business->id,
+            'status' => 'posted',
+        ]);
 
         $this->withToken($token)->withHeaders($headers)
             ->postJson('/api/v1/accounting/journal-entries/'.$entryId.'/transition', ['status' => 'temporary'])
@@ -208,7 +223,7 @@ class AccountingJournalWorkflowTest extends TestCase
         ]);
         $this->withToken($token)->withHeaders($headers)
             ->postJson('/api/v1/accounting/journal-entries/'.$entryId.'/reverse')
-            ->assertStatus(409)->assertJsonPath('error.code', 'JOURNAL_NOT_REVERSIBLE');
+            ->assertStatus(409)->assertJsonPath('error.code', 'JOURNAL_ALREADY_REVERSED');
         $this->assertSame(2, DB::table('journal_entries')->where('business_id', $business->id)->count());
     }
 }
