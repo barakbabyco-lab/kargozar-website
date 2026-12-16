@@ -74,6 +74,45 @@ class AccountingV2SalesInvoiceApiTest extends TestCase
             ->assertJsonPath('data.document_number', 'SF-00000002');
     }
 
+    public function test_master_data_endpoints_create_sequential_parties_and_items(): void
+    {
+        $owner = Customer::create(['mobile' => '09129991004', 'status' => 'active']);
+        $business = Business::create([
+            'owner_customer_id' => $owner->id,
+            'display_name' => 'فضای داده پایه',
+            'status' => 'active',
+        ]);
+        BusinessMembership::create([
+            'business_id' => $business->id,
+            'customer_id' => $owner->id,
+            'role' => 'owner',
+            'status' => 'active',
+            'joined_at' => now(),
+        ]);
+        $token = $owner->createToken('accounting-v2-master-data')->plainTextToken;
+
+        $this->withToken($token)->withHeader('X-Business-Id', (string) $business->id)
+            ->postJson('/api/v1/accounting-v2/parties', [
+                'type' => 'customer',
+                'display_name' => 'مشتری اول',
+                'mobile' => '09120000000',
+            ])
+            ->assertCreated()
+            ->assertJsonPath('data.code', 'P-00000001');
+
+        $this->withToken($token)->withHeader('X-Business-Id', (string) $business->id)
+            ->postJson('/api/v1/accounting-v2/items', [
+                'item_type' => 'goods',
+                'name' => 'محصول اول',
+                'unit' => 'عدد',
+                'default_sales_price' => 45000,
+                'tax_rate' => 10,
+            ])
+            ->assertCreated()
+            ->assertJsonPath('data.code', 'I-00000001')
+            ->assertJsonPath('data.default_sales_price', '45000.00');
+    }
+
     public function test_sales_invoice_cannot_use_an_item_from_another_business(): void
     {
         $owner = Customer::create(['mobile' => '09129991002', 'status' => 'active']);
