@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1\AccountingV2;
 use App\Http\Controllers\Controller;
 use App\Models\AccountingV2\AccountingPeriod;
 use App\Models\AccountingV2\InventoryAdjustment;
+use App\Models\AccountingV2\InventoryTransfer;
 use App\Models\AccountingV2\PurchaseInvoice;
 use App\Models\AccountingV2\SalesInvoice;
 use Illuminate\Http\JsonResponse;
@@ -76,10 +77,12 @@ class PeriodController extends Controller
                 ->where('status', 'draft')->whereBetween('invoice_date', [$record->starts_on, $record->ends_on])->exists();
             $hasDraftAdjustments = InventoryAdjustment::query()->where('business_id', $businessId)
                 ->where('status', 'draft')->whereBetween('adjustment_date', [$record->starts_on, $record->ends_on])->exists();
+            $hasDraftTransfers = InventoryTransfer::query()->where('business_id', $businessId)
+                ->where('status', 'draft')->whereBetween('transfer_date', [$record->starts_on, $record->ends_on])->exists();
 
-            if ($hasDraftSales || $hasDraftPurchases || $hasDraftAdjustments) {
+            if ($hasDraftSales || $hasDraftPurchases || $hasDraftAdjustments || $hasDraftTransfers) {
                 throw ValidationException::withMessages([
-                    'period' => 'برای بستن دوره، ابتدا پیش‌نویس‌های فروش، خرید و تعدیل موجودی این بازه را تعیین تکلیف کنید.',
+                    'period' => 'برای بستن دوره، ابتدا پیش‌نویس‌های فروش، خرید، تعدیل و انتقال انبار این بازه را تعیین تکلیف کنید.',
                 ]);
             }
 
