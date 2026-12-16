@@ -1,0 +1,146 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\AccountingV2\Item;
+use App\Models\AccountingV2\Party;
+use App\Services\AccountingV2\SalesInvoiceDraftService;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Validation\ValidationException;
+use Illuminate\Support\Facades\DB;
+use Tests\TestCase;
+
+class AccountingV2SalesInvoiceDraftTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private int $businessId;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $customerId = DB::table('customers')->insertGetId([
+            'mobile' => '09120000001',
+            'full_name' => 'Accounting V2 Test',
+            'status' => 'active',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $this->businessId = DB::table('businesses')->insertGetId([
+            'owner_customer_id' => $customerId,
+            'display_name' => 'Test Business',
+            'status' => 'active',
+            'timezone' => 'Asia/Tehran',
+            'base_currency' => 'IRR',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+    }
+
+    public function test_it_uses_saved_item_defaults_and_keeps_due_dates_out_of_invoice_header(): void
+    {
+        $party = $this->party($this->businessId);
+        $item = $this->item($this->businessId, 125000, 10);
+
+        $invoice = app(SalesInvoiceDraftService::class)->create($this->businessId, [
+            'party_id' => $party->id,
+            'invoice_date' => '2026-12-17',
+            'settlement_type' => 'cash',
+            'lines' => [
+                ['item_id' => $item->id, 'quantity' => 2],
+            ],
+        ]);
+
+        $this->assertSame(1, $invoice->number);
+        $this->assertSame('250000.00', $invoice->subtotal);
+        $this->assertSame('25000.00', $invoice->tax_total);
+        $this->assertSame('275000.00', $invoice->grand_total);
+        $this->assertArrayNotHasKey('due_date', $invoice->getAttributes());
+        $this->assertSame('125000.00', $invoice->lines->first()->unit_price);
+        $this->assertSame('عدد', $invoice->lines->first()->unit_snapshot);
+        $this->assertCount(0, $invoice->paymentTerms);
+    }
+
+    public function test_it_stores_credit_due_dates_only_as_separate_payment_terms(): void
+    {
+        $party = $this->party($this->businessId);
+        $item = $this->item($this->businessId, 100000, 0);
+
+        $invoice = app(SalesInvoiceDraftService::class)->create($this->businessId, [
+            'party_id' => $party->id,
+            'invoice_date' => '2026-12-17',
+            'settlement_type' => 'credit',
+            'lines' => [
+                ['item_id' => $item->id, 'quantity' => 1],
+            ],
+            'payment_terms' => [
+                ['due_date' => '2027-01-17', 'amount' => 100000],
+            ],
+        ]);
+
+        $this->assertSame('100000.00', $invoice->grand_total);
+        $this->assertCount(1, $invoice->paymentTerms);
+        $this->assertSame('2027-01-17', $invoice->paymentTerms->first()->due_date->format('Y-m-d'));
+    }
+
+    public function test_it_rejects_a_party_from_another_business(): void
+    {
+        $otherCustomerId = DB::table('customers')->insertGetId([
+            'mobile' => '09120000002',
+            'full_name' => 'Other Owner',
+            'status' => 'active',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        $otherBusinessId = DB::table('businesses')->insertGetId([
+            'owner_customer_id' => $otherCustomerId,
+            'display_name' => 'Other Business',
+            'status' => 'active',
+            'timezone' => 'Asia/Tehran',
+            'base_currency' => 'IRR',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        $foreignParty = $this->party($otherBusinessId);
+
+        $this->expectException(ValidationException::class);
+
+        app(SalesInvoiceDraftService::class)->create($this->businessId, [
+            'party_id' => $foreignParty->id,
+            'invoice_date' => '2026-12-17',
+            'settlement_type' => 'cash',
+            'lines' => [
+                ['item_id' => 1, 'quantity' => 1],
+            ],
+        ]);
+    }
+
+    private function party(int $businessId): Party
+    {
+        return Party::query()->create([
+            'business_id' => $businessId,
+            'code' => 1,
+            'name' => 'Test Customer',
+            'kind' => 'customer',
+            'is_active' => true,
+        ]);
+    }
+
+    private function item(int $businessId, int $salePrice, float $taxRate): Item
+    {
+        return Item::query()->create([
+            'business_id' => $businessId,
+            'code' => 1,
+            'name' => 'Test Item',
+            'kind' => 'goods',
+            'unit' => 'عدد',
+            'sale_price' => $salePrice,
+            'purchase_price' => 0,
+            'tax_rate' => $taxRate,
+            'tracks_inventory' => true,
+            'is_active' => true,
+        ]);
+    }
+}
