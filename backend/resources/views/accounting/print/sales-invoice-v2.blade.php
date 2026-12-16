@@ -1,3 +1,26 @@
+@php
+    $formatJalali = static function ($date): string {
+        if (! $date) {
+            return '—';
+        }
+        if (class_exists(\\IntlDateFormatter::class)) {
+            $formatter = new \\IntlDateFormatter(
+                'fa_IR@calendar=persian',
+                \\IntlDateFormatter::NONE,
+                \\IntlDateFormatter::NONE,
+                'Asia/Tehran',
+                \\IntlDateFormatter::TRADITIONAL,
+                'yyyy/MM/dd'
+            );
+            $formatted = $formatter->format($date);
+            if ($formatted !== false) {
+                return $formatted;
+            }
+        }
+
+        return $date->format('Y/m/d');
+    };
+@endphp
 <!doctype html>
 <html lang="fa" dir="rtl">
 <head>
@@ -9,7 +32,7 @@
 </style></head>
 <body><div class="toolbar"><button onclick="window.print()">چاپ فاکتور</button><button onclick="window.close()">بستن</button></div>
 <article class="paper">
-<header class="head"><div class="brand"><div class="logo">ک</div><div><h1>کارگزار</h1><small>{{ $business->display_name }}</small></div></div><div class="doctype"><h2>فاکتور فروش</h2><div>شماره: <strong>{{ $invoice->number }}</strong></div><div>تاریخ: {{ $invoice->invoice_date->format('Y/m/d') }}</div></div></header>
+<header class="head"><div class="brand"><div class="logo">ک</div><div><h1>کارگزار</h1><small>{{ $business->display_name }}</small></div></div><div class="doctype"><h2>فاکتور فروش</h2><div>شماره: <strong>{{ $invoice->number }}</strong></div><div>تاریخ: {{ $formatJalali($invoice->invoice_date) }}</div></div></header>
 <div class="meta"><div><b>وضعیت سند</b>{{ ['draft' => 'پیش‌نویس', 'issued' => 'قطعی', 'reversed' => 'برگشت‌شده'][$invoice->status] ?? $invoice->status }}</div><div><b>نوع تسویه</b>{{ ['cash'=>'نقدی','credit'=>'اعتباری','mixed'=>'ترکیبی'][$invoice->settlement_type] ?? $invoice->settlement_type }}</div><div><b>انبار</b>{{ $invoice->warehouse->name ?? '—' }}</div><div><b>حساب تسویه</b>{{ $invoice->cashAccount->name ?? '—' }}</div><div><b>واحد پول</b>{{ $business->base_currency === 'IRT' ? 'تومان' : 'ریال' }}</div></div>
 <div class="parties"><section class="party"><h3>فروشنده</h3><b>نام کسب‌وکار</b>{{ $business->display_name }}<b>نشانی</b>{{ data_get($business->settings, 'address', '—') }}<b>تلفن</b>{{ data_get($business->settings, 'phone', '—') }}</section><section class="party"><h3>خریدار</h3><b>نام شخص / شرکت</b>{{ $invoice->party->name }}<b>شناسه ملی</b>{{ $invoice->party->national_id ?: '—' }}<b>نشانی</b>{{ $invoice->party->address ?: '—' }}<b>تلفن</b>{{ $invoice->party->mobile ?: $invoice->party->phone ?: '—' }}</section></div>
 <div class="table"><table><thead><tr><th class="num">ردیف</th><th>کد کالا</th><th>شرح کالا / خدمت</th><th>واحد</th><th class="num">تعداد</th><th class="num">قیمت واحد</th><th class="num">تخفیف</th><th class="num">مالیات</th><th class="num">مبلغ ردیف</th></tr></thead><tbody>
@@ -19,7 +42,7 @@
 </tbody></table></div>
 <table class="totals"><tbody><tr><td>جمع ناخالص</td><td>{{ number_format((float) $invoice->subtotal) }}</td></tr><tr><td>جمع تخفیف</td><td>{{ number_format((float) $invoice->discount_total) }}</td></tr><tr><td>مالیات و عوارض</td><td>{{ number_format((float) $invoice->tax_total) }}</td></tr><tr class="grand"><td>مبلغ نهایی</td><td>{{ number_format((float) $invoice->grand_total) }}</td></tr></tbody></table>
 @if($invoice->paymentTerms->isNotEmpty())
-<div class="table"><h3>برنامه پرداخت</h3><table><thead><tr><th>ردیف</th><th>تاریخ سررسید</th><th>مبلغ</th><th>شرح</th></tr></thead><tbody>@foreach($invoice->paymentTerms as $term)<tr><td>{{ $loop->iteration }}</td><td>{{ $term->due_date->format('Y/m/d') }}</td><td>{{ number_format((float) $term->amount) }}</td><td>{{ $term->description ?: '—' }}</td></tr>@endforeach</tbody></table></div>
+<div class="table"><h3>برنامه پرداخت</h3><table><thead><tr><th>ردیف</th><th>تاریخ سررسید</th><th>مبلغ</th><th>شرح</th></tr></thead><tbody>@foreach($invoice->paymentTerms as $term)<tr><td>{{ $loop->iteration }}</td><td>{{ $formatJalali($term->due_date) }}</td><td>{{ number_format((float) $term->amount) }}</td><td>{{ $term->description ?: '—' }}</td></tr>@endforeach</tbody></table></div>
 @endif
 <div class="notes"><b>توضیحات:</b> {{ $invoice->description ?: '—' }}</div>
 <div class="signatures"><div>مهر و امضای فروشنده</div><div>نام و امضای خریدار</div><div>تحویل‌گیرنده</div></div>
