@@ -29,7 +29,7 @@ class InvoiceJournalPostingService
             ->where('allow_posting', true)
             ->get()->keyBy('code');
 
-        if ($accounts->count() !== count($requiredCodes)) {
+        if ($accounts->only($requiredCodes)->count() !== count($requiredCodes)) {
             throw new DomainException('کدینگ حسابداری پیش‌فرض کامل یا فعال نیست؛ سند مالی ایجاد نشد.');
         }
 
