@@ -16,6 +16,16 @@ class JournalEntryLine extends Model
         return ['debit' => 'decimal:2', 'credit' => 'decimal:2'];
     }
 
+    public function costCenter(): BelongsTo
+    {
+        return $this->belongsTo(BusinessCostCenter::class, 'cost_center_id');
+    }
+
+    public function project(): BelongsTo
+    {
+        return $this->belongsTo(BusinessProject::class, 'project_id');
+    }
+
     public function account(): BelongsTo
     {
         return $this->belongsTo(BusinessAccount::class, 'business_account_id');
