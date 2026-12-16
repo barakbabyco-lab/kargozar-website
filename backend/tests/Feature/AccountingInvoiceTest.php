@@ -220,6 +220,9 @@ class AccountingInvoiceTest extends TestCase
             ->assertJsonPath('data.receivables.difference','0.00')
             ->assertJsonPath('data.receivables.is_reconciled',true)
             ->assertJsonPath('data.is_reconciled',true);
+        $this->withToken($token)->withHeaders($headers)->getJson('/api/v1/accounting/trial-balance')
+            ->assertOk()->assertJsonPath('summary.is_balanced',true);
+
 
 
         $this->withToken($token)->withHeaders($headers)
@@ -292,6 +295,9 @@ class AccountingInvoiceTest extends TestCase
             ->assertJsonPath('data.payables.difference','0.00')
             ->assertJsonPath('data.payables.is_reconciled',true)
             ->assertJsonPath('data.is_reconciled',true);
+        $this->withToken($token)->withHeaders($headers)->getJson('/api/v1/accounting/trial-balance')
+            ->assertOk()->assertJsonPath('summary.is_balanced',true);
+
 
     }
 
