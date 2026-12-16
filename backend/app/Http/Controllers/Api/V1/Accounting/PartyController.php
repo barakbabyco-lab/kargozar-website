@@ -95,6 +95,7 @@ class PartyController extends Controller
     {
         $rows = BusinessParty::query()
             ->where('business_id', $request->attributes->get('current_business')->id)
+            ->withCount('children')
             ->orderBy('code')
             ->get(['id', 'code', 'name', 'type', 'parent_id']);
 
