@@ -42,6 +42,7 @@ class SalesInvoiceDraftService
             $party = Party::query()
                 ->where('business_id', $businessId)
                 ->where('is_active', true)
+                ->whereIn('kind', ['customer', 'both'])
                 ->find($input['party_id']);
 
             if (! $party) {
