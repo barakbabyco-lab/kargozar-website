@@ -64,13 +64,27 @@ class AccountingJournalWorkflowTest extends TestCase
 
         $token = $owner->createToken('journal-workflow-test')->plainTextToken;
         $headers = ['X-Business-Id' => (string) $business->id];
+
+        $costCenter = $this->withToken($token)->withHeaders($headers)
+            ->postJson('/api/v1/accounting/analytic-dimensions/cost-centers', [
+                'code' => 'CC-01',
+                'name' => 'مرکز اداری',
+            ])->assertCreated();
+        $project = $this->withToken($token)->withHeaders($headers)
+            ->postJson('/api/v1/accounting/analytic-dimensions/projects', [
+                'code' => 'PR-01',
+                'name' => 'پروژه نمونه',
+                'status' => 'active',
+            ])->assertCreated();
+        $costCenterId = $costCenter->json('data.id');
+        $projectId = $project->json('data.id');
         $payload = [
             'entry_date' => now()->toDateString(),
             'description' => 'سند آزمایشی پیش‌نویس',
             'status' => 'draft',
             'lines' => [
-                ['account_id' => $debitAccount, 'debit' => 125000, 'credit' => 0],
-                ['account_id' => $creditAccount, 'debit' => 0, 'credit' => 125000],
+                ['account_id' => $debitAccount, 'cost_center_id' => $costCenterId, 'project_id' => $projectId, 'debit' => 125000, 'credit' => 0],
+                ['account_id' => $creditAccount, 'cost_center_id' => $costCenterId, 'project_id' => $projectId, 'debit' => 0, 'credit' => 125000],
             ],
         ];
 
@@ -147,6 +161,12 @@ class AccountingJournalWorkflowTest extends TestCase
             ->assertOk()
             ->assertJsonPath('data.status', 'posted');
 
+        $this->assertDatabaseHas('journal_entry_lines', [
+            'journal_entry_id' => $entryId,
+            'business_account_id' => $debitAccount,
+            'cost_center_id' => $costCenterId,
+            'project_id' => $projectId,
+        ]);
         $this->assertSame(1, DB::table('journal_entries')->where('business_id', $business->id)->count());
     }
 }
