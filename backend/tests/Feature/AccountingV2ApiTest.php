@@ -769,6 +769,42 @@ class AccountingV2ApiTest extends TestCase
             ->assertJsonPath('error.code', 'CHART_EDIT_FORBIDDEN');
     }
 
+    public function test_business_tax_setting_disables_item_tax_on_invoice_calculation(): void
+    {
+        $this->business->forceFill(['settings' => ['tax_enabled' => false, 'default_tax_rate' => 9]])->save();
+        $party = Party::query()->create([
+            'business_id' => $this->business->id,
+            'code' => 1,
+            'name' => 'مشتری بدون مالیات',
+            'kind' => 'customer',
+            'is_active' => true,
+        ]);
+        $item = Item::query()->create([
+            'business_id' => $this->business->id,
+            'code' => 1,
+            'name' => 'خدمت معاف',
+            'kind' => 'service',
+            'unit' => 'خدمت',
+            'sale_price' => 100000,
+            'purchase_price' => 0,
+            'tax_rate' => 9,
+            'tracks_inventory' => false,
+            'is_active' => true,
+        ]);
+
+        $response = $this->withHeaders($this->businessHeaders())
+            ->postJson('/api/v1/accounting-v2/sales-invoices', [
+                'party_id' => $party->id,
+                'invoice_date' => '2026-12-17',
+                'settlement_type' => 'cash',
+                'lines' => [['item_id' => $item->id, 'quantity' => 1]],
+            ])
+            ->assertCreated();
+
+        $this->assertSame('0.00', $response->json('data.tax_total'));
+        $this->assertSame('100000.00', $response->json('data.grand_total'));
+    }
+
     public function test_sales_invoice_draft_can_be_edited_without_renumbering_and_deleted(): void
     {
         $party = Party::query()->create([
