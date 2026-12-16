@@ -40,9 +40,20 @@ jobs:
           cp -a backend/routes/api.php "$stage/routes/api.php"
           test -f "$stage/app/Http/Controllers/Api/V1/BusinessWorkspaceController.php"
           test -f "$stage/app/Http/Controllers/Api/V1/Accounting/AccountingPeriodController.php"
+          test -f "$stage/app/Http/Controllers/Api/V1/Accounting/AccountingAccessController.php"
+          test -f "$stage/app/Services/Accounting/AccountingAccessService.php"
           test -f "$stage/app/Services/Accounting/BusinessSequenceService.php"
           test -f "$stage/database/migrations/2026_12_12_000001_convert_customers_to_innodb.php"
+          test -f "$stage/database/migrations/2026_12_16_000001_add_parent_id_to_business_parties_table.php"
           test -f "$stage/database/migrations/2026_12_16_000010_create_business_accounting_periods_table.php"
+          test -f "$stage/database/migrations/2026_12_16_000013_add_cost_centers_and_projects_to_accounting.php"
+          test -f "$stage/database/migrations/2026_12_16_000017_create_journal_entry_attachments_table.php"
+          test -f "$stage/database/migrations/2026_12_16_000018_create_accounting_multi_currency_tables.php"
+          test -f "$stage/database/migrations/2026_12_16_000019_add_currency_fields_to_accounting_invoices.php"
+          test -f "$stage/database/migrations/2026_12_16_000020_add_multi_currency_treasury_and_fx_accounts.php"
+          grep -q '2026_12_16_000020_add_multi_currency_treasury_and_fx_accounts.php' backend/deploy/accounting_deploy_runner.php
+          grep -q 'business_currencies' backend/deploy/accounting_deploy_runner.php
+          grep -q 'journal_entry_attachments' backend/deploy/accounting_deploy_runner.php
           (cd "$stage" && zip -qr "$RUNNER_TEMP/kargozar-accounting-source.zip" .)
           unzip -t "$RUNNER_TEMP/kargozar-accounting-source.zip"
           sha256sum "$RUNNER_TEMP/kargozar-accounting-source.zip"
