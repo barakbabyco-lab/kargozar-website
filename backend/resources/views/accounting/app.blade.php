@@ -156,24 +156,60 @@ async function renderPage(page){const [title,subtitle]=labels[page]||labels.home
 
 
 async function renderHome(){
- $('mainDashboard').innerHTML='<div class="heading"><div><h1>داشبورد حسابداری</h1><p>نمای کلی اسناد، عملیات و وضعیت فضای مالی کسب‌وکار</p></div><span class="document-number-note">فضای فعال: '+esc(businesses.find(x=>Number(x.id)===Number(activeBusinessId))?.display_name||'کسب‌وکار')+'</span></div><div class="cards"><div class="stat"><small>تعداد فاکتورهای فروش</small><strong id="homeSalesCount">…</strong></div><div class="stat"><small>تعداد فاکتورهای خرید</small><strong id="homePurchasesCount">…</strong></div><div class="stat"><small>اسناد دریافت و پرداخت</small><strong id="homeTreasuryCount">…</strong></div><div class="stat"><small>ردیف‌های موجودی انبار</small><strong id="homeInventoryCount">…</strong></div></div><section class="section"><h2>دسترسی سریع</h2><div class="toolbar"><button class="primary" data-home-page="sales">ثبت فاکتور فروش</button><button class="secondary" data-home-page="purchases">ثبت فاکتور خرید</button><button class="secondary" data-home-page="parties">ثبت شخص جدید</button><button class="secondary" data-home-page="items">ثبت کالا / خدمت</button><button class="secondary" data-home-page="inventory">عملیات انبار</button><button class="secondary" data-home-page="treasury">ثبت دریافت / پرداخت</button></div></section><section class="section"><h2>آخرین فاکتورهای ثبت‌شده</h2><div class="table-wrap"><table><thead><tr><th>نوع</th><th>شماره</th><th>طرف‌حساب</th><th>تاریخ</th><th>مبلغ کل (ریال)</th><th>وضعیت</th></tr></thead><tbody id="homeRecentInvoices"><tr><td colspan="6" class="muted">در حال دریافت اطلاعات…</td></tr></tbody></table></div><div class="status" id="homeStatus"></div></section>';
- document.querySelectorAll('[data-home-page]').forEach(b=>b.onclick=()=>{const page=b.dataset.homePage;document.querySelectorAll('#accountingMenu button').forEach(x=>{const active=x.dataset.page===page;x.classList.toggle('active',active)});currentPage=page;currentPageNumber=1;renderPage(page)});
- try{
-  const [sales,purchases,treasury,inventory]=await Promise.all([
-   api('/accounting/sales-invoices?page=1'),
-   api('/accounting/purchase-invoices?page=1'),
-   api('/accounting/treasury-documents?page=1'),
-   api('/accounting/inventory-balances?page=1')
-  ]);
-  const salesRows=sales.data?.data||[],purchaseRows=purchases.data?.data||[];
-  $('homeSalesCount').textContent=money(sales.data?.total||0);
-  $('homePurchasesCount').textContent=money(purchases.data?.total||0);
-  $('homeTreasuryCount').textContent=money(treasury.data?.data?.total||0);
-  $('homeInventoryCount').textContent=money(inventory.data?.data?.total||0);
-  const recent=[...salesRows.map(x=>({...x,kind:'فروش'})),...purchaseRows.map(x=>({...x,kind:'خرید'}))].sort((a,b)=>String(b.invoice_date).localeCompare(String(a.invoice_date))).slice(0,8);
-  $('homeRecentInvoices').innerHTML=recent.map(x=>'<tr><td>'+x.kind+'</td><td>'+money(x.number)+'</td><td>'+esc(x.party?.name||'—')+'</td><td>'+esc(formatDate(x.invoice_date))+'</td><td>'+money(x.grand_total)+'</td><td>'+(x.status==='draft'?'پیش‌نویس':'نهایی‌شده')+'</td></tr>').join('')||'<tr><td colspan="6" class="muted">هنوز فاکتوری ثبت نشده است.</td></tr>';
-  $('homeStatus').textContent='اطلاعات داشبورد از اسناد ثبت‌شده فضای کسب‌وکار فعال دریافت شده است.';
- }catch(e){$('homeStatus').textContent='بخشی از اطلاعات داشبورد دریافت نشد: '+e.message}
+ const businessName=businesses.find(x=>Number(x.id)===Number(activeBusinessId))?.display_name||'کسب‌وکار';
+ $('mainDashboard').innerHTML='<div class="heading"><div><h1>داشبورد حسابداری</h1><p>نمای یکپارچه وضعیت مالی، مطالبات، بدهی‌ها و عملیات کسب‌وکار</p></div><span class="document-number-note">فضای فعال: '+esc(businessName)+'</span></div>'+
+ '<div class="cards">'+
+ '<div class="stat"><small>تعداد فاکتورهای فروش</small><strong id="homeSalesCount">…</strong></div>'+
+ '<div class="stat"><small>تعداد فاکتورهای خرید</small><strong id="homePurchasesCount">…</strong></div>'+
+ '<div class="stat"><small>مطالبات باز از مشتریان (ریال)</small><strong id="homeReceivable">…</strong></div>'+
+ '<div class="stat"><small>بدهی باز به تأمین‌کنندگان (ریال)</small><strong id="homePayable">…</strong></div>'+
+ '<div class="stat"><small>موجودی صندوق و بانک (ریال)</small><strong id="homeCashBalance">…</strong></div>'+
+ '<div class="stat"><small>اسناد دریافت و پرداخت</small><strong id="homeTreasuryCount">…</strong></div>'+
+ '<div class="stat"><small>ردیف‌های موجودی انبار</small><strong id="homeInventoryCount">…</strong></div>'+
+ '<div class="stat"><small>کنترل تراز آزمایشی</small><strong id="homeTrialBalance">…</strong></div></div>'+
+ '<section class="section"><h2>دسترسی سریع</h2><div class="toolbar"><button class="primary" data-home-page="sales">ثبت فاکتور فروش</button><button class="secondary" data-home-page="purchases">ثبت فاکتور خرید</button><button class="secondary" data-home-page="parties">ثبت شخص جدید</button><button class="secondary" data-home-page="items">ثبت کالا / خدمت</button><button class="secondary" data-home-page="inventory">عملیات انبار</button><button class="secondary" data-home-page="treasury">ثبت دریافت / پرداخت</button><button class="secondary" data-home-page="finance">اسناد و دفاتر مالی</button><button class="secondary" data-home-page="reports">گزارش‌های مالی</button></div></section>'+
+ '<section class="section"><h2>آخرین فاکتورهای ثبت‌شده</h2><div class="table-wrap"><table><thead><tr><th>نوع</th><th>شماره</th><th>طرف‌حساب</th><th>تاریخ</th><th>مبلغ کل (ریال)</th><th>وضعیت</th></tr></thead><tbody id="homeRecentInvoices"><tr><td colspan="6" class="muted">در حال دریافت اطلاعات…</td></tr></tbody></table></div></section>'+
+ '<section class="section"><h2>مانده صندوق‌ها و حساب‌های بانکی</h2><div class="table-wrap"><table><thead><tr><th>عنوان</th><th>نوع</th><th>شماره حساب</th><th>مانده (ریال)</th><th>وضعیت</th></tr></thead><tbody id="homeCashRows"><tr><td colspan="5" class="muted">در حال دریافت اطلاعات…</td></tr></tbody></table></div></section>'+
+ '<section class="section"><h2>کنترل‌های مالی</h2><div id="homeControlSummary" class="status">در حال بررسی تطبیق حساب‌ها…</div><div class="status" id="homeStatus" role="status"></div></section>';
+ document.querySelectorAll('[data-home-page]').forEach(b=>b.onclick=()=>{const page=b.dataset.homePage;document.querySelectorAll('#accountingMenu button').forEach(x=>x.classList.toggle('active',x.dataset.page===page));currentPage=page;currentPageNumber=1;renderPage(page)});
+ const tasks=[
+  api('/accounting/sales-invoices?page=1'),
+  api('/accounting/purchase-invoices?page=1'),
+  api('/accounting/treasury-documents?page=1'),
+  api('/accounting/inventory-balances?page=1'),
+  api('/accounting/party-balances?type=receivable'),
+  api('/accounting/party-balances?type=payable'),
+  api('/accounting/cash-accounts'),
+  api('/accounting/trial-balance'),
+  api('/accounting/account-reconciliation')
+ ];
+ const results=await Promise.allSettled(tasks);
+ const value=i=>results[i].status==='fulfilled'?results[i].value:null;
+ const sales=value(0),purchases=value(1),treasury=value(2),inventory=value(3),receivables=value(4),payables=value(5),cash=value(6),trial=value(7),reconciliation=value(8);
+ const salesRows=sales?.data?.data||[],purchaseRows=purchases?.data?.data||[];
+ $('homeSalesCount').textContent=money(sales?.data?.total||0);
+ $('homePurchasesCount').textContent=money(purchases?.data?.total||0);
+ $('homeTreasuryCount').textContent=money(treasury?.data?.data?.total||0);
+ $('homeInventoryCount').textContent=money(inventory?.data?.data?.total||0);
+ $('homeReceivable').textContent=receivables?.summary?money(receivables.summary.outstanding_balance):'—';
+ $('homePayable').textContent=payables?.summary?money(payables.summary.outstanding_balance):'—';
+ const cashRows=cash?.data||[];
+ $('homeCashBalance').textContent=cash?money(cashRows.reduce((sum,row)=>sum+(Number(row.balance)||0),0)):'—';
+ $('homeTrialBalance').textContent=trial?.summary?(trial.summary.is_balanced?'متوازن':'نامتوازن'):'—';
+ const recent=[...salesRows.map(x=>({...x,kind:'فروش'})),...purchaseRows.map(x=>({...x,kind:'خرید'}))].sort((a,b)=>String(b.invoice_date).localeCompare(String(a.invoice_date))).slice(0,8);
+ $('homeRecentInvoices').innerHTML=recent.map(x=>'<tr><td>'+x.kind+'</td><td>'+money(x.number)+'</td><td>'+esc(x.party?.name||'—')+'</td><td>'+esc(formatDate(x.invoice_date))+'</td><td>'+money(x.grand_total)+'</td><td>'+(x.status==='draft'?'پیش‌نویس':'نهایی‌شده')+'</td></tr>').join('')||'<tr><td colspan="6" class="muted">هنوز فاکتوری ثبت نشده است.</td></tr>';
+ $('homeCashRows').innerHTML=cashRows.map(x=>'<tr><td>'+esc(x.name)+'</td><td>'+(x.type==='bank'?'بانک':'صندوق')+'</td><td>'+esc(x.account_number||'—')+'</td><td>'+money(x.balance)+'</td><td>'+(x.is_active?'فعال':'غیرفعال')+'</td></tr>').join('')||'<tr><td colspan="5" class="muted">صندوق یا حساب بانکی ثبت نشده است.</td></tr>';
+ const reconciliationData=reconciliation?.data||{};
+ const recOk=reconciliationData.receivables?.is_reconciled===true;
+ const payOk=reconciliationData.payables?.is_reconciled===true;
+ const trialOk=trial?.summary?.is_balanced===true;
+ const controlParts=[];
+ controlParts.push('تراز آزمایشی: '+(trialOk?'متوازن':'نامشخص یا دارای اختلاف'));
+ controlParts.push('تطبیق مطالبات با دفتر کل: '+(recOk?'تأیید':'نیازمند بررسی'));
+ controlParts.push('تطبیق بدهی‌ها با دفتر کل: '+(payOk?'تأیید':'نیازمند بررسی'));
+ $('homeControlSummary').textContent=controlParts.join(' | ');
+ const failures=results.filter(x=>x.status==='rejected').length;
+ $('homeStatus').textContent=failures?'برخی شاخص‌ها به‌دلیل خطای دریافت نمایش داده نشدند ('+failures+' مورد). برای جزئیات، وارد بخش مربوط شوید.':'اطلاعات از اسناد و مانده‌های فضای کسب‌وکار فعال دریافت شد.';
 }
 
 async function renderSettings(){
