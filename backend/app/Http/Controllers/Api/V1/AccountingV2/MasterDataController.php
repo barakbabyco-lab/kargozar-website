@@ -165,11 +165,13 @@ class MasterDataController extends Controller
         ])->validate();
 
         $business = $request->attributes->get('current_business');
-        if (! (bool) data_get($business->settings, 'tax_enabled', true)) {
-            $validated['tax_rate'] = 0;
+        $taxEnabled = (bool) data_get($business->settings, 'tax_enabled', true);
+        if (! $taxEnabled) {
+            unset($validated['tax_rate']);
         }
 
-        $pricingChanged = collect(['sale_price', 'purchase_price', 'tax_rate'])->contains(
+        $pricingFields = $taxEnabled ? ['sale_price', 'purchase_price', 'tax_rate'] : ['sale_price', 'purchase_price'];
+        $pricingChanged = collect($pricingFields)->contains(
             fn (string $field): bool => array_key_exists($field, $validated)
                 && abs((float) $validated[$field] - (float) $record->{$field}) > 0.0001
         );
