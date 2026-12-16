@@ -24,6 +24,7 @@ use App\Http\Controllers\Api\V1\AccountingV2\SalesInvoiceController as Accountin
 use App\Http\Controllers\Api\V1\AccountingV2\MasterDataController as AccountingV2MasterDataController;
 use App\Http\Controllers\Api\V1\AccountingV2\SalesInvoicePrintController as AccountingV2SalesInvoicePrintController;
 use App\Http\Controllers\Api\V1\AccountingV2\PurchaseInvoiceController as AccountingV2PurchaseInvoiceController;
+use App\Http\Controllers\Api\V1\AccountingV2\PeriodController as AccountingV2PeriodController;
 use App\Http\Controllers\Api\V1\AccountingV2\PurchaseInvoicePrintController as AccountingV2PurchaseInvoicePrintController;
 use App\Http\Controllers\Api\V1\AccountingV2\JournalEntryController as AccountingV2JournalEntryController;
 use App\Http\Controllers\Api\V1\AccountingV2\AccountController as AccountingV2AccountController;
@@ -104,6 +105,10 @@ Route::prefix('v1')->group(function (): void {
             Route::post('inventory-adjustments', [AccountingV2InventoryAdjustmentController::class, 'store']);
             Route::get('inventory-adjustments/{adjustment}', [AccountingV2InventoryAdjustmentController::class, 'show']);
             Route::post('inventory-adjustments/{adjustment}/issue', [AccountingV2InventoryAdjustmentController::class, 'issue']);
+            Route::get('periods', [AccountingV2PeriodController::class, 'index']);
+            Route::post('periods', [AccountingV2PeriodController::class, 'store']);
+            Route::post('periods/{period}/close', [AccountingV2PeriodController::class, 'close']);
+            Route::post('periods/{period}/reopen', [AccountingV2PeriodController::class, 'reopen']);
             Route::get('reports/trial-balance', [AccountingV2ReportsController::class, 'trialBalance']);
             Route::get('reports/income-statement', [AccountingV2ReportsController::class, 'incomeStatement']);
             Route::get('reports/balance-sheet', [AccountingV2ReportsController::class, 'balanceSheet']);
