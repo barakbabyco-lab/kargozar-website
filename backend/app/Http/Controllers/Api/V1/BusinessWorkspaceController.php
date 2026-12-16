@@ -77,7 +77,7 @@ class BusinessWorkspaceController extends Controller
             $sequenceKeys = [
                 'party', 'item', 'warehouse', 'sales_invoice', 'purchase_invoice',
                 'journal', 'receipt', 'payment', 'warehouse_receipt',
-                'warehouse_issue', 'warehouse_transfer', 'cash_account',
+                'warehouse_issue', 'warehouse_transfer', 'cash_account', 'cheque',
             ];
 
             foreach ($sequenceKeys as $sequenceKey) {
@@ -91,10 +91,10 @@ class BusinessWorkspaceController extends Controller
             }
 
             $defaultAccounts = [
-                ['code'=>'1100','name'=>'حساب‌های دریافتنی','category'=>'asset','normal_balance'=>'debit'],
+                ['code'=>'1100','name'=>'حساب‌های دریافتنی','category'=>'asset','normal_balance'=>'debit'],\n                ['code'=>'1120','name'=>'چک‌های دریافتنی','category'=>'asset','normal_balance'=>'debit'],
                 ['code'=>'1200','name'=>'موجودی کالا','category'=>'asset','normal_balance'=>'debit'],
                 ['code'=>'1300','name'=>'مالیات بر ارزش افزوده خرید','category'=>'asset','normal_balance'=>'debit'],
-                ['code'=>'2100','name'=>'حساب‌های پرداختنی','category'=>'liability','normal_balance'=>'credit'],
+                ['code'=>'2100','name'=>'حساب‌های پرداختنی','category'=>'liability','normal_balance'=>'credit'],\n                ['code'=>'2120','name'=>'چک‌های پرداختنی','category'=>'liability','normal_balance'=>'credit'],
                 ['code'=>'2200','name'=>'مالیات بر ارزش افزوده فروش','category'=>'liability','normal_balance'=>'credit'],
                 ['code'=>'4100','name'=>'درآمد فروش کالا و خدمات','category'=>'revenue','normal_balance'=>'credit'],
                 ['code'=>'4200','name'=>'تخفیفات فروش','category'=>'revenue','normal_balance'=>'debit'],
