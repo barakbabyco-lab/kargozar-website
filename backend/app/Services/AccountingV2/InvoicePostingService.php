@@ -43,7 +43,7 @@ class InvoicePostingService
 
             $lines = [];
             $this->append($lines, $accounts['1100']->id, $cash, 0, 'دریافت نقدی فاکتور فروش');
-            $this->append($lines, $accounts['1200']->id, $receivable, 0, 'مطالبات از مشتری');
+            $this->append($lines, $accounts['1200']->id, $receivable, 0, 'مطالبات از مشتری', $invoice->party_id);
             $this->append($lines, $accounts['4100']->id, 0, (float) $invoice->subtotal, 'درآمد فروش کالا و خدمات');
             $this->append($lines, $accounts['4200']->id, (float) $invoice->discount_total, 0, 'تخفیف فروش');
             $this->append($lines, $accounts['2200']->id, 0, (float) $invoice->tax_total, 'مالیات بر ارزش افزوده فروش');
@@ -109,7 +109,7 @@ class InvoicePostingService
             $this->append($lines, $accounts['5100']->id, $expenseDebit, 0, 'هزینه خرید خدمات و اقلام غیرانبارشونده');
             $this->append($lines, $accounts['1310']->id, (float) $invoice->tax_total, 0, 'مالیات بر ارزش افزوده خرید');
             $this->append($lines, $accounts['1100']->id, 0, $cash, 'پرداخت نقدی فاکتور خرید');
-            $this->append($lines, $accounts['2100']->id, 0, $payable, 'بدهی به تأمین‌کننده');
+            $this->append($lines, $accounts['2100']->id, 0, $payable, 'بدهی به تأمین‌کننده', $invoice->party_id);
 
             $entry = $this->createJournal(
                 $businessId,
@@ -224,7 +224,7 @@ class InvoicePostingService
         };
     }
 
-    private function append(array &$lines, int $accountId, float $debit, float $credit, string $description): void
+    private function append(array &$lines, int $accountId, float $debit, float $credit, string $description, ?int $partyId = null): void
     {
         $debit = round($debit, 2);
         $credit = round($credit, 2);
@@ -237,6 +237,7 @@ class InvoicePostingService
 
         $lines[] = [
             'account_id' => $accountId,
+            'party_id' => $partyId,
             'debit' => $debit,
             'credit' => $credit,
             'description' => $description,
@@ -275,6 +276,7 @@ class InvoicePostingService
             $entry->lines()->create([
                 'business_id' => $businessId,
                 'account_id' => $line['account_id'],
+                'party_id' => $line['party_id'] ?? null,
                 'position' => $index + 1,
                 'debit' => $line['debit'],
                 'credit' => $line['credit'],
