@@ -12,27 +12,32 @@ use App\Models\SalesInvoice;
 use App\Models\JournalEntry;
 use App\Services\Accounting\BusinessSequenceService;
 use App\Services\Accounting\AccountingPeriodService;
+use App\Services\Accounting\AccountingAccessService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 class JournalEntryController extends Controller
 {
-    public function accounts(Request $request): JsonResponse
+    public function accounts(Request $request, AccountingAccessService $access): JsonResponse
     {
-        $rows = BusinessAccount::query()
+        $query = BusinessAccount::query()
             ->where('business_id', $request->attributes->get('current_business')->id)
-            ->where('is_active', true)
+            ->where('is_active', true);
+        $access->applyAccountVisibility($query, $request, 'business_accounts.id');
+        $rows = $query
             ->orderBy('code')
             ->get(['id', 'code', 'name', 'category', 'normal_balance', 'parent_id', 'is_system', 'allow_posting']);
 
         return response()->json(['data' => $rows]);
     }
 
-    public function index(Request $request): JsonResponse
+    public function index(Request $request, AccountingAccessService $access): JsonResponse
     {
-        $rows = JournalEntry::query()
-            ->where('business_id', $request->attributes->get('current_business')->id)
+        $query = JournalEntry::query()
+            ->where('business_id', $request->attributes->get('current_business')->id);
+        $access->applyJournalVisibility($query, $request);
+        $rows = $query
             ->with(['lines.account:id,code,name', 'lines.costCenter:id,code,name', 'lines.project:id,code,name'])
             ->orderByDesc('entry_date')
             ->orderByDesc('number')
@@ -41,7 +46,7 @@ class JournalEntryController extends Controller
         return response()->json(['data' => $rows]);
     }
 
-    public function store(Request $request, BusinessSequenceService $sequences, AccountingPeriodService $periods): JsonResponse
+    public function store(Request $request, BusinessSequenceService $sequences, AccountingPeriodService $periods, AccountingAccessService $access): JsonResponse
     {
         $validated = $request->validate([
             'entry_date' => ['required', 'date'],
@@ -62,7 +67,12 @@ class JournalEntryController extends Controller
         ]);
 
         $businessId = (int) $request->attributes->get('current_business')->id;
-        $accountIds = collect($validated['lines'])->pluck('account_id')->unique()->values();
+        $accountIds = collect($validated['lines'])->pluck('account_id')->map(fn ($id) => (int) $id)->unique()->values();
+        foreach ($accountIds as $accountId) {
+            if (! $access->canAccessAccount($request, $accountId)) {
+                return response()->json(['error' => ['code' => 'ACCOUNT_ACCESS_FORBIDDEN', 'message' => 'به یکی از حساب‌های انتخاب‌شده برای ثبت سند دسترسی ندارید.']], 403);
+            }
+        }
         $accounts = BusinessAccount::query()->where('business_id', $businessId)
             ->where('is_active', true)->where('allow_posting', true)
             ->whereIn('id', $accountIds)->get()->keyBy('id');
@@ -189,17 +199,19 @@ class JournalEntryController extends Controller
         return response()->json(['data' => $entry], 201);
     }
 
-    public function show(Request $request, int $entry): JsonResponse
+    public function show(Request $request, int $entry, AccountingAccessService $access): JsonResponse
     {
+        $businessId = (int) $request->attributes->get('current_business')->id;
         $row = JournalEntry::query()
-            ->where('business_id', $request->attributes->get('current_business')->id)
+            ->where('business_id', $businessId)
             ->with('lines.account:id,code,name')
             ->findOrFail($entry);
+        abort_unless($access->canAccessJournalEntry($request, (int) $row->id, $businessId), 404);
 
         return response()->json(['data' => $row]);
     }
 
-    public function generalLedger(Request $request): JsonResponse
+    public function generalLedger(Request $request, AccountingAccessService $access): JsonResponse
     {
         $validated = $request->validate([
             'account_id' => ['required', 'integer'],
@@ -208,6 +220,7 @@ class JournalEntryController extends Controller
         ]);
         $businessId = (int) $request->attributes->get('current_business')->id;
         $account = BusinessAccount::query()->where('business_id', $businessId)->findOrFail($validated['account_id']);
+        abort_unless($access->canAccessAccount($request, (int) $account->id), 404);
 
         $base = DB::table('journal_entry_lines as lines')
             ->join('journal_entries as entries', 'entries.id', '=', 'lines.journal_entry_id')
@@ -215,6 +228,10 @@ class JournalEntryController extends Controller
             ->where('entries.business_id', $businessId)
             ->where('entries.status', 'posted')
             ->where('lines.business_account_id', $account->id);
+        $documentIds = $access->selectedDocumentIds($request);
+        if ($documentIds !== null) {
+            $base->whereIn('entries.id', $documentIds);
+        }
 
         $openingQuery = clone $base;
         if (! empty($validated['from_date'])) {
@@ -259,7 +276,7 @@ class JournalEntryController extends Controller
         ]);
     }
 
-    public function partyLedger(Request $request): JsonResponse
+    public function partyLedger(Request $request, AccountingAccessService $access): JsonResponse
     {
         $validated = $request->validate([
             'party_id' => ['required', 'integer'],
@@ -299,6 +316,14 @@ class JournalEntryController extends Controller
             })
             ->where('entries.business_id', $businessId)->where('entries.status', 'posted')
             ->where('accounts.business_id', $businessId)->whereIn('lines.party_id', $partyIds);
+        $allowedAccountIds = $access->selectedAccountIds($request);
+        if ($allowedAccountIds !== null) {
+            $base->whereIn('lines.business_account_id', $allowedAccountIds);
+        }
+        $allowedDocumentIds = $access->selectedDocumentIds($request);
+        if ($allowedDocumentIds !== null) {
+            $base->whereIn('entries.id', $allowedDocumentIds);
+        }
 
         $openingQuery = clone $base;
         if (! empty($validated['from_date'])) $openingQuery->whereDate('entries.entry_date', '<', $validated['from_date']);
@@ -339,7 +364,7 @@ class JournalEntryController extends Controller
         ]);
     }
 
-    public function trialBalance(Request $request): JsonResponse
+    public function trialBalance(Request $request, AccountingAccessService $access): JsonResponse
     {
         $validated = $request->validate([
             'from_date' => ['nullable', 'date'],
@@ -348,6 +373,8 @@ class JournalEntryController extends Controller
         $businessId = (int) $request->attributes->get('current_business')->id;
         $fromDate = $validated['from_date'] ?? null;
         $toDate = $validated['to_date'] ?? null;
+        $allowedAccountIds = $access->selectedAccountIds($request);
+        $allowedDocumentIds = $access->selectedDocumentIds($request);
 
         $rows = DB::table('business_accounts as accounts')
             ->leftJoin('journal_entry_lines as lines', 'lines.business_account_id', '=', 'accounts.id')
@@ -361,6 +388,8 @@ class JournalEntryController extends Controller
             })
             ->where('accounts.business_id', $businessId)
             ->where('accounts.is_active', true)
+            ->when($allowedAccountIds !== null, fn ($query) => $query->whereIn('accounts.id', $allowedAccountIds))
+            ->when($allowedDocumentIds !== null, fn ($query) => $query->whereIn('entries.id', $allowedDocumentIds))
             ->select([
                 'accounts.id',
                 'accounts.code',
@@ -425,6 +454,8 @@ class JournalEntryController extends Controller
             ->where('entries.status', 'posted')
             ->where('accounts.business_id', $businessId)
             ->where('accounts.is_active', true)
+            ->when($allowedAccountIds !== null, fn ($query) => $query->whereIn('accounts.id', $allowedAccountIds))
+            ->when($allowedDocumentIds !== null, fn ($query) => $query->whereIn('entries.id', $allowedDocumentIds))
             ->when($toDate, fn ($query) => $query->whereDate('entries.entry_date', '<=', $toDate))
             ->select([
                 'accounts.id as account_id',
@@ -506,7 +537,7 @@ class JournalEntryController extends Controller
     }
 
 
-    public function partyBalances(Request $request): JsonResponse
+    public function partyBalances(Request $request, AccountingAccessService $access): JsonResponse
     {
         $type = (string) $request->query('type', 'receivable');
         if (! in_array($type, ['receivable', 'payable'], true)) {
@@ -514,6 +545,8 @@ class JournalEntryController extends Controller
         }
 
         $businessId = (int) $request->attributes->get('current_business')->id;
+        $controlCode = $type === 'receivable' ? '1100' : '2100';
+        $this->assertControlAccountAccess($request, $access, $businessId, $controlCode);
         $invoiceType = $type === 'receivable' ? 'sales' : 'purchase';
         $model = $type === 'receivable' ? SalesInvoice::class : PurchaseInvoice::class;
         $documentType = $type === 'receivable' ? 'receipt' : 'payment';
@@ -573,9 +606,11 @@ class JournalEntryController extends Controller
         ]);
     }
 
-    public function reconciliation(Request $request): JsonResponse
+    public function reconciliation(Request $request, AccountingAccessService $access): JsonResponse
     {
         $businessId = (int) $request->attributes->get('current_business')->id;
+        $this->assertControlAccountAccess($request, $access, $businessId, '1100');
+        $this->assertControlAccountAccess($request, $access, $businessId, '2100');
         $receivableRows = $this->partyBalanceRows($businessId, 'receivable');
         $payableRows = $this->partyBalanceRows($businessId, 'payable');
         $receivableSubledger = round($receivableRows->sum(fn (array $row): float => (float) $row['outstanding_balance']), 2);
@@ -603,6 +638,17 @@ class JournalEntryController extends Controller
                 'is_reconciled' => abs($receivableDifference) < 0.01 && abs($payableDifference) < 0.01,
             ],
         ]);
+    }
+
+
+    private function assertControlAccountAccess(Request $request, AccountingAccessService $access, int $businessId, string $code): void
+    {
+        $accountId = BusinessAccount::query()
+            ->where('business_id', $businessId)
+            ->where('code', $code)
+            ->value('id');
+        abort_unless($accountId && $access->canAccessAccount($request, (int) $accountId), 404);
+        abort_if($access->selectedDocumentIds($request) !== null, 403, 'برای مشاهده این گزارش، دسترسی به همه اسناد حسابداری لازم است.');
     }
 
     private function partyBalanceRows(int $businessId, string $type): \Illuminate\Support\Collection
