@@ -173,6 +173,37 @@ class AccountingV2SalesInvoiceDraftTest extends TestCase
         $this->assertSame(2, $second->number);
     }
 
+    public function test_purchase_invoice_uses_supplier_purchase_price_and_separate_payment_terms(): void
+    {
+        $supplier = Party::query()->create([
+            'business_id' => $this->businessId,
+            'code' => 1,
+            'name' => 'Test Supplier',
+            'kind' => 'supplier',
+            'is_active' => true,
+        ]);
+        $item = $this->item($this->businessId, 120000, 0);
+        $item->update(['purchase_price' => 85000]);
+
+        $invoice = app(\App\Services\AccountingV2\PurchaseInvoiceDraftService::class)->create($this->businessId, [
+            'party_id' => $supplier->id,
+            'invoice_date' => '2026-12-17',
+            'settlement_type' => 'credit',
+            'lines' => [
+                ['item_id' => $item->id, 'quantity' => 3],
+            ],
+            'payment_terms' => [
+                ['due_date' => '2027-01-17', 'amount' => 255000],
+            ],
+        ]);
+
+        $this->assertSame(1, $invoice->number);
+        $this->assertSame('255000.00', $invoice->grand_total);
+        $this->assertSame('85000.00', $invoice->lines->first()->unit_price);
+        $this->assertArrayNotHasKey('due_date', $invoice->getAttributes());
+        $this->assertCount(1, $invoice->paymentTerms);
+    }
+
     private function party(int $businessId): Party
     {
         return Party::query()->create([
