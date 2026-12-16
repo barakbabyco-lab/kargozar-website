@@ -4,9 +4,11 @@ namespace App\Http\Controllers\Api\V1\Accounting;
 
 use App\Http\Controllers\Controller;
 use App\Models\BusinessItem;
+use App\Models\BusinessAccount;
 use App\Models\BusinessParty;
 use App\Models\BusinessWarehouse;
 use App\Models\InventoryDocument;
+use App\Models\JournalEntry;
 use App\Models\PurchaseInvoice;
 use App\Models\PurchaseInvoiceLine;
 use App\Models\SalesInvoice;
@@ -353,6 +355,200 @@ class InvoiceController extends Controller
                 'invoice' => $record->fresh()->load(['party:id,name', 'lines']),
                 'inventory_document' => $inventoryDocument?->fresh()->load('lines'),
                 'journal_entry' => $journalEntry,
+            ];
+        });
+
+        return response()->json(['data' => $result]);
+    }
+
+
+
+    /**
+     * Reverse a fully posted invoice without deleting its audit trail.
+     * Sales returns restore stock at the original issue cost. Purchase returns
+     * issue stock at the current moving-average cost and post any valuation
+     * difference to the inventory adjustment account (3900).
+     */
+    public function reverse(Request $request, string $kind, int $invoice, BusinessSequenceService $sequences, AccountingPeriodService $periods): JsonResponse
+    {
+        [$model] = $this->config($kind);
+        $businessId = (int) $request->attributes->get('current_business')->id;
+        $reversalDate = now()->toDateString();
+
+        $result = DB::transaction(function () use ($model, $businessId, $invoice, $kind, $sequences, $periods, $reversalDate): array {
+            DB::table('businesses')->where('id', $businessId)->lockForUpdate()->first();
+            $periods->assertOpen($businessId, $reversalDate);
+
+            $record = $model::query()->where('business_id', $businessId)
+                ->with('lines')->lockForUpdate()->findOrFail($invoice);
+
+            if ($record->status !== 'posted') {
+                abort(response()->json([
+                    'error' => ['code' => 'INVOICE_NOT_REVERSIBLE', 'message' => 'فقط فاکتور تأییدشده و برگشت‌نخورده قابل برگشت است.'],
+                ], 409));
+            }
+
+            $reversalType = $kind.'_invoice_reversal';
+            if (JournalEntry::query()->where('business_id', $businessId)
+                ->where('source_type', $reversalType)->where('source_id', $record->id)->exists()) {
+                abort(response()->json([
+                    'error' => ['code' => 'INVOICE_ALREADY_REVERSED', 'message' => 'برای این فاکتور قبلاً سند برگشت ثبت شده است.'],
+                ], 409));
+            }
+
+            $originalJournal = JournalEntry::query()->where('business_id', $businessId)
+                ->where('source_type', $kind.'_invoice')->where('source_id', $record->id)
+                ->where('status', 'posted')->with('lines.account')->lockForUpdate()->first();
+            if (! $originalJournal || $originalJournal->lines->isEmpty()) {
+                abort(response()->json([
+                    'error' => ['code' => 'ORIGINAL_JOURNAL_NOT_FOUND', 'message' => 'سند حسابداری اصلی فاکتور پیدا نشد؛ برگشت انجام نشد.'],
+                ], 409));
+            }
+
+            $originalInventory = InventoryDocument::query()->where('business_id', $businessId)
+                ->where('source_type', $kind.'_invoice')->where('source_id', $record->id)
+                ->where('status', 'posted')->with('lines')->lockForUpdate()->first();
+
+            $reversalInventory = null;
+            $actualPurchaseReturnCost = 0;
+            $originalPurchaseInventoryCost = 0;
+
+            if ($originalInventory && $originalInventory->lines->isNotEmpty()) {
+                $warehouse = BusinessWarehouse::query()->where('business_id', $businessId)
+                    ->find($originalInventory->warehouse_id);
+                if (! $warehouse) {
+                    abort(response()->json([
+                        'error' => ['code' => 'ORIGINAL_WAREHOUSE_NOT_FOUND', 'message' => 'انبار سند اصلی پیدا نشد؛ برگشت موجودی ممکن نیست.'],
+                    ], 409));
+                }
+
+                $costing = app(InventoryCostingService::class);
+                $inventoryType = $kind === 'sales' ? 'receipt' : 'issue';
+                $inventorySequence = $inventoryType === 'receipt' ? 'warehouse_receipt' : 'warehouse_issue';
+                $reversalInventory = InventoryDocument::create([
+                    'business_id' => $businessId,
+                    'number' => $sequences->next($businessId, $inventorySequence),
+                    'type' => $inventoryType,
+                    'warehouse_id' => $originalInventory->warehouse_id,
+                    'destination_warehouse_id' => null,
+                    'document_date' => $reversalDate,
+                    'status' => 'posted',
+                    'description' => ($kind === 'sales' ? 'رسید برگشت از فروش فاکتور شماره ' : 'حواله برگشت از خرید فاکتور شماره ').$record->number,
+                    'posted_at' => now(),
+                    'source_type' => $reversalType,
+                    'source_id' => $record->id,
+                ]);
+
+                if ($kind === 'sales') {
+                    foreach ($originalInventory->lines as $line) {
+                        if ($line->unit_cost === null) {
+                            abort(response()->json([
+                                'error' => ['code' => 'ORIGINAL_COST_MISSING', 'message' => 'بهای تمام‌شده سند خروج اصلی مشخص نیست؛ برگشت انجام نشد.'],
+                            ], 409));
+                        }
+                        $costing->receive($businessId, (int) $warehouse->id, (int) $line->item_id, $line->quantity, $line->unit_cost);
+                        $reversalInventory->lines()->create([
+                            'item_id' => $line->item_id,
+                            'item_name' => $line->item_name,
+                            'quantity' => $line->quantity,
+                            'unit_cost' => $line->unit_cost,
+                        ]);
+                    }
+                } else {
+                    $grouped = $originalInventory->lines->groupBy('item_id');
+                    $unitCosts = [];
+                    foreach ($grouped as $itemId => $lines) {
+                        $quantity = $lines->sum(fn ($line) => (float) $line->quantity);
+                        $movement = $costing->issue($businessId, (int) $warehouse->id, (int) $itemId, $quantity);
+                        $unitCosts[(int) $itemId] = $movement['unit_cost'];
+                        $actualPurchaseReturnCost += (int) round($movement['total_cost'] * 100);
+                    }
+                    foreach ($originalInventory->lines as $line) {
+                        $reversalInventory->lines()->create([
+                            'item_id' => $line->item_id,
+                            'item_name' => $line->item_name,
+                            'quantity' => $line->quantity,
+                            'unit_cost' => number_format($unitCosts[(int) $line->item_id], 2, '.', ''),
+                        ]);
+                    }
+                }
+            }
+
+            $reversalEntry = JournalEntry::create([
+                'business_id' => $businessId,
+                'number' => $sequences->next($businessId, 'journal'),
+                'entry_date' => $reversalDate,
+                'status' => 'posted',
+                'source_type' => $reversalType,
+                'source_id' => $record->id,
+                'description' => ($kind === 'sales' ? 'سند برگشت از فروش فاکتور شماره ' : 'سند برگشت از خرید فاکتور شماره ').$record->number,
+                'posted_at' => now(),
+            ]);
+
+            $inventoryAccountId = null;
+            if ($kind === 'purchase') {
+                foreach ($originalJournal->lines as $line) {
+                    if ($line->account?->code === '1200') {
+                        $originalPurchaseInventoryCost += (int) round(((float) $line->debit - (float) $line->credit) * 100);
+                        $inventoryAccountId ??= (int) $line->business_account_id;
+                    }
+                }
+            }
+
+            foreach ($originalJournal->lines as $line) {
+                if ($kind === 'purchase' && $line->account?->code === '1200') {
+                    continue;
+                }
+                $reversalEntry->lines()->create([
+                    'business_account_id' => $line->business_account_id,
+                    'party_id' => $line->party_id,
+                    'cost_center_id' => $line->cost_center_id,
+                    'project_id' => $line->project_id,
+                    'description' => 'برگشت: '.($line->description ?? ''),
+                    'debit' => $line->credit,
+                    'credit' => $line->debit,
+                ]);
+            }
+
+            if ($kind === 'purchase' && $inventoryAccountId !== null) {
+                $reversalEntry->lines()->create([
+                    'business_account_id' => $inventoryAccountId,
+                    'description' => 'برگشت بهای موجودی خرید',
+                    'debit' => '0.00',
+                    'credit' => number_format($actualPurchaseReturnCost / 100, 2, '.', ''),
+                ]);
+                $variance = $actualPurchaseReturnCost - $originalPurchaseInventoryCost;
+                if ($variance !== 0) {
+                    $adjustment = BusinessAccount::query()->where('business_id', $businessId)
+                        ->where('code', '3900')->where('is_active', true)->where('allow_posting', true)->first();
+                    if (! $adjustment) {
+                        abort(response()->json([
+                            'error' => ['code' => 'INVENTORY_ADJUSTMENT_ACCOUNT_REQUIRED', 'message' => 'برای ثبت اختلاف بهای برگشت خرید، حساب تعدیلات موجودی با کد 3900 باید فعال باشد.'],
+                        ], 409));
+                    }
+                    $reversalEntry->lines()->create([
+                        'business_account_id' => $adjustment->id,
+                        'description' => 'اختلاف بهای تمام‌شده برگشت از خرید',
+                        'debit' => number_format(max(0, $variance) / 100, 2, '.', ''),
+                        'credit' => number_format(max(0, -$variance) / 100, 2, '.', ''),
+                    ]);
+                }
+            }
+
+            $debit = (int) round((float) $reversalEntry->lines()->sum('debit') * 100);
+            $credit = (int) round((float) $reversalEntry->lines()->sum('credit') * 100);
+            if ($debit !== $credit) {
+                abort(response()->json([
+                    'error' => ['code' => 'REVERSAL_JOURNAL_UNBALANCED', 'message' => 'سند برگشت تراز نیست؛ تمام عملیات لغو شد.'],
+                ], 409));
+            }
+
+            $record->update(['status' => 'reversed']);
+
+            return [
+                'invoice' => $record->fresh()->load(['party:id,name', 'lines']),
+                'inventory_document' => $reversalInventory?->fresh()->load('lines'),
+                'journal_entry' => $reversalEntry->fresh()->load('lines.account:id,code,name'),
             ];
         });
 
