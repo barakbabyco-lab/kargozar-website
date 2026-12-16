@@ -73,6 +73,38 @@ class AccountingPartyHierarchyTest extends TestCase
             ->assertStatus(409)->assertJsonPath('error.code', 'PARTY_IN_USE');
     }
 
+    public function test_hierarchy_report_aggregates_posted_movements_from_descendants(): void
+    {
+        [$business, $token] = $this->context('09128880124');
+        $headers = ['X-Business-Id' => (string) $business->id];
+        $parent = $this->withToken($token)->withHeaders($headers)->postJson('/api/v1/accounting/parties', [
+            'name' => 'گروه فروش سازمانی', 'type' => 'customer',
+        ])->assertCreated();
+        $parentId = $parent->json('data.id');
+        $child = $this->withToken($token)->withHeaders($headers)->postJson('/api/v1/accounting/parties', [
+            'name' => 'مشتری سازمانی الف', 'type' => 'customer', 'parent_id' => $parentId,
+        ])->assertCreated();
+        $childId = $child->json('data.id');
+        $accounts = DB::table('business_accounts')->where('business_id', $business->id)->orderBy('code')->pluck('id')->values();
+        $this->withToken($token)->withHeaders($headers)->postJson('/api/v1/accounting/journal-entries', [
+            'entry_date' => '2026-06-15',
+            'lines' => [
+                ['account_id' => $accounts[0], 'party_id' => $childId, 'debit' => 1250, 'credit' => 0],
+                ['account_id' => $accounts[1], 'debit' => 0, 'credit' => 1250],
+            ],
+        ])->assertCreated();
+        $this->withToken($token)->withHeaders($headers)
+            ->getJson('/api/v1/accounting/parties/hierarchy-report?from_date=2026-06-01&to_date=2026-06-30')
+            ->assertOk()
+            ->assertJsonPath('summary.party_count', 2)
+            ->assertJsonPath('summary.debit_total', 1250)
+            ->assertJsonPath('data.0.id', $parentId)
+            ->assertJsonPath('data.0.debit_total', 1250)
+            ->assertJsonPath('data.0.children.0.id', $childId)
+            ->assertJsonPath('data.0.children.0.debit_total', 1250)
+            ->assertJsonPath('data.0.closing_net_balance', 1250);
+    }
+
     public function test_party_parent_must_belong_to_same_business_and_be_compatible(): void
     {
         [$business, $token] = $this->context('09128880122');
