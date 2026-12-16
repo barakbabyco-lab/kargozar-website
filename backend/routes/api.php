@@ -16,6 +16,7 @@ use App\Http\Controllers\Api\V1\Accounting\AccountController;
 use App\Http\Controllers\Api\V1\Accounting\AccountingDimensionController;
 use App\Http\Controllers\Api\V1\Accounting\AccountingPeriodController;
 use App\Http\Controllers\Api\V1\Accounting\AccountingCurrencyController;
+use App\Http\Controllers\Api\V1\Accounting\AccountingAccessController;
 use App\Http\Controllers\Api\V1\Accounting\CashAccountController;
 use App\Http\Controllers\Api\V1\Accounting\TreasuryController;
 use App\Http\Controllers\Api\V1\Accounting\BusinessChequeController;
@@ -85,6 +86,8 @@ Route::prefix('v1')->group(function (): void {
             ->middleware('business.context');
 
         Route::prefix('accounting')->middleware('business.context')->group(function (): void {
+            Route::get('access/memberships', [AccountingAccessController::class, 'index']);
+            Route::put('access/memberships/{membership}', [AccountingAccessController::class, 'update']);
             Route::get('currencies', [AccountingCurrencyController::class, 'index']);
             Route::post('currencies', [AccountingCurrencyController::class, 'store']);
             Route::get('exchange-rates', [AccountingCurrencyController::class, 'rates']);
