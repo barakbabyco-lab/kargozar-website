@@ -144,6 +144,8 @@ class InventoryAdjustmentService
                     'average_unit_cost' => $newQuantity > 0 ? round($newValue / $newQuantity, 2) : 0,
                 ])->save();
 
+                $line->forceFill(['unit_cost' => $unitCost, 'total_cost' => $totalCost])->save();
+
                 StockMovement::query()->create([
                     'business_id' => $businessId,
                     'warehouse_id' => $adjustment->warehouse_id,
@@ -204,6 +206,125 @@ class InventoryAdjustmentService
                 'status' => 'issued',
                 'journal_entry_id' => $journal->id,
             ])->save();
+
+            return $adjustment->load(['warehouse', 'lines.item', 'journalEntry.lines.account']);
+        }, 3);
+    }
+
+    public function reverse(int $businessId, int $adjustmentId, string $reversalDate): InventoryAdjustment
+    {
+        return DB::transaction(function () use ($businessId, $adjustmentId, $reversalDate): InventoryAdjustment {
+            $adjustment = InventoryAdjustment::query()->where('business_id', $businessId)
+                ->lockForUpdate()->with(['lines.item', 'journalEntry.lines'])->findOrFail($adjustmentId);
+
+            if ($adjustment->status === 'reversed') {
+                return $adjustment->load('journalEntry.lines.account');
+            }
+            if ($adjustment->status !== 'issued' || ! $adjustment->journal_entry_id) {
+                throw ValidationException::withMessages(['adjustment' => 'فقط تعدیل قطعی‌شده قابل برگشت است.']);
+            }
+
+            app(PeriodGuard::class)->assertOpen($businessId, $reversalDate);
+            $originalJournal = JournalEntry::query()->where('business_id', $businessId)
+                ->with('lines')->lockForUpdate()->findOrFail($adjustment->journal_entry_id);
+
+            foreach ($adjustment->lines as $line) {
+                $originalMovement = StockMovement::query()->where('business_id', $businessId)
+                    ->where('source_type', 'inventory_adjustment')
+                    ->where('source_id', $adjustment->id)
+                    ->where('source_line_id', $line->id)
+                    ->firstOrFail();
+
+                $hasLaterMovement = StockMovement::query()->where('business_id', $businessId)
+                    ->where('warehouse_id', $adjustment->warehouse_id)
+                    ->where('item_id', $line->item_id)
+                    ->where('id', '>', $originalMovement->id)
+                    ->where(function ($query) use ($adjustment): void {
+                        $query->where('source_type', '!=', 'inventory_adjustment')
+                            ->orWhere('source_id', '!=', $adjustment->id);
+                    })
+                    ->exists();
+
+                if ($hasLaterMovement) {
+                    throw ValidationException::withMessages([
+                        'adjustment' => 'برای برگشت این تعدیل، ابتدا گردش‌های بعدی کالای «'.$line->item->name.'» را برگشت دهید.',
+                    ]);
+                }
+
+                $balance = $this->lockedBalance($businessId, $adjustment->warehouse_id, $line->item_id);
+                $quantity = round((float) $line->quantity, 3);
+                $unitCost = (float) $line->unit_cost;
+                $totalCost = round((float) $line->total_cost, 2);
+
+                if (in_array($adjustment->kind, ['opening', 'increase'], true)) {
+                    if ((float) $balance->quantity + 0.0001 < $quantity || (float) $balance->total_value + 0.01 < $totalCost) {
+                        throw ValidationException::withMessages([
+                            'adjustment' => 'موجودی یا ارزش کالا «'.$line->item->name.'» برای برگشت تعدیل کافی نیست.',
+                        ]);
+                    }
+
+                    $newQuantity = round((float) $balance->quantity - $quantity, 3);
+                    $newValue = max(0, round((float) $balance->total_value - $totalCost, 2));
+                    $direction = 'out';
+                } else {
+                    $newQuantity = round((float) $balance->quantity + $quantity, 3);
+                    $newValue = round((float) $balance->total_value + $totalCost, 2);
+                    $direction = 'in';
+                }
+
+                if ($newQuantity <= 0.0001) {
+                    $newQuantity = 0;
+                    $newValue = 0;
+                }
+
+                $balance->forceFill([
+                    'quantity' => $newQuantity,
+                    'total_value' => $newValue,
+                    'average_unit_cost' => $newQuantity > 0 ? round($newValue / $newQuantity, 2) : 0,
+                ])->save();
+
+                StockMovement::query()->create([
+                    'business_id' => $businessId,
+                    'warehouse_id' => $adjustment->warehouse_id,
+                    'item_id' => $line->item_id,
+                    'movement_date' => $reversalDate,
+                    'direction' => $direction,
+                    'quantity' => $quantity,
+                    'unit_cost' => $unitCost,
+                    'total_cost' => $totalCost,
+                    'source_type' => 'inventory_adjustment_reversal',
+                    'source_id' => $adjustment->id,
+                    'source_line_id' => $line->id,
+                    'description' => 'برگشت تعدیل شماره '.$adjustment->number,
+                ]);
+            }
+
+            $reversal = JournalEntry::query()->create([
+                'business_id' => $businessId,
+                'number' => $this->sequences->next($businessId, 'journal'),
+                'entry_date' => $reversalDate,
+                'source_type' => 'inventory_adjustment_reversal',
+                'source_id' => $adjustment->id,
+                'status' => 'posted',
+                'description' => 'برگشت تعدیل موجودی شماره '.$adjustment->number,
+                'reversal_of_id' => $originalJournal->id,
+                'posted_at' => now(),
+            ]);
+
+            foreach ($originalJournal->lines as $index => $line) {
+                $reversal->lines()->create([
+                    'business_id' => $businessId,
+                    'account_id' => $line->account_id,
+                    'party_id' => $line->party_id,
+                    'position' => $index + 1,
+                    'debit' => $line->credit,
+                    'credit' => $line->debit,
+                    'description' => 'برگشت: '.($line->description ?: ''),
+                ]);
+            }
+
+            $originalJournal->forceFill(['status' => 'reversed'])->save();
+            $adjustment->forceFill(['status' => 'reversed'])->save();
 
             return $adjustment->load(['warehouse', 'lines.item', 'journalEntry.lines.account']);
         }, 3);
