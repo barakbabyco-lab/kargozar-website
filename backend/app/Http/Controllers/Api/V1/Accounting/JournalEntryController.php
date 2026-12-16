@@ -114,6 +114,8 @@ class JournalEntryController extends Controller
                 $entry->lines()->create([
                     'business_account_id' => $accounts->get($line['account_id'])->id,
                     'party_id' => $line['party_id'] ?? null,
+                    'cost_center_id' => $line['cost_center_id'] ?? null,
+                    'project_id' => $line['project_id'] ?? null,
                     'description' => $line['description'] ?? null,
                     'debit' => number_format(round((float) $line['debit'], 2), 2, '.', ''),
                     'credit' => number_format(round((float) $line['credit'], 2), 2, '.', ''),
