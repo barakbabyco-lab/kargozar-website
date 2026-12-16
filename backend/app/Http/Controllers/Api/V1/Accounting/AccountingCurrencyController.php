@@ -14,7 +14,13 @@ class AccountingCurrencyController extends Controller
 {
     public function index(Request $request): JsonResponse
     {
-        $businessId = (int) $request->attributes->get('current_business')->id;
+        $business = $request->attributes->get('current_business');
+        $businessId = (int) $business->id;
+        $baseCode = strtoupper($business->base_currency ?: 'IRR');
+        BusinessCurrency::query()->firstOrCreate(
+            ['business_id' => $businessId, 'code' => $baseCode],
+            ['name' => $baseCode === 'IRT' ? 'تومان' : ($baseCode === 'IRR' ? 'ریال' : $baseCode), 'symbol' => null, 'decimal_places' => 0, 'is_base' => true, 'is_active' => true]
+        );
         $currencies = BusinessCurrency::query()->where('business_id', $businessId)
             ->orderByDesc('is_base')->orderBy('code')->get();
 
@@ -31,6 +37,9 @@ class AccountingCurrencyController extends Controller
             'decimal_places' => ['required', 'integer', 'between:0,6'],
         ]);
         $code = strtoupper($validated['code']);
+        if ($code === strtoupper($business->base_currency ?: 'IRR')) {
+            return response()->json(['error' => ['code' => 'BASE_CURRENCY_ALREADY_CONFIGURED', 'message' => 'ارز پایه از تنظیمات کسب‌وکار دریافت می‌شود.']], 409);
+        }
         $currency = BusinessCurrency::query()->firstOrCreate(
             ['business_id' => $business->id, 'code' => $code],
             ['name' => $validated['name'], 'symbol' => $validated['symbol'] ?? null, 'decimal_places' => $validated['decimal_places'], 'is_base' => false, 'is_active' => true]
