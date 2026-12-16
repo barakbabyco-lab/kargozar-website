@@ -14,15 +14,14 @@ class ReportController extends Controller
     public function trialBalance(Request $request): JsonResponse
     {
         $filters = $request->validate([
-            'from' => ['nullable', 'date'],
-            'to' => ['nullable', 'date', 'after_or_equal:from'],
+            'to' => ['nullable', 'date'],
         ]);
         $businessId = (int) $request->attributes->get('current_business')->id;
 
         $rows = Account::query()->where('business_id', $businessId)
             ->where('is_active', true)
             ->withSum(['journalLines as debit_total' => fn ($q) => $q->whereHas('entry', function ($entry) use ($filters): void {
-                $entry->where('status', 'posted')->when($filters['from'] ?? null, fn ($q, $date) => $q->whereDate('entry_date', '>=', $date))->when($filters['to'] ?? null, fn ($q, $date) => $q->whereDate('entry_date', '<=', $date));
+                $entry->where('status', 'posted')->when($filters['to'] ?? null, fn ($q, $date) => $q->whereDate('entry_date', '<=', $date));
             })], 'debit')
             ->withSum(['journalLines as credit_total' => fn ($q) => $q->whereHas('entry', function ($entry) use ($filters): void {
                 $entry->where('status', 'posted')->when($filters['from'] ?? null, fn ($q, $date) => $q->whereDate('entry_date', '>=', $date))->when($filters['to'] ?? null, fn ($q, $date) => $q->whereDate('entry_date', '<=', $date));
@@ -68,6 +67,21 @@ class ReportController extends Controller
             ->when($filters['from'] ?? null, fn ($q, $date) => $q->whereDate('entries.entry_date', '>=', $date))
             ->when($filters['to'] ?? null, fn ($q, $date) => $q->whereDate('entries.entry_date', '<=', $date));
 
+        $openingBalance = 0.0;
+        if (! empty($filters['from'])) {
+            $openingBalance = (float) DB::table('accounting_v2_journal_lines as lines')
+                ->join('accounting_v2_journal_entries as entries', function ($join) use ($businessId): void {
+                    $join->on('entries.id', '=', 'lines.journal_entry_id')
+                        ->where('entries.business_id', '=', $businessId);
+                })
+                ->where('lines.business_id', $businessId)
+                ->where('lines.account_id', $account->id)
+                ->where('entries.status', 'posted')
+                ->whereDate('entries.entry_date', '<', $filters['from'])
+                ->selectRaw('COALESCE(SUM(lines.debit - lines.credit), 0) as opening_balance')
+                ->value('opening_balance');
+        }
+
         $rows = $query->orderBy('entries.entry_date')->orderBy('entries.number')->orderBy('lines.position')
             ->select([
                 'entries.number as journal_number',
@@ -78,7 +92,7 @@ class ReportController extends Controller
                 'lines.credit',
             ])->get();
 
-        $running = 0.0;
+        $running = round($openingBalance, 2);
         $rows = $rows->map(function ($line) use (&$running): array {
             $running = round($running + (float) $line->debit - (float) $line->credit, 2);
 
@@ -92,7 +106,7 @@ class ReportController extends Controller
             ];
         });
 
-        return response()->json(['account' => $account, 'data' => $rows]);
+        return response()->json(['account' => $account, 'opening_balance' => $openingBalance, 'data' => $rows]);
     }
 
     public function incomeStatement(Request $request): JsonResponse
