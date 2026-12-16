@@ -25,7 +25,7 @@ class AccountingDimensionsTest extends TestCase
         return [$business, $owner->createToken('dimensions-test')->plainTextToken];
     }
 
-    public function test_cost_centers_and_projects_are_tenant_scoped_and_protected_when_used(): void
+    public function test_cost_centers_and_projects_are_persisted_and_protected_when_used(): void
     {
         [$business, $token] = $this->businessContext('09128880101');
         $headers = ['X-Business-Id' => (string) $business->id];
@@ -67,7 +67,8 @@ class AccountingDimensionsTest extends TestCase
         $otherCenter = DB::table('business_cost_centers')->insertGetId([
             'business_id' => $otherBusiness->id, 'code' => 'CC-X', 'name' => 'مرکز خارجی',
             'is_active' => true, 'created_at' => now(), 'updated_at' => now(),
-        ]);\n        $headers = ['X-Business-Id' => (string) $business->id];
+        ]);
+        $headers = ['X-Business-Id' => (string) $business->id];
         $accounts = DB::table('business_accounts')->where('business_id', $business->id)->orderBy('code')->pluck('id')->values();
 
         $this->withToken($token)->withHeaders($headers)->postJson('/api/v1/accounting/journal-entries', [
