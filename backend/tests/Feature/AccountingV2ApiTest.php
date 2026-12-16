@@ -283,6 +283,29 @@ class AccountingV2ApiTest extends TestCase
             ->where('business_id', $this->business->id)
             ->where('source_type', 'sales_invoice')
             ->where('source_id', $invoiceId)->count());
+
+        $this->withHeaders($this->businessHeaders())
+            ->postJson('/api/v1/accounting-v2/sales-invoices/'.$invoiceId.'/reverse', ['reversal_date' => '2026-12-18'])
+            ->assertOk()
+            ->assertJsonPath('data.status', 'reversed');
+
+        $original->refresh();
+        $this->assertSame('reversed', $original->status);
+        $reversal = \App\Models\AccountingV2\JournalEntry::query()
+            ->where('business_id', $this->business->id)
+            ->where('source_type', 'sales_invoice_reversal')
+            ->where('source_id', $invoiceId)->firstOrFail();
+        $this->assertSame($journalId, $reversal->reversal_of_id);
+        $this->assertEquals(219000.00, (float) $reversal->lines()->sum('debit'));
+        $this->assertEquals(219000.00, (float) $reversal->lines()->sum('credit'));
+
+        $this->withHeaders($this->businessHeaders())
+            ->postJson('/api/v1/accounting-v2/sales-invoices/'.$invoiceId.'/reverse')
+            ->assertOk();
+        $this->assertSame(1, \App\Models\AccountingV2\JournalEntry::query()
+            ->where('business_id', $this->business->id)
+            ->where('source_type', 'sales_invoice_reversal')
+            ->where('source_id', $invoiceId)->count());
     }
 
     public function test_issuing_credit_purchase_invoice_posts_inventory_and_payable(): void
