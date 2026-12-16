@@ -102,6 +102,7 @@ Route::prefix('v1')->group(function (): void {
             Route::get('general-ledger', [JournalEntryController::class, 'generalLedger']);
             Route::get('party-ledger', [JournalEntryController::class, 'partyLedger']);
             Route::get('journal-entries', [JournalEntryController::class, 'index']);
+Route::get('journal-book', [JournalEntryController::class, 'journalBook']);
             Route::get('journal-templates', [JournalEntryController::class, 'templates']);
             Route::post('journal-templates', [JournalEntryController::class, 'storeTemplate']);
             Route::get('journal-templates/{template}', [JournalEntryController::class, 'showTemplate']);
