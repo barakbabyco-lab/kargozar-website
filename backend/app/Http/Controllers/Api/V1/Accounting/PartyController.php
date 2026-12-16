@@ -27,6 +27,16 @@ class PartyController extends Controller
         return response()->json(['data' => $parties]);
     }
 
+    public function lookup(Request $request): JsonResponse
+    {
+        $rows = BusinessParty::query()
+            ->where('business_id', $request->attributes->get('current_business')->id)
+            ->orderBy('code')
+            ->get(['id', 'code', 'name', 'type', 'parent_id']);
+
+        return response()->json(['data' => $rows]);
+    }
+
     public function store(Request $request, BusinessSequenceService $sequences, PartyOpeningBalanceService $openingBalances): JsonResponse
     {
         $validator = Validator::make($request->all(), [
