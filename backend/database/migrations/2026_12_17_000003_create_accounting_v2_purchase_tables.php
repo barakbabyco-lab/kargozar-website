@@ -24,7 +24,7 @@ return new class extends Migration
             $table->text('description')->nullable();
             $table->timestamp('issued_at')->nullable();
             $table->timestamps();
-            $table->foreign(['business_id', 'party_id'])->references(['business_id', 'id'])->on('accounting_v2_parties')->restrictOnDelete();
+            $table->foreign(['business_id', 'party_id'], 'acct_v2_purchase_party_fk')->references(['business_id', 'id'])->on('accounting_v2_parties')->restrictOnDelete();
             $table->unique(['business_id', 'number']);
             $table->unique(['business_id', 'id']);
             $table->index(['business_id', 'invoice_date']);
@@ -48,8 +48,8 @@ return new class extends Migration
             $table->decimal('tax_amount', 20, 2)->default(0);
             $table->decimal('line_total', 20, 2);
             $table->timestamps();
-            $table->foreign(['business_id', 'invoice_id'])->references(['business_id', 'id'])->on('accounting_v2_purchase_invoices')->cascadeOnDelete();
-            $table->foreign(['business_id', 'item_id'])->references(['business_id', 'id'])->on('accounting_v2_items')->restrictOnDelete();
+            $table->foreign(['business_id', 'invoice_id'], 'acct_v2_purchase_line_invoice_fk')->references(['business_id', 'id'])->on('accounting_v2_purchase_invoices')->cascadeOnDelete();
+            $table->foreign(['business_id', 'item_id'], 'acct_v2_purchase_line_item_fk')->references(['business_id', 'id'])->on('accounting_v2_items')->restrictOnDelete();
             $table->unique(['invoice_id', 'position']);
         });
 
