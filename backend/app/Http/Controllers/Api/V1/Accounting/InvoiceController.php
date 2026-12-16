@@ -160,6 +160,10 @@ class InvoiceController extends Controller
             return response()->json(['error' => ['code' => 'PARTY_NOT_FOUND', 'message' => 'طرف‌حساب در این کسب‌وکار وجود ندارد.']], 422);
         }
 
+        if (BusinessParty::query()->where('business_id', $businessId)->where('parent_id', $data['party_id'])->exists()) {
+            return response()->json(['error' => ['code' => 'PARTY_GROUP_NOT_POSTABLE', 'message' => 'برای صدور فاکتور باید تفصیلی نهایی را انتخاب کنید؛ گروه تفصیلی قابل استفاده نیست.']], 422);
+        }
+
         $uniqueItemIds = collect($data['lines'])->pluck('item_id')->unique();
         $items = BusinessItem::query()->where('business_id', $businessId)->whereIn('id', $uniqueItemIds)->get()->keyBy('id');
         if ($items->count() !== $uniqueItemIds->count()) {
