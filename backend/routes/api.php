@@ -25,6 +25,7 @@ use App\Http\Controllers\Api\V1\AccountingV2\MasterDataController as AccountingV
 use App\Http\Controllers\Api\V1\AccountingV2\SalesInvoicePrintController as AccountingV2SalesInvoicePrintController;
 use App\Http\Controllers\Api\V1\AccountingV2\PurchaseInvoiceController as AccountingV2PurchaseInvoiceController;
 use App\Http\Controllers\Api\V1\AccountingV2\PurchaseInvoicePrintController as AccountingV2PurchaseInvoicePrintController;
+use App\Http\Controllers\Api\V1\AccountingV2\JournalEntryController as AccountingV2JournalEntryController;
 use App\Http\Controllers\Api\V1\ServiceCategoryController;
 use App\Http\Controllers\Api\V1\ServiceController;
 use App\Http\Controllers\Api\V1\ServiceRequestController;
@@ -91,6 +92,8 @@ Route::prefix('v1')->group(function (): void {
             ->middleware('business.context');
 
         Route::prefix('accounting-v2')->middleware('business.context')->group(function (): void {
+            Route::get('journal-entries', [AccountingV2JournalEntryController::class, 'index']);
+            Route::get('journal-entries/{entry}', [AccountingV2JournalEntryController::class, 'show']);
             Route::get('parties', [AccountingV2MasterDataController::class, 'parties']);
             Route::post('parties', [AccountingV2MasterDataController::class, 'storeParty']);
             Route::patch('parties/{party}', [AccountingV2MasterDataController::class, 'updateParty']);
