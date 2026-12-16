@@ -60,10 +60,30 @@ return new class extends Migration
                 ->references(['business_id', 'id'])->on('accounting_v2_journal_entries')->restrictOnDelete();
             $table->index(['business_id', 'transaction_date', 'type'], 'acct_v2_cash_tx_date_type_idx');
         });
+
+        Schema::table('accounting_v2_sales_invoices', function (Blueprint $table): void {
+            $table->unsignedBigInteger('cash_account_id')->nullable()->after('warehouse_id');
+            $table->foreign(['business_id', 'cash_account_id'], 'acct_v2_sales_cash_account_fk')
+                ->references(['business_id', 'id'])->on('accounting_v2_cash_accounts')->restrictOnDelete();
+        });
+
+        Schema::table('accounting_v2_purchase_invoices', function (Blueprint $table): void {
+            $table->unsignedBigInteger('cash_account_id')->nullable()->after('warehouse_id');
+            $table->foreign(['business_id', 'cash_account_id'], 'acct_v2_purchase_cash_account_fk')
+                ->references(['business_id', 'id'])->on('accounting_v2_cash_accounts')->restrictOnDelete();
+        });
     }
 
     public function down(): void
     {
+        Schema::table('accounting_v2_purchase_invoices', function (Blueprint $table): void {
+            $table->dropForeign('acct_v2_purchase_cash_account_fk');
+            $table->dropColumn('cash_account_id');
+        });
+        Schema::table('accounting_v2_sales_invoices', function (Blueprint $table): void {
+            $table->dropForeign('acct_v2_sales_cash_account_fk');
+            $table->dropColumn('cash_account_id');
+        });
         Schema::dropIfExists('accounting_v2_cash_transactions');
         Schema::dropIfExists('accounting_v2_cash_accounts');
     }
