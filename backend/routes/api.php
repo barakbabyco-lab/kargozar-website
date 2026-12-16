@@ -94,6 +94,8 @@ Route::prefix('v1')->group(function (): void {
             Route::patch('cost-centers/{id}', [AccountingDimensionController::class, 'updateCostCenter']);
             Route::delete('cost-centers/{id}', [AccountingDimensionController::class, 'deleteCostCenter']);
             Route::get('projects', [AccountingDimensionController::class, 'projects']);
+            Route::get('reports/cost-centers', [AccountingDimensionController::class, 'report'])->defaults('dimension', 'cost-centers');
+            Route::get('reports/projects', [AccountingDimensionController::class, 'report'])->defaults('dimension', 'projects');
             Route::post('projects', [AccountingDimensionController::class, 'storeProject']);
             Route::patch('projects/{id}', [AccountingDimensionController::class, 'updateProject']);
             Route::delete('projects/{id}', [AccountingDimensionController::class, 'deleteProject']);
