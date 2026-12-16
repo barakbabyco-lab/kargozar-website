@@ -37,18 +37,21 @@ return new class extends Migration
             'business_cheques',
         ];
 
-        foreach ($transactionalTables as $tableName) {
-            if (! Schema::hasTable($tableName)) {
-                continue;
-            }
+        $driver = DB::connection()->getDriverName();
+        if (in_array($driver, ['mysql', 'mariadb'], true)) {
+            foreach ($transactionalTables as $tableName) {
+                if (! Schema::hasTable($tableName)) {
+                    continue;
+                }
 
-            $engine = DB::selectOne(
-                'SELECT ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ?',
-                [$tableName],
-            )?->ENGINE;
+                $engine = DB::selectOne(
+                    'SELECT ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ?',
+                    [$tableName],
+                )?->ENGINE;
 
-            if (strtolower((string) $engine) !== 'innodb') {
-                DB::statement('ALTER TABLE `'.$tableName.'` ENGINE=InnoDB');
+                if (strtolower((string) $engine) !== 'innodb') {
+                    DB::statement('ALTER TABLE `'.$tableName.'` ENGINE=InnoDB');
+                }
             }
         }
 
