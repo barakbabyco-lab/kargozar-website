@@ -725,6 +725,69 @@ class JournalEntryController extends Controller
             });
     }
 
+
+    public function reverse(Request $request, int $entry, BusinessSequenceService $sequences, AccountingPeriodService $periods): JsonResponse
+    {
+        $businessId = (int) $request->attributes->get('current_business')->id;
+        $record = DB::transaction(function () use ($request, $businessId, $entry, $sequences, $periods): JournalEntry {
+            $journal = JournalEntry::query()->where('business_id', $businessId)
+                ->lockForUpdate()->findOrFail($entry);
+            if ($journal->status !== 'posted' || $journal->source_type !== 'manual') {
+                abort(response()->json(['error' => ['code' => 'JOURNAL_NOT_REVERSIBLE', 'message' => 'فقط سند دستی ثبت‌شده در دفتر قابل صدور سند معکوس است.']], 409));
+            }
+
+            $membership = DB::table('business_memberships')->where('business_id', $businessId)
+                ->where('customer_id', $request->user()->id)->where('status', 'active')->first();
+            if (! $membership || ! in_array($membership->role, ['owner', 'admin'], true)) {
+                abort(403, 'فقط مالک یا مدیر کسب‌وکار می‌تواند سند ثبت‌شده را برگشت بزند.');
+            }
+
+            $originalLines = $journal->lines()->lockForUpdate()->get();
+            if ($originalLines->isEmpty()) {
+                abort(response()->json(['error' => ['code' => 'JOURNAL_LINES_MISSING', 'message' => 'ردیف‌های سند اصلی پیدا نشد؛ برگشت انجام نشد.']], 409));
+            }
+            if (JournalEntry::query()->where('business_id', $businessId)
+                ->where('source_type', 'manual_journal_reversal')->where('source_id', $journal->id)->exists()) {
+                abort(response()->json(['error' => ['code' => 'JOURNAL_ALREADY_REVERSED', 'message' => 'برای این سند قبلاً سند معکوس صادر شده است.']], 409));
+            }
+
+            $reversalDate = now()->toDateString();
+            $periods->assertOpen($businessId, $reversalDate);
+            $reversal = JournalEntry::create([
+                'business_id' => $businessId,
+                'number' => $sequences->next($businessId, 'journal'),
+                'entry_date' => $reversalDate,
+                'status' => 'posted',
+                'source_type' => 'manual_journal_reversal',
+                'source_id' => $journal->id,
+                'description' => 'برگشت سند حسابداری شماره '.$journal->number,
+                'posted_at' => now(),
+            ]);
+
+            foreach ($originalLines as $line) {
+                $reversal->lines()->create([
+                    'business_account_id' => $line->business_account_id,
+                    'party_id' => $line->party_id,
+                    'cost_center_id' => $line->cost_center_id,
+                    'project_id' => $line->project_id,
+                    'description' => 'برگشت: '.($line->description ?: $journal->description),
+                    'debit' => $line->credit,
+                    'credit' => $line->debit,
+                ]);
+            }
+
+            $journal->update([
+                'status' => 'reversed',
+                'reversed_at' => now(),
+                'reversal_journal_entry_id' => $reversal->id,
+            ]);
+
+            return $journal->fresh()->load('lines.account:id,code,name', 'lines.party:id,name', 'lines.costCenter:id,code,name', 'lines.project:id,code,name');
+        });
+
+        return response()->json(['data' => $record]);
+    }
+
     private function accountNetBalance(int $businessId, string $code): float
     {
         return (float) DB::table('journal_entry_lines')
