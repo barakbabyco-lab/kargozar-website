@@ -622,7 +622,7 @@ class AccountingV2ApiTest extends TestCase
 
         $this->assertSame('250000.00', $receipt->json('data.cash_account.current_balance'));
 
-        $this->withHeaders($this->businessHeaders())
+        $payment = $this->withHeaders($this->businessHeaders())
             ->postJson('/api/v1/accounting-v2/cash-transactions', [
                 'type' => 'payment',
                 'cash_account_id' => $cash['id'],
@@ -643,7 +643,7 @@ class AccountingV2ApiTest extends TestCase
             ->assertCreated()
             ->json('data');
 
-        $this->withHeaders($this->businessHeaders())
+        $transfer = $this->withHeaders($this->businessHeaders())
             ->postJson('/api/v1/accounting-v2/cash-transactions', [
                 'type' => 'transfer',
                 'cash_account_id' => $cash['id'],
@@ -657,6 +657,25 @@ class AccountingV2ApiTest extends TestCase
         $this->assertSame('550000.00', \App\Models\AccountingV2\CashAccount::query()->findOrFail($bank['id'])->current_balance);
         $this->assertSame(3, \App\Models\AccountingV2\CashTransaction::query()
             ->where('business_id', $this->business->id)->count());
+
+        $this->withHeaders($this->businessHeaders())
+            ->postJson('/api/v1/accounting-v2/cash-transactions/'.$transfer->json('data.id').'/reverse')
+            ->assertOk()
+            ->assertJsonPath('data.status', 'reversed');
+        $this->assertSame('150000.00', \App\Models\AccountingV2\CashAccount::query()->findOrFail($cash['id'])->current_balance);
+        $this->assertSame('500000.00', \App\Models\AccountingV2\CashAccount::query()->findOrFail($bank['id'])->current_balance);
+
+        $this->withHeaders($this->businessHeaders())
+            ->postJson('/api/v1/accounting-v2/cash-transactions/'.$payment->json('data.id').'/reverse')
+            ->assertOk()
+            ->assertJsonPath('data.status', 'reversed');
+        $this->assertSame('250000.00', \App\Models\AccountingV2\CashAccount::query()->findOrFail($cash['id'])->current_balance);
+
+        $this->withHeaders($this->businessHeaders())
+            ->postJson('/api/v1/accounting-v2/cash-transactions/'.$receipt->json('data.id').'/reverse')
+            ->assertOk()
+            ->assertJsonPath('data.status', 'reversed');
+        $this->assertSame('0.00', \App\Models\AccountingV2\CashAccount::query()->findOrFail($cash['id'])->current_balance);
 
         $journal = \App\Models\AccountingV2\JournalEntry::query()
             ->where('business_id', $this->business->id)
