@@ -483,6 +483,9 @@ class AccountingTreasuryTest extends TestCase
         $this->assertDatabaseHas('journal_entries', ['business_id' => $business->id, 'source_type' => 'treasury_receipt']);
 
         $treasuryDocumentId = $cheque->json('data.treasury_document_id');
+        $this->withToken($token)->withHeaders($headers)
+            ->postJson('/api/v1/accounting/treasury-documents/'.$treasuryDocumentId.'/reverse')
+            ->assertStatus(409)->assertJsonPath('error.code', 'TREASURY_DOCUMENT_LINKED_TO_CHEQUE');
         $this->withToken($token)->withHeaders($headers)->postJson('/api/v1/accounting/cheques/'.$chequeId.'/transition', [
             'action' => 'return',
         ])->assertOk()->assertJsonPath('data.status', 'returned');
