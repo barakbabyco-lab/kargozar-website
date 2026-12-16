@@ -117,6 +117,62 @@ class AccountingV2SalesInvoiceDraftTest extends TestCase
         ]);
     }
 
+    public function test_it_rejects_an_item_from_another_business(): void
+    {
+        $party = $this->party($this->businessId);
+        $otherCustomerId = DB::table('customers')->insertGetId([
+            'mobile' => '09120000003',
+            'full_name' => 'Third Owner',
+            'status' => 'active',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        $otherBusinessId = DB::table('businesses')->insertGetId([
+            'owner_customer_id' => $otherCustomerId,
+            'display_name' => 'Third Business',
+            'status' => 'active',
+            'timezone' => 'Asia/Tehran',
+            'base_currency' => 'IRR',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        $foreignItem = $this->item($otherBusinessId, 50000, 0);
+
+        $this->expectException(ValidationException::class);
+
+        app(SalesInvoiceDraftService::class)->create($this->businessId, [
+            'party_id' => $party->id,
+            'invoice_date' => '2026-12-17',
+            'settlement_type' => 'cash',
+            'lines' => [
+                ['item_id' => $foreignItem->id, 'quantity' => 1],
+            ],
+        ]);
+    }
+
+    public function test_document_numbers_increment_independently_per_business(): void
+    {
+        $party = $this->party($this->businessId);
+        $item = $this->item($this->businessId, 50000, 0);
+        $service = app(SalesInvoiceDraftService::class);
+
+        $first = $service->create($this->businessId, [
+            'party_id' => $party->id,
+            'invoice_date' => '2026-12-17',
+            'settlement_type' => 'cash',
+            'lines' => [['item_id' => $item->id, 'quantity' => 1]],
+        ]);
+        $second = $service->create($this->businessId, [
+            'party_id' => $party->id,
+            'invoice_date' => '2026-12-17',
+            'settlement_type' => 'cash',
+            'lines' => [['item_id' => $item->id, 'quantity' => 1]],
+        ]);
+
+        $this->assertSame(1, $first->number);
+        $this->assertSame(2, $second->number);
+    }
+
     private function party(int $businessId): Party
     {
         return Party::query()->create([
