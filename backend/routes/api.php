@@ -99,10 +99,12 @@ Route::prefix('v1')->group(function (): void {
             Route::patch('items/{item}', [AccountingV2MasterDataController::class, 'updateItem']);
             Route::get('sales-invoices', [AccountingV2SalesInvoiceController::class, 'index']);
             Route::post('sales-invoices', [AccountingV2SalesInvoiceController::class, 'store']);
+            Route::post('sales-invoices/{invoice}/issue', [AccountingV2SalesInvoiceController::class, 'issue']);
             Route::get('sales-invoices/{invoice}', [AccountingV2SalesInvoiceController::class, 'show']);
             Route::get('sales-invoices/{invoice}/print', [AccountingV2SalesInvoicePrintController::class, 'show']);
             Route::get('purchase-invoices', [AccountingV2PurchaseInvoiceController::class, 'index']);
             Route::post('purchase-invoices', [AccountingV2PurchaseInvoiceController::class, 'store']);
+            Route::post('purchase-invoices/{invoice}/issue', [AccountingV2PurchaseInvoiceController::class, 'issue']);
             Route::get('purchase-invoices/{invoice}', [AccountingV2PurchaseInvoiceController::class, 'show']);
             Route::get('purchase-invoices/{invoice}/print', [AccountingV2PurchaseInvoicePrintController::class, 'show']);
         });
