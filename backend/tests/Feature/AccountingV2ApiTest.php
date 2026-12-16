@@ -769,6 +769,65 @@ class AccountingV2ApiTest extends TestCase
             ->assertJsonPath('error.code', 'CHART_EDIT_FORBIDDEN');
     }
 
+    public function test_sales_invoice_draft_can_be_edited_without_renumbering_and_deleted(): void
+    {
+        $party = Party::query()->create([
+            'business_id' => $this->business->id,
+            'code' => 1,
+            'name' => 'مشتری پیش‌نویس',
+            'kind' => 'customer',
+            'is_active' => true,
+        ]);
+        $item = Item::query()->create([
+            'business_id' => $this->business->id,
+            'code' => 1,
+            'name' => 'خدمت پیش‌نویس',
+            'kind' => 'service',
+            'unit' => 'خدمت',
+            'sale_price' => 100000,
+            'purchase_price' => 0,
+            'tax_rate' => 0,
+            'tracks_inventory' => false,
+            'is_active' => true,
+        ]);
+
+        $created = $this->withHeaders($this->businessHeaders())
+            ->postJson('/api/v1/accounting-v2/sales-invoices', [
+                'party_id' => $party->id,
+                'invoice_date' => '2026-12-17',
+                'settlement_type' => 'cash',
+                'lines' => [['item_id' => $item->id, 'quantity' => 1]],
+            ])
+            ->assertCreated();
+
+        $invoiceId = $created->json('data.id');
+        $number = $created->json('data.number');
+
+        $updated = $this->withHeaders($this->businessHeaders())
+            ->patchJson('/api/v1/accounting-v2/sales-invoices/'.$invoiceId, [
+                'party_id' => $party->id,
+                'invoice_date' => '2026-12-18',
+                'settlement_type' => 'cash',
+                'description' => 'پیش‌نویس ویرایش‌شده',
+                'lines' => [['item_id' => $item->id, 'quantity' => 2]],
+            ])
+            ->assertOk();
+
+        $this->assertSame($number, $updated->json('data.number'));
+        $this->assertSame('200000.00', $updated->json('data.grand_total'));
+        $this->assertSame('پیش‌نویس ویرایش‌شده', $updated->json('data.description'));
+
+        $this->withHeaders($this->businessHeaders())
+            ->deleteJson('/api/v1/accounting-v2/sales-invoices/'.$invoiceId)
+            ->assertOk()
+            ->assertJsonPath('data.deleted', true);
+
+        $this->assertDatabaseMissing('accounting_v2_sales_invoices', [
+            'id' => $invoiceId,
+            'business_id' => $this->business->id,
+        ]);
+    }
+
     public function test_customer_opening_balance_creates_party_dimension_journal(): void
     {
         $created = $this->withHeaders($this->businessHeaders())
