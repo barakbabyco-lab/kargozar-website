@@ -193,7 +193,7 @@ async function renderHome(){
   api('/accounting/sales-invoices?page=1'),
   api('/accounting/purchase-invoices?page=1'),
   api('/accounting/treasury-documents?page=1'),
-  api('/accounting/inventory-balances?page='+balancePage),
+  api('/accounting/inventory-balances?page=1'),
   api('/accounting/party-balances?type=receivable'),
   api('/accounting/party-balances?type=payable'),
   api('/accounting/cash-accounts'),
