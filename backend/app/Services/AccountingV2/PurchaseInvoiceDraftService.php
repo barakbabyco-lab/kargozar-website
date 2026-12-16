@@ -14,6 +14,7 @@ class PurchaseInvoiceDraftService
     public function __construct(
         private readonly SequenceService $sequences,
         private readonly WarehouseBootstrapService $warehouses,
+        private readonly CashAccountBootstrapService $cashAccounts,
     )
     {
     }
@@ -23,6 +24,7 @@ class PurchaseInvoiceDraftService
         Validator::make($input, [
             'party_id' => ['required', 'integer', 'min:1'],
             'warehouse_id' => ['nullable', 'integer', 'min:1'],
+            'cash_account_id' => ['nullable', 'integer', 'min:1'],
             'invoice_date' => ['required', 'date'],
             'settlement_type' => ['required', 'in:cash,credit,mixed'],
             'description' => ['nullable', 'string', 'max:5000'],
@@ -53,11 +55,16 @@ class PurchaseInvoiceDraftService
                 $businessId,
                 isset($input['warehouse_id']) ? (int) $input['warehouse_id'] : null,
             );
+            $cashAccount = $this->cashAccounts->resolve(
+                $businessId,
+                isset($input['cash_account_id']) ? (int) $input['cash_account_id'] : null,
+            );
 
             $invoice = PurchaseInvoice::query()->create([
                 'business_id' => $businessId,
                 'party_id' => $party->id,
                 'warehouse_id' => $warehouse->id,
+                'cash_account_id' => $cashAccount->id,
                 'number' => $this->sequences->next($businessId, 'purchase_invoice'),
                 'invoice_date' => $input['invoice_date'],
                 'status' => 'draft',
