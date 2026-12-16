@@ -104,7 +104,7 @@ jobs:
     runs-on: ubuntu-latest
     services:
       mysql:
-        image: mysql:8.0
+        image: mariadb:10.11
         env:
           MYSQL_ROOT_PASSWORD: root
           MYSQL_DATABASE: kargozar_test
@@ -136,7 +136,7 @@ jobs:
       - name: Prepare application key
         run: cp .env.example .env && php artisan key:generate
 
-      - name: Verify MySQL 8 migrations and seed data
+      - name: Verify MariaDB 10.11 migrations and seed data
         env:
           DB_CONNECTION: mysql
           DB_HOST: 127.0.0.1
