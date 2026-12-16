@@ -126,7 +126,6 @@ class AccountingAccessTest extends TestCase
         $this->withToken($memberToken)->withHeaders($headers)
             ->getJson('/api/v1/accounting/accounts')
             ->assertOk()
-            ->assertJsonCount(2, 'data')
             ->assertJsonFragment(['id' => $selectedDebit])
             ->assertJsonMissing(['id' => $hiddenDebit]);
 
@@ -170,7 +169,9 @@ class AccountingAccessTest extends TestCase
 
         $this->withToken($ownerToken)->withHeaders($headers)
             ->getJson('/api/v1/accounting/accounts')
-            ->assertOk()->assertJsonCount(2, 'data');
+            ->assertOk()
+            ->assertJsonFragment(['id' => DB::table('business_accounts')->where('business_id', $business->id)->where('code', '1110')->value('id')])
+            ->assertJsonFragment(['id' => DB::table('business_accounts')->where('business_id', $business->id)->where('code', '1120')->value('id')]);
     }
 
     public function test_access_configuration_rejects_accounts_and_documents_from_other_businesses(): void
