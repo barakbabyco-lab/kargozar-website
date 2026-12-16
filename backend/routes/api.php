@@ -119,6 +119,7 @@ Route::prefix('v1')->group(function (): void {
             Route::post('cash-transfers', [CashTransferController::class, 'store']);
             Route::get('cash-transfers/{transfer}', [CashTransferController::class, 'show']);
             Route::post('cash-transfers/{transfer}/post', [CashTransferController::class, 'post']);
+Route::post('cash-transfers/{transfer}/reverse', [CashTransferController::class, 'reverse']);
             Route::get('cash-accounts', [CashAccountController::class, 'index']);
             Route::post('cash-accounts', [CashAccountController::class, 'store']);
             Route::get('treasury-open-invoices', [TreasuryController::class, 'openInvoices']);
