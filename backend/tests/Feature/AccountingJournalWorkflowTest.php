@@ -108,7 +108,9 @@ class AccountingJournalWorkflowTest extends TestCase
         $this->withToken($token)->withHeaders($headers)
             ->getJson('/api/v1/accounting/journal-templates/'.$templateId)
             ->assertOk()
-            ->assertJsonCount(2, 'data.lines');
+            ->assertJsonCount(2, 'data.lines')
+            ->assertJsonPath('data.lines.0.cost_center_id', $costCenterId)
+            ->assertJsonPath('data.lines.0.project_id', $projectId);
         $this->withToken($token)->withHeaders($headers)
             ->deleteJson('/api/v1/accounting/journal-templates/'.$templateId)
             ->assertOk()
