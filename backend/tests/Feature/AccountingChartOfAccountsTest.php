@@ -84,7 +84,7 @@ class AccountingChartOfAccountsTest extends TestCase
         $parentId = $parent->json('data.id');
 
         $child = $this->withToken($token)->withHeaders($headers)->postJson('/api/v1/accounting/accounts', [
-            'code' => '1210', 'name' => 'بانک', 'category' => 'asset', 'normal_balance' => 'debit', 'parent_id' => $parentId,
+            'code' => '1210', 'name' => 'زیرگروه بانک‌ها', 'category' => 'asset', 'normal_balance' => 'debit', 'allow_posting' => false, 'parent_id' => $parentId,
         ])->assertCreated();
         $childId = $child->json('data.id');
 
