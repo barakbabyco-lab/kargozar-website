@@ -1,0 +1,192 @@
+<?php
+
+namespace App\Http\Controllers\Api\V1\AccountingV2;
+
+use App\Http\Controllers\Controller;
+use App\Models\AccountingV2\Account;
+use Illuminate\Database\Query\JoinClause;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+
+class ReportsController extends Controller
+{
+    public function trialBalance(Request $request): JsonResponse
+    {
+        $businessId = (int) $request->attributes->get('current_business')->id;
+        [$from, $to] = $this->dateRange($request);
+        $rows = $this->accountTotals($businessId, $from, $to)->map(function (object $row): array {
+            $balance = $row->normal_balance === 'debit'
+                ? $row->total_debit - $row->total_credit
+                : $row->total_credit - $row->total_debit;
+
+            return [
+                'id' => $row->id,
+                'code' => $row->code,
+                'name' => $row->name,
+                'category' => $row->category,
+                'total_debit' => round($row->total_debit, 2),
+                'total_credit' => round($row->total_credit, 2),
+                'debit_balance' => round(max($balance, 0), 2),
+                'credit_balance' => round(max(-$balance, 0), 2),
+            ];
+        })->values();
+
+        return response()->json([
+            'data' => $rows,
+            'totals' => [
+                'debit' => round($rows->sum('total_debit'), 2),
+                'credit' => round($rows->sum('total_credit'), 2),
+                'debit_balance' => round($rows->sum('debit_balance'), 2),
+                'credit_balance' => round($rows->sum('credit_balance'), 2),
+            ],
+            'filters' => ['from' => $from, 'to' => $to],
+        ]);
+    }
+
+    public function incomeStatement(Request $request): JsonResponse
+    {
+        $businessId = (int) $request->attributes->get('current_business')->id;
+        [$from, $to] = $this->dateRange($request);
+        $rows = $this->accountTotals($businessId, $from, $to);
+        $revenue = round($rows->where('category', 'revenue')->sum(fn (object $row) => $row->total_credit - $row->total_debit), 2);
+        $expenses = round($rows->where('category', 'expense')->sum(fn (object $row) => $row->total_debit - $row->total_credit), 2);
+
+        return response()->json([
+            'data' => [
+                'revenue' => $revenue,
+                'expenses' => $expenses,
+                'net_profit' => round($revenue - $expenses, 2),
+                'revenue_accounts' => $rows->where('category', 'revenue')->values(),
+                'expense_accounts' => $rows->where('category', 'expense')->values(),
+            ],
+            'filters' => ['from' => $from, 'to' => $to],
+        ]);
+    }
+
+    public function balanceSheet(Request $request): JsonResponse
+    {
+        $businessId = (int) $request->attributes->get('current_business')->id;
+        [, $to] = $this->dateRange($request);
+        $rows = $this->accountTotals($businessId, null, $to);
+
+        $assets = round($rows->where('category', 'asset')->sum(fn (object $row) => $row->total_debit - $row->total_credit), 2);
+        $liabilities = round($rows->where('category', 'liability')->sum(fn (object $row) => $row->total_credit - $row->total_debit), 2);
+        $equity = round($rows->where('category', 'equity')->sum(fn (object $row) => $row->total_credit - $row->total_debit), 2);
+        $revenue = $rows->where('category', 'revenue')->sum(fn (object $row) => $row->total_credit - $row->total_debit);
+        $expenses = $rows->where('category', 'expense')->sum(fn (object $row) => $row->total_debit - $row->total_credit);
+        $profit = round($revenue - $expenses, 2);
+
+        return response()->json([
+            'data' => [
+                'assets' => $assets,
+                'liabilities' => $liabilities,
+                'equity' => $equity,
+                'current_period_profit' => $profit,
+                'liabilities_and_equity' => round($liabilities + $equity + $profit, 2),
+                'is_balanced' => abs($assets - ($liabilities + $equity + $profit)) <= 0.01,
+            ],
+            'as_of' => $to,
+        ]);
+    }
+
+    public function accountLedger(Request $request, int $account): JsonResponse
+    {
+        $businessId = (int) $request->attributes->get('current_business')->id;
+        [$from, $to] = $this->dateRange($request);
+        $record = Account::query()->where('business_id', $businessId)->findOrFail($account);
+
+        $query = DB::table('accounting_v2_journal_lines as jl')
+            ->join('accounting_v2_journal_entries as je', function (JoinClause $join): void {
+                $join->on('je.id', '=', 'jl.journal_entry_id')
+                    ->on('je.business_id', '=', 'jl.business_id');
+            })
+            ->where('jl.business_id', $businessId)
+            ->where('jl.account_id', $record->id)
+            ->whereIn('je.status', ['posted', 'reversed'])
+            ->when($from, fn ($q) => $q->whereDate('je.entry_date', '>=', $from))
+            ->when($to, fn ($q) => $q->whereDate('je.entry_date', '<=', $to));
+
+        $openingQuery = DB::table('accounting_v2_journal_lines as jl')
+            ->join('accounting_v2_journal_entries as je', function (JoinClause $join): void {
+                $join->on('je.id', '=', 'jl.journal_entry_id')
+                    ->on('je.business_id', '=', 'jl.business_id');
+            })
+            ->where('jl.business_id', $businessId)
+            ->where('jl.account_id', $record->id)
+            ->whereIn('je.status', ['posted', 'reversed'])
+            ->when($from, fn ($q) => $q->whereDate('je.entry_date', '<', $from));
+
+        $openingDebit = (float) $openingQuery->sum('jl.debit');
+        $openingCredit = (float) $openingQuery->sum('jl.credit');
+        $opening = $record->normal_balance === 'debit'
+            ? $openingDebit - $openingCredit
+            : $openingCredit - $openingDebit;
+
+        $rows = $query->select([
+            'je.id as journal_entry_id',
+            'je.number as journal_number',
+            'je.entry_date',
+            'je.description as journal_description',
+            'jl.id as line_id',
+            'jl.debit',
+            'jl.credit',
+            'jl.description as line_description',
+            'jl.party_id',
+        ])->orderBy('je.entry_date')->orderBy('je.number')->orderBy('jl.position')
+            ->paginate(50);
+
+        return response()->json([
+            'account' => $record,
+            'opening_balance' => round($opening, 2),
+            'data' => $rows,
+            'filters' => ['from' => $from, 'to' => $to],
+        ]);
+    }
+
+    private function dateRange(Request $request): array
+    {
+        $validated = $request->validate([
+            'from' => ['nullable', 'date'],
+            'to' => ['nullable', 'date'],
+        ]);
+        $from = $validated['from'] ?? null;
+        $to = $validated['to'] ?? null;
+
+        if ($from && $to && $from > $to) {
+            throw ValidationException::withMessages(['from' => 'تاریخ شروع نمی‌تواند بعد از تاریخ پایان باشد.']);
+        }
+
+        return [$from, $to];
+    }
+
+    private function accountTotals(int $businessId, ?string $from, ?string $to)
+    {
+        return DB::table('accounting_v2_accounts as a')
+            ->leftJoin('accounting_v2_journal_lines as jl', function (JoinClause $join): void {
+                $join->on('jl.account_id', '=', 'a.id')
+                    ->on('jl.business_id', '=', 'a.business_id');
+            })
+            ->leftJoin('accounting_v2_journal_entries as je', function (JoinClause $join) use ($from, $to): void {
+                $join->on('je.id', '=', 'jl.journal_entry_id')
+                    ->on('je.business_id', '=', 'jl.business_id')
+                    ->whereIn('je.status', ['posted', 'reversed'])
+                    ->when($from, fn ($q) => $q->whereDate('je.entry_date', '>=', $from))
+                    ->when($to, fn ($q) => $q->whereDate('je.entry_date', '<=', $to));
+            })
+            ->where('a.business_id', $businessId)
+            ->groupBy('a.id', 'a.code', 'a.name', 'a.category', 'a.normal_balance')
+            ->orderBy('a.code')
+            ->get([
+                'a.id', 'a.code', 'a.name', 'a.category', 'a.normal_balance',
+                DB::raw('COALESCE(SUM(CASE WHEN je.id IS NOT NULL THEN jl.debit ELSE 0 END), 0) as total_debit'),
+                DB::raw('COALESCE(SUM(CASE WHEN je.id IS NOT NULL THEN jl.credit ELSE 0 END), 0) as total_credit'),
+            ])
+            ->map(function (object $row): object {
+                $row->total_debit = (float) $row->total_debit;
+                $row->total_credit = (float) $row->total_credit;
+                return $row;
+            });
+    }
+}
