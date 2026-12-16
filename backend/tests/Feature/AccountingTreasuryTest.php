@@ -365,6 +365,25 @@ class AccountingTreasuryTest extends TestCase
         $this->withToken($token)->withHeaders($headers)->getJson('/api/v1/accounting/treasury-open-invoices?type=receipt')
             ->assertOk()->assertJsonCount(0, 'data');
         $this->assertDatabaseHas('journal_entries', ['business_id' => $business->id, 'source_type' => 'treasury_receipt']);
+
+        // A bank return after clearance reverses the original journal and reopens the receivable.
+        $this->withToken($token)->withHeaders($headers)->postJson('/api/v1/accounting/cheques/'.$chequeId.'/transition', [
+            'action' => 'return',
+        ])->assertOk()->assertJsonPath('data.status', 'returned');
+
+        $this->withToken($token)->withHeaders($headers)->getJson('/api/v1/accounting/cash-accounts')
+            ->assertOk()->assertJsonPath('data.0.balance', '1000.00');
+        $this->withToken($token)->withHeaders($headers)->getJson('/api/v1/accounting/treasury-open-invoices?type=receipt')
+            ->assertOk()->assertJsonPath('data.0.remaining_amount', '500.00');
+        $this->assertDatabaseHas('treasury_documents', [
+            'id' => $cheque->json('data.treasury_document_id'),
+            'status' => 'reversed',
+        ]);
+        $reversal = DB::table('journal_entries')->where('business_id', $business->id)
+            ->where('source_type', 'cheque_return')->where('source_id', $chequeId)->first();
+        $this->assertNotNull($reversal);
+        $this->assertSame('500.00', DB::table('journal_entry_lines')->where('journal_entry_id', $reversal->id)->sum('debit'));
+        $this->assertSame('500.00', DB::table('journal_entry_lines')->where('journal_entry_id', $reversal->id)->sum('credit'));
     }
 
 }
