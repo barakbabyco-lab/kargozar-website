@@ -31,6 +31,7 @@ use App\Http\Controllers\Api\V1\AccountingV2\AccountController as AccountingV2Ac
 use App\Http\Controllers\Api\V1\AccountingV2\WarehouseController as AccountingV2WarehouseController;
 use App\Http\Controllers\Api\V1\AccountingV2\InventoryController as AccountingV2InventoryController;
 use App\Http\Controllers\Api\V1\AccountingV2\InventoryAdjustmentController as AccountingV2InventoryAdjustmentController;
+use App\Http\Controllers\Api\V1\AccountingV2\InventoryAdjustmentPrintController as AccountingV2InventoryAdjustmentPrintController;
 use App\Http\Controllers\Api\V1\AccountingV2\InventoryTransferController as AccountingV2InventoryTransferController;
 use App\Http\Controllers\Api\V1\AccountingV2\InventoryTransferPrintController as AccountingV2InventoryTransferPrintController;
 use App\Http\Controllers\Api\V1\AccountingV2\CashAccountController as AccountingV2CashAccountController;
@@ -111,6 +112,7 @@ Route::prefix('v1')->group(function (): void {
             Route::post('inventory-transfers/{transfer}/issue', [AccountingV2InventoryTransferController::class, 'issue']);
             Route::post('inventory-transfers/{transfer}/reverse', [AccountingV2InventoryTransferController::class, 'reverse']);
             Route::get('inventory-adjustments', [AccountingV2InventoryAdjustmentController::class, 'index']);
+            Route::get('inventory-adjustments/{adjustment}/print', [AccountingV2InventoryAdjustmentPrintController::class, 'show']);
             Route::post('inventory-adjustments', [AccountingV2InventoryAdjustmentController::class, 'store']);
             Route::get('inventory-adjustments/{adjustment}', [AccountingV2InventoryAdjustmentController::class, 'show']);
             Route::post('inventory-adjustments/{adjustment}/issue', [AccountingV2InventoryAdjustmentController::class, 'issue']);
