@@ -289,6 +289,7 @@ class InvoiceController extends Controller
 
                 $costing = app(InventoryCostingService::class);
                 $costByItem = [];
+                $costByLine = [];
 
                 if ($kind === 'sales') {
                     foreach ($quantities as $itemId => $quantityUnits) {
@@ -309,7 +310,7 @@ class InvoiceController extends Controller
                             2
                         );
                         $costing->receive($businessId, (int) $warehouse->id, (int) $line->item_id, $line->quantity, $unitCost);
-                        $costByItem[(int) $line->item_id] = $unitCost;
+                        $costByLine[(int) $line->id] = $unitCost;
                     }
                 }
 
@@ -333,7 +334,7 @@ class InvoiceController extends Controller
                         'item_id' => $line->item_id,
                         'item_name' => $line->item_name,
                         'quantity' => $line->quantity,
-                        'unit_cost' => $costByItem[(int) $line->item_id] ?? null,
+                        'unit_cost' => $costByLine[(int) $line->id] ?? $costByItem[(int) $line->item_id] ?? null,
                     ]);
                 }
             }
