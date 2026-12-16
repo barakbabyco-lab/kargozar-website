@@ -7,11 +7,11 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class TreasuryAllocation extends Model
 {
-    protected $fillable = ['business_id', 'treasury_document_id', 'invoice_type', 'invoice_id', 'amount'];
+    protected $fillable = ['business_id', 'treasury_document_id', 'invoice_type', 'invoice_id', 'amount', 'foreign_amount'];
 
     protected function casts(): array
     {
-        return ['amount' => 'decimal:2'];
+        return ['amount' => 'decimal:2', 'foreign_amount' => 'decimal:2'];
     }
 
     public function document(): BelongsTo
