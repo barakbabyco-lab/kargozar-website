@@ -11,6 +11,7 @@ use App\Http\Controllers\Api\V1\Accounting\WarehouseController;
 use App\Http\Controllers\Api\V1\Accounting\InventoryDocumentController;
 use App\Http\Controllers\Api\V1\Accounting\JournalEntryController;
 use App\Http\Controllers\Api\V1\Accounting\AccountController;
+use App\Http\Controllers\Api\V1\Accounting\AccountingDimensionController;
 use App\Http\Controllers\Api\V1\Accounting\AccountingPeriodController;
 use App\Http\Controllers\Api\V1\Accounting\CashAccountController;
 use App\Http\Controllers\Api\V1\Accounting\TreasuryController;
