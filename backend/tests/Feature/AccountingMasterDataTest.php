@@ -103,6 +103,20 @@ class AccountingMasterDataTest extends TestCase
             ->assertOk()->assertJsonPath('data.total', 1)->assertJsonPath('data.data.0.name', 'پارچه پنبه‌ای');
     }
 
+
+    public function test_master_data_search_rejects_oversized_terms_and_invalid_filters(): void
+    {
+        $owner = Customer::create(['mobile' => '09121110016', 'status' => 'active']);
+        $business = $this->workspace($owner, 'اعتبارسنجی جست‌وجو');
+        $token = $owner->createToken('search-validation')->plainTextToken;
+        $headers = ['X-Business-Id' => (string) $business->id];
+
+        $this->withToken($token)->withHeaders($headers)->getJson('/api/v1/accounting/parties?q='.str_repeat('x', 192))->assertUnprocessable();
+        $this->withToken($token)->withHeaders($headers)->getJson('/api/v1/accounting/parties?type=unknown')->assertUnprocessable();
+        $this->withToken($token)->withHeaders($headers)->getJson('/api/v1/accounting/items?type=unknown')->assertUnprocessable();
+        $this->withToken($token)->withHeaders($headers)->getJson('/api/v1/accounting/items?is_active=perhaps')->assertUnprocessable();
+    }
+
     public function test_member_cannot_read_or_change_another_business_party_or_item(): void
     {
         $owner = Customer::create(['mobile' => '09121110012', 'status' => 'active']);
