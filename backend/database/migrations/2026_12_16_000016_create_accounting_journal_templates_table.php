@@ -9,6 +9,7 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('accounting_journal_templates', function (Blueprint $table): void {
+            $table->engine = 'InnoDB';
             $table->id();
             $table->foreignId('business_id')->constrained()->cascadeOnDelete();
             $table->string('name', 120);
