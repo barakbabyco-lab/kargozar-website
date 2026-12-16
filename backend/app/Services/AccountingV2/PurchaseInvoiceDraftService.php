@@ -11,7 +11,10 @@ use Illuminate\Validation\ValidationException;
 
 class PurchaseInvoiceDraftService
 {
-    public function __construct(private readonly SequenceService $sequences)
+    public function __construct(
+        private readonly SequenceService $sequences,
+        private readonly WarehouseBootstrapService $warehouses,
+    )
     {
     }
 
@@ -19,6 +22,7 @@ class PurchaseInvoiceDraftService
     {
         Validator::make($input, [
             'party_id' => ['required', 'integer', 'min:1'],
+            'warehouse_id' => ['nullable', 'integer', 'min:1'],
             'invoice_date' => ['required', 'date'],
             'settlement_type' => ['required', 'in:cash,credit,mixed'],
             'description' => ['nullable', 'string', 'max:5000'],
@@ -45,9 +49,15 @@ class PurchaseInvoiceDraftService
                 ]);
             }
 
+            $warehouse = $this->warehouses->resolve(
+                $businessId,
+                isset($input['warehouse_id']) ? (int) $input['warehouse_id'] : null,
+            );
+
             $invoice = PurchaseInvoice::query()->create([
                 'business_id' => $businessId,
                 'party_id' => $party->id,
+                'warehouse_id' => $warehouse->id,
                 'number' => $this->sequences->next($businessId, 'purchase_invoice'),
                 'invoice_date' => $input['invoice_date'],
                 'status' => 'draft',
