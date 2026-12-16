@@ -25,6 +25,16 @@ class SalesInvoiceDraftService
      */
     public function create(int $businessId, array $input): SalesInvoice
     {
+        return $this->persist($businessId, $input, null);
+    }
+
+    public function update(int $businessId, int $invoiceId, array $input): SalesInvoice
+    {
+        return $this->persist($businessId, $input, $invoiceId);
+    }
+
+    private function persist(int $businessId, array $input, ?int $invoiceId): SalesInvoice
+    {
         Validator::make($input, [
             'party_id' => ['required', 'integer', 'min:1'],
             'warehouse_id' => ['nullable', 'integer', 'min:1'],
@@ -44,7 +54,7 @@ class SalesInvoiceDraftService
             'payment_terms.*.description' => ['nullable', 'string', 'max:191'],
         ])->validate();
 
-        return DB::transaction(function () use ($businessId, $input): SalesInvoice {
+        return DB::transaction(function () use ($businessId, $input, $invoiceId): SalesInvoice {
             $party = Party::query()
                 ->where('business_id', $businessId)
                 ->where('is_active', true)
@@ -66,22 +76,44 @@ class SalesInvoiceDraftService
                 isset($input['cash_account_id']) ? (int) $input['cash_account_id'] : null,
             );
 
-            $invoice = new SalesInvoice([
-                'business_id' => $businessId,
-                'party_id' => $party->id,
-                'warehouse_id' => $warehouse->id,
-                'cash_account_id' => $cashAccount->id,
-                'number' => $this->sequences->next($businessId, 'sales_invoice'),
-                'invoice_date' => $input['invoice_date'],
-                'status' => 'draft',
-                'settlement_type' => $input['settlement_type'],
-                'description' => $input['description'] ?? null,
-                'subtotal' => 0,
-                'discount_total' => 0,
-                'tax_total' => 0,
-                'grand_total' => 0,
-            ]);
-            $invoice->save();
+            if ($invoiceId) {
+                $invoice = SalesInvoice::query()->where('business_id', $businessId)
+                    ->lockForUpdate()->findOrFail($invoiceId);
+                if ($invoice->status !== 'draft' || $invoice->journal_entry_id) {
+                    throw ValidationException::withMessages(['invoice' => 'فقط پیش‌نویس فاکتور قابل ویرایش است.']);
+                }
+                $invoice->lines()->delete();
+                $invoice->paymentTerms()->delete();
+                $invoice->forceFill([
+                    'party_id' => $party->id,
+                    'warehouse_id' => $warehouse->id,
+                    'cash_account_id' => $cashAccount->id,
+                    'invoice_date' => $input['invoice_date'],
+                    'settlement_type' => $input['settlement_type'],
+                    'description' => $input['description'] ?? null,
+                    'subtotal' => 0,
+                    'discount_total' => 0,
+                    'tax_total' => 0,
+                    'grand_total' => 0,
+                ])->save();
+            } else {
+                $invoice = new SalesInvoice([
+                    'business_id' => $businessId,
+                    'party_id' => $party->id,
+                    'warehouse_id' => $warehouse->id,
+                    'cash_account_id' => $cashAccount->id,
+                    'number' => $this->sequences->next($businessId, 'sales_invoice'),
+                    'invoice_date' => $input['invoice_date'],
+                    'status' => 'draft',
+                    'settlement_type' => $input['settlement_type'],
+                    'description' => $input['description'] ?? null,
+                    'subtotal' => 0,
+                    'discount_total' => 0,
+                    'tax_total' => 0,
+                    'grand_total' => 0,
+                ]);
+                $invoice->save();
+            }
 
             $subtotal = 0.0;
             $discountTotal = 0.0;
