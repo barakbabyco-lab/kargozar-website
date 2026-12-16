@@ -10,6 +10,7 @@ use App\Http\Controllers\Api\V1\Accounting\PartyController;
 use App\Http\Controllers\Api\V1\Accounting\WarehouseController;
 use App\Http\Controllers\Api\V1\Accounting\InventoryDocumentController;
 use App\Http\Controllers\Api\V1\Accounting\JournalEntryController;
+use App\Http\Controllers\Api\V1\Accounting\DocumentAttachmentController;
 use App\Http\Controllers\Api\V1\Accounting\AccountController;
 use App\Http\Controllers\Api\V1\Accounting\AnalyticDimensionController;
 use App\Http\Controllers\Api\V1\Accounting\AccountingPeriodController;
@@ -103,6 +104,10 @@ Route::prefix('v1')->group(function (): void {
             Route::get('party-ledger', [JournalEntryController::class, 'partyLedger']);
             Route::get('journal-entries', [JournalEntryController::class, 'index']);
 Route::get('journal-book', [JournalEntryController::class, 'journalBook']);
+Route::get('document-attachments', [DocumentAttachmentController::class, 'index']);
+Route::post('document-attachments', [DocumentAttachmentController::class, 'store']);
+Route::get('document-attachments/{attachment}/download', [DocumentAttachmentController::class, 'download']);
+Route::delete('document-attachments/{attachment}', [DocumentAttachmentController::class, 'destroy']);
             Route::get('journal-templates', [JournalEntryController::class, 'templates']);
             Route::post('journal-templates', [JournalEntryController::class, 'storeTemplate']);
             Route::get('journal-templates/{template}', [JournalEntryController::class, 'showTemplate']);
