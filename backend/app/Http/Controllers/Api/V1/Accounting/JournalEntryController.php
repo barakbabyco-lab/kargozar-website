@@ -46,7 +46,7 @@ class JournalEntryController extends Controller
             'description' => ['nullable', 'string', 'max:5000'],
             'lines' => ['required', 'array', 'min:2', 'max:200'],
             'lines.*.account_id' => ['required', 'integer', 'min:1'],
-            'lines.*.party_id' => ['nullable', 'integer', 'min:1'],
+            'lines.*.party_id' => ['nullable', 'integer', 'min:1'],\n            'lines.*.cost_center_id' => ['nullable', 'integer', 'min:1'],\n            'lines.*.project_id' => ['nullable', 'integer', 'min:1'],
             'lines.*.description' => ['nullable', 'string', 'max:500'],
             'lines.*.debit' => ['required', 'numeric', 'min:0', 'max:999999999999999999'],
             'lines.*.credit' => ['required', 'numeric', 'min:0', 'max:999999999999999999'],
@@ -67,6 +67,16 @@ class JournalEntryController extends Controller
             if ($validParties !== $partyIds->count()) {
                 return response()->json(['error' => ['code' => 'PARTY_NOT_FOUND', 'message' => 'یکی از طرف‌حساب‌ها متعلق به این کسب‌وکار نیست.']], 422);
             }
+        }
+
+        $costCenterIds = collect($validated['lines'])->pluck('cost_center_id')->filter()->unique()->values();
+        if ($costCenterIds->isNotEmpty() && DB::table('business_cost_centers')->where('business_id', $businessId)->where('is_active', true)->whereIn('id', $costCenterIds)->count() !== $costCenterIds->count()) {
+            return response()->json(['error' => ['code' => 'COST_CENTER_NOT_FOUND', 'message' => 'یکی از مراکز هزینه فعال متعلق به این کسب‌وکار نیست.']], 422);
+        }
+
+        $projectIds = collect($validated['lines'])->pluck('project_id')->filter()->unique()->values();
+        if ($projectIds->isNotEmpty() && DB::table('business_projects')->where('business_id', $businessId)->where('status', 'active')->whereIn('id', $projectIds)->count() !== $projectIds->count()) {
+            return response()->json(['error' => ['code' => 'PROJECT_NOT_FOUND', 'message' => 'یکی از پروژه‌های فعال متعلق به این کسب‌وکار نیست.']], 422);
         }
 
         $debitTotal = 0;
