@@ -42,6 +42,98 @@ class InvoiceController extends Controller
         return response()->json(['data' => $rows]);
     }
 
+    private function prepareInvoiceAmounts(array $lines, $items, string $exchangeRate): array
+    {
+        $subtotal = 0.0;
+        $discountTotal = 0.0;
+        $taxTotal = 0.0;
+        $foreignSubtotal = 0.0;
+        $foreignDiscountTotal = 0.0;
+        $foreignTaxTotal = 0.0;
+        $prepared = [];
+
+        foreach ($lines as $line) {
+            $item = $items->get((int) $line['item_id']);
+            $quantity = (float) $line['quantity'];
+            $foreignUnitPrice = round((float) $line['unit_price'], 2);
+            $foreignBase = round($quantity * $foreignUnitPrice, 2);
+            $foreignDiscount = round((float) ($line['discount_amount'] ?? 0), 2);
+            if ($foreignDiscount > $foreignBase) {
+                throw new \\InvalidArgumentException('تخفیف هر ردیف نمی‌تواند از مبلغ آن بیشتر باشد.');
+            }
+
+            // Preserve the invoice currency values while keeping all existing
+            // ledger, inventory and receivable amounts in the business base currency.
+            $baseUnitPrice = round($foreignUnitPrice * (float) $exchangeRate, 2);
+            $base = round($quantity * $baseUnitPrice, 2);
+            $baseDiscount = round($foreignDiscount * (float) $exchangeRate, 2);
+            if ($baseDiscount > $base) {
+                throw new \\InvalidArgumentException('تخفیف تبدیل‌شده هر ردیف از مبلغ پایه آن بیشتر است.');
+            }
+
+            $taxRate = (float) ($line['tax_rate'] ?? 0);
+            $baseTax = round(($base - $baseDiscount) * ($taxRate / 100), 2);
+            $foreignTax = round(($foreignBase - $foreignDiscount) * ($taxRate / 100), 2);
+            $baseLineTotal = round($base - $baseDiscount + $baseTax, 2);
+            $foreignLineTotal = round($foreignBase - $foreignDiscount + $foreignTax, 2);
+
+            $subtotal += $base;
+            $discountTotal += $baseDiscount;
+            $taxTotal += $baseTax;
+            $foreignSubtotal += $foreignBase;
+            $foreignDiscountTotal += $foreignDiscount;
+            $foreignTaxTotal += $foreignTax;
+
+            $prepared[] = [
+                'item_id' => $item->id,
+                'item_name' => $item->name,
+                'quantity' => $line['quantity'],
+                'unit' => $item->unit,
+                'unit_price' => number_format($baseUnitPrice, 2, '.', ''),
+                'discount_amount' => number_format($baseDiscount, 2, '.', ''),
+                'tax_rate' => $taxRate,
+                'line_total' => number_format($baseLineTotal, 2, '.', ''),
+                'foreign_unit_price' => number_format($foreignUnitPrice, 2, '.', ''),
+                'foreign_discount_amount' => number_format($foreignDiscount, 2, '.', ''),
+                'foreign_line_total' => number_format($foreignLineTotal, 2, '.', ''),
+            ];
+        }
+
+        $subtotal = round($subtotal, 2);
+        $discountTotal = round($discountTotal, 2);
+        $taxTotal = round($taxTotal, 2);
+        $foreignSubtotal = round($foreignSubtotal, 2);
+        $foreignDiscountTotal = round($foreignDiscountTotal, 2);
+        $foreignTaxTotal = round($foreignTaxTotal, 2);
+
+        return [
+            'lines' => $prepared,
+            'subtotal' => $subtotal,
+            'discount_total' => $discountTotal,
+            'tax_total' => $taxTotal,
+            'grand_total' => round($subtotal - $discountTotal + $taxTotal, 2),
+            'foreign_subtotal' => $foreignSubtotal,
+            'foreign_discount_total' => $foreignDiscountTotal,
+            'foreign_tax_total' => $foreignTaxTotal,
+            'foreign_grand_total' => round($foreignSubtotal - $foreignDiscountTotal + $foreignTaxTotal, 2),
+        ];
+    }
+
+    private function resolveInvoiceCurrency(Request $request, int $businessId, string $invoiceDate, ?string $currencyCode): array
+    {
+        $business = $request->attributes->get('current_business');
+        try {
+            return app(\\App\\Services\\Accounting\\InvoiceCurrencyResolver::class)->resolve(
+                $businessId,
+                (string) ($business->base_currency ?: 'IRR'),
+                $currencyCode,
+                $invoiceDate
+            );
+        } catch (\\DomainException $exception) {
+            throw new \\InvalidArgumentException($exception->getMessage());
+        }
+    }
+
     public function store(Request $request, string $kind, BusinessSequenceService $sequences): JsonResponse
     {
         [$model, $lineModel, $sequence] = $this->config($kind);
@@ -49,6 +141,7 @@ class InvoiceController extends Controller
             'party_id' => ['required', 'integer'],
             'invoice_date' => ['required', 'date'],
             'due_date' => ['nullable', 'date', 'after_or_equal:invoice_date'],
+            'currency_code' => ['nullable', 'string', 'size:3', 'regex:/^[A-Za-z]{3}$/'],
             'description' => ['nullable', 'string', 'max:5000'],
             'lines' => ['required', 'array', 'min:1', 'max:500'],
             'lines.*.item_id' => ['required', 'integer'],
@@ -58,58 +151,34 @@ class InvoiceController extends Controller
             'lines.*.tax_rate' => ['sometimes', 'numeric', 'min:0', 'max:100'],
         ]);
         if ($validator->fails()) {
-            return response()->json(['error' => ['code'=>'VALIDATION_ERROR','message'=>'اطلاعات فاکتور معتبر نیست.','details'=>$validator->errors()]], 422);
+            return response()->json(['error' => ['code' => 'VALIDATION_ERROR', 'message' => 'اطلاعات فاکتور معتبر نیست.', 'details' => $validator->errors()]], 422);
         }
 
         $businessId = (int) $request->attributes->get('current_business')->id;
         $data = $validator->validated();
         $party = BusinessParty::query()->where('business_id', $businessId)->find($data['party_id']);
         if (! $party) {
-            return response()->json(['error'=>['code'=>'PARTY_NOT_FOUND','message'=>'طرف‌حساب در این کسب‌وکار وجود ندارد.']], 422);
+            return response()->json(['error' => ['code' => 'PARTY_NOT_FOUND', 'message' => 'طرف‌حساب در این کسب‌وکار وجود ندارد.']], 422);
         }
         if (BusinessParty::query()->where('business_id', $businessId)->where('parent_id', $party->id)->exists()) {
             return response()->json(['error' => ['code' => 'PARTY_GROUP_NOT_POSTABLE', 'message' => 'برای صدور فاکتور باید تفصیلی نهایی را انتخاب کنید؛ گروه تفصیلی قابل استفاده نیست.']], 422);
         }
 
-        $items = BusinessItem::query()->where('business_id', $businessId)
-            ->whereIn('id', collect($data['lines'])->pluck('item_id')->unique())->get()->keyBy('id');
-        if ($items->count() !== collect($data['lines'])->pluck('item_id')->unique()->count()) {
-            return response()->json(['error'=>['code'=>'ITEM_NOT_FOUND','message'=>'یک یا چند کالا/خدمت در این کسب‌وکار وجود ندارد.']], 422);
+        $uniqueItemIds = collect($data['lines'])->pluck('item_id')->unique();
+        $items = BusinessItem::query()->where('business_id', $businessId)->whereIn('id', $uniqueItemIds)->get()->keyBy('id');
+        if ($items->count() !== $uniqueItemIds->count()) {
+            return response()->json(['error' => ['code' => 'ITEM_NOT_FOUND', 'message' => 'یک یا چند کالا/خدمت در این کسب‌وکار وجود ندارد.']], 422);
         }
 
         try {
-            $invoice = DB::transaction(function () use ($model, $lineModel, $sequences, $sequence, $businessId, $data, $items): object {
+            $currency = $this->resolveInvoiceCurrency($request, $businessId, $data['invoice_date'], $data['currency_code'] ?? null);
+            $amounts = $this->prepareInvoiceAmounts($data['lines'], $items, $currency['exchange_rate']);
+        } catch (\\InvalidArgumentException $exception) {
+            return response()->json(['error' => ['code' => 'INVOICE_CURRENCY_OR_LINE_INVALID', 'message' => $exception->getMessage()]], 422);
+        }
+
+        $invoice = DB::transaction(function () use ($model, $lineModel, $sequences, $sequence, $businessId, $data, $currency, $amounts): object {
             $number = $sequences->next($businessId, $sequence);
-            $subtotal = 0.0;
-            $discountTotal = 0.0;
-            $taxTotal = 0.0;
-            $prepared = [];
-
-            foreach ($data['lines'] as $line) {
-                $item = $items->get((int) $line['item_id']);
-                $base = round((float) $line['quantity'] * (float) $line['unit_price'], 2);
-                $discount = round((float) ($line['discount_amount'] ?? 0), 2);
-                if ($discount > $base) {
-                    throw new \InvalidArgumentException('تخفیف هر ردیف نمی‌تواند از مبلغ آن بیشتر باشد.');
-                }
-                $taxable = $base - $discount;
-                $tax = round($taxable * ((float) ($line['tax_rate'] ?? 0) / 100), 2);
-                $total = round($taxable + $tax, 2);
-                $subtotal += $base;
-                $discountTotal += $discount;
-                $taxTotal += $tax;
-                $prepared[] = [
-                    'item_id' => $item->id,
-                    'item_name' => $item->name,
-                    'quantity' => $line['quantity'],
-                    'unit' => $item->unit,
-                    'unit_price' => $line['unit_price'],
-                    'discount_amount' => $discount,
-                    'tax_rate' => $line['tax_rate'] ?? 0,
-                    'line_total' => $total,
-                ];
-            }
-
             $header = $model::create([
                 'business_id' => $businessId,
                 'party_id' => $data['party_id'],
@@ -117,22 +186,24 @@ class InvoiceController extends Controller
                 'invoice_date' => $data['invoice_date'],
                 'due_date' => $data['due_date'] ?? null,
                 'status' => 'draft',
-                'subtotal' => round($subtotal, 2),
-                'discount_total' => round($discountTotal, 2),
-                'tax_total' => round($taxTotal, 2),
-                'grand_total' => round($subtotal - $discountTotal + $taxTotal, 2),
+                'currency_code' => $currency['currency_code'],
+                'exchange_rate' => $currency['exchange_rate'],
+                'subtotal' => $amounts['subtotal'],
+                'discount_total' => $amounts['discount_total'],
+                'tax_total' => $amounts['tax_total'],
+                'grand_total' => $amounts['grand_total'],
+                'foreign_subtotal' => $amounts['foreign_subtotal'],
+                'foreign_discount_total' => $amounts['foreign_discount_total'],
+                'foreign_tax_total' => $amounts['foreign_tax_total'],
+                'foreign_grand_total' => $amounts['foreign_grand_total'],
                 'description' => $data['description'] ?? null,
             ]);
-            foreach ($prepared as $row) {
-                $lineModel::create(['invoice_id' => $header->id, ...$row]);
+            foreach ($amounts['lines'] as $line) {
+                $lineModel::create(['invoice_id' => $header->id, ...$line]);
             }
 
             return $header->load(['party:id,name', 'lines']);
         });
-
-        } catch (\InvalidArgumentException $exception) {
-            return response()->json(['error'=>['code'=>'INVALID_INVOICE_LINE','message'=>$exception->getMessage()]], 422);
-        }
 
         return response()->json(['data' => $invoice], 201);
     }
@@ -145,6 +216,7 @@ class InvoiceController extends Controller
             'party_id' => ['required', 'integer'],
             'invoice_date' => ['required', 'date'],
             'due_date' => ['nullable', 'date', 'after_or_equal:invoice_date'],
+            'currency_code' => ['nullable', 'string', 'size:3', 'regex:/^[A-Za-z]{3}$/'],
             'description' => ['nullable', 'string', 'max:5000'],
             'lines' => ['required', 'array', 'min:1', 'max:500'],
             'lines.*.item_id' => ['required', 'integer'],
@@ -161,7 +233,6 @@ class InvoiceController extends Controller
         if (! BusinessParty::query()->where('business_id', $businessId)->whereKey($data['party_id'])->exists()) {
             return response()->json(['error' => ['code' => 'PARTY_NOT_FOUND', 'message' => 'طرف‌حساب در این کسب‌وکار وجود ندارد.']], 422);
         }
-
         if (BusinessParty::query()->where('business_id', $businessId)->where('parent_id', $data['party_id'])->exists()) {
             return response()->json(['error' => ['code' => 'PARTY_GROUP_NOT_POSTABLE', 'message' => 'برای صدور فاکتور باید تفصیلی نهایی را انتخاب کنید؛ گروه تفصیلی قابل استفاده نیست.']], 422);
         }
@@ -173,66 +244,47 @@ class InvoiceController extends Controller
         }
 
         try {
-            $updated = DB::transaction(function () use ($model, $lineModel, $businessId, $invoice, $data, $items): object {
+            $currency = $this->resolveInvoiceCurrency($request, $businessId, $data['invoice_date'], $data['currency_code'] ?? null);
+            $amounts = $this->prepareInvoiceAmounts($data['lines'], $items, $currency['exchange_rate']);
+        } catch (\\InvalidArgumentException $exception) {
+            return response()->json(['error' => ['code' => 'INVOICE_CURRENCY_OR_LINE_INVALID', 'message' => $exception->getMessage()]], 422);
+        }
+
+        try {
+            $updated = DB::transaction(function () use ($model, $lineModel, $businessId, $invoice, $data, $currency, $amounts): object {
                 $record = $model::query()->where('business_id', $businessId)->lockForUpdate()->findOrFail($invoice);
                 if ($record->status !== 'draft') {
-                    throw new \DomainException('فقط پیش‌نویس قابل ویرایش است.');
+                    throw new \\DomainException('فقط پیش‌نویس قابل ویرایش است.');
                 }
-
-                $subtotal = 0.0;
-                $discountTotal = 0.0;
-                $taxTotal = 0.0;
-                $prepared = [];
-                foreach ($data['lines'] as $line) {
-                    $item = $items->get((int) $line['item_id']);
-                    $base = round((float) $line['quantity'] * (float) $line['unit_price'], 2);
-                    $discount = round((float) ($line['discount_amount'] ?? 0), 2);
-                    if ($discount > $base) {
-                        throw new \InvalidArgumentException('تخفیف هر ردیف نمی‌تواند از مبلغ آن بیشتر باشد.');
-                    }
-                    $taxable = $base - $discount;
-                    $tax = round($taxable * ((float) ($line['tax_rate'] ?? 0) / 100), 2);
-                    $subtotal += $base;
-                    $discountTotal += $discount;
-                    $taxTotal += $tax;
-                    $prepared[] = [
-                        'item_id' => $item->id,
-                        'item_name' => $item->name,
-                        'quantity' => $line['quantity'],
-                        'unit' => $item->unit,
-                        'unit_price' => $line['unit_price'],
-                        'discount_amount' => $discount,
-                        'tax_rate' => $line['tax_rate'] ?? 0,
-                        'line_total' => round($taxable + $tax, 2),
-                    ];
-                }
-
                 $record->update([
                     'party_id' => $data['party_id'],
                     'invoice_date' => $data['invoice_date'],
                     'due_date' => $data['due_date'] ?? null,
+                    'currency_code' => $currency['currency_code'],
+                    'exchange_rate' => $currency['exchange_rate'],
+                    'subtotal' => $amounts['subtotal'],
+                    'discount_total' => $amounts['discount_total'],
+                    'tax_total' => $amounts['tax_total'],
+                    'grand_total' => $amounts['grand_total'],
+                    'foreign_subtotal' => $amounts['foreign_subtotal'],
+                    'foreign_discount_total' => $amounts['foreign_discount_total'],
+                    'foreign_tax_total' => $amounts['foreign_tax_total'],
+                    'foreign_grand_total' => $amounts['foreign_grand_total'],
                     'description' => $data['description'] ?? null,
-                    'subtotal' => round($subtotal, 2),
-                    'discount_total' => round($discountTotal, 2),
-                    'tax_total' => round($taxTotal, 2),
-                    'grand_total' => round($subtotal - $discountTotal + $taxTotal, 2),
                 ]);
                 $record->lines()->delete();
-                foreach ($prepared as $row) {
-                    $lineModel::create(['invoice_id' => $record->id, ...$row]);
+                foreach ($amounts['lines'] as $line) {
+                    $lineModel::create(['invoice_id' => $record->id, ...$line]);
                 }
 
                 return $record->fresh()->load(['party:id,name', 'lines']);
             });
-        } catch (\InvalidArgumentException $exception) {
-            return response()->json(['error' => ['code' => 'INVALID_INVOICE_LINE', 'message' => $exception->getMessage()]], 422);
-        } catch (\DomainException $exception) {
+        } catch (\\DomainException $exception) {
             return response()->json(['error' => ['code' => 'INVOICE_LOCKED', 'message' => $exception->getMessage()]], 409);
         }
 
         return response()->json(['data' => $updated]);
     }
-
 
     public function post(Request $request, string $kind, int $invoice, BusinessSequenceService $sequences, InvoiceJournalPostingService $journalPosting, AccountingPeriodService $periods): JsonResponse
     {
