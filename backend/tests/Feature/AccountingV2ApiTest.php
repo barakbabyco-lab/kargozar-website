@@ -868,6 +868,58 @@ class AccountingV2ApiTest extends TestCase
             ->assertJsonValidationErrors('lines');
     }
 
+    public function test_manual_journal_reversal_creates_balanced_audit_document(): void
+    {
+        $cash = \App\Models\AccountingV2\Account::query()->create([
+            'business_id' => $this->business->id,
+            'code' => '1010',
+            'name' => 'صندوق',
+            'category' => 'asset',
+            'normal_balance' => 'debit',
+            'allow_posting' => true,
+            'is_active' => true,
+        ]);
+        $capital = \App\Models\AccountingV2\Account::query()->create([
+            'business_id' => $this->business->id,
+            'code' => '3010',
+            'name' => 'سرمایه',
+            'category' => 'equity',
+            'normal_balance' => 'credit',
+            'allow_posting' => true,
+            'is_active' => true,
+        ]);
+
+        $created = $this->withHeaders($this->businessHeaders())
+            ->postJson('/api/v1/accounting-v2/journal-entries', [
+                'entry_date' => '2026-12-17',
+                'description' => 'ثبت دستی قابل برگشت',
+                'lines' => [
+                    ['account_id' => $cash->id, 'debit' => 75000, 'credit' => 0],
+                    ['account_id' => $capital->id, 'debit' => 0, 'credit' => 75000],
+                ],
+            ])
+            ->assertCreated();
+
+        $entryId = $created->json('data.id');
+        $reversed = $this->withHeaders($this->businessHeaders())
+            ->postJson('/api/v1/accounting-v2/journal-entries/'.$entryId.'/reverse', [
+                'reversal_date' => '2026-12-18',
+            ])
+            ->assertOk()
+            ->assertJsonPath('data.source_type', 'manual_reversal')
+            ->assertJsonPath('data.reversal_of_id', $entryId);
+
+        $this->assertSame('reversed', \App\Models\AccountingV2\JournalEntry::query()->findOrFail($entryId)->status);
+        $reversalId = $reversed->json('data.id');
+        $this->assertEquals(75000, (float) \App\Models\AccountingV2\JournalLine::query()->where('journal_entry_id', $reversalId)->sum('debit'));
+        $this->assertEquals(75000, (float) \App\Models\AccountingV2\JournalLine::query()->where('journal_entry_id', $reversalId)->sum('credit'));
+
+        $this->withHeaders($this->businessHeaders())
+            ->postJson('/api/v1/accounting-v2/journal-entries/'.$entryId.'/reverse')
+            ->assertOk()
+            ->assertJsonPath('data.id', $reversalId);
+    }
+
     public function test_business_context_rejects_an_unrelated_business(): void
     {
         $other = Business::query()->create([
