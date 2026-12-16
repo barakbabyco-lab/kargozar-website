@@ -90,6 +90,11 @@ class AccountingTreasuryTest extends TestCase
         $this->withToken($token)->withHeaders($headers)
             ->postJson('/api/v1/accounting/treasury-documents/'.$receiptId.'/post')
             ->assertOk()->assertJsonPath('data.status','posted');
+        $this->withToken($token)->withHeaders($headers)
+            ->postJson('/api/v1/accounting/sales-invoices/'.$saleId.'/reverse')
+            ->assertStatus(409)->assertJsonPath('error.code','INVOICE_HAS_SETTLEMENTS');
+        $this->assertDatabaseHas('sales_invoices', ['id'=>$saleId,'status'=>'posted']);
+
 
         $open = $this->withToken($token)->withHeaders($headers)
             ->getJson('/api/v1/accounting/treasury-open-invoices?type=receipt')->assertOk();
@@ -122,6 +127,11 @@ class AccountingTreasuryTest extends TestCase
         $this->withToken($token)->withHeaders($headers)
             ->postJson('/api/v1/accounting/treasury-documents/'.$paymentId.'/post')
             ->assertOk()->assertJsonPath('data.status','posted');
+        $this->withToken($token)->withHeaders($headers)
+            ->postJson('/api/v1/accounting/purchase-invoices/'.$purchaseId.'/reverse')
+            ->assertStatus(409)->assertJsonPath('error.code','INVOICE_HAS_SETTLEMENTS');
+        $this->assertDatabaseHas('purchase_invoices', ['id'=>$purchaseId,'status'=>'posted']);
+
 
         $receivableBalances = $this->withToken($token)->withHeaders($headers)
             ->getJson('/api/v1/accounting/party-balances?type=receivable')->assertOk();
