@@ -744,6 +744,60 @@ class AccountingV2ApiTest extends TestCase
             ->assertJsonPath('data.0.balance', 250000);
     }
 
+    public function test_manual_journal_entry_requires_balanced_business_owned_posting_accounts(): void
+    {
+        $cash = \App\Models\AccountingV2\Account::query()->create([
+            'business_id' => $this->business->id,
+            'code' => '1010',
+            'name' => 'صندوق',
+            'category' => 'asset',
+            'normal_balance' => 'debit',
+            'allow_posting' => true,
+            'is_active' => true,
+        ]);
+        $capital = \App\Models\AccountingV2\Account::query()->create([
+            'business_id' => $this->business->id,
+            'code' => '3010',
+            'name' => 'سرمایه',
+            'category' => 'equity',
+            'normal_balance' => 'credit',
+            'allow_posting' => true,
+            'is_active' => true,
+        ]);
+
+        $this->withHeaders($this->businessHeaders())
+            ->postJson('/api/v1/accounting-v2/journal-entries', [
+                'entry_date' => '2026-12-17',
+                'description' => 'ثبت دستی افتتاحیه',
+                'lines' => [
+                    ['account_id' => $cash->id, 'debit' => 500000, 'credit' => 0],
+                    ['account_id' => $capital->id, 'debit' => 0, 'credit' => 500000],
+                ],
+            ])
+            ->assertCreated()
+            ->assertJsonPath('data.number', 1)
+            ->assertJsonPath('data.status', 'posted');
+
+        $this->assertDatabaseHas('accounting_v2_journal_lines', [
+            'business_id' => $this->business->id,
+            'account_id' => $cash->id,
+            'debit' => 500000,
+            'credit' => 0,
+        ]);
+
+        $this->withHeaders($this->businessHeaders())
+            ->postJson('/api/v1/accounting-v2/journal-entries', [
+                'entry_date' => '2026-12-17',
+                'description' => 'سند نامتوازن',
+                'lines' => [
+                    ['account_id' => $cash->id, 'debit' => 100000, 'credit' => 0],
+                    ['account_id' => $capital->id, 'debit' => 0, 'credit' => 90000],
+                ],
+            ])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('lines');
+    }
+
     public function test_business_context_rejects_an_unrelated_business(): void
     {
         $other = Business::query()->create([
