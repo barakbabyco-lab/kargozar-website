@@ -207,53 +207,66 @@ class JournalEntryController extends Controller
             'party_id' => ['required', 'integer'],
             'from_date' => ['nullable', 'date'],
             'to_date' => ['nullable', 'date', 'after_or_equal:from_date'],
+            'include_descendants' => ['sometimes', 'boolean'],
         ]);
         $businessId = (int) $request->attributes->get('current_business')->id;
         $party = BusinessParty::query()->where('business_id', $businessId)->findOrFail($validated['party_id']);
+        $partyIds = [(int) $party->id];
+        if ($request->boolean('include_descendants')) {
+            $allParties = BusinessParty::query()->where('business_id', $businessId)->get(['id', 'parent_id']);
+            $children = $allParties->groupBy(fn ($row) => $row->parent_id ?: 0);
+            $visited = [(int) $party->id => true];
+            $frontier = [(int) $party->id];
+            while ($frontier !== []) {
+                $next = [];
+                foreach ($frontier as $parentId) {
+                    foreach ($children->get($parentId, collect()) as $child) {
+                        $childId = (int) $child->id;
+                        if (! isset($visited[$childId])) {
+                            $visited[$childId] = true;
+                            $partyIds[] = $childId;
+                            $next[] = $childId;
+                        }
+                    }
+                }
+                $frontier = $next;
+            }
+        }
 
         $base = DB::table('journal_entry_lines as lines')
             ->join('journal_entries as entries', 'entries.id', '=', 'lines.journal_entry_id')
             ->join('business_accounts as accounts', 'accounts.id', '=', 'lines.business_account_id')
-            ->where('entries.business_id', $businessId)
-            ->where('entries.status', 'posted')
-            ->where('accounts.business_id', $businessId)
-            ->where('lines.party_id', $party->id);
+            ->leftJoin('business_parties as line_parties', function ($join) use ($businessId): void {
+                $join->on('line_parties.id', '=', 'lines.party_id')->where('line_parties.business_id', '=', $businessId);
+            })
+            ->where('entries.business_id', $businessId)->where('entries.status', 'posted')
+            ->where('accounts.business_id', $businessId)->whereIn('lines.party_id', $partyIds);
 
         $openingQuery = clone $base;
-        if (! empty($validated['from_date'])) {
-            $openingQuery->whereDate('entries.entry_date', '<', $validated['from_date']);
-        } else {
-            $openingQuery->whereRaw('1 = 0');
-        }
+        if (! empty($validated['from_date'])) $openingQuery->whereDate('entries.entry_date', '<', $validated['from_date']);
+        else $openingQuery->whereRaw('1 = 0');
         $opening = (float) $openingQuery->selectRaw('COALESCE(SUM(lines.debit - lines.credit), 0) as balance')->value('balance');
 
         $rowsQuery = clone $base;
-        if (! empty($validated['from_date'])) {
-            $rowsQuery->whereDate('entries.entry_date', '>=', $validated['from_date']);
-        }
-        if (! empty($validated['to_date'])) {
-            $rowsQuery->whereDate('entries.entry_date', '<=', $validated['to_date']);
-        }
+        if (! empty($validated['from_date'])) $rowsQuery->whereDate('entries.entry_date', '>=', $validated['from_date']);
+        if (! empty($validated['to_date'])) $rowsQuery->whereDate('entries.entry_date', '<=', $validated['to_date']);
         $rows = $rowsQuery->orderBy('entries.entry_date')->orderBy('entries.number')->orderBy('lines.id')
             ->get([
                 'lines.id', 'entries.number', 'entries.entry_date', 'entries.description as entry_description',
-                'lines.description', 'lines.debit', 'lines.credit', 'accounts.code as account_code', 'accounts.name as account_name',
+                'lines.description', 'lines.debit', 'lines.credit', 'accounts.code as account_code',
+                'accounts.name as account_name', 'line_parties.code as party_code', 'line_parties.name as party_name',
             ])->map(function ($line) use (&$opening): array {
                 $opening = round($opening + (float) $line->debit - (float) $line->credit, 2);
-
                 return [
-                    'id' => $line->id,
-                    'entry_number' => $line->number,
-                    'entry_date' => $line->entry_date,
-                    'account_code' => $line->account_code,
-                    'account_name' => $line->account_name,
+                    'id' => $line->id, 'entry_number' => $line->number, 'entry_date' => $line->entry_date,
+                    'party_code' => $line->party_code, 'party_name' => $line->party_name,
+                    'account_code' => $line->account_code, 'account_name' => $line->account_name,
                     'description' => $line->description ?: $line->entry_description,
                     'debit' => number_format((float) $line->debit, 2, '.', ''),
                     'credit' => number_format((float) $line->credit, 2, '.', ''),
                     'running_balance' => number_format($opening, 2, '.', ''),
                 ];
             });
-
         $first = $rows->first();
         $openingBalance = $first
             ? round((float) $first['running_balance'] - (float) $first['debit'] + (float) $first['credit'], 2)
@@ -261,6 +274,7 @@ class JournalEntryController extends Controller
 
         return response()->json([
             'party' => ['id' => $party->id, 'code' => $party->code, 'name' => $party->name],
+            'included_party_count' => count($partyIds),
             'opening_balance' => number_format($openingBalance, 2, '.', ''),
             'data' => $rows,
             'closing_balance' => number_format($opening, 2, '.', ''),
