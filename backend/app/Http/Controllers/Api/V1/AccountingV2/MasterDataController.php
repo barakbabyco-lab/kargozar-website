@@ -107,7 +107,10 @@ class MasterDataController extends Controller
             }
         }
 
-        $businessId = (int) $request->attributes->get('current_business')->id;
+        $business = $request->attributes->get('current_business');
+        $businessId = (int) $business->id;
+        $taxEnabled = (bool) data_get($business->settings, 'tax_enabled', true);
+        $defaultTaxRate = (float) data_get($business->settings, 'default_tax_rate', 0);
         $validated = Validator::make($request->all(), [
             'sku' => ['nullable', 'string', 'max:64', Rule::unique('accounting_v2_items', 'sku')->where('business_id', $businessId)],
             'barcode' => ['nullable', 'string', 'max:64', Rule::unique('accounting_v2_items', 'barcode')->where('business_id', $businessId)],
@@ -120,14 +123,14 @@ class MasterDataController extends Controller
             'tracks_inventory' => ['sometimes', 'boolean'],
         ])->validate();
 
-        $item = DB::transaction(function () use ($businessId, $validated, $sequences): Item {
+        $item = DB::transaction(function () use ($businessId, $validated, $sequences, $taxEnabled, $defaultTaxRate): Item {
             return Item::query()->create([
                 ...$validated,
                 'business_id' => $businessId,
                 'code' => $sequences->next($businessId, 'item'),
                 'sale_price' => $validated['sale_price'] ?? 0,
                 'purchase_price' => $validated['purchase_price'] ?? 0,
-                'tax_rate' => $validated['tax_rate'] ?? 0,
+                'tax_rate' => $taxEnabled ? ($validated['tax_rate'] ?? $defaultTaxRate) : 0,
                 'tracks_inventory' => $validated['tracks_inventory'] ?? ($validated['kind'] === 'goods'),
                 'is_active' => true,
             ]);
@@ -160,6 +163,11 @@ class MasterDataController extends Controller
             'tracks_inventory' => ['sometimes', 'boolean'],
             'is_active' => ['sometimes', 'boolean'],
         ])->validate();
+
+        $business = $request->attributes->get('current_business');
+        if (! (bool) data_get($business->settings, 'tax_enabled', true)) {
+            $validated['tax_rate'] = 0;
+        }
 
         $pricingChanged = collect(['sale_price', 'purchase_price', 'tax_rate'])->contains(
             fn (string $field): bool => array_key_exists($field, $validated)
