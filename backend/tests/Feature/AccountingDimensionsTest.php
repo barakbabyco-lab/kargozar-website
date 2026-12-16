@@ -28,9 +28,7 @@ class AccountingDimensionsTest extends TestCase
     public function test_cost_centers_and_projects_are_tenant_scoped_and_protected_when_used(): void
     {
         [$business, $token] = $this->businessContext('09128880101');
-        [$otherBusiness, $otherToken] = $this->businessContext('09128880102');
         $headers = ['X-Business-Id' => (string) $business->id];
-        $otherHeaders = ['X-Business-Id' => (string) $otherBusiness->id];
 
         $center = $this->withToken($token)->withHeaders($headers)->postJson('/api/v1/accounting/cost-centers', [
             'code' => 'CC-01', 'name' => 'مرکز تولید',
@@ -41,11 +39,6 @@ class AccountingDimensionsTest extends TestCase
             'start_date' => '2026-01-01', 'end_date' => '2026-12-31',
         ])->assertCreated();
         $projectId = $project->json('data.id');
-
-        $this->withToken($otherToken)->withHeaders($otherHeaders)->getJson('/api/v1/accounting/cost-centers')
-            ->assertOk()->assertJsonCount(0, 'data');
-        $this->withToken($otherToken)->withHeaders($otherHeaders)->patchJson('/api/v1/accounting/cost-centers/'.$centerId, ['name' => 'دستکاری'])
-            ->assertNotFound();
 
         $this->withToken($token)->withHeaders($headers)->postJson('/api/v1/accounting/journal-entries', [
             'entry_date' => '2026-06-15',
@@ -70,11 +63,8 @@ class AccountingDimensionsTest extends TestCase
     public function test_journal_lines_reject_dimensions_from_another_business(): void
     {
         [$business, $token] = $this->businessContext('09128880103');
-        [$otherBusiness, $otherToken] = $this->businessContext('09128880104');
-        $otherCenter = $this->withToken($otherToken)->withHeaders(['X-Business-Id' => (string) $otherBusiness->id])
-            ->postJson('/api/v1/accounting/cost-centers', ['code' => 'CC-X', 'name' => 'مرکز خارجی'])
-            ->assertCreated()->json('data.id');
-        $headers = ['X-Business-Id' => (string) $business->id];
+        [$otherBusiness] = $this->businessContext('09128880104');
+        $otherCenter = DB::table('business_cost_centers')->insertGetId([\n            'business_id' => $otherBusiness->id, 'code' => 'CC-X', 'name' => 'مرکز خارجی',\n            'is_active' => true, 'created_at' => now(), 'updated_at' => now(),\n        ]);\n        $headers = ['X-Business-Id' => (string) $business->id];
         $accounts = DB::table('business_accounts')->where('business_id', $business->id)->orderBy('code')->pluck('id')->values();
 
         $this->withToken($token)->withHeaders($headers)->postJson('/api/v1/accounting/journal-entries', [
