@@ -79,7 +79,9 @@ Route::prefix('v1')->group(function (): void {
     Route::middleware('auth:sanctum')->group(function (): void {
         Route::prefix('accounting-v2')->middleware('business.context')->group(function (): void {
             Route::get('items', [AccountingV2SalesInvoiceController::class, 'items']);
+            Route::post('items', [AccountingV2SalesInvoiceController::class, 'storeItem']);
             Route::get('parties', [AccountingV2SalesInvoiceController::class, 'parties']);
+            Route::post('parties', [AccountingV2SalesInvoiceController::class, 'storeParty']);
             Route::get('sales-invoices', [AccountingV2SalesInvoiceController::class, 'index']);
             Route::post('sales-invoices', [AccountingV2SalesInvoiceController::class, 'store']);
         });
