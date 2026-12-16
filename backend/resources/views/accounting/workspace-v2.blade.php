@@ -139,7 +139,7 @@ async function runReport(type){
   }else if(type==='general-ledger'){
    rows=r.data?.data||[];
    headers=['شماره سند','تاریخ','طرف حساب','شرح','بدهکار','بستانکار','مانده'];
-   rows=rows.map(x=>[digits(x.journal_number),x.entry_date,x.party_name||'—',x.line_description||x.journal_description,money(x.debit),money(x.credit),money(x.balance)]);
+   rows=rows.map(x=>[digits(x.journal_number),formatDate(x.entry_date),x.party_name||'—',x.line_description||x.journal_description,money(x.debit),money(x.credit),money(x.balance)]);
    totals='<h2>'+esc(r.account?.code||'')+' - '+esc(r.account?.name||'')+'</h2><p>مانده ابتدای بازه: '+money(r.opening_balance)+'</p>';
   }else if(type==='income-statement'){
    const d=r.data;
