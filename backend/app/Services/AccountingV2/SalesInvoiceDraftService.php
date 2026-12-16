@@ -2,6 +2,8 @@
 
 namespace App\Services\AccountingV2;
 
+use App\Models\Business;
+
 use App\Models\AccountingV2\Item;
 use App\Models\AccountingV2\Party;
 use App\Models\AccountingV2\SalesInvoice;
@@ -55,6 +57,8 @@ class SalesInvoiceDraftService
         ])->validate();
 
         return DB::transaction(function () use ($businessId, $input, $invoiceId): SalesInvoice {
+            $business = Business::query()->findOrFail($businessId);
+            $taxEnabled = (bool) data_get($business->settings, 'tax_enabled', true);
             $party = Party::query()
                 ->where('business_id', $businessId)
                 ->where('is_active', true)
@@ -136,9 +140,11 @@ class SalesInvoiceDraftService
                     ? (float) $line['unit_price']
                     : (float) $item->sale_price;
                 $discount = round((float) ($line['discount_amount'] ?? 0), 2);
-                $taxRate = array_key_exists('tax_rate', $line) && $line['tax_rate'] !== null
-                    ? (float) $line['tax_rate']
-                    : (float) $item->tax_rate;
+                $taxRate = $taxEnabled
+                    ? (array_key_exists('tax_rate', $line) && $line['tax_rate'] !== null
+                        ? (float) $line['tax_rate']
+                        : (float) $item->tax_rate)
+                    : 0.0;
 
                 $gross = round($quantity * $unitPrice, 2);
                 if ($discount > $gross) {
