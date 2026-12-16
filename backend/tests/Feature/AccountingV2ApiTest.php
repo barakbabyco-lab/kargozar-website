@@ -1234,6 +1234,75 @@ class AccountingV2ApiTest extends TestCase
             ->assertJsonPath('data.status', 'open');
     }
 
+    public function test_warehouse_transfer_moves_average_cost_stock_and_can_be_reversed(): void
+    {
+        $from = app(\App\Services\AccountingV2\WarehouseBootstrapService::class)->defaultWarehouse($this->business->id);
+        $to = \App\Models\AccountingV2\Warehouse::query()->create([
+            'business_id' => $this->business->id,
+            'code' => 'WH-2',
+            'name' => 'انبار دوم',
+            'is_default' => false,
+            'is_active' => true,
+        ]);
+        $item = Item::query()->create([
+            'business_id' => $this->business->id,
+            'code' => 7001,
+            'name' => 'کالای قابل انتقال',
+            'kind' => 'goods',
+            'unit' => 'عدد',
+            'sale_price' => 150000,
+            'purchase_price' => 100000,
+            'tax_rate' => 0,
+            'tracks_inventory' => true,
+            'is_active' => true,
+        ]);
+        \App\Models\AccountingV2\InventoryBalance::query()->create([
+            'business_id' => $this->business->id,
+            'warehouse_id' => $from->id,
+            'item_id' => $item->id,
+            'quantity' => 10,
+            'average_unit_cost' => 100,
+            'total_value' => 1000,
+        ]);
+
+        $created = $this->withHeaders($this->businessHeaders())
+            ->postJson('/api/v1/accounting-v2/inventory-transfers', [
+                'from_warehouse_id' => $from->id,
+                'to_warehouse_id' => $to->id,
+                'transfer_date' => '2026-12-17',
+                'description' => 'انتقال آزمایشی',
+                'lines' => [['item_id' => $item->id, 'quantity' => 3]],
+            ])
+            ->assertCreated();
+
+        $transferId = $created->json('data.id');
+        $this->withHeaders($this->businessHeaders())
+            ->postJson('/api/v1/accounting-v2/inventory-transfers/'.$transferId.'/issue')
+            ->assertOk()
+            ->assertJsonPath('data.status', 'issued');
+
+        $source = \App\Models\AccountingV2\InventoryBalance::query()
+            ->where('warehouse_id', $from->id)->where('item_id', $item->id)->firstOrFail();
+        $destination = \App\Models\AccountingV2\InventoryBalance::query()
+            ->where('warehouse_id', $to->id)->where('item_id', $item->id)->firstOrFail();
+        $this->assertSame('7.000', $source->quantity);
+        $this->assertSame('3.000', $destination->quantity);
+        $this->assertSame('100.00', $destination->average_unit_cost);
+
+        $this->withHeaders($this->businessHeaders())
+            ->postJson('/api/v1/accounting-v2/inventory-transfers/'.$transferId.'/reverse', [
+                'reversal_date' => '2026-12-18',
+            ])
+            ->assertOk()
+            ->assertJsonPath('data.status', 'reversed');
+
+        $source->refresh();
+        $destination->refresh();
+        $this->assertSame('10.000', $source->quantity);
+        $this->assertSame('0.000', $destination->quantity);
+        $this->assertDatabaseCount('accounting_v2_stock_movements', 4);
+    }
+
     public function test_business_context_rejects_an_unrelated_business(): void
     {
         $other = Business::query()->create([
