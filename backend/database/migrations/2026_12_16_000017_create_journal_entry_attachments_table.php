@@ -9,6 +9,7 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('journal_entry_attachments', function (Blueprint $table): void {
+            $table->engine = 'InnoDB';
             $table->id();
             $table->foreignId('business_id')->constrained()->cascadeOnDelete();
             $table->foreignId('journal_entry_id')->constrained()->cascadeOnDelete();
