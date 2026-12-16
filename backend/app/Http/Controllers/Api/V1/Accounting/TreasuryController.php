@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1\Accounting;
 use App\Http\Controllers\Controller;
 use App\Models\BusinessAccount;
 use App\Models\BusinessCashAccount;
+use App\Models\BusinessCheque;
 use App\Models\BusinessParty;
 use App\Models\PurchaseInvoice;
 use App\Models\SalesInvoice;
@@ -95,20 +96,30 @@ class TreasuryController extends Controller
 
     public function index(Request $request): JsonResponse
     {
+        $businessId = (int) $request->attributes->get('current_business')->id;
         $rows = TreasuryDocument::query()
-            ->where('business_id', $request->attributes->get('current_business')->id)
+            ->where('business_id', $businessId)
             ->with(['party:id,name', 'cashAccount:id,name,type', 'allocations'])
             ->orderByDesc('document_date')->orderByDesc('number')->paginate(25);
+        $chequeDocumentIds = BusinessCheque::query()->where('business_id', $businessId)
+            ->whereIn('treasury_document_id', $rows->getCollection()->pluck('id'))
+            ->pluck('treasury_document_id')->all();
+        $rows->getCollection()->transform(function (TreasuryDocument $row) use ($chequeDocumentIds): TreasuryDocument {
+            $row->setAttribute('has_cheque', in_array($row->id, $chequeDocumentIds, true));
+            return $row;
+        });
 
         return response()->json(['data' => $rows]);
     }
 
     public function show(Request $request, int $document): JsonResponse
     {
-        $row = TreasuryDocument::query()
-            ->where('business_id', $request->attributes->get('current_business')->id)
+        $businessId = (int) $request->attributes->get('current_business')->id;
+        $row = TreasuryDocument::query()->where('business_id', $businessId)
             ->with(['party:id,name', 'cashAccount:id,name,type', 'allocations'])
             ->findOrFail($document);
+        $row->setAttribute('has_cheque', BusinessCheque::query()->where('business_id', $businessId)
+            ->where('treasury_document_id', $row->id)->exists());
 
         return response()->json(['data' => $row]);
     }
@@ -320,6 +331,64 @@ class TreasuryController extends Controller
 
             $record->update(['status' => 'posted', 'posted_at' => now()]);
             return $record->fresh()->load(['party:id,name', 'cashAccount:id,name,type', 'allocations']);
+        });
+
+        return response()->json(['data' => $record]);
+    }
+
+
+    public function reverse(Request $request, int $document, BusinessSequenceService $sequences, AccountingPeriodService $periods): JsonResponse
+    {
+        $businessId = (int) $request->attributes->get('current_business')->id;
+        $record = DB::transaction(function () use ($businessId, $document, $sequences, $periods): TreasuryDocument {
+            $row = TreasuryDocument::query()->where('business_id', $businessId)
+                ->lockForUpdate()->findOrFail($document);
+            if ($row->status !== 'posted') {
+                abort(response()->json(['error' => ['code' => 'TREASURY_DOCUMENT_STATUS_INVALID', 'message' => 'فقط سند دریافت یا پرداخت ثبت‌شده قابل برگشت است.']], 409));
+            }
+            if (BusinessCheque::query()->where('business_id', $businessId)->where('treasury_document_id', $row->id)->exists()) {
+                abort(response()->json(['error' => ['code' => 'TREASURY_DOCUMENT_LINKED_TO_CHEQUE', 'message' => 'این سند به چک یا سفته متصل است؛ برگشت آن باید از دفتر چک‌ها انجام شود تا وضعیت سند تضمینی نیز هماهنگ بماند.']], 409));
+            }
+
+            BusinessCashAccount::query()->where('business_id', $businessId)
+                ->whereKey($row->cash_account_id)->lockForUpdate()->first();
+            $periods->assertOpen($businessId, now()->toDateString());
+            $sourceType = 'treasury_'.$row->type;
+            $originalEntry = JournalEntry::query()->where('business_id', $businessId)
+                ->where('source_type', $sourceType)->where('source_id', $row->id)
+                ->where('status', 'posted')->with('lines')->lockForUpdate()->first();
+            if (! $originalEntry || $originalEntry->lines->isEmpty()) {
+                abort(response()->json(['error' => ['code' => 'TREASURY_JOURNAL_MISSING', 'message' => 'سند حسابداری اصلی پیدا نشد؛ برگشت انجام نشد.']], 409));
+            }
+            $reversalSource = $sourceType.'_return';
+            if (JournalEntry::query()->where('business_id', $businessId)->where('source_type', $reversalSource)->where('source_id', $row->id)->exists()) {
+                abort(response()->json(['error' => ['code' => 'TREASURY_DOCUMENT_ALREADY_REVERSED', 'message' => 'برای این سند قبلاً برگشت حسابداری صادر شده است.']], 409));
+            }
+
+            $reversal = JournalEntry::create([
+                'business_id' => $businessId,
+                'number' => $sequences->next($businessId, 'journal'),
+                'entry_date' => now()->toDateString(),
+                'status' => 'posted',
+                'source_type' => $reversalSource,
+                'source_id' => $row->id,
+                'description' => 'برگشت سند خزانه شماره '.$row->number,
+                'posted_at' => now(),
+            ]);
+            foreach ($originalEntry->lines as $line) {
+                $reversal->lines()->create([
+                    'business_account_id' => $line->business_account_id,
+                    'party_id' => $line->party_id,
+                    'cost_center_id' => $line->cost_center_id,
+                    'project_id' => $line->project_id,
+                    'description' => 'برگشت: '.($line->description ?: $originalEntry->description),
+                    'debit' => $line->credit,
+                    'credit' => $line->debit,
+                ]);
+            }
+            $row->update(['status' => 'reversed', 'reversed_at' => now(), 'reversal_journal_entry_id' => $reversal->id]);
+
+            return $row->fresh()->load(['party:id,name', 'cashAccount:id,name,type', 'allocations']);
         });
 
         return response()->json(['data' => $record]);

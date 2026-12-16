@@ -72,6 +72,39 @@ class AccountingChartOfAccountsTest extends TestCase
             ->assertStatus(409)->assertJsonPath('error.code', 'ACCOUNT_IN_USE');
     }
 
+
+    public function test_account_hierarchy_rejects_cycles_and_parent_deactivation_with_active_children(): void
+    {
+        [$business, $token] = $this->setupBusiness();
+        $headers = ['X-Business-Id' => (string) $business->id];
+
+        $parent = $this->withToken($token)->withHeaders($headers)->postJson('/api/v1/accounting/accounts', [
+            'code' => '1200', 'name' => 'دارایی جاری', 'category' => 'asset', 'normal_balance' => 'debit', 'allow_posting' => false,
+        ])->assertCreated();
+        $parentId = $parent->json('data.id');
+
+        $child = $this->withToken($token)->withHeaders($headers)->postJson('/api/v1/accounting/accounts', [
+            'code' => '1210', 'name' => 'زیرگروه بانک‌ها', 'category' => 'asset', 'normal_balance' => 'debit', 'allow_posting' => false, 'parent_id' => $parentId,
+        ])->assertCreated();
+        $childId = $child->json('data.id');
+
+        $this->withToken($token)->withHeaders($headers)->patchJson('/api/v1/accounting/accounts/'.$parentId, [
+            'parent_id' => $childId,
+        ])->assertUnprocessable()->assertJsonPath('error.code', 'ACCOUNT_HIERARCHY_CYCLE');
+
+        $this->withToken($token)->withHeaders($headers)->patchJson('/api/v1/accounting/accounts/'.$parentId, [
+            'is_active' => false,
+        ])->assertStatus(409)->assertJsonPath('error.code', 'ACTIVE_ACCOUNT_CHILDREN');
+
+        $this->withToken($token)->withHeaders($headers)->patchJson('/api/v1/accounting/accounts/'.$childId, [
+            'is_active' => false,
+        ])->assertOk()->assertJsonPath('data.is_active', false);
+
+        $this->withToken($token)->withHeaders($headers)->patchJson('/api/v1/accounting/accounts/'.$parentId, [
+            'is_active' => false,
+        ])->assertOk()->assertJsonPath('data.is_active', false);
+    }
+
     public function test_account_endpoints_are_tenant_scoped(): void
     {
         [$business, $token] = $this->setupBusiness();

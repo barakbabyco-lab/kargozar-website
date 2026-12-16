@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1\Accounting;
 
 use App\Http\Controllers\Controller;
 use App\Models\BusinessAccount;
+use App\Models\BusinessJournalTemplate;
 use App\Models\BusinessParty;
 use App\Models\PurchaseInvoice;
 use App\Models\SalesInvoice;
@@ -31,7 +32,7 @@ class JournalEntryController extends Controller
     {
         $rows = JournalEntry::query()
             ->where('business_id', $request->attributes->get('current_business')->id)
-            ->with('lines.account:id,code,name')
+            ->with('lines.account:id,code,name', 'lines.party:id,name', 'lines.costCenter:id,code,name', 'lines.project:id,code,name')
             ->orderByDesc('entry_date')
             ->orderByDesc('number')
             ->paginate(25);
@@ -44,9 +45,123 @@ class JournalEntryController extends Controller
         $validated = $request->validate([
             'entry_date' => ['required', 'date'],
             'description' => ['nullable', 'string', 'max:5000'],
+            'status' => ['sometimes', 'in:draft,posted'],
             'lines' => ['required', 'array', 'min:2', 'max:200'],
             'lines.*.account_id' => ['required', 'integer', 'min:1'],
             'lines.*.party_id' => ['nullable', 'integer', 'min:1'],
+            'lines.*.cost_center_id' => ['nullable', 'integer', 'min:1'],
+            'lines.*.project_id' => ['nullable', 'integer', 'min:1'],
+            'lines.*.description' => ['nullable', 'string', 'max:500'],
+            'lines.*.debit' => ['required', 'numeric', 'min:0', 'max:999999999999999999'],
+            'lines.*.credit' => ['required', 'numeric', 'min:0', 'max:999999999999999999'],
+        ]);
+
+        $businessId = (int) $request->attributes->get('current_business')->id;
+        $status = $validated['status'] ?? 'posted';
+        $accountIds = collect($validated['lines'])->pluck('account_id')->unique()->values();
+        $accounts = BusinessAccount::query()->where('business_id', $businessId)
+            ->where('is_active', true)->where('allow_posting', true)
+            ->whereIn('id', $accountIds)->get()->keyBy('id');
+        if ($accounts->count() !== $accountIds->count()) {
+            return response()->json(['error' => ['code' => 'ACCOUNT_NOT_FOUND', 'message' => 'یکی از حساب‌ها در این کسب‌وکار وجود ندارد یا اجازه ثبت ندارد.']], 422);
+        }
+
+        $partyIds = collect($validated['lines'])->pluck('party_id')->filter()->unique()->values();
+        if ($partyIds->isNotEmpty()) {
+            $validParties = BusinessParty::query()->where('business_id', $businessId)->whereIn('id', $partyIds)->count();
+            if ($validParties !== $partyIds->count()) {
+                return response()->json(['error' => ['code' => 'PARTY_NOT_FOUND', 'message' => 'یکی از طرف‌حساب‌ها متعلق به این کسب‌وکار نیست.']], 422);
+            }
+        }
+        $costCenterIds = collect($validated['lines'])->pluck('cost_center_id')->filter()->unique()->values();
+        if ($costCenterIds->isNotEmpty() && DB::table('business_cost_centers')->where('business_id', $businessId)->whereIn('id', $costCenterIds)->where('is_active', true)->count() !== $costCenterIds->count()) {
+            return response()->json(['error' => ['code' => 'COST_CENTER_NOT_FOUND', 'message' => 'مرکز هزینه انتخاب‌شده معتبر یا فعال نیست.']], 422);
+        }
+        $projectIds = collect($validated['lines'])->pluck('project_id')->filter()->unique()->values();
+        if ($projectIds->isNotEmpty() && DB::table('business_projects')->where('business_id', $businessId)->whereIn('id', $projectIds)->where('status', 'active')->count() !== $projectIds->count()) {
+            return response()->json(['error' => ['code' => 'PROJECT_NOT_FOUND', 'message' => 'پروژه انتخاب‌شده معتبر یا فعال نیست.']], 422);
+        }
+
+        $debitTotal = 0;
+        $creditTotal = 0;
+        foreach ($validated['lines'] as $line) {
+            $debit = (int) round((float) $line['debit'] * 100);
+            $credit = (int) round((float) $line['credit'] * 100);
+            if (($debit > 0 && $credit > 0) || ($debit === 0 && $credit === 0)) {
+                return response()->json(['error' => ['code' => 'INVALID_JOURNAL_LINE', 'message' => 'هر ردیف سند باید فقط در یک طرف و با مبلغ بیشتر از صفر ثبت شود.']], 422);
+            }
+            $debitTotal += $debit;
+            $creditTotal += $credit;
+        }
+        if ($debitTotal !== $creditTotal) {
+            return response()->json(['error' => ['code' => 'JOURNAL_NOT_BALANCED', 'message' => 'جمع بدهکار و بستانکار سند باید برابر باشد.']], 422);
+        }
+
+        $entry = DB::transaction(function () use ($businessId, $validated, $sequences, $accounts, $periods, $status): JournalEntry {
+            $periods->assertOpen($businessId, $validated['entry_date']);
+            $number = $sequences->next($businessId, 'journal');
+            $entry = JournalEntry::create([
+                'business_id' => $businessId,
+                'number' => $number,
+                'entry_date' => $validated['entry_date'],
+                'status' => $status,
+                'source_type' => 'manual',
+                'source_id' => $number,
+                'description' => $validated['description'] ?? null,
+                'posted_at' => $status === 'posted' ? now() : null,
+            ]);
+
+            foreach ($validated['lines'] as $line) {
+                $entry->lines()->create([
+                    'business_account_id' => $accounts->get($line['account_id'])->id,
+                    'party_id' => $line['party_id'] ?? null,
+                    'cost_center_id' => $line['cost_center_id'] ?? null,
+                    'project_id' => $line['project_id'] ?? null,
+                    'description' => $line['description'] ?? null,
+                    'debit' => number_format(round((float) $line['debit'], 2), 2, '.', ''),
+                    'credit' => number_format(round((float) $line['credit'], 2), 2, '.', ''),
+                ]);
+            }
+
+            return $entry->fresh()->load('lines.account:id,code,name', 'lines.party:id,name', 'lines.costCenter:id,code,name', 'lines.project:id,code,name');
+        });
+
+        return response()->json(['data' => $entry], 201);
+    }
+
+    public function post(Request $request, int $entry, AccountingPeriodService $periods): JsonResponse
+    {
+        $businessId = (int) $request->attributes->get('current_business')->id;
+        $record = DB::transaction(function () use ($businessId, $entry, $periods, $request): JournalEntry {
+            $journal = JournalEntry::query()->where('business_id', $businessId)->lockForUpdate()->findOrFail($entry);
+            if ($journal->status === 'posted') {
+                return $journal->fresh()->load('lines.account:id,code,name', 'lines.party:id,name', 'lines.costCenter:id,code,name', 'lines.project:id,code,name');
+            }
+            if ($journal->status !== 'approved') {
+                abort(response()->json(['error' => ['code' => 'JOURNAL_STATUS_INVALID', 'message' => 'برای ثبت در دفتر، سند ابتدا باید تأیید شود.']], 409));
+            }
+            $membership = DB::table('business_memberships')->where('business_id', $businessId)->where('customer_id', $request->user()->id)->where('status', 'active')->first();
+            if (! $membership || ! in_array($membership->role, ['owner', 'admin'], true)) {
+                abort(403, 'فقط مالک یا مدیر کسب‌وکار می‌تواند سند تأییدشده را در دفتر ثبت کند.');
+            }
+            $periods->assertOpen($businessId, $journal->entry_date->toDateString());
+            $journal->update(['status' => 'posted', 'posted_at' => now()]);
+            return $journal->fresh()->load('lines.account:id,code,name', 'lines.party:id,name', 'lines.costCenter:id,code,name', 'lines.project:id,code,name');
+        });
+
+        return response()->json(['data' => $record]);
+    }
+
+    public function update(Request $request, int $entry, AccountingPeriodService $periods): JsonResponse
+    {
+        $validated = $request->validate([
+            'entry_date' => ['required', 'date'],
+            'description' => ['nullable', 'string', 'max:5000'],
+            'lines' => ['required', 'array', 'min:2', 'max:200'],
+            'lines.*.account_id' => ['required', 'integer', 'min:1'],
+            'lines.*.party_id' => ['nullable', 'integer', 'min:1'],
+            'lines.*.cost_center_id' => ['nullable', 'integer', 'min:1'],
+            'lines.*.project_id' => ['nullable', 'integer', 'min:1'],
             'lines.*.description' => ['nullable', 'string', 'max:500'],
             'lines.*.debit' => ['required', 'numeric', 'min:0', 'max:999999999999999999'],
             'lines.*.credit' => ['required', 'numeric', 'min:0', 'max:999999999999999999'],
@@ -68,6 +183,14 @@ class JournalEntryController extends Controller
                 return response()->json(['error' => ['code' => 'PARTY_NOT_FOUND', 'message' => 'یکی از طرف‌حساب‌ها متعلق به این کسب‌وکار نیست.']], 422);
             }
         }
+        $costCenterIds = collect($validated['lines'])->pluck('cost_center_id')->filter()->unique()->values();
+        if ($costCenterIds->isNotEmpty() && DB::table('business_cost_centers')->where('business_id', $businessId)->whereIn('id', $costCenterIds)->where('is_active', true)->count() !== $costCenterIds->count()) {
+            return response()->json(['error' => ['code' => 'COST_CENTER_NOT_FOUND', 'message' => 'مرکز هزینه انتخاب‌شده معتبر یا فعال نیست.']], 422);
+        }
+        $projectIds = collect($validated['lines'])->pluck('project_id')->filter()->unique()->values();
+        if ($projectIds->isNotEmpty() && DB::table('business_projects')->where('business_id', $businessId)->whereIn('id', $projectIds)->where('status', 'active')->count() !== $projectIds->count()) {
+            return response()->json(['error' => ['code' => 'PROJECT_NOT_FOUND', 'message' => 'پروژه انتخاب‌شده معتبر یا فعال نیست.']], 422);
+        }
 
         $debitTotal = 0;
         $creditTotal = 0;
@@ -84,41 +207,188 @@ class JournalEntryController extends Controller
             return response()->json(['error' => ['code' => 'JOURNAL_NOT_BALANCED', 'message' => 'جمع بدهکار و بستانکار سند باید برابر باشد.']], 422);
         }
 
-        $entry = DB::transaction(function () use ($businessId, $validated, $sequences, $accounts, $periods): JournalEntry {
+        $record = DB::transaction(function () use ($businessId, $entry, $validated, $accounts, $periods): JournalEntry {
+            $journal = JournalEntry::query()->where('business_id', $businessId)->lockForUpdate()->findOrFail($entry);
+            if ($journal->status !== 'draft' || $journal->source_type !== 'manual') {
+                abort(response()->json(['error' => ['code' => 'JOURNAL_NOT_EDITABLE', 'message' => 'فقط پیش‌نویس سند دستی قابل ویرایش است.']], 409));
+            }
             $periods->assertOpen($businessId, $validated['entry_date']);
-            $number = $sequences->next($businessId, 'journal');
-            $entry = JournalEntry::create([
-                'business_id' => $businessId,
-                'number' => $number,
+            $journal->update([
                 'entry_date' => $validated['entry_date'],
-                'status' => 'posted',
-                'source_type' => 'manual',
-                'source_id' => $number,
                 'description' => $validated['description'] ?? null,
-                'posted_at' => now(),
             ]);
-
+            $journal->lines()->delete();
             foreach ($validated['lines'] as $line) {
-                $entry->lines()->create([
+                $journal->lines()->create([
                     'business_account_id' => $accounts->get($line['account_id'])->id,
                     'party_id' => $line['party_id'] ?? null,
+                    'cost_center_id' => $line['cost_center_id'] ?? null,
+                    'project_id' => $line['project_id'] ?? null,
                     'description' => $line['description'] ?? null,
                     'debit' => number_format(round((float) $line['debit'], 2), 2, '.', ''),
                     'credit' => number_format(round((float) $line['credit'], 2), 2, '.', ''),
                 ]);
             }
 
-            return $entry->fresh()->load('lines.account:id,code,name');
+            return $journal->fresh()->load('lines.account:id,code,name', 'lines.party:id,name', 'lines.costCenter:id,code,name', 'lines.project:id,code,name');
         });
 
-        return response()->json(['data' => $entry], 201);
+        return response()->json(['data' => $record]);
+    }
+
+    public function transition(Request $request, int $entry): JsonResponse
+    {
+        $validated = $request->validate(['status' => ['required', 'in:temporary,approved']]);
+        $businessId = (int) $request->attributes->get('current_business')->id;
+        $target = $validated['status'];
+
+        $record = DB::transaction(function () use ($businessId, $entry, $target, $request): JournalEntry {
+            $journal = JournalEntry::query()->where('business_id', $businessId)->lockForUpdate()->findOrFail($entry);
+            if ($journal->status === $target) {
+                return $journal->fresh()->load('lines.account:id,code,name', 'lines.party:id,name', 'lines.costCenter:id,code,name', 'lines.project:id,code,name');
+            }
+
+            $allowed = ($journal->status === 'draft' && $target === 'temporary')
+                || ($journal->status === 'temporary' && $target === 'approved');
+            if (! $allowed) {
+                abort(response()->json(['error' => ['code' => 'JOURNAL_STATUS_TRANSITION_INVALID', 'message' => 'تغییر وضعیت سند با گردش تأیید مجاز سازگار نیست.']], 409));
+            }
+
+            if ($target === 'approved') {
+                $membership = DB::table('business_memberships')
+                    ->where('business_id', $businessId)
+                    ->where('customer_id', $request->user()->id)
+                    ->where('status', 'active')
+                    ->first();
+                if (! $membership || ! in_array($membership->role, ['owner', 'admin'], true)) {
+                    abort(403, 'فقط مالک یا مدیر کسب‌وکار می‌تواند سند را تأیید کند.');
+                }
+            }
+
+            $journal->update(['status' => $target]);
+            return $journal->fresh()->load('lines.account:id,code,name', 'lines.party:id,name', 'lines.costCenter:id,code,name', 'lines.project:id,code,name');
+        });
+
+        return response()->json(['data' => $record]);
+    }
+
+    public function templates(Request $request): JsonResponse
+    {
+        $rows = BusinessJournalTemplate::query()
+            ->where('business_id', $request->attributes->get('current_business')->id)
+            ->withCount('lines')
+            ->orderBy('name')
+            ->get();
+
+        return response()->json(['data' => $rows]);
+    }
+
+    public function storeTemplate(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'min:2', 'max:191'],
+            'description' => ['nullable', 'string', 'max:2000'],
+            'lines' => ['required', 'array', 'min:2', 'max:200'],
+            'lines.*.account_id' => ['required', 'integer', 'min:1'],
+            'lines.*.party_id' => ['nullable', 'integer', 'min:1'],
+            'lines.*.cost_center_id' => ['nullable', 'integer', 'min:1'],
+            'lines.*.project_id' => ['nullable', 'integer', 'min:1'],
+            'lines.*.description' => ['nullable', 'string', 'max:500'],
+            'lines.*.debit' => ['required', 'numeric', 'min:0', 'max:999999999999999999'],
+            'lines.*.credit' => ['required', 'numeric', 'min:0', 'max:999999999999999999'],
+        ]);
+
+        $businessId = (int) $request->attributes->get('current_business')->id;
+        $accountIds = collect($validated['lines'])->pluck('account_id')->unique()->values();
+        $accounts = BusinessAccount::query()->where('business_id', $businessId)
+            ->where('is_active', true)->where('allow_posting', true)
+            ->whereIn('id', $accountIds)->get()->keyBy('id');
+        if ($accounts->count() !== $accountIds->count()) {
+            return response()->json(['error' => ['code' => 'ACCOUNT_NOT_FOUND', 'message' => 'یکی از حساب‌های الگو معتبر نیست.']], 422);
+        }
+
+        $partyIds = collect($validated['lines'])->pluck('party_id')->filter()->unique()->values();
+        if ($partyIds->isNotEmpty() && BusinessParty::query()->where('business_id', $businessId)->whereIn('id', $partyIds)->count() !== $partyIds->count()) {
+            return response()->json(['error' => ['code' => 'PARTY_NOT_FOUND', 'message' => 'یکی از طرف‌حساب‌های الگو متعلق به این کسب‌وکار نیست.']], 422);
+        }
+        $costCenterIds = collect($validated['lines'])->pluck('cost_center_id')->filter()->unique()->values();
+        if ($costCenterIds->isNotEmpty() && DB::table('business_cost_centers')->where('business_id', $businessId)->whereIn('id', $costCenterIds)->where('is_active', true)->count() !== $costCenterIds->count()) {
+            return response()->json(['error' => ['code' => 'COST_CENTER_NOT_FOUND', 'message' => 'مرکز هزینه انتخاب‌شده معتبر یا فعال نیست.']], 422);
+        }
+        $projectIds = collect($validated['lines'])->pluck('project_id')->filter()->unique()->values();
+        if ($projectIds->isNotEmpty() && DB::table('business_projects')->where('business_id', $businessId)->whereIn('id', $projectIds)->where('status', 'active')->count() !== $projectIds->count()) {
+            return response()->json(['error' => ['code' => 'PROJECT_NOT_FOUND', 'message' => 'پروژه انتخاب‌شده معتبر یا فعال نیست.']], 422);
+        }
+
+        $debitTotal = 0;
+        $creditTotal = 0;
+        foreach ($validated['lines'] as $line) {
+            $debit = (int) round((float) $line['debit'] * 100);
+            $credit = (int) round((float) $line['credit'] * 100);
+            if (($debit > 0 && $credit > 0) || ($debit === 0 && $credit === 0)) {
+                return response()->json(['error' => ['code' => 'INVALID_TEMPLATE_LINE', 'message' => 'هر ردیف الگو باید فقط یک طرف و مبلغ مثبت داشته باشد.']], 422);
+            }
+            $debitTotal += $debit;
+            $creditTotal += $credit;
+        }
+        if ($debitTotal !== $creditTotal) {
+            return response()->json(['error' => ['code' => 'TEMPLATE_NOT_BALANCED', 'message' => 'جمع بدهکار و بستانکار الگو باید برابر باشد.']], 422);
+        }
+
+        if (DB::table('business_journal_templates')->where('business_id', $businessId)->where('name', $validated['name'])->exists()) {
+            return response()->json(['error' => ['code' => 'JOURNAL_TEMPLATE_NAME_EXISTS', 'message' => 'الگویی با این نام قبلاً ثبت شده است.']], 409);
+        }
+
+        $template = DB::transaction(function () use ($businessId, $validated, $request): BusinessJournalTemplate {
+            $template = BusinessJournalTemplate::create([
+                'business_id' => $businessId,
+                'name' => $validated['name'],
+                'description' => $validated['description'] ?? null,
+                'created_by_customer_id' => $request->user()->id,
+            ]);
+            foreach ($validated['lines'] as $index => $line) {
+                $template->lines()->create([
+                    'business_account_id' => $line['account_id'],
+                    'party_id' => $line['party_id'] ?? null,
+                    'cost_center_id' => $line['cost_center_id'] ?? null,
+                    'project_id' => $line['project_id'] ?? null,
+                    'description' => $line['description'] ?? null,
+                    'debit' => number_format(round((float) $line['debit'], 2), 2, '.', ''),
+                    'credit' => number_format(round((float) $line['credit'], 2), 2, '.', ''),
+                    'position' => $index,
+                ]);
+            }
+            return $template->fresh()->load('lines.account:id,code,name', 'lines.party:id,name');
+        });
+
+        return response()->json(['data' => $template], 201);
+    }
+
+    public function showTemplate(Request $request, int $template): JsonResponse
+    {
+        $row = BusinessJournalTemplate::query()
+            ->where('business_id', $request->attributes->get('current_business')->id)
+            ->with('lines.account:id,code,name', 'lines.party:id,name', 'lines.costCenter:id,code,name', 'lines.project:id,code,name')
+            ->findOrFail($template);
+
+        return response()->json(['data' => $row]);
+    }
+
+    public function destroyTemplate(Request $request, int $template): JsonResponse
+    {
+        $row = BusinessJournalTemplate::query()
+            ->where('business_id', $request->attributes->get('current_business')->id)
+            ->findOrFail($template);
+        $row->delete();
+
+        return response()->json(['data' => ['deleted' => true]]);
     }
 
     public function show(Request $request, int $entry): JsonResponse
     {
         $row = JournalEntry::query()
             ->where('business_id', $request->attributes->get('current_business')->id)
-            ->with('lines.account:id,code,name')
+            ->with('lines.account:id,code,name', 'lines.party:id,name', 'lines.costCenter:id,code,name', 'lines.project:id,code,name')
             ->findOrFail($entry);
 
         return response()->json(['data' => $row]);
@@ -453,6 +723,137 @@ class JournalEntryController extends Controller
 
                 return ['outstanding_balance' => number_format(max(0, $invoiced + $opening - $settled), 2, '.', '')];
             });
+    }
+
+
+
+    public function journalBook(Request $request): JsonResponse
+    {
+        $filters = $request->validate([
+            'from_date' => ['nullable', 'date'],
+            'to_date' => ['nullable', 'date', 'after_or_equal:from_date'],
+            'per_page' => ['sometimes', 'integer', 'min:10', 'max:500'],
+        ]);
+        $businessId = (int) $request->attributes->get('current_business')->id;
+        $query = DB::table('journal_entries as entries')
+            ->join('journal_entry_lines as lines', 'lines.journal_entry_id', '=', 'entries.id')
+            ->join('business_accounts as accounts', 'accounts.id', '=', 'lines.business_account_id')
+            ->leftJoin('business_parties as parties', 'parties.id', '=', 'lines.party_id')
+            ->leftJoin('business_cost_centers as centers', 'centers.id', '=', 'lines.cost_center_id')
+            ->leftJoin('business_projects as projects', 'projects.id', '=', 'lines.project_id')
+            ->where('entries.business_id', $businessId)
+            ->where('entries.status', 'posted')
+            ->where('accounts.business_id', $businessId);
+        if (! empty($filters['from_date'])) $query->whereDate('entries.entry_date', '>=', $filters['from_date']);
+        if (! empty($filters['to_date'])) $query->whereDate('entries.entry_date', '<=', $filters['to_date']);
+
+        $totalDebit = (float) (clone $query)->sum('lines.debit');
+        $totalCredit = (float) (clone $query)->sum('lines.credit');
+        $entryCount = (clone $query)->distinct()->count('entries.id');
+        $lineCount = (clone $query)->count('lines.id');
+        $rows = $query->orderBy('entries.entry_date')->orderBy('entries.number')->orderBy('lines.id')
+            ->paginate((int) ($filters['per_page'] ?? 100), [
+                'entries.id as entry_id', 'entries.number as entry_number', 'entries.entry_date',
+                'entries.description as entry_description', 'entries.source_type', 'entries.reversed_at',
+                'accounts.code as account_code', 'accounts.name as account_name',
+                'parties.name as party_name', 'centers.code as cost_center_code', 'centers.name as cost_center_name',
+                'projects.code as project_code', 'projects.name as project_name',
+                'lines.description as line_description', 'lines.debit', 'lines.credit',
+            ], 'page');
+
+        $rows->getCollection()->transform(function ($row): array {
+            return [
+                'entry_id' => $row->entry_id,
+                'entry_number' => $row->entry_number,
+                'entry_date' => $row->entry_date,
+                'entry_description' => $row->entry_description,
+                'source_type' => $row->source_type,
+                'is_reversed' => $row->reversed_at !== null,
+                'account_code' => $row->account_code,
+                'account_name' => $row->account_name,
+                'party_name' => $row->party_name,
+                'cost_center_code' => $row->cost_center_code,
+                'cost_center_name' => $row->cost_center_name,
+                'project_code' => $row->project_code,
+                'project_name' => $row->project_name,
+                'description' => $row->line_description ?: $row->entry_description,
+                'debit' => number_format((float) $row->debit, 2, '.', ''),
+                'credit' => number_format((float) $row->credit, 2, '.', ''),
+            ];
+        });
+
+        return response()->json([
+            'data' => $rows,
+            'summary' => [
+                'entry_count' => $entryCount,
+                'line_count' => $lineCount,
+                'total_debit' => number_format($totalDebit, 2, '.', ''),
+                'total_credit' => number_format($totalCredit, 2, '.', ''),
+            ],
+            'filters' => ['from_date' => $filters['from_date'] ?? null, 'to_date' => $filters['to_date'] ?? null],
+        ]);
+    }
+
+    public function reverse(Request $request, int $entry, BusinessSequenceService $sequences, AccountingPeriodService $periods): JsonResponse
+    {
+        $businessId = (int) $request->attributes->get('current_business')->id;
+        $record = DB::transaction(function () use ($request, $businessId, $entry, $sequences, $periods): JournalEntry {
+            $journal = JournalEntry::query()->where('business_id', $businessId)
+                ->lockForUpdate()->findOrFail($entry);
+            if ($journal->status !== 'posted' || $journal->source_type !== 'manual') {
+                abort(response()->json(['error' => ['code' => 'JOURNAL_NOT_REVERSIBLE', 'message' => 'فقط سند دستی ثبت‌شده در دفتر قابل صدور سند معکوس است.']], 409));
+            }
+
+            $membership = DB::table('business_memberships')->where('business_id', $businessId)
+                ->where('customer_id', $request->user()->id)->where('status', 'active')->first();
+            if (! $membership || ! in_array($membership->role, ['owner', 'admin'], true)) {
+                abort(403, 'فقط مالک یا مدیر کسب‌وکار می‌تواند سند ثبت‌شده را برگشت بزند.');
+            }
+
+            $originalLines = $journal->lines()->lockForUpdate()->get();
+            if ($originalLines->isEmpty()) {
+                abort(response()->json(['error' => ['code' => 'JOURNAL_LINES_MISSING', 'message' => 'ردیف‌های سند اصلی پیدا نشد؛ برگشت انجام نشد.']], 409));
+            }
+            if (JournalEntry::query()->where('business_id', $businessId)
+                ->where('source_type', 'manual_journal_reversal')->where('source_id', $journal->id)->exists()) {
+                abort(response()->json(['error' => ['code' => 'JOURNAL_ALREADY_REVERSED', 'message' => 'برای این سند قبلاً سند معکوس صادر شده است.']], 409));
+            }
+
+            $reversalDate = now()->toDateString();
+            $periods->assertOpen($businessId, $reversalDate);
+            $reversal = JournalEntry::create([
+                'business_id' => $businessId,
+                'number' => $sequences->next($businessId, 'journal'),
+                'entry_date' => $reversalDate,
+                'status' => 'posted',
+                'source_type' => 'manual_journal_reversal',
+                'source_id' => $journal->id,
+                'description' => 'برگشت سند حسابداری شماره '.$journal->number,
+                'posted_at' => now(),
+            ]);
+
+            foreach ($originalLines as $line) {
+                $reversal->lines()->create([
+                    'business_account_id' => $line->business_account_id,
+                    'party_id' => $line->party_id,
+                    'cost_center_id' => $line->cost_center_id,
+                    'project_id' => $line->project_id,
+                    'description' => 'برگشت: '.($line->description ?: $journal->description),
+                    'debit' => $line->credit,
+                    'credit' => $line->debit,
+                ]);
+            }
+
+            // Keep the original entry posted in the ledger; the posted reversal entry neutralizes it.
+            $journal->update([
+                'reversed_at' => now(),
+                'reversal_journal_entry_id' => $reversal->id,
+            ]);
+
+            return $journal->fresh()->load('lines.account:id,code,name', 'lines.party:id,name', 'lines.costCenter:id,code,name', 'lines.project:id,code,name');
+        });
+
+        return response()->json(['data' => $record]);
     }
 
     private function accountNetBalance(int $businessId, string $code): float

@@ -17,10 +17,27 @@ class PartyController extends Controller
 {
     public function index(Request $request): JsonResponse
     {
-        $parties = BusinessParty::query()
-            ->where('business_id', $request->attributes->get('current_business')->id)
-            ->orderBy('code')
-            ->paginate(25);
+        $filters = $request->validate(['q' => ['sometimes', 'string', 'max:191'], 'type' => ['sometimes', 'in:customer,supplier,both,other']]);
+        $query = BusinessParty::query()
+            ->where('business_id', $request->attributes->get('current_business')->id);
+
+        $term = trim((string) ($filters['q'] ?? ''));
+        if ($term !== '') {
+            $query->where(function ($builder) use ($term): void {
+                $builder->where('code', 'like', $term.'%')
+                    ->orWhere('name', 'like', '%'.$term.'%')
+                    ->orWhere('mobile', 'like', '%'.$term.'%')
+                    ->orWhere('phone', 'like', '%'.$term.'%')
+                    ->orWhere('email', 'like', '%'.$term.'%');
+            });
+        }
+
+        $type = $filters['type'] ?? null;
+        if ($type !== null) {
+            $query->where('type', $type);
+        }
+
+        $parties = $query->orderBy('code')->paginate(25)->withQueryString();
 
         return response()->json(['data' => $parties]);
     }

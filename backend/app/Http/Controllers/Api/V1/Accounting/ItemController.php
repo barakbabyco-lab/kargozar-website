@@ -16,10 +16,29 @@ class ItemController extends Controller
 {
     public function index(Request $request): JsonResponse
     {
-        $items = BusinessItem::query()
-            ->where('business_id', $request->attributes->get('current_business')->id)
-            ->orderBy('code')
-            ->paginate(25);
+        $filters = $request->validate(['q' => ['sometimes', 'string', 'max:191'], 'type' => ['sometimes', 'in:goods,service'], 'is_active' => ['sometimes', 'boolean']]);
+        $query = BusinessItem::query()
+            ->where('business_id', $request->attributes->get('current_business')->id);
+
+        $term = trim((string) ($filters['q'] ?? ''));
+        if ($term !== '') {
+            $query->where(function ($builder) use ($term): void {
+                $builder->where('code', 'like', $term.'%')
+                    ->orWhere('name', 'like', '%'.$term.'%')
+                    ->orWhere('unit', 'like', '%'.$term.'%')
+                    ->orWhere('description', 'like', '%'.$term.'%');
+            });
+        }
+
+        $type = $filters['type'] ?? null;
+        if ($type !== null) {
+            $query->where('type', $type);
+        }
+        if (array_key_exists('is_active', $filters)) {
+            $query->where('is_active', $filters['is_active']);
+        }
+
+        $items = $query->orderBy('code')->paginate(25)->withQueryString();
 
         return response()->json(['data' => $items]);
     }
