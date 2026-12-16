@@ -97,6 +97,15 @@ jobs:
           QUEUE_CONNECTION: sync
         run: php artisan migrate:fresh --seed --force
 
+      - name: Run accounting v2 API tests in isolation
+        env:
+          DB_CONNECTION: sqlite
+          DB_DATABASE: ":memory:"
+          CACHE_STORE: array
+          SESSION_DRIVER: array
+          QUEUE_CONNECTION: sync
+        run: php artisan test --filter=AccountingV2ApiTest
+
       - name: Run backend tests
         env:
           DB_CONNECTION: sqlite
