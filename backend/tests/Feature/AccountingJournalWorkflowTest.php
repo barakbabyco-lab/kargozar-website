@@ -82,6 +82,24 @@ class AccountingJournalWorkflowTest extends TestCase
 
         $entryId = $created->json('data.id');
 
+        $template = $this->withToken($token)->withHeaders($headers)
+            ->postJson('/api/v1/accounting/journal-templates', [
+                'name' => 'الگوی فروش آزمایشی',
+                'description' => 'الگوی سند نمونه',
+                'lines' => $payload['lines'],
+            ])
+            ->assertCreated()
+            ->assertJsonPath('data.name', 'الگوی فروش آزمایشی');
+        $templateId = $template->json('data.id');
+        $this->withToken($token)->withHeaders($headers)
+            ->getJson('/api/v1/accounting/journal-templates/'.$templateId)
+            ->assertOk()
+            ->assertJsonCount(2, 'data.lines');
+        $this->withToken($token)->withHeaders($headers)
+            ->deleteJson('/api/v1/accounting/journal-templates/'.$templateId)
+            ->assertOk()
+            ->assertJsonPath('data.deleted', true);
+
         $updatedPayload = $payload;
         $updatedPayload['description'] = 'پیش‌نویس ویرایش‌شده';
         $updatedPayload['lines'][0]['debit'] = 130000;
