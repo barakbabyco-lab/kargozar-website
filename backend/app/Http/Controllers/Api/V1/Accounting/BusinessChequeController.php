@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1\Accounting;
 
 use App\Http\Controllers\Controller;
 use App\Models\BusinessCheque;
+use App\Models\BusinessChequeStatusHistory;
 use App\Models\BusinessCashAccount;
 use App\Models\BusinessParty;
 use App\Models\JournalEntry;
@@ -100,7 +101,7 @@ class BusinessChequeController extends Controller
             }
             $treasuryDocumentId = (int) $treasuryResponse->getData(true)['data']['id'];
 
-            return BusinessCheque::create([
+            $cheque = BusinessCheque::create([
                 'business_id' => $businessId,
                 'number' => $sequences->next($businessId, 'cheque'),
                 'type' => $data['type'],
@@ -118,7 +119,17 @@ class BusinessChequeController extends Controller
                 'due_date' => $data['due_date'],
                 'status' => 'registered',
                 'description' => $data['description'] ?? null,
-            ])->load(['party:id,name', 'cashAccount:id,name,type', 'treasuryDocument:id,number,status']);
+            ]);
+            BusinessChequeStatusHistory::create([
+                'business_id' => $businessId,
+                'cheque_id' => $cheque->id,
+                'from_status' => null,
+                'to_status' => 'registered',
+                'action' => 'register',
+                'changed_by_customer_id' => $request->user()->id,
+                'note' => 'ثبت اولیه سند دریافتنی/پرداختنی',
+            ]);
+            return $cheque->load(['party:id,name', 'cashAccount:id,name,type', 'treasuryDocument:id,number,status']);
         });
 
         return response()->json(['data' => $record], 201);
@@ -128,7 +139,7 @@ class BusinessChequeController extends Controller
     {
         $record = BusinessCheque::query()
             ->where('business_id', $request->attributes->get('current_business')->id)
-            ->with(['party:id,name', 'cashAccount:id,name,type', 'treasuryDocument:id,number,status'])
+            ->with(['party:id,name', 'cashAccount:id,name,type', 'treasuryDocument:id,number,status', 'statusHistory.changedBy:id,name'])
             ->findOrFail($cheque);
 
         return response()->json(['data' => $record]);
@@ -149,6 +160,7 @@ class BusinessChequeController extends Controller
         $businessId = (int) $request->attributes->get('current_business')->id;
         return DB::transaction(function () use ($request, $cheque, $action, $businessId, $sequences, $periods, $treasury): JsonResponse {
             $record = BusinessCheque::query()->where('business_id', $businessId)->lockForUpdate()->findOrFail($cheque);
+            $previousStatus = $record->status;
 
             if ($action === 'deposit') {
                 if ($record->type !== 'received' || $record->status !== 'registered') {
@@ -283,7 +295,21 @@ class BusinessChequeController extends Controller
                 ]);
             }
 
-            return response()->json(['data' => $record->fresh()->load(['party:id,name', 'cashAccount:id,name,type'])]);
+            if ($record->status !== $previousStatus) {
+                BusinessChequeStatusHistory::create([
+                    'business_id' => $businessId,
+                    'cheque_id' => $record->id,
+                    'from_status' => $previousStatus,
+                    'to_status' => $record->status,
+                    'action' => $action,
+                    'changed_by_customer_id' => $request->user()->id,
+                    'note' => $action === 'return' && $previousStatus === 'cleared'
+                        ? 'ثبت سند معکوس حسابداری برای برگشت چک وصول‌شده'
+                        : null,
+                ]);
+            }
+
+            return response()->json(['data' => $record->fresh()->load(['party:id,name', 'cashAccount:id,name,type', 'statusHistory.changedBy:id,name'])]);
         });
     }
 }
