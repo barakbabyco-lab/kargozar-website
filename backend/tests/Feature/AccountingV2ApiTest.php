@@ -289,8 +289,8 @@ class AccountingV2ApiTest extends TestCase
             ->assertOk()
             ->assertJsonPath('data.status', 'reversed');
 
-        $original->refresh();
-        $this->assertSame('reversed', $original->status);
+        $journal->refresh();
+        $this->assertSame('reversed', $journal->status);
         $reversal = \App\Models\AccountingV2\JournalEntry::query()
             ->where('business_id', $this->business->id)
             ->where('source_type', 'sales_invoice_reversal')
