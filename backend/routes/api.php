@@ -95,6 +95,10 @@ Route::prefix('v1')->group(function (): void {
             Route::get('general-ledger', [JournalEntryController::class, 'generalLedger']);
             Route::get('party-ledger', [JournalEntryController::class, 'partyLedger']);
             Route::get('journal-entries', [JournalEntryController::class, 'index']);
+            Route::get('journal-templates', [JournalEntryController::class, 'templates']);
+            Route::post('journal-templates', [JournalEntryController::class, 'storeTemplate']);
+            Route::get('journal-templates/{template}', [JournalEntryController::class, 'showTemplate']);
+            Route::delete('journal-templates/{template}', [JournalEntryController::class, 'destroyTemplate']);
             Route::post('journal-entries', [JournalEntryController::class, 'store']);
             Route::patch('journal-entries/{entry}', [JournalEntryController::class, 'update']);
             Route::post('journal-entries/{entry}/transition', [JournalEntryController::class, 'transition']);
