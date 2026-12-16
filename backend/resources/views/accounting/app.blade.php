@@ -155,7 +155,7 @@ async function apiAll(path){
 }
 function exportCsv(filename,headers,rows){
  const cell=value=>'"'+String(value??'').replace(/"/g,'""')+'"';
- const content='\\uFEFF'+[headers,...rows].map(row=>row.map(cell).join(',')).join('\\r\\n');
+ const content='\uFEFF'+[headers,...rows].map(row=>row.map(cell).join(',')).join('\r\n');
  const blob=new Blob([content],{type:'text/csv;charset=utf-8;'});
  const url=URL.createObjectURL(blob),link=document.createElement('a');
  link.href=url;link.download=filename;document.body.appendChild(link);link.click();link.remove();URL.revokeObjectURL(url);
