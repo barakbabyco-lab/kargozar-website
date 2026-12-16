@@ -40,15 +40,20 @@ class AccountingDimensionsTest extends TestCase
         ])->assertCreated();
         $projectId = $project->json('data.id');
 
-        $this->withToken($token)->withHeaders($headers)->postJson('/api/v1/accounting/journal-entries', [
+        $journal = $this->withToken($token)->withHeaders($headers)->postJson('/api/v1/accounting/journal-entries', [
             'entry_date' => '2026-06-15',
+            'document_number_2' => 'EXT-2026-01',
+            'document_number_3' => 'BR-0007',
             'description' => 'سند دارای ابعاد تحلیلی',
             'lines' => [
                 ['account_id' => DB::table('business_accounts')->where('business_id', $business->id)->where('code', '1100')->value('id'), 'cost_center_id' => $centerId, 'project_id' => $projectId, 'debit' => 250, 'credit' => 0],
                 ['account_id' => DB::table('business_accounts')->where('business_id', $business->id)->where('code', '4100')->value('id'), 'debit' => 0, 'credit' => 250],
             ],
-        ])->assertCreated();
+        ])->assertCreated()
+            ->assertJsonPath('data.document_number_2', 'EXT-2026-01')
+            ->assertJsonPath('data.document_number_3', 'BR-0007');
 
+        $this->assertDatabaseHas('journal_entries', ['document_number_2' => 'EXT-2026-01', 'document_number_3' => 'BR-0007']);
         $line = DB::table('journal_entry_lines')->whereNotNull('cost_center_id')->first();
         $this->assertNotNull($line);
         $this->assertSame($centerId, (int) $line->cost_center_id);
