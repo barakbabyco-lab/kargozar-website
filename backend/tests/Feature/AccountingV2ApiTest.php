@@ -1221,6 +1221,31 @@ class AccountingV2ApiTest extends TestCase
             ->deleteJson('/api/v1/accounting-v2/sales-invoices/'.$draftId)
             ->assertOk();
 
+        $from = app(\App\Services\AccountingV2\WarehouseBootstrapService::class)->defaultWarehouse($this->business->id);
+        $to = \App\Models\AccountingV2\Warehouse::query()->create([
+            'business_id' => $this->business->id,
+            'code' => 'WH-PERIOD',
+            'name' => 'انبار دوره',
+            'is_default' => false,
+            'is_active' => true,
+        ]);
+        $transfer = $this->withHeaders($this->businessHeaders())
+            ->postJson('/api/v1/accounting-v2/inventory-transfers', [
+                'from_warehouse_id' => $from->id,
+                'to_warehouse_id' => $to->id,
+                'transfer_date' => '2026-12-18',
+                'lines' => [['item_id' => $item->id, 'quantity' => 1]],
+            ])->assertCreated();
+
+        $this->withHeaders($this->businessHeaders())
+            ->postJson('/api/v1/accounting-v2/periods/'.$period['id'].'/close')
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('period');
+
+        $this->withHeaders($this->businessHeaders())
+            ->deleteJson('/api/v1/accounting-v2/inventory-transfers/'.$transfer->json('data.id'))
+            ->assertOk();
+
         $this->withHeaders($this->businessHeaders())
             ->postJson('/api/v1/accounting-v2/periods/'.$period['id'].'/close')
             ->assertOk()
