@@ -85,9 +85,11 @@ class AccountController extends Controller
         $parentId = array_key_exists('parent_id', $data) ? $data['parent_id'] : $record->parent_id;
         if ($parentId) {
             $parent = BusinessAccount::query()->where('business_id', $businessId)->find($parentId);
-            if (! $parent || $parent->category !== $category || $parent->allow_posting) {
+            if (! $parent || $parent->category !== $category) {
                 return response()->json(['error' => ['code' => 'INVALID_ACCOUNT_PARENT', 'message' => 'حساب بالادستی معتبر نیست.']], 422);
             }
+            // Detect a cycle before checking whether the proposed parent is postable.
+            // A descendant can be a postable leaf, but it must never become its own ancestor.
             $ancestor = $parent;
             while ($ancestor) {
                 if ($ancestor->id === $record->id) {
@@ -96,6 +98,9 @@ class AccountController extends Controller
                 $ancestor = $ancestor->parent_id
                     ? BusinessAccount::query()->where('business_id', $businessId)->find($ancestor->parent_id)
                     : null;
+            }
+            if ($parent->allow_posting) {
+                return response()->json(['error' => ['code' => 'INVALID_ACCOUNT_PARENT', 'message' => 'حساب بالادستی باید گروه غیرقابل ثبت باشد.']], 422);
             }
         }
         $hasFinancialUsage = DB::table('journal_entry_lines')->where('business_account_id', $record->id)->exists()
