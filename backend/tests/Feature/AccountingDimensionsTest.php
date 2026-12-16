@@ -150,4 +150,42 @@ class AccountingDimensionsTest extends TestCase
             ])->assertStatus(422)->assertJsonPath('error.code', 'INVALID_ACCOUNT_PARENT');
     }
 
+
+    public function test_journal_templates_are_business_scoped_and_reusable(): void
+    {
+        [$business, $token] = $this->businessContext('09128880115');
+        [$otherBusiness] = $this->businessContext('09128880116');
+        $headers = ['X-Business-Id' => (string) $business->id];
+        $accountId = DB::table('business_accounts')->where('business_id', $business->id)->where('code', '1100')->value('id');
+        $offsetAccountId = DB::table('business_accounts')->where('business_id', $business->id)->where('code', '4100')->value('id');
+
+        $created = $this->withToken($token)->withHeaders($headers)
+            ->postJson('/api/v1/accounting/journal-templates', [
+                'name' => 'الگوی دریافت از مشتری',
+                'description' => 'الگوی سند دریافت',
+                'lines' => [
+                    ['account_id' => $accountId, 'debit' => 0, 'credit' => 0, 'description' => 'بدهکار'],
+                    ['account_id' => $offsetAccountId, 'debit' => 0, 'credit' => 0, 'description' => 'بستانکار'],
+                ],
+            ])->assertCreated()
+            ->assertJsonPath('data.name', 'الگوی دریافت از مشتری');
+        $templateId = $created->json('data.id');
+
+        $this->withToken($token)->withHeaders($headers)
+            ->getJson('/api/v1/accounting/journal-templates')
+            ->assertOk()->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.lines.0.account_id', $accountId);
+
+        $this->withToken($token)->withHeader('X-Business-Id', (string) $otherBusiness->id)
+            ->getJson('/api/v1/accounting/journal-templates')
+            ->assertOk()->assertJsonCount(0, 'data');
+        $this->withToken($token)->withHeader('X-Business-Id', (string) $otherBusiness->id)
+            ->deleteJson('/api/v1/accounting/journal-templates/'.$templateId)
+            ->assertNotFound();
+
+        $this->withToken($token)->withHeaders($headers)
+            ->deleteJson('/api/v1/accounting/journal-templates/'.$templateId)
+            ->assertOk()->assertJsonPath('data.deleted', true);
+    }
+
 }
