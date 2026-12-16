@@ -74,6 +74,15 @@ class AccountingV2ApiTest extends TestCase
             ->assertCreated()
             ->assertJsonPath('data.code', 1)
             ->assertJsonPath('data.sale_price', '125000.00');
+
+        $this->withHeaders($this->businessHeaders())
+            ->postJson('/api/v1/accounting-v2/items', [
+                'name' => 'کالای دوم',
+                'kind' => 'goods',
+                'unit' => 'عدد',
+            ])
+            ->assertCreated()
+            ->assertJsonPath('data.code', 2);
     }
 
     public function test_sales_api_uses_saved_price_and_returns_printable_white_invoice(): void
