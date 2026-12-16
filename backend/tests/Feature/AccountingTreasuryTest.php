@@ -190,6 +190,30 @@ class AccountingTreasuryTest extends TestCase
             DB::table('journal_entry_lines')->where('journal_entry_id',$paymentEntry->id)->sum('debit'),
             DB::table('journal_entry_lines')->where('journal_entry_id',$paymentEntry->id)->sum('credit')
         );
+
+        $this->withToken($token)->withHeaders($headers)
+            ->postJson('/api/v1/accounting/cash-transfers/'.$transferId.'/reverse')
+            ->assertOk()->assertJsonPath('data.status', 'reversed');
+
+        $reversedBalances = $this->withToken($token)->withHeaders($headers)
+            ->getJson('/api/v1/accounting/cash-accounts')->assertOk();
+        $reversedById = collect($reversedBalances->json('data'))->keyBy('id');
+        $this->assertSame('5100.00', $reversedById->get($cashId)['balance']);
+        $this->assertSame('0.00', $reversedById->get($secondCashId)['balance']);
+        $this->assertDatabaseHas('business_cash_transfers', [
+            'id' => $transferId,
+            'business_id' => $business->id,
+            'status' => 'reversed',
+        ]);
+        $this->assertDatabaseHas('journal_entries', [
+            'business_id' => $business->id,
+            'source_type' => 'cash_transfer_reversal',
+            'source_id' => $transferId,
+            'status' => 'posted',
+        ]);
+        $this->withToken($token)->withHeaders($headers)
+            ->postJson('/api/v1/accounting/cash-transfers/'.$transferId.'/reverse')
+            ->assertStatus(409)->assertJsonPath('error.code', 'TRANSFER_STATUS_INVALID');
     }
 
     public function test_payment_cannot_exceed_cash_account_balance(): void
