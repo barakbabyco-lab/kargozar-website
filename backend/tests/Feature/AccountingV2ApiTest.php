@@ -287,6 +287,19 @@ class AccountingV2ApiTest extends TestCase
             ->assertJsonCount(1, 'data.data');
 
         $this->withHeaders($this->businessHeaders())
+            ->getJson('/api/v1/accounting-v2/reports/trial-balance')
+            ->assertOk()
+            ->assertJsonPath('totals.debit', 339000)
+            ->assertJsonPath('totals.credit', 339000);
+
+        $this->withHeaders($this->businessHeaders())
+            ->getJson('/api/v1/accounting-v2/reports/income-statement')
+            ->assertOk()
+            ->assertJsonPath('data.revenue', 190000)
+            ->assertJsonPath('data.expenses', 120000)
+            ->assertJsonPath('data.net_profit', 70000);
+
+        $this->withHeaders($this->businessHeaders())
             ->get('/api/v1/accounting-v2/journal-entries/'.$journalId.'/print')
             ->assertOk()
             ->assertSee('سند حسابداری')
