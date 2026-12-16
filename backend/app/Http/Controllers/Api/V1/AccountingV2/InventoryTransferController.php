@@ -7,6 +7,8 @@ use App\Models\AccountingV2\InventoryTransfer;
 use App\Services\AccountingV2\InventoryTransferService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class InventoryTransferController extends Controller
 {
@@ -36,6 +38,22 @@ class InventoryTransferController extends Controller
         $record = $transfers->createDraft($businessId, $request->all());
 
         return response()->json(['data' => $record], 201);
+    }
+
+    public function destroy(Request $request, int $transfer): JsonResponse
+    {
+        $businessId = (int) $request->attributes->get('current_business')->id;
+
+        DB::transaction(function () use ($businessId, $transfer): void {
+            $record = InventoryTransfer::query()->where('business_id', $businessId)
+                ->lockForUpdate()->findOrFail($transfer);
+            if ($record->status !== 'draft') {
+                throw ValidationException::withMessages(['transfer' => 'فقط پیش‌نویس انتقال قابل حذف است.']);
+            }
+            $record->delete();
+        }, 3);
+
+        return response()->json(['data' => ['deleted' => true]]);
     }
 
     public function issue(Request $request, int $transfer, InventoryTransferService $transfers): JsonResponse
