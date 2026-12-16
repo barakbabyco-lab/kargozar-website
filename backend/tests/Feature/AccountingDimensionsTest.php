@@ -64,7 +64,10 @@ class AccountingDimensionsTest extends TestCase
     {
         [$business, $token] = $this->businessContext('09128880103');
         [$otherBusiness] = $this->businessContext('09128880104');
-        $otherCenter = DB::table('business_cost_centers')->insertGetId([\n            'business_id' => $otherBusiness->id, 'code' => 'CC-X', 'name' => 'مرکز خارجی',\n            'is_active' => true, 'created_at' => now(), 'updated_at' => now(),\n        ]);\n        $headers = ['X-Business-Id' => (string) $business->id];
+        $otherCenter = DB::table('business_cost_centers')->insertGetId([
+            'business_id' => $otherBusiness->id, 'code' => 'CC-X', 'name' => 'مرکز خارجی',
+            'is_active' => true, 'created_at' => now(), 'updated_at' => now(),
+        ]);\n        $headers = ['X-Business-Id' => (string) $business->id];
         $accounts = DB::table('business_accounts')->where('business_id', $business->id)->orderBy('code')->pluck('id')->values();
 
         $this->withToken($token)->withHeaders($headers)->postJson('/api/v1/accounting/journal-entries', [
