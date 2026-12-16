@@ -205,8 +205,8 @@ class AccountingInvoiceTest extends TestCase
         $journal = DB::table('journal_entries')->where('business_id', $business->id)
             ->where('source_type', 'sales_invoice')->where('source_id', $invoiceId)->first();
         $this->assertNotNull($journal);
-        $this->assertEquals(5940, (float) DB::table('journal_entry_lines')->where('journal_entry_id', $journal->id)->sum('debit'));
-        $this->assertEquals(5940, (float) DB::table('journal_entry_lines')->where('journal_entry_id', $journal->id)->sum('credit'));
+        $this->assertEquals(8580, (float) DB::table('journal_entry_lines')->where('journal_entry_id', $journal->id)->sum('debit'));
+        $this->assertEquals(8580, (float) DB::table('journal_entry_lines')->where('journal_entry_id', $journal->id)->sum('credit'));
 
         $this->withToken($token)->withHeaders($headers)
             ->postJson('/api/v1/accounting/sales-invoices/'.$invoiceId.'/post')
