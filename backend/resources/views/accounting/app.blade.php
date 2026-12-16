@@ -23,7 +23,7 @@ const API='/api/v1',tokenKey='kargozar_access_token';let businesses=[],activeBus
 const $=id=>document.getElementById(id);
 function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function money(v){return new Intl.NumberFormat('fa-IR').format(Number(v||0))}
-function todayForDateInput(){const d=new Date(),local=new Date(d.getTime()-d.getTimezoneOffset()*60000);return local.toISOString().slice(0,10)}
+function todayForDateInput(){const business=businesses.find(x=>Number(x.id)===Number(activeBusinessId)),timezone=business?.timezone||'Asia/Tehran',parts=new Intl.DateTimeFormat('en-CA',{timeZone:timezone,year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date()),get=t=>parts.find(p=>p.type===t)?.value;return get('year')+'-'+get('month')+'-'+get('day')}
 function latinDigits(value){return String(value??'').replace(/[۰-۹٠-٩]/g,ch=>{const fa='۰۱۲۳۴۵۶۷۸۹',ar='٠١٢٣٤٥٦٧٨٩';let n=fa.indexOf(ch);return String(n>=0?n:ar.indexOf(ch))})}
 function jalaliParts(iso){const date=new Date(iso+'T00:00:00Z');if(Number.isNaN(date.getTime()))return null;const parts=new Intl.DateTimeFormat('en-u-ca-persian-nu-latn',{timeZone:'UTC',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(date);const get=t=>Number(parts.find(p=>p.type===t)?.value);return {year:get('year'),month:get('month'),day:get('day')}}
 function toJalaliDate(iso){if(!/^\d{4}-\d{2}-\d{2}$/.test(String(iso||'')))return '';const p=jalaliParts(iso);if(!p)return '';const s=String(p.year)+'/'+String(p.month).padStart(2,'0')+'/'+String(p.day).padStart(2,'0');return s.replace(/[0-9]/g,d=>'۰۱۲۳۴۵۶۷۸۹'[Number(d)])}
