@@ -61,6 +61,12 @@ class MasterDataController extends Controller
 
     public function storeItem(Request $request, SequenceService $sequences): JsonResponse
     {
+        foreach (['sku', 'barcode'] as $identifier) {
+            $value = $request->input($identifier);
+            if (is_string($value) && trim($value) === '') {
+                $request->merge([$identifier => null]);
+            }
+        }
         $businessId = (int) $request->attributes->get('current_business')->id;
         $validated = Validator::make($request->all(), [
             'sku' => ['nullable', 'string', 'max:64', Rule::unique('accounting_v2_items', 'sku')->where('business_id', $businessId)],
