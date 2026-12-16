@@ -35,6 +35,7 @@ class InvoicePostingService
             if ($invoice->lines->isEmpty()) {
                 throw ValidationException::withMessages(['lines' => 'فاکتور بدون ردیف قابل قطعی‌سازی نیست.']);
             }
+            app(PeriodGuard::class)->assertOpen($businessId, $invoice->invoice_date->toDateString());
 
             $accounts = $this->accounts->ensure($businessId);
             $costOfGoodsSold = $this->inventory->issueSales($invoice);
@@ -91,6 +92,7 @@ class InvoicePostingService
             if ($invoice->lines->isEmpty()) {
                 throw ValidationException::withMessages(['lines' => 'فاکتور بدون ردیف قابل قطعی‌سازی نیست.']);
             }
+            app(PeriodGuard::class)->assertOpen($businessId, $invoice->invoice_date->toDateString());
 
             $accounts = $this->accounts->ensure($businessId);
             $this->inventory->receivePurchase($invoice);
@@ -156,6 +158,7 @@ class InvoicePostingService
             if ($invoice->status !== 'issued' || ! $invoice->journal_entry_id) {
                 throw ValidationException::withMessages(['invoice' => 'فقط فاکتور قطعی‌شده قابل برگشت است.']);
             }
+            app(PeriodGuard::class)->assertOpen($businessId, $reversalDate);
 
             $original = JournalEntry::query()->where('business_id', $businessId)
                 ->with('lines')->lockForUpdate()->findOrFail($invoice->journal_entry_id);
@@ -205,6 +208,7 @@ class InvoicePostingService
             if ($invoice->status !== 'issued' || ! $invoice->journal_entry_id) {
                 throw ValidationException::withMessages(['invoice' => 'فقط فاکتور قطعی‌شده قابل برگشت است.']);
             }
+            app(PeriodGuard::class)->assertOpen($businessId, $reversalDate);
 
             $original = JournalEntry::query()->where('business_id', $businessId)
                 ->with('lines')->lockForUpdate()->findOrFail($invoice->journal_entry_id);
