@@ -776,8 +776,8 @@ class JournalEntryController extends Controller
                 ]);
             }
 
+            // Keep the original entry posted in the ledger; the posted reversal entry neutralizes it.
             $journal->update([
-                'status' => 'reversed',
                 'reversed_at' => now(),
                 'reversal_journal_entry_id' => $reversal->id,
             ]);
