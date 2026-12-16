@@ -124,9 +124,18 @@ try {
         '2026_12_13_000008_seed_inventory_adjustment_account.php',
         '2026_12_13_000009_create_treasury_tables.php',
         '2026_12_13_000010_add_party_opening_balance_side.php',
+        '2026_12_16_000001_add_parent_id_to_business_parties_table.php',
         '2026_12_16_000010_create_business_accounting_periods_table.php',
         '2026_12_16_000011_set_party_code_sequence_start.php',
         '2026_12_16_000012_create_business_cheques_table.php',
+        '2026_12_16_000013_add_cost_centers_and_projects_to_accounting.php',
+        '2026_12_16_000014_seed_inventory_valuation_adjustment_account.php',
+        '2026_12_16_000015_add_secondary_journal_document_numbers.php',
+        '2026_12_16_000016_create_accounting_journal_templates_table.php',
+        '2026_12_16_000017_create_journal_entry_attachments_table.php',
+        '2026_12_16_000018_create_accounting_multi_currency_tables.php',
+        '2026_12_16_000019_add_currency_fields_to_accounting_invoices.php',
+        '2026_12_16_000020_add_multi_currency_treasury_and_fx_accounts.php',
     ];
     $migrationOutput = [];
     foreach ($migrationFiles as $migration) {
