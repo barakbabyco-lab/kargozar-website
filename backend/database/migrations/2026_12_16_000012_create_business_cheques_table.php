@@ -20,9 +20,9 @@ return new class extends Migration
             $table->unsignedBigInteger('business_id');
             $table->unsignedBigInteger('number');
             $table->string('type', 12);
-            $table->foreignId('party_id')->constrained('business_parties')->restrictOnDelete();
-            $table->foreignId('cash_account_id')->constrained('business_cash_accounts')->restrictOnDelete();
-            $table->foreignId('treasury_document_id')->nullable()->constrained('treasury_documents')->nullOnDelete();
+            $table->unsignedBigInteger('party_id');
+            $table->unsignedBigInteger('cash_account_id');
+            $table->unsignedBigInteger('treasury_document_id')->nullable();
             $table->string('cheque_number', 64);
             $table->string('bank_name', 160);
             $table->string('branch', 160)->nullable();
@@ -39,6 +39,9 @@ return new class extends Migration
             $table->unique(['business_id', 'type', 'number']);
             $table->unique(['business_id', 'type', 'cheque_number']);
             $table->index(['business_id', 'status', 'due_date']);
+            $table->index(['business_id', 'party_id']);
+            $table->index(['business_id', 'cash_account_id']);
+            $table->index('treasury_document_id');
         });
 
         foreach (DB::table('businesses')->pluck('id') as $businessId) {
