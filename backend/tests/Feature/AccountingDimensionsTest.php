@@ -6,7 +6,9 @@ use App\Models\Business;
 use App\Models\BusinessMembership;
 use App\Models\Customer;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class AccountingDimensionsTest extends TestCase
@@ -187,6 +189,48 @@ class AccountingDimensionsTest extends TestCase
         $this->withToken($token)->withHeaders($headers)
             ->deleteJson('/api/v1/accounting/journal-templates/'.$templateId)
             ->assertOk()->assertJsonPath('data.deleted', true);
+    }
+
+
+    public function test_journal_attachments_are_business_scoped_and_downloadable(): void
+    {
+        Storage::fake('local');
+        [$business, $token] = $this->businessContext('09128880117');
+        $headers = ['X-Business-Id' => (string) $business->id];
+        $debitAccount = DB::table('business_accounts')->where('business_id', $business->id)->where('code', '1100')->value('id');
+        $creditAccount = DB::table('business_accounts')->where('business_id', $business->id)->where('code', '4100')->value('id');
+
+        $journal = $this->withToken($token)->withHeaders($headers)
+            ->postJson('/api/v1/accounting/journal-entries', [
+                'entry_date' => now()->toDateString(),
+                'description' => 'سند دارای پیوست',
+                'lines' => [
+                    ['business_account_id' => $debitAccount, 'debit' => 100, 'credit' => 0],
+                    ['business_account_id' => $creditAccount, 'debit' => 0, 'credit' => 100],
+                ],
+            ])->assertCreated();
+        $entryId = $journal->json('data.id');
+
+        $uploaded = $this->withToken($token)->withHeaders($headers)
+            ->post('/api/v1/accounting/journal-entries/'.$entryId.'/attachments', [
+                'file' => UploadedFile::fake()->create('supporting-document.pdf', 100, 'application/pdf'),
+            ])->assertCreated()
+            ->assertJsonPath('data.original_name', 'supporting-document.pdf');
+        $attachmentId = $uploaded->json('data.id');
+        $path = DB::table('journal_entry_attachments')->where('id', $attachmentId)->value('path');
+        Storage::disk('local')->assertExists($path);
+
+        $this->withToken($token)->withHeaders($headers)
+            ->getJson('/api/v1/accounting/journal-entries/'.$entryId.'/attachments')
+            ->assertOk()->assertJsonCount(1, 'data');
+        $this->withToken($token)->withHeaders($headers)
+            ->get('/api/v1/accounting/journal-entry-attachments/'.$attachmentId.'/download')
+            ->assertOk();
+        $this->withToken($token)->withHeaders($headers)
+            ->deleteJson('/api/v1/accounting/journal-entry-attachments/'.$attachmentId)
+            ->assertOk()->assertJsonPath('data.deleted', true);
+        Storage::disk('local')->assertMissing($path);
+        $this->assertDatabaseMissing('journal_entry_attachments', ['id' => $attachmentId]);
     }
 
 }
