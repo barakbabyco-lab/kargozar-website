@@ -43,6 +43,8 @@ class JournalEntryController extends Controller
     {
         $validated = $request->validate([
             'entry_date' => ['required', 'date'],
+            'document_number_2' => ['nullable', 'string', 'max:64'],
+            'document_number_3' => ['nullable', 'string', 'max:64'],
             'description' => ['nullable', 'string', 'max:5000'],
             'lines' => ['required', 'array', 'min:2', 'max:200'],
             'lines.*.account_id' => ['required', 'integer', 'min:1'],
@@ -106,6 +108,8 @@ class JournalEntryController extends Controller
                 'business_id' => $businessId,
                 'number' => $number,
                 'entry_date' => $validated['entry_date'],
+                'document_number_2' => $validated['document_number_2'] ?? null,
+                'document_number_3' => $validated['document_number_3'] ?? null,
                 'status' => 'posted',
                 'source_type' => 'manual',
                 'source_id' => $number,
