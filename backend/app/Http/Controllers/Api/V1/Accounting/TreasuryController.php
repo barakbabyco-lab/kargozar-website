@@ -137,7 +137,7 @@ class TreasuryController extends Controller
         return response()->json(['data' => $row]);
     }
 
-    public function store(Request $request, BusinessSequenceService $sequences, InvoiceCurrencyResolver $currencyResolver): JsonResponse
+    public function store(Request $request, BusinessSequenceService $sequences, ?InvoiceCurrencyResolver $currencyResolver = null): JsonResponse
     {
         $validator = Validator::make($request->all(), [
             'type' => ['required', 'in:receipt,payment'],
@@ -167,6 +167,7 @@ class TreasuryController extends Controller
         $business = $request->attributes->get('current_business');
         $businessId = (int) $business->id;
         $baseCurrency = strtoupper($business->base_currency ?: 'IRR');
+        $currencyResolver ??= app(InvoiceCurrencyResolver::class);
         try {
             $currency = $currencyResolver->resolve(
                 $businessId,
