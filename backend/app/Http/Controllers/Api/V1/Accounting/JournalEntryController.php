@@ -471,7 +471,7 @@ class JournalEntryController extends Controller
             })
             ->groupBy('account_id');
 
-        $currencyBalancesByAccount = $currencyRows->map(fn ($balances) => $balances->values());
+        $currencyCount = $currencyRows->flatMap(fn ($balances) => $balances)->pluck('currency_code')->unique()->count();
         $rows = $rows->map(function (array $row) use ($currencyRows): array {
             $row['currency_balances'] = $currencyRows->get($row['id'], collect())
                 ->map(fn (array $balance): array => collect($balance)->except('account_id')->all())
@@ -499,7 +499,7 @@ class JournalEntryController extends Controller
                 'total_debit' => number_format($totalPeriodDebit, 2, '.', ''),
                 'total_credit' => number_format($totalPeriodCredit, 2, '.', ''),
                 'base_currency' => $baseCurrency,
-                'currency_count' => $currencyBalancesByAccount->flatten(1)->pluck('currency_code')->unique()->count(),
+                'currency_count' => $currencyCount,
                 'is_balanced' => abs($totalClosingDebit - $totalClosingCredit) < 0.01,
             ],
         ]);
