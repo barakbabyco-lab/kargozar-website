@@ -73,6 +73,27 @@ class MasterDataController extends Controller
         return response()->json(['data' => $record->refresh()]);
     }
 
+    public function updateParty(Request $request, int $party): JsonResponse
+    {
+        $businessId = (int) $request->attributes->get('current_business')->id;
+        $record = Party::query()->where('business_id', $businessId)->findOrFail($party);
+        $validated = Validator::make($request->all(), [
+            'name' => ['sometimes', 'required', 'string', 'min:2', 'max:191'],
+            'kind' => ['sometimes', 'required', 'in:customer,supplier,both,other'],
+            'national_id' => ['sometimes', 'nullable', 'string', 'max:20'],
+            'mobile' => ['sometimes', 'nullable', 'string', 'max:16'],
+            'phone' => ['sometimes', 'nullable', 'string', 'max:32'],
+            'email' => ['sometimes', 'nullable', 'email', 'max:191'],
+            'address' => ['sometimes', 'nullable', 'string', 'max:5000'],
+            'opening_debit' => ['sometimes', 'nullable', 'numeric', 'min:0'],
+            'opening_credit' => ['sometimes', 'nullable', 'numeric', 'min:0'],
+        ])->validate();
+
+        $record->fill($validated)->save();
+
+        return response()->json(['data' => $record->refresh()]);
+    }
+
     public function items(Request $request): JsonResponse
     {
         $businessId = (int) $request->attributes->get('current_business')->id;
@@ -120,6 +141,36 @@ class MasterDataController extends Controller
                     'message' => 'فقط مالک، مدیر یا کاربر دارای مجوز می‌تواند قیمت/مالیات کالا را تغییر دهد.',
                 ],
             ], 403);
+        }
+
+        $record->fill($validated)->save();
+
+        return response()->json(['data' => $record->refresh()]);
+    }
+
+    public function updateItem(Request $request, int $item): JsonResponse
+    {
+        $businessId = (int) $request->attributes->get('current_business')->id;
+        $record = Item::query()->where('business_id', $businessId)->findOrFail($item);
+        $validated = Validator::make($request->all(), [
+            'sku' => ['sometimes', 'nullable', 'string', 'max:64', Rule::unique('accounting_v2_items', 'sku')->where('business_id', $businessId)->ignore($record->id)],
+            'barcode' => ['sometimes', 'nullable', 'string', 'max:64', Rule::unique('accounting_v2_items', 'barcode')->where('business_id', $businessId)->ignore($record->id)],
+            'name' => ['sometimes', 'required', 'string', 'min:2', 'max:191'],
+            'kind' => ['sometimes', 'required', 'in:goods,service'],
+            'unit' => ['sometimes', 'required', 'string', 'max:32'],
+            'sale_price' => ['sometimes', 'nullable', 'numeric', 'min:0'],
+            'purchase_price' => ['sometimes', 'nullable', 'numeric', 'min:0'],
+            'tax_rate' => ['sometimes', 'nullable', 'numeric', 'between:0,100'],
+            'tracks_inventory' => ['sometimes', 'boolean'],
+        ])->validate();
+
+        if (array_key_exists('tracks_inventory', $validated) && ! $validated['tracks_inventory']) {
+            $hasStock = \App\Models\AccountingV2\InventoryBalance::query()
+                ->where('business_id', $businessId)->where('item_id', $record->id)
+                ->where('quantity', '>', 0)->exists();
+            if ($hasStock) {
+                return response()->json(['error' => ['code' => 'ITEM_HAS_STOCK', 'message' => 'تا زمانی که موجودی کالا صفر نشده، نمی‌توان آن را از کالای انباری به خدمت تبدیل کرد.']], 422);
+            }
         }
 
         $record->fill($validated)->save();
