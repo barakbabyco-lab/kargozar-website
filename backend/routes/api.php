@@ -88,6 +88,14 @@ Route::prefix('v1')->group(function (): void {
             Route::apiResource('parties', PartyController::class);
             Route::apiResource('items', ItemController::class);
             Route::apiResource('warehouses', WarehouseController::class);
+            Route::get('cost-centers', [AccountingDimensionController::class, 'costCenters']);
+            Route::post('cost-centers', [AccountingDimensionController::class, 'storeCostCenter']);
+            Route::patch('cost-centers/{id}', [AccountingDimensionController::class, 'updateCostCenter']);
+            Route::delete('cost-centers/{id}', [AccountingDimensionController::class, 'deleteCostCenter']);
+            Route::get('projects', [AccountingDimensionController::class, 'projects']);
+            Route::post('projects', [AccountingDimensionController::class, 'storeProject']);
+            Route::patch('projects/{id}', [AccountingDimensionController::class, 'updateProject']);
+            Route::delete('projects/{id}', [AccountingDimensionController::class, 'deleteProject']);
             Route::get('accounts', [AccountController::class, 'index']);
             Route::post('accounts', [AccountController::class, 'store']);
             Route::patch('accounts/{account}', [AccountController::class, 'update']);
