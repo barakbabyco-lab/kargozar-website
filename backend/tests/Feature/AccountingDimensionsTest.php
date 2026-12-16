@@ -91,4 +91,56 @@ class AccountingDimensionsTest extends TestCase
             ],
         ])->assertStatus(422)->assertJsonPath('error.code', 'COST_CENTER_NOT_FOUND');
     }
+
+    public function test_chart_of_accounts_supports_parent_child_and_protects_group_accounts(): void
+    {
+        [$business, $token] = $this->businessContext('09128880105');
+        $headers = ['X-Business-Id' => (string) $business->id];
+
+        $group = $this->withToken($token)->withHeaders($headers)->postJson('/api/v1/accounting/accounts', [
+            'code' => '1200', 'name' => 'حساب‌های دریافتنی', 'category' => 'asset',
+            'normal_balance' => 'debit', 'allow_posting' => false,
+        ])->assertCreated();
+        $groupId = $group->json('data.id');
+
+        $leaf = $this->withToken($token)->withHeaders($headers)->postJson('/api/v1/accounting/accounts', [
+            'code' => '1201', 'name' => 'مشتریان', 'category' => 'asset',
+            'normal_balance' => 'debit', 'parent_id' => $groupId,
+        ])->assertCreated()->assertJsonPath('data.parent_id', $groupId);
+        $leafId = $leaf->json('data.id');
+
+        $this->withToken($token)->withHeaders($headers)->getJson('/api/v1/accounting/accounts')
+            ->assertOk()
+            ->assertJsonFragment(['id' => $groupId, 'children_count' => 1])
+            ->assertJsonFragment(['id' => $leafId, 'parent_id' => $groupId]);
+
+        $this->withToken($token)->withHeaders($headers)->patchJson('/api/v1/accounting/accounts/'.$groupId, [
+            'parent_id' => $leafId,
+        ])->assertStatus(422)->assertJsonPath('error.code', 'ACCOUNT_HIERARCHY_CYCLE');
+
+        $this->withToken($token)->withHeaders($headers)->patchJson('/api/v1/accounting/accounts/'.$groupId, [
+            'allow_posting' => true,
+        ])->assertStatus(409)->assertJsonPath('error.code', 'ACCOUNT_HAS_CHILDREN');
+
+        $this->withToken($token)->withHeaders($headers)->deleteJson('/api/v1/accounting/accounts/'.$groupId)
+            ->assertStatus(409)->assertJsonPath('error.code', 'ACCOUNT_IN_USE');
+    }
+
+    public function test_chart_of_accounts_rejects_parent_from_another_business(): void
+    {
+        [$business, $token] = $this->businessContext('09128880106');
+        [$otherBusiness, $otherToken] = $this->businessContext('09128880107');
+        $otherGroup = $this->withToken($otherToken)->withHeaders(['X-Business-Id' => (string) $otherBusiness->id])
+            ->postJson('/api/v1/accounting/accounts', [
+                'code' => '1200', 'name' => 'گروه خارجی', 'category' => 'asset',
+                'normal_balance' => 'debit', 'allow_posting' => false,
+            ])->assertCreated();
+
+        $this->withToken($token)->withHeaders(['X-Business-Id' => (string) $business->id])
+            ->postJson('/api/v1/accounting/accounts', [
+                'code' => '1201', 'name' => 'حساب وابسته', 'category' => 'asset',
+                'normal_balance' => 'debit', 'parent_id' => $otherGroup->json('data.id'),
+            ])->assertStatus(422)->assertJsonPath('error.code', 'INVALID_ACCOUNT_PARENT');
+    }
+
 }
