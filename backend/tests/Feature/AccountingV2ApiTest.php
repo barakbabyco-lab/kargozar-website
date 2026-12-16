@@ -409,6 +409,15 @@ class AccountingV2ApiTest extends TestCase
         $this->assertTrue($journal->lines->contains(
             fn ($line) => $line->account->code === '5300' && (float) $line->debit === 200000.0
         ));
+
+        $reversed = app(\App\Services\AccountingV2\InventoryAdjustmentService::class)
+            ->reverse($this->business->id, $decrease->id, '2026-12-18');
+        $this->assertSame('reversed', $reversed->status);
+        $balance->refresh();
+        $this->assertSame('5.000', $balance->quantity);
+        $this->assertSame('500000.00', $balance->total_value);
+        $journal->refresh();
+        $this->assertSame('reversed', $journal->status);
     }
 
     public function test_sales_finalization_rejects_insufficient_stock_without_partial_posting(): void
