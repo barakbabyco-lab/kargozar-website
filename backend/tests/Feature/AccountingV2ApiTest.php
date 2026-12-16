@@ -211,6 +211,119 @@ class AccountingV2ApiTest extends TestCase
             ->assertJsonPath('error.code', 'PRICE_OVERRIDE_FORBIDDEN');
     }
 
+    public function test_issuing_sales_invoice_posts_a_balanced_idempotent_journal(): void
+    {
+        $party = Party::query()->create([
+            'business_id' => $this->business->id,
+            'code' => 1,
+            'name' => 'مشتری قطعی',
+            'kind' => 'customer',
+            'is_active' => true,
+        ]);
+        $item = Item::query()->create([
+            'business_id' => $this->business->id,
+            'code' => 1,
+            'name' => 'کالای قطعی',
+            'kind' => 'goods',
+            'unit' => 'عدد',
+            'sale_price' => 100000,
+            'purchase_price' => 60000,
+            'tax_rate' => 10,
+            'tracks_inventory' => true,
+            'is_active' => true,
+        ]);
+
+        $created = $this->withHeaders($this->businessHeaders())
+            ->postJson('/api/v1/accounting-v2/sales-invoices', [
+                'party_id' => $party->id,
+                'invoice_date' => '2026-12-17',
+                'settlement_type' => 'cash',
+                'lines' => [[
+                    'item_id' => $item->id,
+                    'quantity' => 2,
+                    'discount_amount' => 10000,
+                ]],
+            ])
+            ->assertCreated();
+
+        $invoiceId = $created->json('data.id');
+        $issued = $this->withHeaders($this->businessHeaders())
+            ->postJson('/api/v1/accounting-v2/sales-invoices/'.$invoiceId.'/issue')
+            ->assertOk()
+            ->assertJsonPath('data.status', 'issued');
+
+        $journalId = $issued->json('data.journal_entry_id');
+        $journal = \App\Models\AccountingV2\JournalEntry::query()->with('lines.account')->findOrFail($journalId);
+        $this->assertSame('sales_invoice', $journal->source_type);
+        $this->assertEquals(219000.00, (float) $journal->lines->sum('debit'));
+        $this->assertEquals(219000.00, (float) $journal->lines->sum('credit'));
+        $this->assertSame(1, \App\Models\AccountingV2\JournalEntry::query()
+            ->where('business_id', $this->business->id)
+            ->where('source_type', 'sales_invoice')
+            ->where('source_id', $invoiceId)->count());
+
+        $this->withHeaders($this->businessHeaders())
+            ->postJson('/api/v1/accounting-v2/sales-invoices/'.$invoiceId.'/issue')
+            ->assertOk()
+            ->assertJsonPath('data.journal_entry_id', $journalId);
+
+        $this->assertSame(1, \App\Models\AccountingV2\JournalEntry::query()
+            ->where('business_id', $this->business->id)
+            ->where('source_type', 'sales_invoice')
+            ->where('source_id', $invoiceId)->count());
+    }
+
+    public function test_issuing_credit_purchase_invoice_posts_inventory_and_payable(): void
+    {
+        $supplier = Party::query()->create([
+            'business_id' => $this->business->id,
+            'code' => 1,
+            'name' => 'تأمین‌کننده قطعی',
+            'kind' => 'supplier',
+            'is_active' => true,
+        ]);
+        $item = Item::query()->create([
+            'business_id' => $this->business->id,
+            'code' => 1,
+            'name' => 'کالای خرید قطعی',
+            'kind' => 'goods',
+            'unit' => 'عدد',
+            'sale_price' => 150000,
+            'purchase_price' => 90000,
+            'tax_rate' => 10,
+            'tracks_inventory' => true,
+            'is_active' => true,
+        ]);
+
+        $created = $this->withHeaders($this->businessHeaders())
+            ->postJson('/api/v1/accounting-v2/purchase-invoices', [
+                'party_id' => $supplier->id,
+                'invoice_date' => '2026-12-17',
+                'settlement_type' => 'credit',
+                'lines' => [['item_id' => $item->id, 'quantity' => 2]],
+                'payment_terms' => [['due_date' => '2027-01-17', 'amount' => 198000]],
+            ])
+            ->assertCreated();
+
+        $invoiceId = $created->json('data.id');
+        $issued = $this->withHeaders($this->businessHeaders())
+            ->postJson('/api/v1/accounting-v2/purchase-invoices/'.$invoiceId.'/issue')
+            ->assertOk()
+            ->assertJsonPath('data.status', 'issued');
+
+        $journal = \App\Models\AccountingV2\JournalEntry::query()
+            ->with('lines.account')->findOrFail($issued->json('data.journal_entry_id'));
+        $this->assertSame('purchase_invoice', $journal->source_type);
+        $this->assertEquals(198000.00, (float) $journal->lines->sum('debit'));
+        $this->assertEquals(198000.00, (float) $journal->lines->sum('credit'));
+        $this->assertTrue($journal->lines->contains(
+            fn ($line) => $line->account->code === '1300' && (float) $line->debit === 180000.0
+        ));
+        $this->assertTrue($journal->lines->contains(
+            fn ($line) => $line->account->code === '2100' && (float) $line->credit === 198000.0
+        ));
+    }
+
     public function test_master_data_can_be_edited_and_item_price_updates_are_permission_checked(): void
     {
         $party = Party::query()->create([
