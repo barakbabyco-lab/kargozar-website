@@ -40,4 +40,9 @@ class BusinessCheque extends Model
     {
         return $this->belongsTo(TreasuryDocument::class, 'treasury_document_id');
     }
+
+    public function statusHistory()
+    {
+        return $this->hasMany(BusinessChequeStatusHistory::class, 'cheque_id')->orderBy('created_at');
+    }
 }
