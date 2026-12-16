@@ -105,6 +105,70 @@ class AnalyticDimensionController extends Controller
         return response()->json(['data' => DB::table($table)->where('id', $dimension)->first()]);
     }
 
+    public function ledger(Request $request, string $kind, int $dimension): JsonResponse
+    {
+        [$table, $label] = $this->config($kind);
+        $businessId = $this->businessId($request);
+        $record = DB::table($table)->where('business_id', $businessId)->where('id', $dimension)->first();
+        if (! $record) abort(404);
+
+        $validated = $request->validate([
+            'from_date' => ['nullable', 'date'],
+            'to_date' => ['nullable', 'date', 'after_or_equal:from_date'],
+        ]);
+        $column = $kind === 'cost-centers' ? 'lines.cost_center_id' : 'lines.project_id';
+        $base = DB::table('journal_entry_lines as lines')
+            ->join('journal_entries as entries', 'entries.id', '=', 'lines.journal_entry_id')
+            ->join('business_accounts as accounts', 'accounts.id', '=', 'lines.business_account_id')
+            ->leftJoin('business_parties as parties', 'parties.id', '=', 'lines.party_id')
+            ->where('entries.business_id', $businessId)
+            ->where('entries.status', 'posted')
+            ->where('accounts.business_id', $businessId)
+            ->where($column, $dimension);
+
+        $opening = 0.0;
+        if (! empty($validated['from_date'])) {
+            $opening = (float) (clone $base)->whereDate('entries.entry_date', '<', $validated['from_date'])
+                ->selectRaw('COALESCE(SUM(lines.debit - lines.credit), 0) as balance')->value('balance');
+        }
+
+        $query = clone $base;
+        if (! empty($validated['from_date'])) $query->whereDate('entries.entry_date', '>=', $validated['from_date']);
+        if (! empty($validated['to_date'])) $query->whereDate('entries.entry_date', '<=', $validated['to_date']);
+        $totalDebit = (float) (clone $query)->sum('lines.debit');
+        $totalCredit = (float) (clone $query)->sum('lines.credit');
+        $running = $opening;
+        $rows = $query->orderBy('entries.entry_date')->orderBy('entries.number')->orderBy('lines.id')
+            ->get([
+                'entries.number', 'entries.entry_date', 'entries.description as entry_description',
+                'lines.description', 'lines.debit', 'lines.credit',
+                'accounts.code as account_code', 'accounts.name as account_name',
+                'parties.name as party_name',
+            ])->map(function ($line) use (&$running): array {
+                $running = round($running + (float) $line->debit - (float) $line->credit, 2);
+                return [
+                    'entry_number' => $line->number,
+                    'entry_date' => $line->entry_date,
+                    'description' => $line->description ?: $line->entry_description,
+                    'account_code' => $line->account_code,
+                    'account_name' => $line->account_name,
+                    'party_name' => $line->party_name,
+                    'debit' => number_format((float) $line->debit, 2, '.', ''),
+                    'credit' => number_format((float) $line->credit, 2, '.', ''),
+                    'running_balance' => number_format($running, 2, '.', ''),
+                ];
+            });
+
+        return response()->json([
+            'dimension' => ['id' => $record->id, 'code' => $record->code, 'name' => $record->name, 'type' => $label],
+            'opening_balance' => number_format($opening, 2, '.', ''),
+            'total_debit' => number_format($totalDebit, 2, '.', ''),
+            'total_credit' => number_format($totalCredit, 2, '.', ''),
+            'data' => $rows,
+            'closing_balance' => number_format($running, 2, '.', ''),
+        ]);
+    }
+
     public function destroy(Request $request, string $kind, int $dimension): JsonResponse
     {
         [$table, $label] = $this->config($kind);
