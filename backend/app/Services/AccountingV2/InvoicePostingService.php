@@ -125,6 +125,84 @@ class InvoicePostingService
         }, 3);
     }
 
+    public function reverseSales(int $businessId, int $invoiceId, string $reversalDate): SalesInvoice
+    {
+        return DB::transaction(function () use ($businessId, $invoiceId, $reversalDate): SalesInvoice {
+            $invoice = SalesInvoice::query()->where('business_id', $businessId)
+                ->lockForUpdate()->findOrFail($invoiceId);
+
+            if ($invoice->status === 'reversed') {
+                return $invoice->load('journalEntry');
+            }
+            if ($invoice->status !== 'issued' || ! $invoice->journal_entry_id) {
+                throw ValidationException::withMessages(['invoice' => 'فقط فاکتور قطعی‌شده قابل برگشت است.']);
+            }
+
+            $original = JournalEntry::query()->where('business_id', $businessId)
+                ->with('lines')->lockForUpdate()->findOrFail($invoice->journal_entry_id);
+            $reversalLines = $original->lines->map(fn ($line): array => [
+                'account_id' => $line->account_id,
+                'debit' => (float) $line->credit,
+                'credit' => (float) $line->debit,
+                'description' => 'برگشت: '.($line->description ?: ''),
+            ])->all();
+
+            $reversal = $this->createJournal(
+                $businessId,
+                'sales_invoice_reversal',
+                $invoice->id,
+                $reversalDate,
+                'برگشت فاکتور فروش شماره '.$invoice->number,
+                $reversalLines,
+                $original->id,
+            );
+
+            $original->forceFill(['status' => 'reversed'])->save();
+            $invoice->forceFill(['status' => 'reversed'])->save();
+
+            return $invoice->load('journalEntry');
+        }, 3);
+    }
+
+    public function reversePurchase(int $businessId, int $invoiceId, string $reversalDate): PurchaseInvoice
+    {
+        return DB::transaction(function () use ($businessId, $invoiceId, $reversalDate): PurchaseInvoice {
+            $invoice = PurchaseInvoice::query()->where('business_id', $businessId)
+                ->lockForUpdate()->findOrFail($invoiceId);
+
+            if ($invoice->status === 'reversed') {
+                return $invoice->load('journalEntry');
+            }
+            if ($invoice->status !== 'issued' || ! $invoice->journal_entry_id) {
+                throw ValidationException::withMessages(['invoice' => 'فقط فاکتور قطعی‌شده قابل برگشت است.']);
+            }
+
+            $original = JournalEntry::query()->where('business_id', $businessId)
+                ->with('lines')->lockForUpdate()->findOrFail($invoice->journal_entry_id);
+            $reversalLines = $original->lines->map(fn ($line): array => [
+                'account_id' => $line->account_id,
+                'debit' => (float) $line->credit,
+                'credit' => (float) $line->debit,
+                'description' => 'برگشت: '.($line->description ?: ''),
+            ])->all();
+
+            $this->createJournal(
+                $businessId,
+                'purchase_invoice_reversal',
+                $invoice->id,
+                $reversalDate,
+                'برگشت فاکتور خرید شماره '.$invoice->number,
+                $reversalLines,
+                $original->id,
+            );
+
+            $original->forceFill(['status' => 'reversed'])->save();
+            $invoice->forceFill(['status' => 'reversed'])->save();
+
+            return $invoice->load('journalEntry');
+        }, 3);
+    }
+
     private function settlementSplit(string $type, float $total, float $terms): array
     {
         if ($terms > $total + 0.01) {
@@ -165,6 +243,7 @@ class InvoicePostingService
         string $date,
         string $description,
         array $lines,
+        ?int $reversalOfId = null,
     ): JournalEntry {
         $debit = round(array_sum(array_column($lines, 'debit')), 2);
         $credit = round(array_sum(array_column($lines, 'credit')), 2);
@@ -181,6 +260,7 @@ class InvoicePostingService
             'source_id' => $sourceId,
             'status' => 'posted',
             'description' => $description,
+            'reversal_of_id' => $reversalOfId,
             'posted_at' => now(),
         ]);
 
