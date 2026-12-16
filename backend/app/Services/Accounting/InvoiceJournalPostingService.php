@@ -20,7 +20,7 @@ class InvoiceJournalPostingService
     ): JournalEntry {
         $requiredCodes = $kind === 'sales'
             ? ['1100', '1200', '4100', '4200', '2200', '5200']
-            : ['1200', '1300', '2100', '5100'];
+            : ['1200', '1300', '2100', '3900', '5100'];
 
         $accounts = BusinessAccount::query()
             ->where('business_id', $businessId)
@@ -79,6 +79,7 @@ class InvoiceJournalPostingService
             }
 
             $goodsNet = 0;
+            $goodsInventoryValue = 0;
             $serviceNet = 0;
             foreach ($invoice->lines as $line) {
                 $base = $this->toCents(round((float) $line->quantity * (float) $line->unit_price, 2));
@@ -90,13 +91,23 @@ class InvoiceJournalPostingService
 
                 if ($items->get($line->item_id)->type === 'goods') {
                     $goodsNet += $net;
+                    // Inventory unit costs are stored to two decimal places;
+                    // post the exact value represented by the stock ledger.
+                    $unitCost = round($net / (float) $line->quantity, 2);
+                    $goodsInventoryValue += $this->toCents(round((float) $line->quantity * $unitCost, 2));
                 } else {
                     $serviceNet += $net;
                 }
             }
 
-            if ($goodsNet > 0) {
-                $addLine('1200', $goodsNet, 0, null, 'افزایش بهای موجودی کالا');
+            if ($goodsInventoryValue > 0) {
+                $addLine('1200', $goodsInventoryValue, 0, null, 'افزایش بهای موجودی کالا');
+            }
+            $inventoryRoundingDifference = $goodsInventoryValue - $goodsNet;
+            if ($inventoryRoundingDifference > 0) {
+                $addLine('3900', 0, $inventoryRoundingDifference, null, 'تعدیل گرد کردن بهای واحد موجودی خرید');
+            } elseif ($inventoryRoundingDifference < 0) {
+                $addLine('3900', -$inventoryRoundingDifference, 0, null, 'تعدیل گرد کردن بهای واحد موجودی خرید');
             }
             if ($serviceNet > 0) {
                 $addLine('5100', $serviceNet, 0, $partyId, 'هزینه خدمات خریداری‌شده');
