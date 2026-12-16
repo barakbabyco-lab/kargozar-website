@@ -27,6 +27,70 @@ class PartyController extends Controller
         return response()->json(['data' => $parties]);
     }
 
+    public function hierarchyReport(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'from_date' => ['nullable', 'date'],
+            'to_date' => ['nullable', 'date', 'after_or_equal:from_date'],
+            'type' => ['nullable', 'in:customer,supplier,both,other'],
+        ]);
+        $businessId = (int) $request->attributes->get('current_business')->id;
+        $parties = BusinessParty::query()->where('business_id', $businessId)
+            ->orderBy('code')->get(['id', 'code', 'name', 'type', 'parent_id']);
+        $periodQuery = DB::table('journal_entry_lines as lines')
+            ->join('journal_entries as entries', 'entries.id', '=', 'lines.journal_entry_id')
+            ->where('entries.business_id', $businessId)->where('entries.status', 'posted')
+            ->whereNotNull('lines.party_id');
+        if (! empty($validated['from_date'])) $periodQuery->whereDate('entries.entry_date', '>=', $validated['from_date']);
+        if (! empty($validated['to_date'])) $periodQuery->whereDate('entries.entry_date', '<=', $validated['to_date']);
+        $period = (clone $periodQuery)->selectRaw('lines.party_id, SUM(lines.debit) as debit_total, SUM(lines.credit) as credit_total')
+            ->groupBy('lines.party_id')->get()->keyBy('party_id');
+        $opening = collect();
+        if (! empty($validated['from_date'])) {
+            $opening = DB::table('journal_entry_lines as lines')
+                ->join('journal_entries as entries', 'entries.id', '=', 'lines.journal_entry_id')
+                ->where('entries.business_id', $businessId)->where('entries.status', 'posted')
+                ->whereDate('entries.entry_date', '<', $validated['from_date'])->whereNotNull('lines.party_id')
+                ->selectRaw('lines.party_id, SUM(lines.debit) as debit_total, SUM(lines.credit) as credit_total')
+                ->groupBy('lines.party_id')->get()->keyBy('party_id');
+        }
+        $children = $parties->groupBy(fn ($party) => $party->parent_id ?: 0);
+        $visited = [];
+        $build = function ($party) use (&$build, &$visited, $children, $period, $opening): ?array {
+            $id = (int) $party->id;
+            if (isset($visited[$id])) return null;
+            $visited[$id] = true;
+            $p = $period->get($id); $o = $opening->get($id);
+            $node = [
+                'id' => $id, 'code' => $party->code, 'name' => $party->name, 'type' => $party->type,
+                'parent_id' => $party->parent_id,
+                'opening_debit_total' => round((float) ($o->debit_total ?? 0), 2),
+                'opening_credit_total' => round((float) ($o->credit_total ?? 0), 2),
+                'debit_total' => round((float) ($p->debit_total ?? 0), 2),
+                'credit_total' => round((float) ($p->credit_total ?? 0), 2), 'children' => [],
+            ];
+            foreach ($children->get($id, collect()) as $child) {
+                $childNode = $build($child);
+                if ($childNode) {
+                    $node['children'][] = $childNode;
+                    foreach (['opening_debit_total', 'opening_credit_total', 'debit_total', 'credit_total'] as $key) $node[$key] += $childNode[$key];
+                }
+            }
+            $node['opening_net_balance'] = round($node['opening_debit_total'] - $node['opening_credit_total'], 2);
+            $node['period_net_balance'] = round($node['debit_total'] - $node['credit_total'], 2);
+            $node['closing_net_balance'] = round($node['opening_net_balance'] + $node['period_net_balance'], 2);
+            return $node;
+        };
+        $roots = [];
+        foreach ($children->get(0, collect()) as $party) {
+            if (isset($validated['type']) && $validated['type'] !== $party->type && $party->type !== 'both' && $validated['type'] !== 'both') continue;
+            $node = $build($party);
+            if ($node) $roots[] = $node;
+        }
+        $summary = ['party_count' => $parties->count(), 'root_count' => count($roots), 'debit_total' => round(array_sum(array_column($roots, 'debit_total')), 2), 'credit_total' => round(array_sum(array_column($roots, 'credit_total')), 2)];
+        return response()->json(['data' => $roots, 'summary' => $summary]);
+    }
+
     public function lookup(Request $request): JsonResponse
     {
         $rows = BusinessParty::query()
