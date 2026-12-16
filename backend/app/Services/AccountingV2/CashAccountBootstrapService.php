@@ -45,6 +45,24 @@ class CashAccountBootstrapService
         }, 3);
     }
 
+    public function resolve(int $businessId, ?int $cashAccountId = null): CashAccount
+    {
+        if (! $cashAccountId) {
+            return $this->defaultAccount($businessId);
+        }
+
+        $account = CashAccount::query()->where('business_id', $businessId)
+            ->where('is_active', true)->with('account')->find($cashAccountId);
+
+        if (! $account) {
+            throw ValidationException::withMessages([
+                'cash_account_id' => 'صندوق یا بانک انتخاب‌شده در این فضای کسب‌وکار فعال نیست.',
+            ]);
+        }
+
+        return $account;
+    }
+
     public function create(
         int $businessId,
         string $name,
