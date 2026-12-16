@@ -154,10 +154,12 @@ class ReportsController extends Controller
             ->whereIn('a.code', ['1200', '2100'])
             ->whereIn('je.status', ['posted', 'reversed']);
 
-        $opening = (clone $base)->when($from, fn ($q) => $q->whereDate('je.entry_date', '<', $from))
-            ->selectRaw("COALESCE(SUM(CASE WHEN a.code = '1200' THEN jl.debit - jl.credit ELSE 0 END),0) as receivable")
-            ->selectRaw("COALESCE(SUM(CASE WHEN a.code = '2100' THEN jl.credit - jl.debit ELSE 0 END),0) as payable")
-            ->first();
+        $opening = $from
+            ? (clone $base)->whereDate('je.entry_date', '<', $from)
+                ->selectRaw("COALESCE(SUM(CASE WHEN a.code = '1200' THEN jl.debit - jl.credit ELSE 0 END),0) as receivable")
+                ->selectRaw("COALESCE(SUM(CASE WHEN a.code = '2100' THEN jl.credit - jl.debit ELSE 0 END),0) as payable")
+                ->first()
+            : (object) ['receivable' => 0, 'payable' => 0];
 
         $query = (clone $base)
             ->when($from, fn ($q) => $q->whereDate('je.entry_date', '>=', $from))
