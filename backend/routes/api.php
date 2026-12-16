@@ -117,6 +117,7 @@ Route::prefix('v1')->group(function (): void {
             Route::post('inventory-adjustments', [AccountingV2InventoryAdjustmentController::class, 'store']);
             Route::get('inventory-adjustments/{adjustment}', [AccountingV2InventoryAdjustmentController::class, 'show']);
             Route::post('inventory-adjustments/{adjustment}/issue', [AccountingV2InventoryAdjustmentController::class, 'issue']);
+            Route::post('inventory-adjustments/{adjustment}/reverse', [AccountingV2InventoryAdjustmentController::class, 'reverse']);
             Route::get('periods', [AccountingV2PeriodController::class, 'index']);
             Route::post('periods', [AccountingV2PeriodController::class, 'store']);
             Route::post('periods/{period}/close', [AccountingV2PeriodController::class, 'close']);
