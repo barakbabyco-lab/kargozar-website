@@ -134,8 +134,8 @@ class InventoryTransferService
 
                 $line->forceFill(['unit_cost' => $unitCost, 'total_cost' => $totalCost])->save();
 
-                $this->movement($businessId, $transfer, $line, $transfer->from_warehouse_id, 'out', $unitCost, $totalCost, 'انتقال به '.$transfer->toWarehouse->name);
-                $this->movement($businessId, $transfer, $line, $transfer->to_warehouse_id, 'in', $unitCost, $totalCost, 'انتقال از '.$transfer->fromWarehouse->name);
+                $this->movement($businessId, $transfer, $line, $transfer->from_warehouse_id, 'out', $unitCost, $totalCost, 'انتقال به '.$transfer->toWarehouse->name, null, 'warehouse_transfer_out');
+                $this->movement($businessId, $transfer, $line, $transfer->to_warehouse_id, 'in', $unitCost, $totalCost, 'انتقال از '.$transfer->fromWarehouse->name, null, 'warehouse_transfer_in');
             }
 
             $transfer->forceFill(['status' => 'issued', 'issued_at' => now()])->save();
@@ -192,8 +192,8 @@ class InventoryTransferService
                     'average_unit_cost' => round($sourceValue / $sourceQuantity, 2),
                 ])->save();
 
-                $this->movement($businessId, $transfer, $line, $transfer->to_warehouse_id, 'out', $unitCost, $totalCost, 'برگشت انتقال به '.$transfer->fromWarehouse->name, $reversalDate, 'warehouse_transfer_reversal');
-                $this->movement($businessId, $transfer, $line, $transfer->from_warehouse_id, 'in', $unitCost, $totalCost, 'برگشت انتقال از '.$transfer->toWarehouse->name, $reversalDate, 'warehouse_transfer_reversal');
+                $this->movement($businessId, $transfer, $line, $transfer->to_warehouse_id, 'out', $unitCost, $totalCost, 'برگشت انتقال به '.$transfer->fromWarehouse->name, $reversalDate, 'warehouse_transfer_reversal_out');
+                $this->movement($businessId, $transfer, $line, $transfer->from_warehouse_id, 'in', $unitCost, $totalCost, 'برگشت انتقال از '.$transfer->toWarehouse->name, $reversalDate, 'warehouse_transfer_reversal_in');
             }
 
             $transfer->forceFill(['status' => 'reversed', 'reversed_at' => now()])->save();
