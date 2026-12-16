@@ -1320,6 +1320,65 @@ class AccountingV2ApiTest extends TestCase
         $this->assertDatabaseCount('accounting_v2_stock_movements', 4);
     }
 
+    public function test_tax_summary_report_separates_sales_and_purchase_tax(): void
+    {
+        $supplier = Party::query()->create([
+            'business_id' => $this->business->id,
+            'code' => 1,
+            'name' => 'تأمین‌کننده مالیاتی',
+            'kind' => 'supplier',
+            'is_active' => true,
+        ]);
+        $customer = Party::query()->create([
+            'business_id' => $this->business->id,
+            'code' => 2,
+            'name' => 'مشتری مالیاتی',
+            'kind' => 'customer',
+            'is_active' => true,
+        ]);
+        $item = Item::query()->create([
+            'business_id' => $this->business->id,
+            'code' => 1,
+            'name' => 'کالای مشمول مالیات',
+            'kind' => 'goods',
+            'unit' => 'عدد',
+            'sale_price' => 100,
+            'purchase_price' => 50,
+            'tax_rate' => 10,
+            'tracks_inventory' => true,
+            'is_active' => true,
+        ]);
+
+        $purchase = $this->withHeaders($this->businessHeaders())
+            ->postJson('/api/v1/accounting-v2/purchase-invoices', [
+                'party_id' => $supplier->id,
+                'invoice_date' => '2026-12-17',
+                'settlement_type' => 'cash',
+                'lines' => [['item_id' => $item->id, 'quantity' => 2]],
+            ])->assertCreated();
+        $this->withHeaders($this->businessHeaders())
+            ->postJson('/api/v1/accounting-v2/purchase-invoices/'.$purchase->json('data.id').'/issue')
+            ->assertOk();
+
+        $sale = $this->withHeaders($this->businessHeaders())
+            ->postJson('/api/v1/accounting-v2/sales-invoices', [
+                'party_id' => $customer->id,
+                'invoice_date' => '2026-12-17',
+                'settlement_type' => 'cash',
+                'lines' => [['item_id' => $item->id, 'quantity' => 1]],
+            ])->assertCreated();
+        $this->withHeaders($this->businessHeaders())
+            ->postJson('/api/v1/accounting-v2/sales-invoices/'.$sale->json('data.id').'/issue')
+            ->assertOk();
+
+        $this->withHeaders($this->businessHeaders())
+            ->getJson('/api/v1/accounting-v2/reports/tax-summary?from=2026-12-01&to=2026-12-31')
+            ->assertOk()
+            ->assertJsonPath('data.sales_tax', 10)
+            ->assertJsonPath('data.purchase_tax', 10)
+            ->assertJsonPath('data.net_tax', 0);
+    }
+
     public function test_business_context_rejects_an_unrelated_business(): void
     {
         $other = Business::query()->create([
