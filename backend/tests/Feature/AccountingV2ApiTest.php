@@ -270,6 +270,8 @@ class AccountingV2ApiTest extends TestCase
         $balance = \App\Models\AccountingV2\InventoryBalance::query()->where('business_id', $this->business->id)->where('item_id', $item->id)->firstOrFail();
         $this->assertSame('8.000', $balance->quantity);
         $this->assertSame('480000.00', $balance->total_value);
+        $cashAccount = \App\Models\AccountingV2\CashAccount::query()->where('business_id', $this->business->id)->where('is_default', true)->firstOrFail();
+        $this->assertSame('209000.00', $cashAccount->current_balance);
         $this->withHeaders($this->businessHeaders())
             ->getJson('/api/v1/accounting-v2/inventory/balances')
             ->assertOk()
@@ -318,6 +320,8 @@ class AccountingV2ApiTest extends TestCase
         $balance->refresh();
         $this->assertSame('10.000', $balance->quantity);
         $this->assertSame('600000.00', $balance->total_value);
+        $cashAccount->refresh();
+        $this->assertSame('0.00', $cashAccount->current_balance);
         $this->withHeaders($this->businessHeaders())
             ->getJson('/api/v1/accounting-v2/inventory/balances')
             ->assertOk()
