@@ -16,7 +16,7 @@ class ReportsController extends Controller
     {
         $businessId = (int) $request->attributes->get('current_business')->id;
         [$from, $to] = $this->dateRange($request);
-        $rows = $this->accountTotals($businessId, $from, $to)->map(function (object $row): array {
+        $rows = $this->accountTotals($businessId, null, $to)->map(function (object $row): array {
             $balance = $row->normal_balance === 'debit'
                 ? $row->total_debit - $row->total_credit
                 : $row->total_credit - $row->total_debit;
@@ -53,14 +53,17 @@ class ReportsController extends Controller
         $revenue = round($rows->where('category', 'revenue')->sum(fn (object $row) => $row->total_credit - $row->total_debit), 2);
         $expenses = round($rows->where('category', 'expense')->sum(fn (object $row) => $row->total_debit - $row->total_credit), 2);
 
+        $summary = [
+            'revenue' => $revenue,
+            'expenses' => $expenses,
+            'net_profit' => round($revenue - $expenses, 2),
+            'revenue_accounts' => $rows->where('category', 'revenue')->values(),
+            'expense_accounts' => $rows->where('category', 'expense')->values(),
+        ];
+
         return response()->json([
-            'data' => [
-                'revenue' => $revenue,
-                'expenses' => $expenses,
-                'net_profit' => round($revenue - $expenses, 2),
-                'revenue_accounts' => $rows->where('category', 'revenue')->values(),
-                'expense_accounts' => $rows->where('category', 'expense')->values(),
-            ],
+            'data' => $summary,
+            'totals' => ['revenue' => $revenue, 'expenses' => $expenses, 'net_income' => round($revenue - $expenses, 2)],
             'filters' => ['from' => $from, 'to' => $to],
         ]);
     }
@@ -78,15 +81,19 @@ class ReportsController extends Controller
         $expenses = $rows->where('category', 'expense')->sum(fn (object $row) => $row->total_debit - $row->total_credit);
         $profit = round($revenue - $expenses, 2);
 
+        $summary = [
+            'assets' => $assets,
+            'liabilities' => $liabilities,
+            'equity' => $equity,
+            'current_period_profit' => $profit,
+            'current_earnings' => $profit,
+            'liabilities_and_equity' => round($liabilities + $equity + $profit, 2),
+            'is_balanced' => abs($assets - ($liabilities + $equity + $profit)) <= 0.01,
+        ];
+
         return response()->json([
-            'data' => [
-                'assets' => $assets,
-                'liabilities' => $liabilities,
-                'equity' => $equity,
-                'current_period_profit' => $profit,
-                'liabilities_and_equity' => round($liabilities + $equity + $profit, 2),
-                'is_balanced' => abs($assets - ($liabilities + $equity + $profit)) <= 0.01,
-            ],
+            'data' => $summary,
+            'totals' => $summary,
             'as_of' => $to,
         ]);
     }
