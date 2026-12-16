@@ -36,6 +36,7 @@ use App\Http\Controllers\Api\V1\AccountingV2\InventoryTransferController as Acco
 use App\Http\Controllers\Api\V1\AccountingV2\InventoryTransferPrintController as AccountingV2InventoryTransferPrintController;
 use App\Http\Controllers\Api\V1\AccountingV2\CashAccountController as AccountingV2CashAccountController;
 use App\Http\Controllers\Api\V1\AccountingV2\CashTransactionController as AccountingV2CashTransactionController;
+use App\Http\Controllers\Api\V1\AccountingV2\ChequeController as AccountingV2ChequeController;
 use App\Http\Controllers\Api\V1\AccountingV2\CashTransactionPrintController as AccountingV2CashTransactionPrintController;
 use App\Http\Controllers\Api\V1\AccountingV2\ReportsController as AccountingV2ReportsController;
 use App\Http\Controllers\Api\V1\AccountingV2\JournalEntryPrintController as AccountingV2JournalEntryPrintController;
@@ -131,6 +132,11 @@ Route::prefix('v1')->group(function (): void {
             Route::get('reports/parties/{party}/ledger', [AccountingV2ReportsController::class, 'partyLedger']);
             Route::get('cash-accounts', [AccountingV2CashAccountController::class, 'index']);
             Route::post('cash-accounts', [AccountingV2CashAccountController::class, 'store']);
+            Route::get('cheques', [AccountingV2ChequeController::class, 'index']);
+            Route::post('cheques', [AccountingV2ChequeController::class, 'store']);
+            Route::get('cheques/{cheque}', [AccountingV2ChequeController::class, 'show']);
+            Route::post('cheques/{cheque}/settle', [AccountingV2ChequeController::class, 'settle']);
+            Route::post('cheques/{cheque}/bounce', [AccountingV2ChequeController::class, 'bounce']);
             Route::get('cash-transactions', [AccountingV2CashTransactionController::class, 'index']);
             Route::get('cash-transactions/{transaction}/print', [AccountingV2CashTransactionPrintController::class, 'show']);
             Route::post('cash-transactions', [AccountingV2CashTransactionController::class, 'store']);
