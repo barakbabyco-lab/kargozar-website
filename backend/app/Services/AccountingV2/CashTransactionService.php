@@ -80,7 +80,7 @@ class CashTransactionService
                 'cash_account_id' => $cashAccount->id,
                 'related_cash_account_id' => $related?->id,
                 'party_id' => $party?->id,
-                'number' => $this->sequences->next($businessId, $validated['type']),
+                'number' => $this->sequences->next($businessId, 'cash_transaction'),
                 'transaction_date' => $validated['transaction_date'],
                 'type' => $validated['type'],
                 'amount' => $amount,
