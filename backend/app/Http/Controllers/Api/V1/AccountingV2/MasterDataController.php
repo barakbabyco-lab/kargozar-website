@@ -50,6 +50,28 @@ class MasterDataController extends Controller
         return response()->json(['data' => $party], 201);
     }
 
+    public function updateParty(Request $request, int $party): JsonResponse
+    {
+        $businessId = (int) $request->attributes->get('current_business')->id;
+        $record = Party::query()->where('business_id', $businessId)->findOrFail($party);
+        $validated = Validator::make($request->all(), [
+            'name' => ['sometimes', 'required', 'string', 'min:2', 'max:191'],
+            'kind' => ['sometimes', 'required', 'in:customer,supplier,both,other'],
+            'national_id' => ['sometimes', 'nullable', 'string', 'max:20'],
+            'mobile' => ['sometimes', 'nullable', 'string', 'max:16'],
+            'phone' => ['sometimes', 'nullable', 'string', 'max:32'],
+            'email' => ['sometimes', 'nullable', 'email', 'max:191'],
+            'address' => ['sometimes', 'nullable', 'string', 'max:5000'],
+            'opening_debit' => ['sometimes', 'numeric', 'min:0'],
+            'opening_credit' => ['sometimes', 'numeric', 'min:0'],
+            'is_active' => ['sometimes', 'boolean'],
+        ])->validate();
+
+        $record->fill($validated)->save();
+
+        return response()->json(['data' => $record->refresh()]);
+    }
+
     public function items(Request $request): JsonResponse
     {
         $businessId = (int) $request->attributes->get('current_business')->id;
@@ -57,6 +79,51 @@ class MasterDataController extends Controller
             ->orderBy('code')->paginate(50);
 
         return response()->json(['data' => $rows]);
+    }
+
+    public function updateItem(Request $request, int $item): JsonResponse
+    {
+        $businessId = (int) $request->attributes->get('current_business')->id;
+        $record = Item::query()->where('business_id', $businessId)->findOrFail($item);
+
+        foreach (['sku', 'barcode'] as $identifier) {
+            $value = $request->input($identifier);
+            if (is_string($value) && trim($value) === '') {
+                $request->merge([$identifier => null]);
+            }
+        }
+
+        $validated = Validator::make($request->all(), [
+            'sku' => ['sometimes', 'nullable', 'string', 'max:64', Rule::unique('accounting_v2_items', 'sku')->where('business_id', $businessId)->ignore($record->id)],
+            'barcode' => ['sometimes', 'nullable', 'string', 'max:64', Rule::unique('accounting_v2_items', 'barcode')->where('business_id', $businessId)->ignore($record->id)],
+            'name' => ['sometimes', 'required', 'string', 'min:2', 'max:191'],
+            'kind' => ['sometimes', 'required', 'in:goods,service'],
+            'unit' => ['sometimes', 'required', 'string', 'max:32'],
+            'sale_price' => ['sometimes', 'numeric', 'min:0'],
+            'purchase_price' => ['sometimes', 'numeric', 'min:0'],
+            'tax_rate' => ['sometimes', 'numeric', 'between:0,100'],
+            'tracks_inventory' => ['sometimes', 'boolean'],
+            'is_active' => ['sometimes', 'boolean'],
+        ])->validate();
+
+        $priceFields = ['sale_price', 'purchase_price', 'tax_rate'];
+        $priceChanged = collect($priceFields)->contains(
+            fn (string $field): bool => array_key_exists($field, $validated)
+                && abs((float) $validated[$field] - (float) $record->{$field}) > 0.0001
+        );
+
+        if ($priceChanged && ! app(AccessService::class)->canOverrideItemPricing($request)) {
+            return response()->json([
+                'error' => [
+                    'code' => 'PRICE_OVERRIDE_FORBIDDEN',
+                    'message' => 'فقط مالک، مدیر یا کاربر دارای مجوز می‌تواند قیمت/مالیات کالا را تغییر دهد.',
+                ],
+            ], 403);
+        }
+
+        $record->fill($validated)->save();
+
+        return response()->json(['data' => $record->refresh()]);
     }
 
     public function storeItem(Request $request, SequenceService $sequences): JsonResponse
