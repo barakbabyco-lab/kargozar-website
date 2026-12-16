@@ -357,6 +357,19 @@ class AccountingV2ApiTest extends TestCase
         $this->assertTrue($journal->lines->contains(
             fn ($line) => $line->account->code === '2100' && (float) $line->credit === 198000.0
         ));
+
+        $this->withHeaders($this->businessHeaders())
+            ->postJson('/api/v1/accounting-v2/purchase-invoices/'.$invoiceId.'/reverse')
+            ->assertOk()
+            ->assertJsonPath('data.status', 'reversed');
+
+        $reversal = \App\Models\AccountingV2\JournalEntry::query()
+            ->where('business_id', $this->business->id)
+            ->where('source_type', 'purchase_invoice_reversal')
+            ->where('source_id', $invoiceId)->firstOrFail();
+        $this->assertSame($journal->id, $reversal->reversal_of_id);
+        $this->assertEquals(198000.00, (float) $reversal->lines()->sum('debit'));
+        $this->assertEquals(198000.00, (float) $reversal->lines()->sum('credit'));
     }
 
     public function test_master_data_can_be_edited_and_item_price_updates_are_permission_checked(): void
