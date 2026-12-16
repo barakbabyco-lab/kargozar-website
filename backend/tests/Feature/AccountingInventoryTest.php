@@ -284,4 +284,28 @@ class AccountingInventoryTest extends TestCase
         ]);
     }
 
+
+    public function test_draft_inventory_document_can_be_deleted_without_leaving_lines(): void
+    {
+        $owner = Customer::create(['mobile' => '09121114006', 'status' => 'active']);
+        [$business, $warehouse, , $item] = $this->setupBusiness($owner);
+        $token = $owner->createToken('inventory-draft-delete-test')->plainTextToken;
+        $headers = ['X-Business-Id' => (string) $business->id];
+
+        $draft = $this->withToken($token)->withHeaders($headers)->postJson('/api/v1/accounting/inventory-documents', [
+            'type' => 'receipt',
+            'warehouse_id' => $warehouse->id,
+            'document_date' => now()->toDateString(),
+            'lines' => [['item_id' => $item->id, 'quantity' => 2, 'unit_cost' => 50]],
+        ])->assertCreated();
+
+        $documentId = $draft->json('data.id');
+        $this->withToken($token)->withHeaders($headers)
+            ->deleteJson('/api/v1/accounting/inventory-documents/'.$documentId)
+            ->assertOk()->assertJsonPath('data.deleted', true);
+
+        $this->assertDatabaseMissing('inventory_documents', ['id' => $documentId]);
+        $this->assertDatabaseMissing('inventory_document_lines', ['inventory_document_id' => $documentId]);
+    }
+
 }
