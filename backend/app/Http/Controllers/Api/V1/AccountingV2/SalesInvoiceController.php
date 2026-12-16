@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1\AccountingV2;
 use App\Http\Controllers\Controller;
 use App\Models\AccountingV2\SalesInvoice;
 use App\Services\AccountingV2\SalesInvoiceDraftService;
+use App\Services\AccountingV2\InvoicePostingService;
 use App\Models\AccountingV2\Item;
 use App\Services\AccountingV2\AccessService;
 use Illuminate\Http\JsonResponse;
@@ -36,6 +37,14 @@ class SalesInvoiceController extends Controller
             ->findOrFail($invoice);
 
         return response()->json(['data' => $record]);
+    }
+
+    public function issue(Request $request, int $invoice, InvoicePostingService $posting): JsonResponse
+    {
+        $businessId = (int) $request->attributes->get('current_business')->id;
+        $invoiceRecord = $posting->issueSales($businessId, $invoice);
+
+        return response()->json(['data' => $invoiceRecord], 200);
     }
 
     public function store(Request $request, SalesInvoiceDraftService $drafts): JsonResponse
