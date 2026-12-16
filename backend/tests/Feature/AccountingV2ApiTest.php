@@ -1318,6 +1318,18 @@ class AccountingV2ApiTest extends TestCase
         $this->assertSame('10.000', $source->quantity);
         $this->assertSame('0.000', $destination->quantity);
         $this->assertDatabaseCount('accounting_v2_stock_movements', 4);
+
+        $draft = $this->withHeaders($this->businessHeaders())
+            ->postJson('/api/v1/accounting-v2/inventory-transfers', [
+                'from_warehouse_id' => $from->id,
+                'to_warehouse_id' => $to->id,
+                'transfer_date' => '2026-12-19',
+                'lines' => [['item_id' => $item->id, 'quantity' => 1]],
+            ])->assertCreated();
+        $this->withHeaders($this->businessHeaders())
+            ->deleteJson('/api/v1/accounting-v2/inventory-transfers/'.$draft->json('data.id'))
+            ->assertOk()
+            ->assertJsonPath('data.deleted', true);
     }
 
     public function test_tax_summary_report_separates_sales_and_purchase_tax(): void
