@@ -852,6 +852,16 @@ class AccountingV2ApiTest extends TestCase
         $this->assertSame($partyId, $journal->lines()->where('account_id', $receivableId)->value('party_id'));
 
         $this->withHeaders($this->businessHeaders())
+            ->getJson('/api/v1/accounting-v2/reports/party-balances')
+            ->assertOk()
+            ->assertJsonPath('data.0.receivable_balance', 175000);
+
+        $this->withHeaders($this->businessHeaders())
+            ->getJson('/api/v1/accounting-v2/reports/parties/'.$partyId.'/ledger')
+            ->assertOk()
+            ->assertJsonPath('data.data.0.account_code', '1200');
+
+        $this->withHeaders($this->businessHeaders())
             ->patchJson('/api/v1/accounting-v2/parties/'.$partyId, ['opening_debit' => 200000])
             ->assertUnprocessable()
             ->assertJsonPath('error.code', 'OPENING_BALANCE_IMMUTABLE');
