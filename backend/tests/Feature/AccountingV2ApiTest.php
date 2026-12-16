@@ -763,26 +763,30 @@ class AccountingV2ApiTest extends TestCase
         $reportResponse = $this->withHeaders($this->businessHeaders())
             ->getJson('/api/v1/accounting-v2/reports/trial-balance?from=2026-12-01&to=2026-12-31')
             ->assertOk();
-        fwrite(STDERR, 'FINANCIAL_REPORT_DEBUG='.json_encode($reportResponse->json()).PHP_EOL);
         $reportResponse
             ->assertJsonPath('data.0.code', '1000')
+            ->assertJsonPath('data.0.total_debit', 250000)
             ->assertJsonPath('data.0.debit_balance', 350000)
             ->assertJsonPath('data.1.credit_balance', 100000)
-            ->assertJsonPath('data.2.credit_balance', 250000);
+            ->assertJsonPath('data.2.credit_balance', 250000)
+            ->assertJsonPath('totals.debit', 250000)
+            ->assertJsonPath('totals.credit', 250000);
 
         $this->withHeaders($this->businessHeaders())
             ->getJson('/api/v1/accounting-v2/reports/income-statement?from=2026-12-01&to=2026-12-31')
             ->assertOk()
-            ->assertJsonPath('totals.revenue', 250000)
-            ->assertJsonPath('totals.net_income', 250000);
+            ->assertJsonPath('data.revenue', 250000)
+            ->assertJsonPath('data.expenses', 0)
+            ->assertJsonPath('data.net_profit', 250000);
 
         $this->withHeaders($this->businessHeaders())
             ->getJson('/api/v1/accounting-v2/reports/balance-sheet?to=2026-12-31')
             ->assertOk()
-            ->assertJsonPath('totals.assets', 350000)
-            ->assertJsonPath('totals.equity', 100000)
-            ->assertJsonPath('totals.current_earnings', 250000)
-            ->assertJsonPath('totals.liabilities_and_equity', 350000);
+            ->assertJsonPath('data.assets', 350000)
+            ->assertJsonPath('data.equity', 100000)
+            ->assertJsonPath('data.current_period_profit', 250000)
+            ->assertJsonPath('data.liabilities_and_equity', 350000)
+            ->assertJsonPath('data.is_balanced', true);
 
         $this->withHeaders($this->businessHeaders())
             ->getJson('/api/v1/accounting-v2/reports/accounts/'.$cash->id.'/ledger?from=2026-12-01&to=2026-12-31')
