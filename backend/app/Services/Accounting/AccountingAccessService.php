@@ -12,24 +12,28 @@ class AccountingAccessService
 {
     private function selectedIds(Request $request, string $resource): ?array
     {
-        $membership = $request->attributes->get('accounting_access_membership');
+        $businessId = (int) ($request->attributes->get('current_business')?->id ?? 0);
+        $customerId = (int) ($request->user()?->getAuthIdentifier() ?? 0);
+        $membership = null;
+        if ($businessId > 0 && $customerId > 0) {
+            $membership = DB::table('business_memberships')
+                ->where('business_id', $businessId)
+                ->where('customer_id', $customerId)
+                ->where('status', 'active')
+                ->first(['role', 'permissions']);
+        }
         if (! $membership) {
-            $businessId = $request->attributes->get('current_business')?->id;
-            $customerId = $request->user()?->getAuthIdentifier();
-            $membership = ($businessId && $customerId)
-                ? BusinessMembership::query()
-                    ->where('business_id', (int) $businessId)
-                    ->where('customer_id', (int) $customerId)
-                    ->where('status', 'active')
-                    ->first()
-                : $request->attributes->get('business_membership');
-            $request->attributes->set('accounting_access_membership', $membership);
+            $membership = $request->attributes->get('business_membership');
         }
         if (! $membership || in_array($membership->role, ['owner', 'admin'], true)) {
             return null;
         }
 
-        $rule = data_get($membership->permissions ?? [], 'accounting.'.$resource);
+        $permissions = $membership->permissions ?? [];
+        if (is_string($permissions)) {
+            $permissions = json_decode($permissions, true) ?: [];
+        }
+        $rule = data_get($permissions, 'accounting.'.$resource);
         if (! is_array($rule) || ($rule['mode'] ?? 'all') !== 'selected') {
             return null;
         }
