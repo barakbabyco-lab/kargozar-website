@@ -112,6 +112,9 @@ class ReportsController extends Controller
                 $join->on('je.id', '=', 'jl.journal_entry_id')
                     ->on('je.business_id', '=', 'jl.business_id');
             })
+            ->leftJoin('accounting_v2_parties as p', function (JoinClause $join): void {
+                $join->on('p.id', '=', 'jl.party_id')->on('p.business_id', '=', 'jl.business_id');
+            })
             ->where('jl.business_id', $businessId)
             ->where('jl.account_id', $record->id)
             ->whereIn('je.status', ['posted', 'reversed'])
@@ -144,6 +147,7 @@ class ReportsController extends Controller
             'jl.credit',
             'jl.description as line_description',
             'jl.party_id',
+            'p.name as party_name',
         ])->orderBy('je.entry_date')->orderBy('je.number')->orderBy('jl.position')
             ->paginate(50);
 
