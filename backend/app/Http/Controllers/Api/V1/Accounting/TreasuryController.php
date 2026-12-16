@@ -278,7 +278,10 @@ class TreasuryController extends Controller
     public function post(Request $request, int $document, BusinessSequenceService $sequences, AccountingPeriodService $periods): JsonResponse
     {
         $businessId = (int) $request->attributes->get('current_business')->id;
-        $record = DB::transaction(function () use ($businessId, $document, $sequences, $periods): TreasuryDocument {
+        $business = $request->attributes->get('current_business');
+        $baseCurrency = strtoupper($business->base_currency ?: 'IRR');
+
+        $record = DB::transaction(function () use ($businessId, $baseCurrency, $document, $sequences, $periods): TreasuryDocument {
             $targetDate = TreasuryDocument::query()->where('business_id', $businessId)->whereKey($document)->value('document_date');
             $periods->assertOpen($businessId, (string) $targetDate);
             $record = TreasuryDocument::query()->where('business_id', $businessId)
@@ -288,9 +291,9 @@ class TreasuryController extends Controller
             }
 
             $cashAccount = BusinessCashAccount::query()->where('business_id', $businessId)
-                ->where('is_active', true)->lockForUpdate()->find($record->cash_account_id);
-            if (! $cashAccount) {
-                abort(response()->json(['error' => ['code' => 'CASH_ACCOUNT_NOT_FOUND', 'message' => 'صندوق یا بانک غیرفعال است.']], 409));
+                ->where('is_active', true)->with('account')->lockForUpdate()->find($record->cash_account_id);
+            if (! $cashAccount || ! $cashAccount->account) {
+                abort(response()->json(['error' => ['code' => 'CASH_ACCOUNT_NOT_FOUND', 'message' => 'صندوق یا بانک فعال پیدا نشد.']], 409));
             }
 
             [$model, $invoiceType, $counterCode] = $this->invoiceConfig($record->type);
@@ -303,18 +306,31 @@ class TreasuryController extends Controller
                 abort(response()->json(['error' => ['code' => 'INVOICE_NOT_FOUND', 'message' => 'فاکتور یا مانده معتبر برای تسویه پیدا نشد.']], 409));
             }
 
+            $documentCurrency = strtoupper($record->currency_code ?: $baseCurrency);
+            if ($openingAllocations->isNotEmpty() && $documentCurrency !== $baseCurrency) {
+                abort(response()->json(['error' => ['code' => 'OPENING_BALANCE_BASE_CURRENCY_ONLY', 'message' => 'تسویه مانده افتتاحیه فقط با ارز پایه مجاز است.']], 409));
+            }
+
+            $partyAmountCents = 0;
             foreach ($invoiceAllocations as $allocation) {
                 $invoice = $invoices->get((int) $allocation->invoice_id);
-                $settled = DB::table('treasury_allocations')
+                if (strtoupper($invoice->currency_code ?: $baseCurrency) !== $documentCurrency) {
+                    abort(response()->json(['error' => ['code' => 'TREASURY_INVOICE_CURRENCY_MISMATCH', 'message' => 'ارز سند دریافت یا پرداخت با ارز فاکتور یکسان نیست.']], 409));
+                }
+
+                $settledForeign = DB::table('treasury_allocations')
                     ->join('treasury_documents', 'treasury_documents.id', '=', 'treasury_allocations.treasury_document_id')
                     ->where('treasury_allocations.business_id', $businessId)
                     ->where('treasury_allocations.invoice_type', $invoiceType)
                     ->where('treasury_allocations.invoice_id', $invoice->id)
                     ->where('treasury_documents.status', 'posted')
-                    ->sum('treasury_allocations.amount');
-                if ($this->toCents($settled) + $this->toCents($allocation->amount) > $this->toCents($invoice->grand_total)) {
-                    abort(response()->json(['error' => ['code' => 'INVOICE_ALREADY_SETTLED', 'message' => 'مبلغ تخصیص‌یافته از مانده فاکتور بیشتر است.']], 409));
+                    ->sum('treasury_allocations.foreign_amount');
+                $invoiceForeignTotal = (float) ($invoice->foreign_grand_total ?? $invoice->grand_total);
+                if ($this->toCents($settledForeign) + $this->toCents($allocation->foreign_amount) > $this->toCents($invoiceForeignTotal)) {
+                    abort(response()->json(['error' => ['code' => 'INVOICE_ALREADY_SETTLED', 'message' => 'مبلغ تخصیص‌یافته از مانده ارزی فاکتور بیشتر است.']], 409));
                 }
+
+                $partyAmountCents += $this->toCents($allocation->amount);
             }
 
             if ($openingAllocations->isNotEmpty()) {
@@ -333,14 +349,15 @@ class TreasuryController extends Controller
                     || $this->toCents($settledOpening) + $newOpeningAmount > $this->toCents($party->opening_balance)) {
                     abort(response()->json(['error' => ['code' => 'OPENING_BALANCE_ALREADY_SETTLED', 'message' => 'مبلغ تخصیص‌یافته از مانده افتتاحیه طرف‌حساب بیشتر است.']], 409));
                 }
+                $partyAmountCents += $newOpeningAmount;
             }
 
-            $allocationTotal = $record->allocations->sum(fn ($allocation) => $this->toCents($allocation->amount));
-            if ($allocationTotal !== $this->toCents($record->amount)) {
-                abort(response()->json(['error' => ['code' => 'ALLOCATION_TOTAL_MISMATCH', 'message' => 'جمع تخصیص‌ها با مبلغ سند برابر نیست.']], 409));
+            $allocationForeignTotal = $record->allocations->sum(fn ($allocation) => $this->toCents($allocation->foreign_amount));
+            if ($allocationForeignTotal !== $this->toCents($record->foreign_amount)) {
+                abort(response()->json(['error' => ['code' => 'ALLOCATION_TOTAL_MISMATCH', 'message' => 'جمع تخصیص‌های ارزی با مبلغ ارزی سند برابر نیست.']], 409));
             }
 
-            $amountCents = $this->toCents($record->amount);
+            $cashAmountCents = $this->toCents($record->amount);
             if ($record->type === 'payment') {
                 $available = DB::table('journal_entry_lines')
                     ->join('journal_entries', 'journal_entries.id', '=', 'journal_entry_lines.journal_entry_id')
@@ -349,19 +366,25 @@ class TreasuryController extends Controller
                     ->where('journal_entry_lines.business_account_id', $cashAccount->business_account_id)
                     ->selectRaw('COALESCE(SUM(journal_entry_lines.debit - journal_entry_lines.credit), 0) as balance')
                     ->value('balance');
-                if ($this->toCents($available) < $amountCents) {
+                if ($this->toCents($available) < $cashAmountCents) {
                     abort(response()->json(['error' => ['code' => 'INSUFFICIENT_CASH_BALANCE', 'message' => 'مانده صندوق یا بانک برای این پرداخت کافی نیست.']], 409));
                 }
             }
 
+            $delta = $cashAmountCents - $partyAmountCents;
+            $requiredCodes = [$cashAccount->account->code, $counterCode];
+            if ($delta !== 0) {
+                $requiredCodes[] = ($record->type === 'receipt' && $delta > 0) || ($record->type === 'payment' && $delta < 0)
+                    ? '4300'
+                    : '5400';
+            }
             $accounting = BusinessAccount::query()->where('business_id', $businessId)
-                ->whereIn('code', [$cashAccount->account?->code, $counterCode])
+                ->whereIn('code', array_unique($requiredCodes))
                 ->where('is_active', true)->where('allow_posting', true)->get()->keyBy('code');
-            if (! $cashAccount->account || $accounting->count() !== 2) {
-                abort(response()->json(['error' => ['code' => 'ACCOUNTING_SETUP_INCOMPLETE', 'message' => 'حساب صندوق/بانک یا حساب طرف‌حساب فعال نیست.']], 409));
+            if ($accounting->count() !== count(array_unique($requiredCodes))) {
+                abort(response()->json(['error' => ['code' => 'ACCOUNTING_SETUP_INCOMPLETE', 'message' => 'حساب صندوق/بانک، حساب طرف‌حساب یا حساب سود و زیان تسعیر ارز فعال نیست.']], 409));
             }
 
-            $amount = $this->toMoney($this->toCents($record->amount));
             $entry = JournalEntry::create([
                 'business_id' => $businessId,
                 'number' => $sequences->next($businessId, 'journal'),
@@ -373,22 +396,64 @@ class TreasuryController extends Controller
                 'posted_at' => now(),
             ]);
 
-            $cashLine = [
+            $baseAmount = $this->toMoney($cashAmountCents);
+            $foreignAmount = $record->foreign_amount ?: $record->amount;
+            $entry->lines()->create([
                 'business_account_id' => $accounting->get($cashAccount->account->code)->id,
                 'party_id' => null,
                 'description' => $record->type === 'receipt' ? 'افزایش موجودی صندوق/بانک' : 'کاهش موجودی صندوق/بانک',
-                'debit' => $record->type === 'receipt' ? $amount : '0.00',
-                'credit' => $record->type === 'payment' ? $amount : '0.00',
-            ];
-            $partyLine = [
-                'business_account_id' => $accounting->get($counterCode)->id,
-                'party_id' => $record->party_id,
-                'description' => $record->type === 'receipt' ? 'تسویه حساب دریافتنی مشتری' : 'تسویه حساب پرداختنی تأمین‌کننده',
-                'debit' => $record->type === 'payment' ? $amount : '0.00',
-                'credit' => $record->type === 'receipt' ? $amount : '0.00',
-            ];
-            $entry->lines()->create($cashLine);
-            $entry->lines()->create($partyLine);
+                'currency_code' => $documentCurrency,
+                'exchange_rate' => $record->exchange_rate ?: '1.0000000000',
+                'foreign_debit' => $record->type === 'receipt' ? $foreignAmount : '0.00',
+                'foreign_credit' => $record->type === 'payment' ? $foreignAmount : '0.00',
+                'debit' => $record->type === 'receipt' ? $baseAmount : '0.00',
+                'credit' => $record->type === 'payment' ? $baseAmount : '0.00',
+            ]);
+
+            foreach ($record->allocations as $allocation) {
+                $allocationCurrency = $baseCurrency;
+                $allocationRate = '1.0000000000';
+                if ($allocation->invoice_type === $invoiceType) {
+                    $invoice = $invoices->get((int) $allocation->invoice_id);
+                    $allocationCurrency = strtoupper($invoice->currency_code ?: $baseCurrency);
+                    $allocationRate = $invoice->exchange_rate ?: '1.0000000000';
+                }
+                $allocationBase = $this->toMoney($this->toCents($allocation->amount));
+                $allocationForeign = $allocation->foreign_amount ?: $allocation->amount;
+                $entry->lines()->create([
+                    'business_account_id' => $accounting->get($counterCode)->id,
+                    'party_id' => $record->party_id,
+                    'description' => $record->type === 'receipt' ? 'تسویه حساب دریافتنی طرف‌حساب' : 'تسویه حساب پرداختنی طرف‌حساب',
+                    'currency_code' => $allocationCurrency,
+                    'exchange_rate' => $allocationRate,
+                    'foreign_debit' => $record->type === 'payment' ? $allocationForeign : '0.00',
+                    'foreign_credit' => $record->type === 'receipt' ? $allocationForeign : '0.00',
+                    'debit' => $record->type === 'payment' ? $allocationBase : '0.00',
+                    'credit' => $record->type === 'receipt' ? $allocationBase : '0.00',
+                ]);
+            }
+
+            if ($delta !== 0) {
+                $isGain = ($record->type === 'receipt' && $delta > 0) || ($record->type === 'payment' && $delta < 0);
+                $fxAmount = $this->toMoney(abs($delta));
+                $entry->lines()->create([
+                    'business_account_id' => $accounting->get($isGain ? '4300' : '5400')->id,
+                    'party_id' => null,
+                    'description' => $isGain ? 'سود تحقق‌یافته تسعیر ارز' : 'زیان تحقق‌یافته تسعیر ارز',
+                    'currency_code' => $baseCurrency,
+                    'exchange_rate' => '1.0000000000',
+                    'foreign_debit' => $isGain ? '0.00' : $fxAmount,
+                    'foreign_credit' => $isGain ? $fxAmount : '0.00',
+                    'debit' => $isGain ? '0.00' : $fxAmount,
+                    'credit' => $isGain ? $fxAmount : '0.00',
+                ]);
+            }
+
+            $debit = $this->toCents($entry->lines()->sum('debit'));
+            $credit = $this->toCents($entry->lines()->sum('credit'));
+            if ($debit !== $credit) {
+                abort(response()->json(['error' => ['code' => 'TREASURY_JOURNAL_UNBALANCED', 'message' => 'سند حسابداری دریافت یا پرداخت تراز نیست؛ عملیات لغو شد.']], 409));
+            }
 
             $record->update(['status' => 'posted', 'posted_at' => now()]);
             return $record->fresh()->load(['party:id,name', 'cashAccount:id,name,type', 'allocations']);
