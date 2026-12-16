@@ -2,7 +2,7 @@
 
 namespace App\Services\Accounting;
 
-use App\Models\JournalEntry;
+use App\Models\BusinessMembership;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Http\Request;
@@ -12,7 +12,19 @@ class AccountingAccessService
 {
     private function selectedIds(Request $request, string $resource): ?array
     {
-        $membership = $request->attributes->get('business_membership');
+        $membership = $request->attributes->get('accounting_access_membership');
+        if (! $membership) {
+            $businessId = $request->attributes->get('current_business')?->id;
+            $customerId = $request->user()?->getAuthIdentifier();
+            $membership = ($businessId && $customerId)
+                ? BusinessMembership::query()
+                    ->where('business_id', (int) $businessId)
+                    ->where('customer_id', (int) $customerId)
+                    ->where('status', 'active')
+                    ->first()
+                : $request->attributes->get('business_membership');
+            $request->attributes->set('accounting_access_membership', $membership);
+        }
         if (! $membership || in_array($membership->role, ['owner', 'admin'], true)) {
             return null;
         }
