@@ -82,6 +82,15 @@ class AccountingJournalWorkflowTest extends TestCase
 
         $entryId = $created->json('data.id');
 
+        $updatedPayload = $payload;
+        $updatedPayload['description'] = 'پیش‌نویس ویرایش‌شده';
+        $updatedPayload['lines'][0]['debit'] = 130000;
+        $updatedPayload['lines'][1]['credit'] = 130000;
+        $this->withToken($token)->withHeaders($headers)
+            ->patchJson('/api/v1/accounting/journal-entries/'.$entryId, $updatedPayload)
+            ->assertOk()
+            ->assertJsonPath('data.description', 'پیش‌نویس ویرایش‌شده');
+
         $this->withToken($token)->withHeaders($headers)
             ->getJson('/api/v1/accounting/trial-balance')
             ->assertOk()
@@ -112,8 +121,8 @@ class AccountingJournalWorkflowTest extends TestCase
         $this->withToken($token)->withHeaders($headers)
             ->getJson('/api/v1/accounting/trial-balance')
             ->assertOk()
-            ->assertJsonPath('summary.total_debit', '125000.00')
-            ->assertJsonPath('summary.total_credit', '125000.00');
+            ->assertJsonPath('summary.total_debit', '130000.00')
+            ->assertJsonPath('summary.total_credit', '130000.00');
 
         $this->withToken($token)->withHeaders($headers)
             ->postJson('/api/v1/accounting/journal-entries/'.$entryId.'/post')
