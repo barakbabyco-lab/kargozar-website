@@ -101,6 +101,85 @@ class ReportsController extends Controller
         ]);
     }
 
+    public function partyBalances(Request $request): JsonResponse
+    {
+        $businessId = (int) $request->attributes->get('current_business')->id;
+        [, $to] = $this->dateRange($request);
+
+        $rows = DB::table('accounting_v2_parties as p')
+            ->leftJoin('accounting_v2_journal_lines as jl', function (JoinClause $join): void {
+                $join->on('jl.party_id', '=', 'p.id')->on('jl.business_id', '=', 'p.business_id');
+            })
+            ->leftJoin('accounting_v2_accounts as a', function (JoinClause $join): void {
+                $join->on('a.id', '=', 'jl.account_id')->on('a.business_id', '=', 'jl.business_id');
+            })
+            ->leftJoin('accounting_v2_journal_entries as je', function (JoinClause $join) use ($to): void {
+                $join->on('je.id', '=', 'jl.journal_entry_id')
+                    ->on('je.business_id', '=', 'jl.business_id')
+                    ->whereIn('je.status', ['posted', 'reversed'])
+                    ->when($to, fn ($q) => $q->whereDate('je.entry_date', '<=', $to));
+            })
+            ->where('p.business_id', $businessId)
+            ->groupBy('p.id', 'p.code', 'p.name', 'p.kind')
+            ->orderBy('p.code')
+            ->get([
+                'p.id', 'p.code', 'p.name', 'p.kind',
+                DB::raw("COALESCE(SUM(CASE WHEN je.id IS NOT NULL AND a.code = '1200' THEN jl.debit - jl.credit ELSE 0 END), 0) as receivable_balance"),
+                DB::raw("COALESCE(SUM(CASE WHEN je.id IS NOT NULL AND a.code = '2100' THEN jl.credit - jl.debit ELSE 0 END), 0) as payable_balance"),
+            ])
+            ->map(function (object $row): object {
+                $row->receivable_balance = round((float) $row->receivable_balance, 2);
+                $row->payable_balance = round((float) $row->payable_balance, 2);
+                return $row;
+            });
+
+        return response()->json(['data' => $rows, 'as_of' => $to]);
+    }
+
+    public function partyLedger(Request $request, int $party): JsonResponse
+    {
+        $businessId = (int) $request->attributes->get('current_business')->id;
+        [$from, $to] = $this->dateRange($request);
+        $record = \App\Models\AccountingV2\Party::query()->where('business_id', $businessId)->findOrFail($party);
+
+        $base = DB::table('accounting_v2_journal_lines as jl')
+            ->join('accounting_v2_journal_entries as je', function (JoinClause $join): void {
+                $join->on('je.id', '=', 'jl.journal_entry_id')->on('je.business_id', '=', 'jl.business_id');
+            })
+            ->join('accounting_v2_accounts as a', function (JoinClause $join): void {
+                $join->on('a.id', '=', 'jl.account_id')->on('a.business_id', '=', 'jl.business_id');
+            })
+            ->where('jl.business_id', $businessId)
+            ->where('jl.party_id', $record->id)
+            ->whereIn('a.code', ['1200', '2100'])
+            ->whereIn('je.status', ['posted', 'reversed']);
+
+        $opening = (clone $base)->when($from, fn ($q) => $q->whereDate('je.entry_date', '<', $from))
+            ->selectRaw("COALESCE(SUM(CASE WHEN a.code = '1200' THEN jl.debit - jl.credit ELSE 0 END),0) as receivable")
+            ->selectRaw("COALESCE(SUM(CASE WHEN a.code = '2100' THEN jl.credit - jl.debit ELSE 0 END),0) as payable")
+            ->first();
+
+        $query = (clone $base)
+            ->when($from, fn ($q) => $q->whereDate('je.entry_date', '>=', $from))
+            ->when($to, fn ($q) => $q->whereDate('je.entry_date', '<=', $to));
+
+        $rows = $query->select([
+            'je.number as journal_number', 'je.entry_date', 'je.description as journal_description',
+            'a.code as account_code', 'a.name as account_name', 'jl.debit', 'jl.credit',
+            'jl.description as line_description',
+        ])->orderBy('je.entry_date')->orderBy('je.number')->orderBy('jl.position')->paginate(50);
+
+        return response()->json([
+            'party' => $record,
+            'opening' => [
+                'receivable' => round((float) ($opening->receivable ?? 0), 2),
+                'payable' => round((float) ($opening->payable ?? 0), 2),
+            ],
+            'data' => $rows,
+            'filters' => ['from' => $from, 'to' => $to],
+        ]);
+    }
+
     public function accountLedger(Request $request, int $account): JsonResponse
     {
         $businessId = (int) $request->attributes->get('current_business')->id;
