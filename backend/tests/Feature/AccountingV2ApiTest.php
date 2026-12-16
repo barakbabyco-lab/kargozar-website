@@ -234,14 +234,19 @@ class AccountingV2ApiTest extends TestCase
         ]);
 
         $warehouse = app(\App\Services\AccountingV2\WarehouseBootstrapService::class)->defaultWarehouse($this->business->id);
-        \App\Models\AccountingV2\InventoryBalance::query()->create([
-            'business_id' => $this->business->id,
-            'warehouse_id' => $warehouse->id,
-            'item_id' => $item->id,
-            'quantity' => 10,
-            'average_unit_cost' => 60000,
-            'total_value' => 600000,
-        ]);
+        $opening = $this->withHeaders($this->businessHeaders())
+            ->postJson('/api/v1/accounting-v2/inventory-adjustments', [
+                'warehouse_id' => $warehouse->id,
+                'adjustment_date' => '2026-12-16',
+                'kind' => 'opening',
+                'description' => 'موجودی افتتاحیه آزمایشی',
+                'lines' => [['item_id' => $item->id, 'quantity' => 10, 'unit_cost' => 60000]],
+            ])
+            ->assertCreated();
+        $this->withHeaders($this->businessHeaders())
+            ->postJson('/api/v1/accounting-v2/inventory-adjustments/'.$opening->json('data.id').'/issue')
+            ->assertOk()
+            ->assertJsonPath('data.status', 'issued');
 
         $created = $this->withHeaders($this->businessHeaders())
             ->postJson('/api/v1/accounting-v2/sales-invoices', [
@@ -284,13 +289,13 @@ class AccountingV2ApiTest extends TestCase
         $this->withHeaders($this->businessHeaders())
             ->getJson('/api/v1/accounting-v2/journal-entries')
             ->assertOk()
-            ->assertJsonCount(1, 'data.data');
+            ->assertJsonCount(2, 'data.data');
 
         $trialBalanceResponse = $this->withHeaders($this->businessHeaders())
             ->getJson('/api/v1/accounting-v2/reports/trial-balance')
             ->assertOk();
-        $trialBalanceResponse->assertJsonPath('totals.debit', 339000)
-            ->assertJsonPath('totals.credit', 339000);
+        $trialBalanceResponse->assertJsonPath('totals.debit', 939000)
+            ->assertJsonPath('totals.credit', 939000);
 
         $this->withHeaders($this->businessHeaders())
             ->getJson('/api/v1/accounting-v2/reports/income-statement')
