@@ -384,6 +384,11 @@ class AccountingV2ApiTest extends TestCase
         ]);
         app(\App\Services\AccountingV2\InventoryAdjustmentService::class)->issue($this->business->id, $opening->id);
 
+        $this->withHeaders($this->businessHeaders())
+            ->get('/api/v1/accounting-v2/inventory-adjustments/'.$opening->id.'/print')
+            ->assertOk()
+            ->assertSee('موجودی افتتاحیه');
+
         $decrease = app(\App\Services\AccountingV2\InventoryAdjustmentService::class)->createDraft($this->business->id, [
             'warehouse_id' => $warehouse->id,
             'adjustment_date' => '2026-12-17',
