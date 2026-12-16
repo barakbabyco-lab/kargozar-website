@@ -73,6 +73,33 @@ class AccountingTreasuryTest extends TestCase
         $this->assertDatabaseHas('journal_entry_lines',['journal_entry_id'=>$openingEntry->id,'business_account_id'=>$cashGlId,'debit'=>'5000.00']);
         $this->assertDatabaseHas('journal_entry_lines',['journal_entry_id'=>$openingEntry->id,'business_account_id'=>$equityAccountId,'credit'=>'5000.00']);
 
+        $secondCash = $this->withToken($token)->withHeaders($headers)->postJson('/api/v1/accounting/cash-accounts', [
+            'name' => 'صندوق مقصد انتقال',
+            'type' => 'cash',
+            'opening_balance' => 0,
+        ])->assertCreated();
+        $secondCashId = $secondCash->json('data.id');
+        $secondGlId = DB::table('business_cash_accounts')->where('id', $secondCashId)->value('business_account_id');
+        $transfer = $this->withToken($token)->withHeaders($headers)->postJson('/api/v1/accounting/cash-transfers', [
+            'from_cash_account_id' => $cashId,
+            'to_cash_account_id' => $secondCashId,
+            'transfer_date' => now()->toDateString(),
+            'amount' => 1000,
+            'reference' => 'TR-001',
+        ])->assertCreated()->assertJsonPath('data.status', 'draft');
+        $transferId = $transfer->json('data.id');
+        $this->withToken($token)->withHeaders($headers)
+            ->postJson('/api/v1/accounting/cash-transfers/'.$transferId.'/post')
+            ->assertOk()->assertJsonPath('data.status', 'posted');
+        $fromBalance = (float) DB::table('journal_entry_lines')->join('journal_entries','journal_entries.id','=','journal_entry_lines.journal_entry_id')
+            ->where('journal_entries.business_id',$business->id)->where('journal_entries.status','posted')
+            ->where('journal_entry_lines.business_account_id',$cashGlId)->selectRaw('SUM(debit-credit) as balance')->value('balance');
+        $toBalance = (float) DB::table('journal_entry_lines')->join('journal_entries','journal_entries.id','=','journal_entry_lines.journal_entry_id')
+            ->where('journal_entries.business_id',$business->id)->where('journal_entries.status','posted')
+            ->where('journal_entry_lines.business_account_id',$secondGlId)->selectRaw('SUM(debit-credit) as balance')->value('balance');
+        $this->assertSame(4000.0, $fromBalance);
+        $this->assertSame(1000.0, $toBalance);
+
         $sale = $this->withToken($token)->withHeaders($headers)->postJson('/api/v1/accounting/sales-invoices', [
             'party_id'=>$party->id,'invoice_date'=>now()->toDateString(),
             'lines'=>[['item_id'=>$service->id,'quantity'=>1,'unit_price'=>1000]],
