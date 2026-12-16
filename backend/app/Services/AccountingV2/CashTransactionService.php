@@ -149,4 +149,76 @@ class CashTransactionService
             return $transaction->load(['cashAccount', 'relatedCashAccount', 'party', 'journalEntry']);
         }, 3);
     }
+    public function reverse(int $businessId, int $transactionId, string $reversalDate): CashTransaction
+    {
+        return DB::transaction(function () use ($businessId, $transactionId, $reversalDate): CashTransaction {
+            $transaction = CashTransaction::query()->where('business_id', $businessId)
+                ->lockForUpdate()->findOrFail($transactionId);
+
+            if ($transaction->status === 'reversed') {
+                return $transaction->load(['cashAccount', 'relatedCashAccount', 'party', 'journalEntry']);
+            }
+
+            $original = JournalEntry::query()->where('business_id', $businessId)
+                ->with('lines')->lockForUpdate()->findOrFail($transaction->journal_entry_id);
+            $cashAccount = CashAccount::query()->where('business_id', $businessId)
+                ->lockForUpdate()->findOrFail($transaction->cash_account_id);
+            $related = $transaction->related_cash_account_id
+                ? CashAccount::query()->where('business_id', $businessId)->lockForUpdate()->findOrFail($transaction->related_cash_account_id)
+                : null;
+            $amount = (float) $transaction->amount;
+
+            if (in_array($transaction->type, ['receipt', 'transfer'], true)) {
+                $balanceAccount = $transaction->type === 'transfer' ? $related : $cashAccount;
+                if ((float) $balanceAccount->current_balance + 0.0001 < $amount) {
+                    throw ValidationException::withMessages([
+                        'transaction' => 'موجودی فعلی حساب برای برگشت این عملیات کافی نیست.',
+                    ]);
+                }
+            }
+
+            if ($transaction->type === 'receipt') {
+                $cashAccount->current_balance = round((float) $cashAccount->current_balance - $amount, 2);
+                $cashAccount->save();
+            } elseif ($transaction->type === 'payment') {
+                $cashAccount->current_balance = round((float) $cashAccount->current_balance + $amount, 2);
+                $cashAccount->save();
+            } else {
+                $related->current_balance = round((float) $related->current_balance - $amount, 2);
+                $related->save();
+                $cashAccount->current_balance = round((float) $cashAccount->current_balance + $amount, 2);
+                $cashAccount->save();
+            }
+
+            $journal = JournalEntry::query()->create([
+                'business_id' => $businessId,
+                'number' => $this->sequences->next($businessId, 'journal'),
+                'entry_date' => $reversalDate,
+                'source_type' => 'cash_'.$transaction->type.'_reversal',
+                'source_id' => $transaction->id,
+                'reversal_of_id' => $original->id,
+                'status' => 'posted',
+                'description' => 'برگشت عملیات خزانه شماره '.$transaction->number,
+                'posted_at' => now(),
+            ]);
+
+            foreach ($original->lines as $index => $line) {
+                $journal->lines()->create([
+                    'business_id' => $businessId,
+                    'account_id' => $line->account_id,
+                    'party_id' => $line->party_id,
+                    'position' => $index + 1,
+                    'debit' => $line->credit,
+                    'credit' => $line->debit,
+                    'description' => 'برگشت: '.($line->description ?: ''),
+                ]);
+            }
+
+            $original->forceFill(['status' => 'reversed'])->save();
+            $transaction->forceFill(['status' => 'reversed'])->save();
+
+            return $transaction->load(['cashAccount', 'relatedCashAccount', 'party', 'journalEntry']);
+        }, 3);
+    }
+
 }
