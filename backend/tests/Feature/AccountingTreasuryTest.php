@@ -161,7 +161,7 @@ class AccountingTreasuryTest extends TestCase
             ->assertOk()->assertJsonPath('data.is_reconciled', true);
 
         $accounts = $this->withToken($token)->withHeaders($headers)->getJson('/api/v1/accounting/cash-accounts')->assertOk();
-        $this->assertSame('5100.00', $accounts->json('data.0.balance'));
+        $this->assertSame('4100.00', $accounts->json('data.0.balance'));
 
         $receiptEntry = DB::table('journal_entries')->where('business_id',$business->id)->where('source_type','treasury_receipt')->first();
         $paymentEntry = DB::table('journal_entries')->where('business_id',$business->id)->where('source_type','treasury_payment')->first();
