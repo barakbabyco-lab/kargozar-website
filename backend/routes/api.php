@@ -120,6 +120,7 @@ Route::prefix('v1')->group(function (): void {
             Route::post('periods', [AccountingV2PeriodController::class, 'store']);
             Route::post('periods/{period}/close', [AccountingV2PeriodController::class, 'close']);
             Route::post('periods/{period}/reopen', [AccountingV2PeriodController::class, 'reopen']);
+            Route::get('reports/tax-summary', [AccountingV2ReportsController::class, 'taxSummary']);
             Route::get('reports/trial-balance', [AccountingV2ReportsController::class, 'trialBalance']);
             Route::get('reports/income-statement', [AccountingV2ReportsController::class, 'incomeStatement']);
             Route::get('reports/balance-sheet', [AccountingV2ReportsController::class, 'balanceSheet']);
