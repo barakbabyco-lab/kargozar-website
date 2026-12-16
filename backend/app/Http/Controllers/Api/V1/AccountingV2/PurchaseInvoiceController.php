@@ -56,6 +56,7 @@ class PurchaseInvoiceController extends Controller
     public function update(Request $request, int $invoice, PurchaseInvoiceDraftService $drafts): JsonResponse
     {
         $businessId = (int) $request->attributes->get('current_business')->id;
+        $taxEnabled = (bool) data_get($request->attributes->get('current_business')->settings, 'tax_enabled', true);
         if (! app(AccessService::class)->canOverrideItemPricing($request)) {
             foreach ((array) $request->input('lines', []) as $line) {
                 $item = Item::query()->where('business_id', $businessId)->find($line['item_id'] ?? 0);
@@ -63,7 +64,7 @@ class PurchaseInvoiceController extends Controller
                     continue;
                 }
                 $priceChanged = isset($line['unit_price']) && abs((float) $line['unit_price'] - (float) $item->purchase_price) > 0.0001;
-                $taxChanged = isset($line['tax_rate']) && abs((float) $line['tax_rate'] - (float) $item->tax_rate) > 0.0001;
+                $taxChanged = $taxEnabled && isset($line['tax_rate']) && abs((float) $line['tax_rate'] - (float) $item->tax_rate) > 0.0001;
                 if ($priceChanged || $taxChanged) {
                     return response()->json(['error' => ['code' => 'PRICE_OVERRIDE_FORBIDDEN', 'message' => 'فقط مالک، مدیر یا کاربر دارای مجوز می‌تواند قیمت/مالیات پیش‌فرض خرید را تغییر دهد.']], 403);
                 }
@@ -94,6 +95,7 @@ class PurchaseInvoiceController extends Controller
     public function store(Request $request, PurchaseInvoiceDraftService $drafts): JsonResponse
     {
         $businessId = (int) $request->attributes->get('current_business')->id;
+        $taxEnabled = (bool) data_get($request->attributes->get('current_business')->settings, 'tax_enabled', true);
         if (! app(AccessService::class)->canOverrideItemPricing($request)) {
             foreach ((array) $request->input('lines', []) as $line) {
                 $item = Item::query()->where('business_id', $businessId)->find($line['item_id'] ?? 0);
@@ -101,7 +103,7 @@ class PurchaseInvoiceController extends Controller
                     continue;
                 }
                 $priceChanged = isset($line['unit_price']) && abs((float) $line['unit_price'] - (float) $item->purchase_price) > 0.0001;
-                $taxChanged = isset($line['tax_rate']) && abs((float) $line['tax_rate'] - (float) $item->tax_rate) > 0.0001;
+                $taxChanged = $taxEnabled && isset($line['tax_rate']) && abs((float) $line['tax_rate'] - (float) $item->tax_rate) > 0.0001;
                 if ($priceChanged || $taxChanged) {
                     return response()->json(['error' => ['code' => 'PRICE_OVERRIDE_FORBIDDEN', 'message' => 'فقط مالک، مدیر یا کاربر دارای مجوز می‌تواند قیمت/مالیات پیش‌فرض خرید را تغییر دهد.']], 403);
                 }
