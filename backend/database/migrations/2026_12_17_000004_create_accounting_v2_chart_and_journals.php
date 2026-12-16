@@ -24,7 +24,7 @@ return new class extends Migration
             $table->unique(['business_id', 'code']);
             $table->unique(['business_id', 'id']);
             $table->foreign(['business_id', 'parent_id'], 'acct_v2_account_parent_fk')
-                ->references(['business_id', 'id'])->on('accounting_v2_accounts')->nullOnDelete();
+                ->references(['business_id', 'id'])->on('accounting_v2_accounts')->restrictOnDelete();
             $table->index(['business_id', 'category', 'is_active']);
         });
 
