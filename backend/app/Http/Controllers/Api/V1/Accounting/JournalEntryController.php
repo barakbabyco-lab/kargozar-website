@@ -139,6 +139,78 @@ class JournalEntryController extends Controller
         return response()->json(['data' => $record]);
     }
 
+    public function update(Request $request, int $entry, AccountingPeriodService $periods): JsonResponse
+    {
+        $validated = $request->validate([
+            'entry_date' => ['required', 'date'],
+            'description' => ['nullable', 'string', 'max:5000'],
+            'lines' => ['required', 'array', 'min:2', 'max:200'],
+            'lines.*.account_id' => ['required', 'integer', 'min:1'],
+            'lines.*.party_id' => ['nullable', 'integer', 'min:1'],
+            'lines.*.description' => ['nullable', 'string', 'max:500'],
+            'lines.*.debit' => ['required', 'numeric', 'min:0', 'max:999999999999999999'],
+            'lines.*.credit' => ['required', 'numeric', 'min:0', 'max:999999999999999999'],
+        ]);
+
+        $businessId = (int) $request->attributes->get('current_business')->id;
+        $accountIds = collect($validated['lines'])->pluck('account_id')->unique()->values();
+        $accounts = BusinessAccount::query()->where('business_id', $businessId)
+            ->where('is_active', true)->where('allow_posting', true)
+            ->whereIn('id', $accountIds)->get()->keyBy('id');
+        if ($accounts->count() !== $accountIds->count()) {
+            return response()->json(['error' => ['code' => 'ACCOUNT_NOT_FOUND', 'message' => 'یکی از حساب‌ها در این کسب‌وکار وجود ندارد یا اجازه ثبت ندارد.']], 422);
+        }
+
+        $partyIds = collect($validated['lines'])->pluck('party_id')->filter()->unique()->values();
+        if ($partyIds->isNotEmpty()) {
+            $validParties = BusinessParty::query()->where('business_id', $businessId)->whereIn('id', $partyIds)->count();
+            if ($validParties !== $partyIds->count()) {
+                return response()->json(['error' => ['code' => 'PARTY_NOT_FOUND', 'message' => 'یکی از طرف‌حساب‌ها متعلق به این کسب‌وکار نیست.']], 422);
+            }
+        }
+
+        $debitTotal = 0;
+        $creditTotal = 0;
+        foreach ($validated['lines'] as $line) {
+            $debit = (int) round((float) $line['debit'] * 100);
+            $credit = (int) round((float) $line['credit'] * 100);
+            if (($debit > 0 && $credit > 0) || ($debit === 0 && $credit === 0)) {
+                return response()->json(['error' => ['code' => 'INVALID_JOURNAL_LINE', 'message' => 'هر ردیف سند باید فقط در یک طرف و با مبلغ بیشتر از صفر ثبت شود.']], 422);
+            }
+            $debitTotal += $debit;
+            $creditTotal += $credit;
+        }
+        if ($debitTotal !== $creditTotal) {
+            return response()->json(['error' => ['code' => 'JOURNAL_NOT_BALANCED', 'message' => 'جمع بدهکار و بستانکار سند باید برابر باشد.']], 422);
+        }
+
+        $record = DB::transaction(function () use ($businessId, $entry, $validated, $accounts, $periods): JournalEntry {
+            $journal = JournalEntry::query()->where('business_id', $businessId)->lockForUpdate()->findOrFail($entry);
+            if ($journal->status !== 'draft' || $journal->source_type !== 'manual') {
+                abort(response()->json(['error' => ['code' => 'JOURNAL_NOT_EDITABLE', 'message' => 'فقط پیش‌نویس سند دستی قابل ویرایش است.']], 409));
+            }
+            $periods->assertOpen($businessId, $validated['entry_date']);
+            $journal->update([
+                'entry_date' => $validated['entry_date'],
+                'description' => $validated['description'] ?? null,
+            ]);
+            $journal->lines()->delete();
+            foreach ($validated['lines'] as $line) {
+                $journal->lines()->create([
+                    'business_account_id' => $accounts->get($line['account_id'])->id,
+                    'party_id' => $line['party_id'] ?? null,
+                    'description' => $line['description'] ?? null,
+                    'debit' => number_format(round((float) $line['debit'], 2), 2, '.', ''),
+                    'credit' => number_format(round((float) $line['credit'], 2), 2, '.', ''),
+                ]);
+            }
+
+            return $journal->fresh()->load('lines.account:id,code,name');
+        });
+
+        return response()->json(['data' => $record]);
+    }
+
     public function transition(Request $request, int $entry): JsonResponse
     {
         $validated = $request->validate(['status' => ['required', 'in:temporary,approved']]);
