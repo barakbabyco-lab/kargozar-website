@@ -44,6 +44,7 @@ class JournalEntryController extends Controller
         $validated = $request->validate([
             'entry_date' => ['required', 'date'],
             'description' => ['nullable', 'string', 'max:5000'],
+            'status' => ['sometimes', 'in:draft,posted'],
             'lines' => ['required', 'array', 'min:2', 'max:200'],
             'lines.*.account_id' => ['required', 'integer', 'min:1'],
             'lines.*.party_id' => ['nullable', 'integer', 'min:1'],
@@ -53,6 +54,7 @@ class JournalEntryController extends Controller
         ]);
 
         $businessId = (int) $request->attributes->get('current_business')->id;
+        $status = $validated['status'] ?? 'posted';
         $accountIds = collect($validated['lines'])->pluck('account_id')->unique()->values();
         $accounts = BusinessAccount::query()->where('business_id', $businessId)
             ->where('is_active', true)->where('allow_posting', true)
@@ -84,18 +86,18 @@ class JournalEntryController extends Controller
             return response()->json(['error' => ['code' => 'JOURNAL_NOT_BALANCED', 'message' => 'جمع بدهکار و بستانکار سند باید برابر باشد.']], 422);
         }
 
-        $entry = DB::transaction(function () use ($businessId, $validated, $sequences, $accounts, $periods): JournalEntry {
+        $entry = DB::transaction(function () use ($businessId, $validated, $sequences, $accounts, $periods, $status): JournalEntry {
             $periods->assertOpen($businessId, $validated['entry_date']);
             $number = $sequences->next($businessId, 'journal');
             $entry = JournalEntry::create([
                 'business_id' => $businessId,
                 'number' => $number,
                 'entry_date' => $validated['entry_date'],
-                'status' => 'posted',
+                'status' => $status,
                 'source_type' => 'manual',
                 'source_id' => $number,
                 'description' => $validated['description'] ?? null,
-                'posted_at' => now(),
+                'posted_at' => $status === 'posted' ? now() : null,
             ]);
 
             foreach ($validated['lines'] as $line) {
@@ -112,6 +114,25 @@ class JournalEntryController extends Controller
         });
 
         return response()->json(['data' => $entry], 201);
+    }
+
+    public function post(Request $request, int $entry, AccountingPeriodService $periods): JsonResponse
+    {
+        $businessId = (int) $request->attributes->get('current_business')->id;
+        $record = DB::transaction(function () use ($businessId, $entry, $periods): JournalEntry {
+            $journal = JournalEntry::query()->where('business_id', $businessId)->lockForUpdate()->findOrFail($entry);
+            if ($journal->status === 'posted') {
+                return $journal->fresh()->load('lines.account:id,code,name');
+            }
+            if ($journal->status !== 'draft') {
+                abort(response()->json(['error' => ['code' => 'JOURNAL_STATUS_INVALID', 'message' => 'فقط سند پیش‌نویس قابل ثبت قطعی است.']], 409));
+            }
+            $periods->assertOpen($businessId, $journal->entry_date->toDateString());
+            $journal->update(['status' => 'posted', 'posted_at' => now()]);
+            return $journal->fresh()->load('lines.account:id,code,name');
+        });
+
+        return response()->json(['data' => $record]);
     }
 
     public function show(Request $request, int $entry): JsonResponse
