@@ -26,6 +26,21 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Validate accounting frontend JavaScript
+        working-directory: .
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          source = Path('backend/resources/views/accounting/app.blade.php').read_text()
+          match = re.search(r'<script>(.*?)</script>', source, re.S)
+          if not match:
+              raise SystemExit('Accounting application script block was not found.')
+          Path('/tmp/accounting-app.js').write_text(match.group(1))
+          print('Extracted accounting JavaScript for syntax validation.')
+          PY
+          node --check /tmp/accounting-app.js
+
       - name: Set up PHP and Composer
         uses: shivammathur/setup-php@v2
         with:
