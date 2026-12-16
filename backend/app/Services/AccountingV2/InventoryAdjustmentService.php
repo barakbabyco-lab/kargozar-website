@@ -32,9 +32,8 @@ class InventoryAdjustmentService
             'lines.*.quantity' => ['required', 'numeric', 'gt:0'],
             'lines.*.unit_cost' => ['nullable', 'numeric', 'min:0'],
         ])->validate();
-        app(PeriodGuard::class)->assertOpen($businessId, $validated['adjustment_date']);
-
-        return DB::transaction(function () use ($businessId, $validated): InventoryAdjustment {
+                return DB::transaction(function () use ($businessId, $validated): InventoryAdjustment {
+            app(PeriodGuard::class)->assertOpen($businessId, $validated['adjustment_date']);
             $warehouse = $this->warehouses->resolve(
                 $businessId,
                 isset($validated['warehouse_id']) ? (int) $validated['warehouse_id'] : null,
