@@ -19,6 +19,8 @@ class PartyController extends Controller
     {
         $parties = BusinessParty::query()
             ->where('business_id', $request->attributes->get('current_business')->id)
+            ->with(['parent:id,code,name'])
+            ->withCount('children')
             ->orderBy('code')
             ->paginate(25);
 
@@ -30,6 +32,7 @@ class PartyController extends Controller
         $validator = Validator::make($request->all(), [
             'name' => ['required', 'string', 'min:2', 'max:191'],
             'type' => ['sometimes', 'in:customer,supplier,both,other'],
+            'parent_id' => ['nullable', 'integer'],
             'mobile' => ['nullable', 'regex:/^09[0-9]{9}$/'],
             'phone' => ['nullable', 'string', 'max:32'],
             'email' => ['nullable', 'email', 'max:191'],
@@ -43,6 +46,10 @@ class PartyController extends Controller
         }
 
         $data = $validator->validated();
+        $businessId = (int) $request->attributes->get('current_business')->id;
+        if (! $this->validParent($businessId, $data['parent_id'] ?? null, $data['type'] ?? 'customer')) {
+            return response()->json(['error' => ['code' => 'INVALID_PARTY_PARENT', 'message' => 'سطح بالادستی باید متعلق به همین کسب‌وکار و هم‌نوع با طرف‌حساب باشد.']], 422);
+        }
         $type = $data['type'] ?? 'customer';
         $amount = (float) ($data['opening_balance'] ?? 0);
         $side = $data['opening_balance_side'] ?? null;
@@ -54,7 +61,6 @@ class PartyController extends Controller
             $data['opening_balance_side'] = null;
         }
 
-        $businessId = (int) $request->attributes->get('current_business')->id;
         $party = DB::transaction(function () use ($businessId, $data, $amount, $side, $sequences, $openingBalances): BusinessParty {
             $party = BusinessParty::create([
                 ...$data,
@@ -83,6 +89,7 @@ class PartyController extends Controller
         $validator = Validator::make($request->all(), [
             'name' => ['sometimes', 'required', 'string', 'min:2', 'max:191'],
             'type' => ['sometimes', 'in:customer,supplier,both,other'],
+            'parent_id' => ['sometimes', 'nullable', 'integer'],
             'mobile' => ['sometimes', 'nullable', 'regex:/^09[0-9]{9}$/'],
             'phone' => ['sometimes', 'nullable', 'string', 'max:32'],
             'email' => ['sometimes', 'nullable', 'email', 'max:191'],
@@ -96,6 +103,11 @@ class PartyController extends Controller
 
         $data = $validator->validated();
         $businessId = (int) $record->business_id;
+        $newType = $data['type'] ?? $record->type;
+        $newParentId = array_key_exists('parent_id', $data) ? $data['parent_id'] : $record->parent_id;
+        if ((int) ($newParentId ?? 0) === (int) $record->id || ! $this->validParent($businessId, $newParentId, $newType, (int) $record->id)) {
+            return response()->json(['error' => ['code' => 'INVALID_PARTY_PARENT', 'message' => 'سطح بالادستی نامعتبر است یا باعث ایجاد چرخه در ساختار تفصیلی می‌شود.']], 422);
+        }
         $updated = DB::transaction(function () use ($record, $data, $businessId, $sequences, $openingBalances): BusinessParty|JsonResponse {
             $locked = BusinessParty::query()->where('business_id', $businessId)->lockForUpdate()->findOrFail($record->id);
             $newType = $data['type'] ?? $locked->type;
@@ -141,7 +153,9 @@ class PartyController extends Controller
     {
         $record = $this->findForBusiness($request, $party);
         $inUse = SalesInvoice::where('business_id', $record->business_id)->where('party_id', $record->id)->exists()
-            || PurchaseInvoice::where('business_id', $record->business_id)->where('party_id', $record->id)->exists();
+            || PurchaseInvoice::where('business_id', $record->business_id)->where('party_id', $record->id)->exists()
+            || BusinessParty::where('business_id', $record->business_id)->where('parent_id', $record->id)->exists()
+            || DB::table('journal_entry_lines')->where('party_id', $record->id)->exists();
 
         if ($inUse) {
             return response()->json([
@@ -152,6 +166,31 @@ class PartyController extends Controller
         $record->delete();
 
         return response()->json(['data' => ['deleted' => true]]);
+    }
+
+    private function validParent(int $businessId, mixed $parentId, string $type, ?int $excludeId = null): bool
+    {
+        if ($parentId === null || $parentId === '') {
+            return true;
+        }
+        $parent = BusinessParty::query()->where('business_id', $businessId)->find($parentId);
+        if (! $parent || ($parent->type !== $type && $parent->type !== 'both' && $type !== 'both')) {
+            return false;
+        }
+        $visited = [];
+        while ($parent) {
+            if ($excludeId !== null && (int) $parent->id === $excludeId) {
+                return false;
+            }
+            if (in_array((int) $parent->id, $visited, true)) {
+                return false;
+            }
+            $visited[] = (int) $parent->id;
+            $parent = $parent->parent_id
+                ? BusinessParty::query()->where('business_id', $businessId)->find($parent->parent_id)
+                : null;
+        }
+        return true;
     }
 
     private function validOpeningSide(string $type, ?string $side): bool
