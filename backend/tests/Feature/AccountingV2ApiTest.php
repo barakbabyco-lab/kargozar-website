@@ -268,6 +268,13 @@ class AccountingV2ApiTest extends TestCase
             ->assertJsonCount(1, 'data.data');
 
         $this->withHeaders($this->businessHeaders())
+            ->get('/api/v1/accounting-v2/journal-entries/'.$journalId.'/print')
+            ->assertOk()
+            ->assertSee('سند حسابداری')
+            ->assertSee('درآمد فروش کالا و خدمات')
+            ->assertSee('background:#fff');
+
+        $this->withHeaders($this->businessHeaders())
             ->postJson('/api/v1/accounting-v2/sales-invoices/'.$invoiceId.'/issue')
             ->assertOk()
             ->assertJsonPath('data.journal_entry_id', $journalId);
