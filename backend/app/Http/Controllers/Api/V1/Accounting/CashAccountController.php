@@ -57,7 +57,7 @@ class CashAccountController extends Controller
     {
         $validator = Validator::make($request->all(), [
             'name' => ['required', 'string', 'min:2', 'max:160'],
-            'type' => ['required', 'in:cash,bank'],
+            'type' => ['required', 'in:cash,bank,petty_cash'],
             'account_number' => ['nullable', 'string', 'max:64'],
             'bank_name' => ['nullable', 'string', 'max:160'],
             'branch_name' => ['nullable', 'string', 'max:160'],
@@ -82,7 +82,7 @@ class CashAccountController extends Controller
             $account = BusinessAccount::create([
                 'business_id' => $businessId,
                 'code' => $code,
-                'name' => ($data['type'] === 'cash' ? 'صندوق - ' : 'بانک - ').$data['name'],
+                'name' => ($data['type'] === 'bank' ? 'بانک - ' : ($data['type'] === 'petty_cash' ? 'تنخواه - ' : 'صندوق - ')).$data['name'],
                 'category' => 'asset',
                 'normal_balance' => 'debit',
                 'is_system' => true,
