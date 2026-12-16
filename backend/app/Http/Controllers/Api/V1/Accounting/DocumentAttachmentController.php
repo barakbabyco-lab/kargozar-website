@@ -81,7 +81,7 @@ class DocumentAttachmentController extends Controller
             throw $error;
         }
 
-        return response()->json(['data' => $attachment], 201);
+        return response()->json(['data' => $attachment->only(['id', 'document_type', 'document_id', 'original_name', 'mime_type', 'size_bytes', 'description', 'created_at'])], 201);
     }
 
     public function download(Request $request, int $attachment): StreamedResponse
