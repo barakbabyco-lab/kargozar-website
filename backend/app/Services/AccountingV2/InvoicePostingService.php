@@ -41,14 +41,14 @@ class InvoicePostingService
             $total = round((float) $invoice->grand_total, 2);
             $terms = round((float) $invoice->paymentTerms->sum('amount'), 2);
             [$cash, $receivable] = $this->settlementSplit($invoice->settlement_type, $total, $terms);
+            $cashAccount = $this->cashAccounts->resolve($businessId, $invoice->cash_account_id);
             if ($cash > 0) {
-                $cashAccount = $this->cashAccounts->defaultAccount($businessId);
                 $cashAccount->current_balance = round((float) $cashAccount->current_balance + $cash, 2);
                 $cashAccount->save();
             }
 
             $lines = [];
-            $this->append($lines, $accounts['1100']->id, $cash, 0, 'دریافت نقدی فاکتور فروش');
+            $this->append($lines, $cashAccount->account_id, $cash, 0, 'دریافت نقدی فاکتور فروش');
             $this->append($lines, $accounts['1200']->id, $receivable, 0, 'مطالبات از مشتری', $invoice->party_id);
             $this->append($lines, $accounts['4100']->id, 0, (float) $invoice->subtotal, 'درآمد فروش کالا و خدمات');
             $this->append($lines, $accounts['4200']->id, (float) $invoice->discount_total, 0, 'تخفیف فروش');
@@ -97,8 +97,8 @@ class InvoicePostingService
             $total = round((float) $invoice->grand_total, 2);
             $terms = round((float) $invoice->paymentTerms->sum('amount'), 2);
             [$cash, $payable] = $this->settlementSplit($invoice->settlement_type, $total, $terms);
+            $cashAccount = $this->cashAccounts->resolve($businessId, $invoice->cash_account_id);
             if ($cash > 0) {
-                $cashAccount = $this->cashAccounts->defaultAccount($businessId);
                 if ((float) $cashAccount->current_balance + 0.0001 < $cash) {
                     throw ValidationException::withMessages(['settlement_type' => 'موجودی صندوق پیش‌فرض برای تسویه نقدی فاکتور خرید کافی نیست.']);
                 }
@@ -122,7 +122,7 @@ class InvoicePostingService
             $this->append($lines, $accounts['1300']->id, $inventoryDebit, 0, 'افزایش بهای موجودی کالا');
             $this->append($lines, $accounts['5100']->id, $expenseDebit, 0, 'هزینه خرید خدمات و اقلام غیرانبارشونده');
             $this->append($lines, $accounts['1310']->id, (float) $invoice->tax_total, 0, 'مالیات بر ارزش افزوده خرید');
-            $this->append($lines, $accounts['1100']->id, 0, $cash, 'پرداخت نقدی فاکتور خرید');
+            $this->append($lines, $cashAccount->account_id, 0, $cash, 'پرداخت نقدی فاکتور خرید');
             $this->append($lines, $accounts['2100']->id, 0, $payable, 'بدهی به تأمین‌کننده', $invoice->party_id);
 
             $entry = $this->createJournal(
@@ -160,7 +160,7 @@ class InvoicePostingService
             $original = JournalEntry::query()->where('business_id', $businessId)
                 ->with('lines')->lockForUpdate()->findOrFail($invoice->journal_entry_id);
             $this->inventory->reverseSales($invoice);
-            $cashAccount = $this->cashAccounts->defaultAccount($businessId);
+            $cashAccount = $this->cashAccounts->resolve($businessId, $invoice->cash_account_id);
             $cashOut = round((float) $original->lines->where('account_id', $cashAccount->account_id)->sum('debit'), 2);
             if ($cashOut > (float) $cashAccount->current_balance + 0.0001) {
                 throw ValidationException::withMessages(['invoice' => 'موجودی صندوق برای برگشت بخش نقدی این فاکتور کافی نیست.']);
