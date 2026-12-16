@@ -673,6 +673,12 @@ class AccountingV2ApiTest extends TestCase
 
         $this->assertSame('250000.00', $receipt->json('data.cash_account.current_balance'));
 
+        $this->withHeaders($this->businessHeaders())
+            ->get('/api/v1/accounting-v2/cash-transactions/'.$receipt->json('data.id').'/print')
+            ->assertOk()
+            ->assertSee('رسید دریافت وجه')
+            ->assertSee('کارگزار');
+
         $payment = $this->withHeaders($this->businessHeaders())
             ->postJson('/api/v1/accounting-v2/cash-transactions', [
                 'type' => 'payment',
