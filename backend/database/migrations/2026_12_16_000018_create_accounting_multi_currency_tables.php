@@ -10,6 +10,7 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('business_currencies', function (Blueprint $table): void {
+            $table->engine = 'InnoDB';
             $table->id();
             $table->foreignId('business_id')->constrained('businesses')->cascadeOnDelete();
             $table->char('code', 3);
@@ -24,6 +25,7 @@ return new class extends Migration
         });
 
         Schema::create('business_exchange_rates', function (Blueprint $table): void {
+            $table->engine = 'InnoDB';
             $table->id();
             $table->foreignId('business_id')->constrained('businesses')->cascadeOnDelete();
             $table->char('currency_code', 3);
