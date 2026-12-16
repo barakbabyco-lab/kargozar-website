@@ -161,22 +161,29 @@ async function loadMasterData(){
   document.getElementById('itemRows').innerHTML=(items.data||[]).map(i=>'<tr><td>'+esc(i.code)+'</td><td>'+esc(i.name)+'</td><td>'+esc(i.unit)+'</td><td>'+fmt(i.default_sales_price)+'</td><td>'+fmt(i.tax_rate)+'٪</td></tr>').join('')||'<tr><td colspan="5">هنوز کالا یا خدمتی ثبت نشده است.</td></tr>';
  }catch(e){statusMessage('itemMessage',e.message,true);}
 }
-function addSelectedProduct(){const id=document.getElementById('productSelect').value;if(!id)return;const p=productCatalog[String(id)];if(!p)return;invoiceLines.push({id:p.id,code:p.code,name:p.name,unit:p.unit,price:Number(p.default_sales_price),tax_rate:Number(p.tax_rate),qty:1});document.getElementById('productSelect').value='';renderLines();}
+function addSelectedProduct(){const id=document.getElementById('productSelect').value;if(!id)return;const p=productCatalog[String(id)];if(!p)return;invoiceLines.push({id:p.id,code:p.code,name:p.name,unit:p.unit,price:Number(p.default_sales_price),tax_rate:Number(p.tax_rate),discount_amount:0,qty:1});document.getElementById('productSelect').value='';renderLines();}
+function numericInput(value,label,min,step,onChange,width){
+ const input=document.createElement('input');input.type='number';input.min=String(min);input.step=String(step);input.value=String(value);input.setAttribute('aria-label',label);input.style.cssText='width:'+width+'px;background:#111429;color:white;border:1px solid var(--line);padding:6px;border-radius:6px';input.addEventListener('change',()=>onChange(Math.max(min,Number(input.value)||0)));return input;
+}
 function renderLines(){
  const body=document.getElementById('invoiceRows');body.replaceChildren();
- if(!invoiceLines.length){const tr=document.createElement('tr');const td=document.createElement('td');td.colSpan=7;td.textContent='برای شروع، کالا یا خدمت را انتخاب و به فاکتور اضافه کنید.';td.style.textAlign='center';td.style.color='var(--muted)';tr.appendChild(td);body.appendChild(tr);recalc();return;}
+ if(!invoiceLines.length){const tr=document.createElement('tr');const td=document.createElement('td');td.colSpan=9;td.textContent='برای شروع، کالا یا خدمت را انتخاب و به فاکتور اضافه کنید.';td.style.textAlign='center';td.style.color='var(--muted)';tr.appendChild(td);body.appendChild(tr);recalc();return;}
  invoiceLines.forEach((line,i)=>{
   const tr=document.createElement('tr');
   [line.code,line.name,line.unit].forEach(value=>{const td=document.createElement('td');td.textContent=value;tr.appendChild(td);});
-  const qtyCell=document.createElement('td'),qty=document.createElement('input');qty.type='number';qty.min='0.001';qty.step='0.001';qty.value=line.qty;qty.setAttribute('aria-label','تعداد');qty.style.cssText='width:76px;background:#111429;color:white;border:1px solid var(--line);padding:6px;border-radius:6px';qty.addEventListener('change',()=>{invoiceLines[i].qty=Math.max(0.001,Number(qty.value)||0.001);renderLines();});qtyCell.appendChild(qty);tr.appendChild(qtyCell);
-  const priceCell=document.createElement('td'),price=document.createElement('input');price.type='number';price.min='0';price.value=line.price;price.setAttribute('aria-label','نرخ واحد');price.style.cssText='width:125px;background:#111429;color:white;border:1px solid var(--line);padding:6px;border-radius:6px';price.addEventListener('change',()=>{invoiceLines[i].price=Math.max(0,Number(price.value)||0);renderLines();});priceCell.appendChild(price);tr.appendChild(priceCell);
-  const amount=document.createElement('td');amount.textContent=fmt(line.qty*line.price);tr.appendChild(amount);
+  const addInputCell=(value,label,min,step,handler,width)=>{const td=document.createElement('td');td.appendChild(numericInput(value,label,min,step,handler,width));tr.appendChild(td);};
+  addInputCell(line.qty,'تعداد',0.001,0.001,v=>{invoiceLines[i].qty=v;renderLines();},76);
+  addInputCell(line.price,'نرخ واحد',0,1,v=>{invoiceLines[i].price=v;renderLines();},125);
+  addInputCell(line.discount_amount,'تخفیف ردیف',0,1,v=>{invoiceLines[i].discount_amount=v;renderLines();},110);
+  addInputCell(line.tax_rate,'نرخ مالیات',0,0.001,v=>{invoiceLines[i].tax_rate=Math.min(100,v);renderLines();},80);
+  const gross=line.qty*line.price, tax=Math.round(Math.max(0,gross-line.discount_amount)*line.tax_rate/100);
+  const amount=document.createElement('td');amount.textContent=fmt(gross-line.discount_amount+tax);tr.appendChild(amount);
   const action=document.createElement('td');action.className='no-print';const remove=document.createElement('button');remove.className='btn';remove.type='button';remove.textContent='حذف';remove.addEventListener('click',()=>{invoiceLines.splice(i,1);renderLines();});action.appendChild(remove);tr.appendChild(action);
   body.appendChild(tr);
  });
  recalc();
 }
-function recalc(){const sub=invoiceLines.reduce((s,l)=>s+l.qty*l.price,0);const discount=Math.min(sub,Math.max(0,Number(document.getElementById('discountInput')?.value)||0));const rate=Math.max(0,Math.min(100,Number(document.getElementById('taxRate')?.value)||0));const itemTax=invoiceLines.reduce((s,l)=>s+Math.round(Math.max(0,l.qty*l.price)*l.tax_rate/100),0);const tax=rate>0?(sub-discount)*rate/100:itemTax;document.getElementById('subtotal').textContent=fmt(sub);document.getElementById('discountTotal').textContent=fmt(discount);document.getElementById('taxTotal').textContent=fmt(tax);document.getElementById('grandTotal').textContent=fmt(sub-discount+tax)+' ریال';}
+function recalc(){const sub=invoiceLines.reduce((s,l)=>s+l.qty*l.price,0);const discount=invoiceLines.reduce((s,l)=>s+l.discount_amount,0);const tax=invoiceLines.reduce((s,l)=>s+Math.round(Math.max(0,l.qty*l.price-l.discount_amount)*l.tax_rate/100),0);document.getElementById('subtotal').textContent=fmt(sub);document.getElementById('discountTotal').textContent=fmt(discount);document.getElementById('taxTotal').textContent=fmt(tax);document.getElementById('grandTotal').textContent=fmt(sub-discount+tax)+' ریال';}
 async function saveInvoice(){
  if(!activeBusinessId){alert('ابتدا فضای کسب‌وکار را انتخاب کنید.');return;}
  if(!document.getElementById('partySelect').value){alert('طرف‌حساب را انتخاب کنید.');return;}
@@ -186,7 +193,7 @@ async function saveInvoice(){
  try{
   const settlementText=document.getElementById('paymentType').selectedOptions[0].textContent;
   const settlementType=settlementText==='نسیه'?'credit':(settlementText==='نقدی و نسیه'?'mixed':'cash');
-  const payload={party_id:Number(document.getElementById('partySelect').value),invoice_date:date,settlement_type:settlementType,warehouse_code:document.getElementById('warehouseSelect').value,description:document.getElementById('invoiceDescription').value,lines:invoiceLines.map(l=>({item_id:l.id,quantity:l.qty,unit_price:l.price,tax_rate:l.tax_rate}))};
+  const payload={party_id:Number(document.getElementById('partySelect').value),invoice_date:date,settlement_type:settlementType,warehouse_code:document.getElementById('warehouseSelect').value,description:document.getElementById('invoiceDescription').value,lines:invoiceLines.map(l=>({item_id:l.id,quantity:l.qty,unit_price:l.price,discount_amount:l.discount_amount,tax_rate:l.tax_rate}))};
   const result=await api('/accounting-v2/sales-invoices',{method:'POST',body:JSON.stringify(payload)});
   alert('پیش‌نویس فاکتور '+result.data.document_number+' ثبت شد.');
   invoiceLines=[];renderLines();showPage('dashboard');
