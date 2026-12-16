@@ -7,6 +7,7 @@ use App\Models\AccountingV2\Item;
 use App\Models\AccountingV2\Party;
 use App\Services\AccountingV2\SequenceService;
 use App\Services\AccountingV2\AccessService;
+use App\Services\AccountingV2\PartyOpeningBalanceService;
 use App\Services\AccountingV2\AccessService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -25,7 +26,7 @@ class MasterDataController extends Controller
         return response()->json(['data' => $rows]);
     }
 
-    public function storeParty(Request $request, SequenceService $sequences): JsonResponse
+    public function storeParty(Request $request, SequenceService $sequences, PartyOpeningBalanceService $openingBalances): JsonResponse
     {
         $validated = Validator::make($request->all(), [
             'name' => ['required', 'string', 'min:2', 'max:191'],
@@ -40,13 +41,16 @@ class MasterDataController extends Controller
         ])->validate();
 
         $businessId = (int) $request->attributes->get('current_business')->id;
-        $party = DB::transaction(function () use ($businessId, $validated, $sequences): Party {
-            return Party::query()->create([
+        $party = DB::transaction(function () use ($businessId, $validated, $sequences, $openingBalances): Party {
+            $party = Party::query()->create([
                 ...$validated,
                 'business_id' => $businessId,
                 'code' => $sequences->next($businessId, 'party'),
                 'is_active' => true,
             ]);
+            $openingBalances->post($businessId, $party);
+
+            return $party;
         }, 3);
 
         return response()->json(['data' => $party], 201);
