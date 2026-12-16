@@ -551,6 +551,8 @@ class InvoiceController extends Controller
                 }
             }
 
+            $baseCurrency = strtoupper((string) DB::table('businesses')->where('id', $businessId)->value('base_currency') ?: 'IRR');
+
             $reversalEntry = JournalEntry::create([
                 'business_id' => $businessId,
                 'number' => $sequences->next($businessId, 'journal'),
@@ -581,6 +583,10 @@ class InvoiceController extends Controller
                     'party_id' => $line->party_id,
                     'cost_center_id' => $line->cost_center_id,
                     'project_id' => $line->project_id,
+                    'currency_code' => $line->currency_code,
+                    'exchange_rate' => $line->exchange_rate,
+                    'foreign_debit' => $line->foreign_credit,
+                    'foreign_credit' => $line->foreign_debit,
                     'description' => 'برگشت: '.($line->description ?? ''),
                     'debit' => $line->credit,
                     'credit' => $line->debit,
@@ -590,6 +596,10 @@ class InvoiceController extends Controller
             if ($kind === 'purchase' && $inventoryAccountId !== null) {
                 $reversalEntry->lines()->create([
                     'business_account_id' => $inventoryAccountId,
+                    'currency_code' => $baseCurrency,
+                    'exchange_rate' => '1.0000000000',
+                    'foreign_debit' => '0.00',
+                    'foreign_credit' => number_format($actualPurchaseReturnCost / 100, 2, '.', ''),
                     'description' => 'برگشت بهای موجودی خرید',
                     'debit' => '0.00',
                     'credit' => number_format($actualPurchaseReturnCost / 100, 2, '.', ''),
@@ -605,6 +615,10 @@ class InvoiceController extends Controller
                     }
                     $reversalEntry->lines()->create([
                         'business_account_id' => $adjustment->id,
+                        'currency_code' => $baseCurrency,
+                        'exchange_rate' => '1.0000000000',
+                        'foreign_debit' => number_format(max(0, $variance) / 100, 2, '.', ''),
+                        'foreign_credit' => number_format(max(0, -$variance) / 100, 2, '.', ''),
                         'description' => 'اختلاف بهای تمام‌شده برگشت از خرید',
                         'debit' => number_format(max(0, $variance) / 100, 2, '.', ''),
                         'credit' => number_format(max(0, -$variance) / 100, 2, '.', ''),
