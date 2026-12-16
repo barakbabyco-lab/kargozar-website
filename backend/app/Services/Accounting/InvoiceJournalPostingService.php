@@ -24,7 +24,7 @@ class InvoiceJournalPostingService
 
         $accounts = BusinessAccount::query()
             ->where('business_id', $businessId)
-            ->whereIn('code', array_merge($requiredCodes, $kind === 'purchase' ? ['3900'] : []))
+            ->whereIn('code', array_merge($requiredCodes, $kind === 'purchase' ? ['5300'] : []))
             ->where('is_active', true)
             ->where('allow_posting', true)
             ->get()->keyBy('code');
@@ -105,13 +105,13 @@ class InvoiceJournalPostingService
                 $addLine('1200', $goodsInventoryValue, 0, null, 'افزایش بهای موجودی کالا');
             }
             $inventoryRoundingDifference = $goodsInventoryValue - $goodsNet;
-            if ($inventoryRoundingDifference !== 0 && ! $accounts->has('3900')) {
-                throw new DomainException('برای ثبت اختلاف گرد کردن بهای موجودی، حساب تعدیلات موجودی با کد 3900 باید فعال باشد.');
+            if ($inventoryRoundingDifference !== 0 && ! $accounts->has('5300')) {
+                throw new DomainException('برای ثبت اختلاف گرد کردن بهای موجودی، حساب تعدیلات بهای موجودی با کد 5300 باید فعال باشد.');
             }
             if ($inventoryRoundingDifference > 0) {
-                $addLine('3900', 0, $inventoryRoundingDifference, null, 'تعدیل گرد کردن بهای واحد موجودی خرید');
+                $addLine('5300', 0, $inventoryRoundingDifference, null, 'تعدیل گرد کردن بهای واحد موجودی خرید');
             } elseif ($inventoryRoundingDifference < 0) {
-                $addLine('3900', -$inventoryRoundingDifference, 0, null, 'تعدیل گرد کردن بهای واحد موجودی خرید');
+                $addLine('5300', -$inventoryRoundingDifference, 0, null, 'تعدیل گرد کردن بهای واحد موجودی خرید');
             }
             if ($serviceNet > 0) {
                 $addLine('5100', $serviceNet, 0, $partyId, 'هزینه خدمات خریداری‌شده');
