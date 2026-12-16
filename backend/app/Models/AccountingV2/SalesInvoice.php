@@ -13,7 +13,7 @@ class SalesInvoice extends Model
     protected $fillable = [
         'business_id', 'party_id', 'number', 'invoice_date', 'status',
         'settlement_type', 'subtotal', 'discount_total', 'tax_total',
-        'grand_total', 'description', 'issued_at',
+        'grand_total', 'description', 'issued_at', 'journal_entry_id',
     ];
 
     protected function casts(): array
@@ -36,6 +36,11 @@ class SalesInvoice extends Model
     public function lines(): HasMany
     {
         return $this->hasMany(SalesInvoiceLine::class, 'invoice_id')->orderBy('position');
+    }
+
+    public function journalEntry(): BelongsTo
+    {
+        return $this->belongsTo(JournalEntry::class, 'journal_entry_id');
     }
 
     public function paymentTerms(): HasMany
