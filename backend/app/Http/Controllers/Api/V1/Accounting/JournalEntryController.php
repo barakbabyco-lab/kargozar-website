@@ -119,16 +119,56 @@ class JournalEntryController extends Controller
     public function post(Request $request, int $entry, AccountingPeriodService $periods): JsonResponse
     {
         $businessId = (int) $request->attributes->get('current_business')->id;
-        $record = DB::transaction(function () use ($businessId, $entry, $periods): JournalEntry {
+        $record = DB::transaction(function () use ($businessId, $entry, $periods, $request): JournalEntry {
             $journal = JournalEntry::query()->where('business_id', $businessId)->lockForUpdate()->findOrFail($entry);
             if ($journal->status === 'posted') {
                 return $journal->fresh()->load('lines.account:id,code,name');
             }
-            if ($journal->status !== 'draft') {
-                abort(response()->json(['error' => ['code' => 'JOURNAL_STATUS_INVALID', 'message' => 'فقط سند پیش‌نویس قابل ثبت قطعی است.']], 409));
+            if ($journal->status !== 'approved') {
+                abort(response()->json(['error' => ['code' => 'JOURNAL_STATUS_INVALID', 'message' => 'برای ثبت در دفتر، سند ابتدا باید تأیید شود.']], 409));
+            }
+            $membership = DB::table('business_memberships')->where('business_id', $businessId)->where('customer_id', $request->user()->id)->where('status', 'active')->first();
+            if (! $membership || ! in_array($membership->role, ['owner', 'admin'], true)) {
+                abort(403, 'فقط مالک یا مدیر کسب‌وکار می‌تواند سند تأییدشده را در دفتر ثبت کند.');
             }
             $periods->assertOpen($businessId, $journal->entry_date->toDateString());
             $journal->update(['status' => 'posted', 'posted_at' => now()]);
+            return $journal->fresh()->load('lines.account:id,code,name');
+        });
+
+        return response()->json(['data' => $record]);
+    }
+
+    public function transition(Request $request, int $entry): JsonResponse
+    {
+        $validated = $request->validate(['status' => ['required', 'in:temporary,approved']]);
+        $businessId = (int) $request->attributes->get('current_business')->id;
+        $target = $validated['status'];
+
+        $record = DB::transaction(function () use ($businessId, $entry, $target, $request): JournalEntry {
+            $journal = JournalEntry::query()->where('business_id', $businessId)->lockForUpdate()->findOrFail($entry);
+            if ($journal->status === $target) {
+                return $journal->fresh()->load('lines.account:id,code,name');
+            }
+
+            $allowed = ($journal->status === 'draft' && $target === 'temporary')
+                || ($journal->status === 'temporary' && $target === 'approved');
+            if (! $allowed) {
+                abort(response()->json(['error' => ['code' => 'JOURNAL_STATUS_TRANSITION_INVALID', 'message' => 'تغییر وضعیت سند با گردش تأیید مجاز سازگار نیست.']], 409));
+            }
+
+            if ($target === 'approved') {
+                $membership = DB::table('business_memberships')
+                    ->where('business_id', $businessId)
+                    ->where('customer_id', $request->user()->id)
+                    ->where('status', 'active')
+                    ->first();
+                if (! $membership || ! in_array($membership->role, ['owner', 'admin'], true)) {
+                    abort(403, 'فقط مالک یا مدیر کسب‌وکار می‌تواند سند را تأیید کند.');
+                }
+            }
+
+            $journal->update(['status' => $target]);
             return $journal->fresh()->load('lines.account:id,code,name');
         });
 
