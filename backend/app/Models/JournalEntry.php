@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class JournalEntry extends Model
 {
     protected $fillable = [
-        'business_id', 'number', 'entry_date', 'status',
+        'business_id', 'number', 'document_number_2', 'document_number_3', 'entry_date', 'status',
         'source_type', 'source_id', 'description', 'posted_at',
     ];
 
