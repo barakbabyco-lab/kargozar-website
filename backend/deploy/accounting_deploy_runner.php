@@ -174,6 +174,24 @@ try {
             }
         }
     }
+    $requiredInnoDbTables = [
+        'customers','businesses','business_memberships','business_module_entitlements','business_sequences',
+        'business_parties','business_items','sales_invoices','purchase_invoices','sales_invoice_lines',
+        'purchase_invoice_lines','business_warehouses','inventory_documents','inventory_document_lines',
+        'inventory_balances','business_accounts','journal_entries','journal_entry_lines',
+        'business_cash_accounts','treasury_documents','treasury_allocations','business_accounting_periods',
+        'business_cheques','business_cost_centers','business_projects','accounting_journal_templates',
+        'journal_entry_attachments','business_currencies','business_exchange_rates',
+    ];
+    $wrongEngines = [];
+    foreach ($requiredInnoDbTables as $table) {
+        $engine = Illuminate\Support\Facades\DB::selectOne(
+            'SELECT ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ?', [$table]
+        )?->ENGINE;
+        if (strtolower((string) $engine) !== 'innodb') $wrongEngines[] = $table.':'.(string) $engine;
+    }
+    if ($wrongEngines) throw new RuntimeException('Accounting tables are not InnoDB: '.implode(', ', $wrongEngines));
+
     $customerEngine = Illuminate\Support\Facades\DB::selectOne(
         'SELECT ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ?', ['customers']
     )?->ENGINE;
