@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class BusinessCheque extends Model
 {
     protected $fillable = [
-        'business_id', 'number', 'type', 'party_id', 'cash_account_id',
+        'business_id', 'number', 'type', 'instrument_type', 'purpose', 'party_id', 'cash_account_id',
         'treasury_document_id', 'cheque_number', 'bank_name', 'branch',
         'account_number', 'amount', 'issue_date', 'due_date', 'status',
         'deposited_at', 'cleared_at', 'returned_at', 'description',
