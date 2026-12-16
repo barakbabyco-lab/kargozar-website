@@ -212,6 +212,23 @@ class AccountingV2SalesInvoiceDraftTest extends TestCase
             ->assertSee('ثبت فاکتور فروش');
     }
 
+    public function test_price_override_requires_owner_admin_or_explicit_permission(): void
+    {
+        $request = \Illuminate\Http\Request::create('/');
+        $membership = (object) ['role' => 'accountant', 'permissions' => []];
+        $request->attributes->set('business_membership', $membership);
+        $access = app(\App\Services\AccountingV2\AccessService::class);
+
+        $this->assertFalse($access->canOverrideItemPricing($request));
+
+        $membership->permissions = ['accounting_v2' => ['price_override' => true]];
+        $this->assertTrue($access->canOverrideItemPricing($request));
+
+        $membership->role = 'owner';
+        $membership->permissions = [];
+        $this->assertTrue($access->canOverrideItemPricing($request));
+    }
+
     private function party(int $businessId): Party
     {
         return Party::query()->create([
