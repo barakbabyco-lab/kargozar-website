@@ -360,6 +360,52 @@ class AccountingV2ApiTest extends TestCase
             ->where('source_id', $invoiceId)->count());
     }
 
+    public function test_inventory_decrease_adjustment_uses_weighted_average_cost(): void
+    {
+        $item = Item::query()->create([
+            'business_id' => $this->business->id,
+            'code' => 1,
+            'name' => 'کالای تعدیلی',
+            'kind' => 'goods',
+            'unit' => 'عدد',
+            'sale_price' => 150000,
+            'purchase_price' => 100000,
+            'tax_rate' => 0,
+            'tracks_inventory' => true,
+            'is_active' => true,
+        ]);
+        $warehouse = app(\App\Services\AccountingV2\WarehouseBootstrapService::class)->defaultWarehouse($this->business->id);
+
+        $opening = app(\App\Services\AccountingV2\InventoryAdjustmentService::class)->createDraft($this->business->id, [
+            'warehouse_id' => $warehouse->id,
+            'adjustment_date' => '2026-12-16',
+            'kind' => 'opening',
+            'lines' => [['item_id' => $item->id, 'quantity' => 5, 'unit_cost' => 100000]],
+        ]);
+        app(\App\Services\AccountingV2\InventoryAdjustmentService::class)->issue($this->business->id, $opening->id);
+
+        $decrease = app(\App\Services\AccountingV2\InventoryAdjustmentService::class)->createDraft($this->business->id, [
+            'warehouse_id' => $warehouse->id,
+            'adjustment_date' => '2026-12-17',
+            'kind' => 'decrease',
+            'lines' => [['item_id' => $item->id, 'quantity' => 2]],
+        ]);
+        $issued = app(\App\Services\AccountingV2\InventoryAdjustmentService::class)->issue($this->business->id, $decrease->id);
+
+        $balance = \App\Models\AccountingV2\InventoryBalance::query()
+            ->where('business_id', $this->business->id)->where('item_id', $item->id)->firstOrFail();
+        $this->assertSame('3.000', $balance->quantity);
+        $this->assertSame('100000.00', $balance->average_unit_cost);
+        $this->assertSame('300000.00', $balance->total_value);
+
+        $journal = $issued->journalEntry()->with('lines.account')->firstOrFail();
+        $this->assertEquals(200000.00, (float) $journal->lines->sum('debit'));
+        $this->assertEquals(200000.00, (float) $journal->lines->sum('credit'));
+        $this->assertTrue($journal->lines->contains(
+            fn ($line) => $line->account->code === '5300' && (float) $line->debit === 200000.0
+        ));
+    }
+
     public function test_sales_finalization_rejects_insufficient_stock_without_partial_posting(): void
     {
         $party = Party::query()->create([
