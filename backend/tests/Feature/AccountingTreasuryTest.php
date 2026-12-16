@@ -457,6 +457,11 @@ class AccountingTreasuryTest extends TestCase
         $this->withToken($token)->withHeaders($headers)->postJson('/api/v1/accounting/cheques/'.$chequeId.'/transition', [
             'action' => 'return',
         ])->assertStatus(409)->assertJsonPath('error.code', 'INVALID_CHEQUE_TRANSITION');
+
+        $this->withToken($token)->withHeaders($headers)->getJson('/api/v1/accounting/cheques/'.$chequeId)
+            ->assertOk()->assertJsonCount(4, 'data.status_history')
+            ->assertJsonPath('data.status_history.0.action', 'register')
+            ->assertJsonPath('data.status_history.3.to_status', 'returned');
     }
 
 }
