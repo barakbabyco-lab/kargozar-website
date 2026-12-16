@@ -39,9 +39,8 @@ class CashTransactionService
             throw ValidationException::withMessages(['party_id' => 'برای دریافت یا پرداخت، طرف حساب را انتخاب کنید.']);
         }
 
-        app(PeriodGuard::class)->assertOpen($businessId, $validated['transaction_date']);
-
-        return DB::transaction(function () use ($businessId, $validated): CashTransaction {
+                return DB::transaction(function () use ($businessId, $validated): CashTransaction {
+            app(PeriodGuard::class)->assertOpen($businessId, $validated['transaction_date']);
             $cashAccount = CashAccount::query()->where('business_id', $businessId)
                 ->where('is_active', true)->lockForUpdate()->find($validated['cash_account_id']);
 
