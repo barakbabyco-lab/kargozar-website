@@ -122,6 +122,7 @@ Route::prefix('v1')->group(function (): void {
 Route::post('cash-transfers/{transfer}/reverse', [CashTransferController::class, 'reverse']);
             Route::get('cash-accounts', [CashAccountController::class, 'index']);
             Route::post('cash-accounts', [CashAccountController::class, 'store']);
+Route::patch('cash-accounts/{cashAccount}', [CashAccountController::class, 'update']);
             Route::get('treasury-open-invoices', [TreasuryController::class, 'openInvoices']);
             // Cheques remain pending until their linked treasury document is posted.
             Route::get('cheques', [BusinessChequeController::class, 'index']);
