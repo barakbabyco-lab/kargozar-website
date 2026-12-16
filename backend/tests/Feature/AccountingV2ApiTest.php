@@ -1426,6 +1426,86 @@ class AccountingV2ApiTest extends TestCase
             ->assertJsonPath('data.net_tax', 0);
     }
 
+    public function test_receivable_and_payable_cheque_lifecycle_posts_balanced_entries(): void
+    {
+        $customer = Party::query()->create([
+            'business_id' => $this->business->id,
+            'code' => 1,
+            'name' => 'مشتری چک',
+            'kind' => 'customer',
+            'is_active' => true,
+        ]);
+        $supplier = Party::query()->create([
+            'business_id' => $this->business->id,
+            'code' => 2,
+            'name' => 'تأمین‌کننده چک',
+            'kind' => 'supplier',
+            'is_active' => true,
+        ]);
+        $cash = app(\App\Services\AccountingV2\CashAccountBootstrapService::class)
+            ->defaultAccount($this->business->id);
+
+        $receivable = $this->withHeaders($this->businessHeaders())
+            ->postJson('/api/v1/accounting-v2/cheques', [
+                'party_id' => $customer->id,
+                'direction' => 'receivable',
+                'cheque_number' => 'R-1001',
+                'bank_name' => 'بانک آزمایشی',
+                'issue_date' => '2026-12-17',
+                'due_date' => '2027-01-17',
+                'amount' => 250000,
+            ])->assertCreated();
+        $receivableId = $receivable->json('data.id');
+
+        $this->withHeaders($this->businessHeaders())
+            ->postJson('/api/v1/accounting-v2/cheques/'.$receivableId.'/settle', [
+                'cash_account_id' => $cash->id,
+                'event_date' => '2027-01-17',
+            ])->assertOk()->assertJsonPath('data.status', 'cleared');
+        $cash->refresh();
+        $this->assertSame('250000.00', $cash->current_balance);
+
+        $payable = $this->withHeaders($this->businessHeaders())
+            ->postJson('/api/v1/accounting-v2/cheques', [
+                'party_id' => $supplier->id,
+                'direction' => 'payable',
+                'cheque_number' => 'P-2001',
+                'bank_name' => 'بانک آزمایشی',
+                'issue_date' => '2026-12-17',
+                'due_date' => '2027-01-17',
+                'amount' => 100000,
+            ])->assertCreated();
+        $payableId = $payable->json('data.id');
+
+        $this->withHeaders($this->businessHeaders())
+            ->postJson('/api/v1/accounting-v2/cheques/'.$payableId.'/settle', [
+                'cash_account_id' => $cash->id,
+                'event_date' => '2027-01-17',
+            ])->assertOk()->assertJsonPath('data.status', 'paid');
+        $cash->refresh();
+        $this->assertSame('150000.00', $cash->current_balance);
+
+        $bounced = $this->withHeaders($this->businessHeaders())
+            ->postJson('/api/v1/accounting-v2/cheques', [
+                'party_id' => $customer->id,
+                'direction' => 'receivable',
+                'cheque_number' => 'R-1002',
+                'bank_name' => 'بانک آزمایشی',
+                'issue_date' => '2026-12-17',
+                'due_date' => '2027-01-17',
+                'amount' => 50000,
+            ])->assertCreated();
+        $this->withHeaders($this->businessHeaders())
+            ->postJson('/api/v1/accounting-v2/cheques/'.$bounced->json('data.id').'/bounce', [
+                'event_date' => '2027-01-17',
+            ])->assertOk()->assertJsonPath('data.status', 'bounced');
+
+        $this->withHeaders($this->businessHeaders())
+            ->getJson('/api/v1/accounting-v2/cheques')
+            ->assertOk()
+            ->assertJsonPath('data.total', 3);
+    }
+
     public function test_business_context_rejects_an_unrelated_business(): void
     {
         $other = Business::query()->create([
