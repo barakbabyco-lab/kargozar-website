@@ -405,6 +405,19 @@ class AccountingCurrencyTest extends TestCase
         ]);
 
         $trialResponse = $this->withToken($token)->withHeaders($headers)
+            ->getJson('/api/v1/accounting/trial-balance')->assertOk();
+        $trialRows = collect($trialResponse->json('data'));
+        $receivableTrial = $trialRows->firstWhere('id', $accounts['1100']);
+        $revenueTrial = $trialRows->firstWhere('id', $accounts['4100']);
+        $this->assertSame('14850000.00', $receivableTrial['period_debit_total']);
+        $this->assertSame('19.80', collect($receivableTrial['currency_balances'])
+            ->firstWhere('currency_code', 'USD')['period_debit_total']);
+        $this->assertSame('15000000.00', $revenueTrial['period_credit_total']);
+        $this->assertSame('20.00', collect($revenueTrial['currency_balances'])
+            ->firstWhere('currency_code', 'USD')['period_credit_total']);
+        $this->assertSame(1, $trialResponse->json('summary.currency_count'));
+
+        $trialResponse = $this->withToken($token)->withHeaders($headers)
             ->getJson('/api/v1/accounting/trial-balance?from_date=2026-12-16&to_date=2026-12-16')
             ->assertOk();
         $trialReceivable = collect($trialResponse->json('data'))->firstWhere('id', $accounts['1100']);
