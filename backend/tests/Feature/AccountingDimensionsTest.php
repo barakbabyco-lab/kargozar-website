@@ -54,6 +54,18 @@ class AccountingDimensionsTest extends TestCase
         $this->assertSame($centerId, (int) $line->cost_center_id);
         $this->assertSame($projectId, (int) $line->project_id);
 
+        $this->withToken($token)->withHeaders($headers)->getJson('/api/v1/accounting/reports/cost-centers?from_date=2026-06-01&to_date=2026-06-30')
+            ->assertOk()
+            ->assertJsonPath('summary.dimension_count', 1)
+            ->assertJsonPath('data.0.id', $centerId)
+            ->assertJsonPath('data.0.debit_total', '250.00');
+        $this->withToken($token)->withHeaders($headers)->getJson('/api/v1/accounting/reports/projects?from_date=2026-06-01&to_date=2026-06-30')
+            ->assertOk()
+            ->assertJsonPath('summary.dimension_count', 1)
+            ->assertJsonPath('data.0.id', $projectId)
+            ->assertJsonPath('data.0.credit_total', '0.00');
+
+
         $this->withToken($token)->withHeaders($headers)->deleteJson('/api/v1/accounting/cost-centers/'.$centerId)
             ->assertStatus(409)->assertJsonPath('error.code', 'COST_CENTER_IN_USE');
         $this->withToken($token)->withHeaders($headers)->deleteJson('/api/v1/accounting/projects/'.$projectId)
