@@ -566,4 +566,75 @@ class AccountingAccessTest extends TestCase
     }
 
 
+    public function test_general_ledger_returns_period_opening_running_and_closing_balances(): void
+    {
+        [$business, $ownerToken] = $this->businessContext('11');
+        $debitAccount = $this->createAccount((int) $business->id, '1171');
+        $creditAccount = $this->createAccount((int) $business->id, '4171');
+
+        $openingEntry = $this->createJournal((int) $business->id, 1, $debitAccount, $creditAccount);
+        DB::table('journal_entries')->where('id', $openingEntry)->update(['entry_date' => '2026-11-30']);
+
+        $periodEntry = $this->createJournal((int) $business->id, 2, $debitAccount, $creditAccount);
+        DB::table('journal_entries')->where('id', $periodEntry)->update(['entry_date' => '2026-12-10']);
+        DB::table('journal_entry_lines')->where('journal_entry_id', $periodEntry)
+            ->where('business_account_id', $debitAccount)->update(['debit' => '50.00']);
+
+        $response = $this->withToken($ownerToken)->withHeaders(['X-Business-Id' => (string) $business->id])
+            ->getJson('/api/v1/accounting/general-ledger?account_id='.$debitAccount.'&from_date=2026-12-01&to_date=2026-12-31')
+            ->assertOk()
+            ->assertJsonPath('opening_balance', '100.00')
+            ->assertJsonPath('closing_balance', '150.00')
+            ->assertJsonPath('data.0.entry_number', 2)
+            ->assertJsonPath('data.0.running_balance', '150.00');
+
+        $this->assertCount(1, $response->json('data'));
+    }
+
+    public function test_party_ledger_opening_balance_and_descendant_scope_are_consistent(): void
+    {
+        [$business, $ownerToken] = $this->businessContext('12');
+        $debitAccount = $this->createAccount((int) $business->id, '1172');
+        $creditAccount = $this->createAccount((int) $business->id, '4172');
+        $parentParty = (int) DB::table('business_parties')->insertGetId([
+            'business_id' => $business->id, 'code' => 101, 'name' => 'مشتریان اصلی',
+            'type' => 'customer', 'created_at' => now(), 'updated_at' => now(),
+        ]);
+        $childParty = (int) DB::table('business_parties')->insertGetId([
+            'business_id' => $business->id, 'code' => 102, 'name' => 'مشتری زیرمجموعه',
+            'type' => 'customer', 'parent_id' => $parentParty, 'created_at' => now(), 'updated_at' => now(),
+        ]);
+
+        $openingEntry = $this->createJournal((int) $business->id, 1, $debitAccount, $creditAccount);
+        DB::table('journal_entries')->where('id', $openingEntry)->update(['entry_date' => '2026-11-30']);
+        DB::table('journal_entry_lines')->where('journal_entry_id', $openingEntry)
+            ->where('business_account_id', $debitAccount)->update(['party_id' => $parentParty]);
+
+        $periodEntry = $this->createJournal((int) $business->id, 2, $debitAccount, $creditAccount);
+        DB::table('journal_entries')->where('id', $periodEntry)->update(['entry_date' => '2026-12-10']);
+        DB::table('journal_entry_lines')->where('journal_entry_id', $periodEntry)
+            ->where('business_account_id', $debitAccount)->update(['party_id' => $childParty, 'debit' => '50.00']);
+
+        $headers = ['X-Business-Id' => (string) $business->id];
+        $direct = $this->withToken($ownerToken)->withHeaders($headers)
+            ->getJson('/api/v1/accounting/party-ledger?party_id='.$parentParty.'&from_date=2026-12-01&to_date=2026-12-31')
+            ->assertOk()
+            ->assertJsonPath('included_party_count', 1)
+            ->assertJsonPath('opening_balance', '100.00')
+            ->assertJsonPath('closing_balance', '100.00');
+        $this->assertCount(0, $direct->json('data'));
+
+        $withDescendants = $this->withToken($ownerToken)->withHeaders($headers)
+            ->getJson('/api/v1/accounting/party-ledger?party_id='.$parentParty.'&from_date=2026-12-01&to_date=2026-12-31&include_descendants=1')
+            ->assertOk()
+            ->assertJsonPath('included_party_count', 2)
+            ->assertJsonPath('opening_balance', '100.00')
+            ->assertJsonPath('closing_balance', '150.00')
+            ->assertJsonPath('data.0.party_name', 'مشتری زیرمجموعه')
+            ->assertJsonPath('data.0.running_balance', '150.00');
+
+        $this->assertCount(1, $withDescendants->json('data'));
+    }
+
+
 }
