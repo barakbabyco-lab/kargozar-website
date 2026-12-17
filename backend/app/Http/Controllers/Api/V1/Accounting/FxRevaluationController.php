@@ -129,18 +129,22 @@ class FxRevaluationController extends Controller
             ], 422);
         }
 
+        $summary = [
+            'period_id' => (int) $period->id,
+            'period_name' => $period->name,
+            'period_end' => $period->ends_on,
+            'base_currency' => $baseCode,
+            'gain_total' => number_format(array_sum(array_map(fn ($row) => (float) $row['gain'], $rows)), 2, '.', ''),
+            'loss_total' => number_format(array_sum(array_map(fn ($row) => (float) $row['loss'], $rows)), 2, '.', ''),
+            'net_gain_loss' => number_format(array_sum(array_map(fn ($row) => (float) $row['gain'] - (float) $row['loss'], $rows)), 2, '.', ''),
+            'is_preview_only' => true,
+        ];
+        $previewHash = hash('sha256', json_encode(['data' => $rows, 'summary' => $summary], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR));
+
         return response()->json([
             'data' => $rows,
-            'summary' => [
-                'period_id' => (int) $period->id,
-                'period_name' => $period->name,
-                'period_end' => $period->ends_on,
-                'base_currency' => $baseCode,
-                'gain_total' => number_format(array_sum(array_map(fn ($row) => (float) $row['gain'], $rows)), 2, '.', ''),
-                'loss_total' => number_format(array_sum(array_map(fn ($row) => (float) $row['loss'], $rows)), 2, '.', ''),
-                'net_gain_loss' => number_format(array_sum(array_map(fn ($row) => (float) $row['gain'] - (float) $row['loss'], $rows)), 2, '.', ''),
-                'is_preview_only' => true,
-            ],
+            'summary' => $summary,
+            'preview_hash' => $previewHash,
         ]);
     }
 
@@ -202,6 +206,7 @@ class FxRevaluationController extends Controller
             'account_ids' => ['required', 'array', 'min:1', 'max:200'],
             'account_ids.*' => ['required', 'integer', 'distinct', 'min:1'],
             'idempotency_key' => ['required', 'string', 'min:8', 'max:80', 'regex:/^[A-Za-z0-9._:-]+$/'],
+            'preview_hash' => ['required', 'string', 'size:64', 'regex:/^[a-f0-9]{64}$/'],
         ]);
 
         $businessId = (int) $request->attributes->get('current_business')->id;
@@ -214,7 +219,7 @@ class FxRevaluationController extends Controller
             $requestedIds = array_map('intval', $validated['account_ids']);
             sort($storedIds);
             sort($requestedIds);
-            if ((int) $existing->period_id !== (int) $validated['period_id'] || $storedIds !== $requestedIds) {
+            if ((int) $existing->period_id !== (int) $validated['period_id'] || $storedIds !== $requestedIds || ! hash_equals((string) $existing->preview_hash, $validated['preview_hash'])) {
                 return response()->json(['error' => ['code' => 'FX_REVALUATION_IDEMPOTENCY_KEY_REUSED', 'message' => 'کلید تکرار با دوره یا حساب‌های متفاوت استفاده شده است.']], 409);
             }
 
@@ -262,7 +267,7 @@ class FxRevaluationController extends Controller
                 $requestedIds = array_map('intval', $validated['account_ids']);
                 sort($storedIds);
                 sort($requestedIds);
-                if ((int) $sameKey->period_id !== (int) $validated['period_id'] || $storedIds !== $requestedIds) {
+                if ((int) $sameKey->period_id !== (int) $validated['period_id'] || $storedIds !== $requestedIds || ! hash_equals((string) $sameKey->preview_hash, $validated['preview_hash'])) {
                     abort(response()->json(['error' => ['code' => 'FX_REVALUATION_IDEMPOTENCY_KEY_REUSED', 'message' => 'کلید تکرار با دوره یا حساب‌های متفاوت استفاده شده است.']], 409));
                 }
 
@@ -289,6 +294,9 @@ class FxRevaluationController extends Controller
                 abort($freshPreview);
             }
             $freshData = $freshPreview->getData(true);
+            if (! hash_equals($validated['preview_hash'], (string) ($freshData['preview_hash'] ?? ''))) {
+                abort(response()->json(['error' => ['code' => 'FX_REVALUATION_PREVIEW_STALE', 'message' => 'نرخ یا مانده ارزی پس از پیش‌نمایش تغییر کرده است؛ دوباره پیش‌نمایش بگیرید و سپس ثبت کنید.']], 409));
+            }
             $rows = $freshData['data'] ?? [];
             $summary = $freshData['summary'] ?? [];
             $baseCode = $summary['base_currency'] ?? 'IRR';
@@ -320,6 +328,7 @@ class FxRevaluationController extends Controller
                 'business_id' => $businessId,
                 'period_id' => $period->id,
                 'idempotency_key' => $validated['idempotency_key'],
+                'preview_hash' => $validated['preview_hash'],
                 'status' => 'posted',
                 'active_period_key' => (string) $period->id,
                 'account_ids' => json_encode(array_values($validated['account_ids']), JSON_THROW_ON_ERROR),
