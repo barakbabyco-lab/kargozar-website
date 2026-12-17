@@ -254,7 +254,7 @@ class InvoiceController extends Controller
         return response()->json(['data' => $invoice], 201);
     }
 
-    public function update(Request $request, string $kind, int $invoice): JsonResponse
+    public function update(Request $request, string $kind, int $invoice, AccountingAccessService $access): JsonResponse
     {
         [$model, $lineModel] = $this->config($kind);
         $businessId = (int) $request->attributes->get('current_business')->id;
@@ -301,8 +301,10 @@ class InvoiceController extends Controller
         }
 
         try {
-            $updated = DB::transaction(function () use ($model, $lineModel, $businessId, $invoice, $data, $currency, $amounts): object {
-                $record = $model::query()->where('business_id', $businessId)->lockForUpdate()->findOrFail($invoice);
+            $updated = DB::transaction(function () use ($request, $access, $model, $lineModel, $businessId, $kind, $invoice, $data, $currency, $amounts): object {
+                $query = $model::query()->where('business_id', $businessId);
+                $access->applySourceJournalVisibility($query, $request, [$kind.'_invoice']);
+                $record = $query->lockForUpdate()->findOrFail($invoice);
                 if ($record->status !== 'draft') {
                     throw new \DomainException('فقط پیش‌نویس قابل ویرایش است.');
                 }
