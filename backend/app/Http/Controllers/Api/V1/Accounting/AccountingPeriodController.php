@@ -76,6 +76,29 @@ class AccountingPeriodController extends Controller
             $record = DB::table('business_accounting_periods')->where('business_id', $businessId)->lockForUpdate()->find($period);
             if (! $record) abort(404);
             if ($record->status === 'closed') return $record;
+
+            // A period must not be closed while any posted journal in it is
+            // structurally incomplete or out of balance.
+            $invalidJournalCount = DB::table('journal_entries as entries')
+                ->leftJoin('journal_entry_lines as lines', 'lines.journal_entry_id', '=', 'entries.id')
+                ->where('entries.business_id', $businessId)
+                ->where('entries.status', 'posted')
+                ->whereDate('entries.entry_date', '>=', $record->starts_on)
+                ->whereDate('entries.entry_date', '<=', $record->ends_on)
+                ->groupBy('entries.id')
+                ->havingRaw('COUNT(lines.id) < 2 OR ABS(COALESCE(SUM(lines.debit), 0) - COALESCE(SUM(lines.credit), 0)) >= 0.01')
+                ->count();
+
+            if ($invalidJournalCount > 0) {
+                return response()->json([
+                    'error' => [
+                        'code' => 'ACCOUNTING_PERIOD_HAS_INVALID_JOURNALS',
+                        'message' => 'دوره مالی بسته نشد؛ یک یا چند سند ثبت‌شده دارای ردیف ناقص یا تراز نامتعادل است.',
+                        'invalid_journal_count' => $invalidJournalCount,
+                    ],
+                ], 409);
+            }
+
             DB::table('business_accounting_periods')->where('id', $record->id)->update([
                 'status' => 'closed',
                 'closed_by_customer_id' => $request->user()->id,
