@@ -107,6 +107,78 @@ class JournalEntryController extends Controller
         return response()->json(['data' => $rows]);
     }
 
+    public function accountMatrix(Request $request, AccountingAccessService $access): JsonResponse
+    {
+        $validated = $request->validate([
+            'from_date' => ['required', 'date'],
+            'to_date' => ['required', 'date', 'after_or_equal:from_date'],
+            'account_id' => ['nullable', 'integer', 'min:1'],
+        ]);
+
+        $businessId = (int) $request->attributes->get('current_business')->id;
+        $allowedAccountIds = $access->selectedAccountIds($request);
+        $allowedDocumentIds = $access->selectedDocumentIds($request);
+
+        $query = DB::table('journal_entry_lines as lines')
+            ->join('journal_entries as entries', 'entries.id', '=', 'lines.journal_entry_id')
+            ->join('business_accounts as accounts', 'accounts.id', '=', 'lines.business_account_id')
+            ->where('entries.business_id', $businessId)
+            ->where('entries.status', 'posted')
+            ->where('accounts.business_id', $businessId)
+            ->where('accounts.is_active', true)
+            ->whereDate('entries.entry_date', '>=', $validated['from_date'])
+            ->whereDate('entries.entry_date', '<=', $validated['to_date'])
+            ->when($allowedAccountIds !== null, fn ($q) => $q->whereIn('accounts.id', $allowedAccountIds))
+            ->when($allowedDocumentIds !== null, fn ($q) => $q->whereIn('entries.id', $allowedDocumentIds));
+
+        if (! empty($validated['account_id'])) {
+            abort_unless($access->canAccessAccount($request, (int) $validated['account_id']), 404);
+            $query->where('accounts.id', $validated['account_id']);
+        }
+
+        $rows = $query
+            ->select(['accounts.id as account_id', 'accounts.code', 'accounts.name', 'accounts.category'])
+            ->selectRaw("SUBSTR(entries.entry_date, 1, 7) as period")
+            ->selectRaw('COALESCE(SUM(lines.debit), 0) as debit_total')
+            ->selectRaw('COALESCE(SUM(lines.credit), 0) as credit_total')
+            ->groupBy('accounts.id', 'accounts.code', 'accounts.name', 'accounts.category')
+            ->groupByRaw('SUBSTR(entries.entry_date, 1, 7)')
+            ->orderBy('accounts.code')
+            ->orderBy('period')
+            ->get();
+
+        $periods = $rows->pluck('period')->unique()->values();
+        $accounts = $rows->groupBy('account_id')->map(function ($items): array {
+            $first = $items->first();
+            $periods = $items->mapWithKeys(fn ($row): array => [$row->period => [
+                'debit' => number_format((float) $row->debit_total, 2, '.', ''),
+                'credit' => number_format((float) $row->credit_total, 2, '.', ''),
+            ]]);
+
+            return [
+                'account_id' => (int) $first->account_id,
+                'code' => (string) $first->code,
+                'name' => (string) $first->name,
+                'category' => (string) $first->category,
+                'periods' => $periods,
+            ];
+        })->values();
+
+        $chart = $rows->groupBy('period')->map(fn ($items): array => [
+            'period' => (string) $items->first()->period,
+            'debit_total' => number_format((float) $items->sum('debit_total'), 2, '.', ''),
+            'credit_total' => number_format((float) $items->sum('credit_total'), 2, '.', ''),
+        ])->values();
+
+        return response()->json(['data' => [
+            'from_date' => $validated['from_date'],
+            'to_date' => $validated['to_date'],
+            'periods' => $periods,
+            'accounts' => $accounts,
+            'chart' => $chart,
+        ]]);
+    }
+
     public function journalSummary(Request $request, AccountingAccessService $access): JsonResponse
     {
         $validated = $request->validate([
