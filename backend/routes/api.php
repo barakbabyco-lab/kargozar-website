@@ -129,6 +129,10 @@ Route::prefix('v1')->group(function (): void {
             Route::delete('journal-templates/{template}', [JournalTemplateController::class, 'destroy']);
             Route::get('journal-entries', [JournalEntryController::class, 'index']);
             Route::post('journal-entries', [JournalEntryController::class, 'store']);
+            Route::get('general-ledger/export.xlsx', [JournalEntryController::class, 'exportGeneralLedgerXlsx']);
+            Route::get('party-ledger/export.xlsx', [JournalEntryController::class, 'exportPartyLedgerXlsx']);
+            Route::get('party-balances/export.xlsx', [JournalEntryController::class, 'exportPartyBalancesXlsx']);
+            Route::get('account-reconciliation/export.xlsx', [JournalEntryController::class, 'exportReconciliationXlsx']);
             Route::get('trial-balance/export.xlsx', [JournalEntryController::class, 'exportTrialBalanceXlsx']);
             Route::get('trial-balance', [JournalEntryController::class, 'trialBalance']);
             Route::get('party-balances', [JournalEntryController::class, 'partyBalances']);
