@@ -85,7 +85,7 @@ class AccountingTreasuryTest extends TestCase
 
         $export = $this->withToken($token)->withHeaders($headers)
             ->get('/api/v1/accounting/treasury-documents/export.xlsx')->assertOk();
-        $this->assertSame("PK\\x03\\x04", substr($export->getContent(), 0, 4));
+        $this->assertSame("PK\x03\x04", substr($export->getContent(), 0, 4));
         $this->assertStringContainsString('طرف‌حساب خزانه', $export->getContent());
         $this->assertStringContainsString('BANK-TEST-01', $export->getContent());
     }
