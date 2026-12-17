@@ -29,6 +29,7 @@ use App\Http\Controllers\Api\V1\SupportChatController;
 use App\Http\Controllers\Api\V1\Staff\Auth\StaffLoginController;
 use App\Http\Controllers\Api\V1\Staff\StaffCatalogController;
 use App\Http\Controllers\Api\V1\Staff\StaffServiceRequestController;
+use App\Http\Controllers\Api\V1\Payroll\EmployeeController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->group(function (): void {
@@ -86,6 +87,10 @@ Route::prefix('v1')->group(function (): void {
             ->middleware('business.context');
         Route::post('businesses/{business}/branding/{asset}', [BusinessWorkspaceController::class, 'uploadBrandingAsset'])
             ->middleware('business.context');
+
+        Route::prefix('payroll')->middleware('business.context')->group(function (): void {
+            Route::apiResource('employees', EmployeeController::class);
+        });
 
         Route::prefix('accounting')->middleware('business.context')->group(function (): void {
             Route::get('access/memberships', [AccountingAccessController::class, 'index']);
