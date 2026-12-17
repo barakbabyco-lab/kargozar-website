@@ -771,12 +771,12 @@ class AccountingCurrencyTest extends TestCase
             ->get('/api/v1/accounting/general-ledger/export.xlsx?account_id='.$debitAccount.'&from_date=2026-12-16&to_date=2026-12-16');
 
         $response->assertOk();
-        $this->assertSame("PK\\x03\\x04", substr($response->getContent(), 0, 4));
+        $this->assertSame("PK\x03\x04", substr($response->getContent(), 0, 4));
         $this->assertStringContainsString('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', $response->headers->get('Content-Type'));
         $temporaryFile = tempnam(sys_get_temp_dir(), 'kargozar-ledger-xlsx-');
         try {
             file_put_contents($temporaryFile, $response->getContent());
-            $archive = new \\ZipArchive();
+            $archive = new \ZipArchive();
             $this->assertTrue($archive->open($temporaryFile) === true);
             $sheet = $archive->getFromName('xl/worksheets/sheet1.xml');
             $this->assertIsString($sheet);
