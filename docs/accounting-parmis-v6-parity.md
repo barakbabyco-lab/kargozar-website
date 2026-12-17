@@ -16,6 +16,7 @@ Baseline: the official Parmis Star web accounting subsystem feature catalogue (v
 - [x] Journal-entry attachments (PDF, image, spreadsheet and document files; 10 MB limit).
 - [x] General ledger, party ledger, trial balance (8-column layout), cost-center and project reports.
 - [x] Reconciliation checks between receivable/payable subledgers and control accounts.
+- [x] Accounting-period close validation: block closure when a posted journal is incomplete or out of balance.
 - [x] Complete lookups for parties, items and warehouses; paginated document/ledger lists.
 - [x] Excel-compatible CSV exports for core lists, invoices, ledgers and reports.
 
