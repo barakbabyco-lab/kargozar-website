@@ -184,6 +184,12 @@ class AccountingAccessTest extends TestCase
         $visibleDimensionIds = collect($dimensionReport->json('data'))->pluck('id')->map(fn ($id) => (int) $id)->all();
         $this->assertContains($selectedCenter, $visibleDimensionIds);
         $this->assertNotContains($hiddenCenter, $visibleDimensionIds);
+        $dimensionExport = $this->withToken($memberToken)->withHeaders($headers)
+            ->get('/api/v1/accounting/reports/cost-centers/export.xlsx')
+            ->assertOk();
+        $this->assertSame("PK\\x03\\x04", substr($dimensionExport->getContent(), 0, 4));
+        $this->assertStringContainsString('مرکز مجاز', $dimensionExport->getContent());
+        $this->assertStringNotContainsString('مرکز غیرمجاز', $dimensionExport->getContent());
 
         $trial = $this->withToken($memberToken)->withHeaders($headers)
             ->getJson('/api/v1/accounting/trial-balance')
