@@ -136,6 +136,13 @@ class AccountingAccessTest extends TestCase
             ->assertJsonPath('data.permissions.accounting.accounts.mode', 'selected')
             ->assertJsonPath('data.permissions.accounting.documents.mode', 'selected');
 
+        $managementData = $this->withToken($ownerToken)->withHeaders($headers)
+            ->getJson('/api/v1/accounting/access/memberships')
+            ->assertOk()
+            ->assertJsonPath('documents_limit', 1000);
+        $this->assertContains($selectedDebit, collect($managementData->json('accounts'))->pluck('id')->map(fn ($id) => (int) $id)->all());
+        $this->assertContains($selectedEntry, collect($managementData->json('documents'))->pluck('id')->map(fn ($id) => (int) $id)->all());
+
         $stored = json_decode((string) DB::table('business_memberships')->where('id', $membership->id)->value('permissions'), true);
         $this->assertSame([$selectedDebit, $selectedCredit], $stored['accounting']['accounts']['ids']);
 
