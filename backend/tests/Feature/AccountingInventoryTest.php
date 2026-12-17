@@ -408,4 +408,29 @@ class AccountingInventoryTest extends TestCase
         $this->assertCount(0, $period->json('data.movements'));
     }
 
+
+    public function test_inventory_balances_can_be_downloaded_as_a_native_xlsx_workbook(): void
+    {
+        $owner = Customer::create(['mobile' => '09121114019', 'status' => 'active']);
+        [$business, $warehouse, $destination, $item] = $this->setupBusiness($owner);
+        $token = $owner->createToken('inventory-balances-xlsx-test')->plainTextToken;
+        $headers = ['X-Business-Id' => (string) $business->id];
+
+        DB::table('inventory_balances')->insert([
+            'business_id' => $business->id,
+            'warehouse_id' => $warehouse->id,
+            'item_id' => $item->id,
+            'quantity' => '4.000',
+            'average_unit_cost' => '2500.00',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $export = $this->withToken($token)->withHeaders($headers)
+            ->get('/api/v1/accounting/inventory-balances/export.xlsx')->assertOk();
+        $this->assertSame("PK\\x03\\x04", substr($export->getContent(), 0, 4));
+        $this->assertStringContainsString('کالای آزمایشی', $export->getContent());
+        $this->assertStringContainsString('10000', $export->getContent());
+    }
+
 }
