@@ -105,17 +105,17 @@ class AccountingDimensionController extends Controller
         return response()->json(['data' => ['deleted' => true]]);
     }
 
-    public function costCenterReport(Request $request): JsonResponse
+    public function costCenterReport(Request $request, AccountingAccessService $access): JsonResponse
     {
-        return $this->report($request, 'cost-centers');
+        return $this->report($request, 'cost-centers', $access);
     }
 
-    public function projectReport(Request $request): JsonResponse
+    public function projectReport(Request $request, AccountingAccessService $access): JsonResponse
     {
-        return $this->report($request, 'projects');
+        return $this->report($request, 'projects', $access);
     }
 
-    public function report(Request $request, string $dimension): JsonResponse
+    public function report(Request $request, string $dimension, AccountingAccessService $access): JsonResponse
     {
         $config = match ($dimension) {
             'cost-centers' => ['table' => 'business_cost_centers', 'column' => 'cost_center_id', 'label' => 'مرکز هزینه'],
@@ -144,7 +144,16 @@ class AccountingDimensionController extends Controller
         if (! empty($filters['to_date'])) {
             $query->whereDate('entries.entry_date', '<=', $filters['to_date']);
         }
+        $allowedAccountIds = $access->selectedAccountIds($request);
+        if ($allowedAccountIds !== null) {
+            $query->whereIn('lines.business_account_id', $allowedAccountIds);
+        }
+        $allowedDocumentIds = $access->selectedDocumentIds($request);
+        if ($allowedDocumentIds !== null) {
+            $query->whereIn('entries.id', $allowedDocumentIds);
+        }
         if (! empty($filters['account_id'])) {
+            abort_unless($access->canAccessAccount($request, (int) $filters['account_id']), 404);
             $query->where('lines.business_account_id', $filters['account_id']);
         }
 
