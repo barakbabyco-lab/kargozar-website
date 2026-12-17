@@ -485,6 +485,29 @@ class AccountingAccessTest extends TestCase
             ->assertNotFound();
     }
 
+    public function test_account_matrix_groups_posted_activity_by_month_and_account(): void
+    {
+        [$business, $ownerToken] = $this->businessContext('09');
+        [$otherBusiness] = $this->businessContext('10');
+        $debitAccount = $this->createAccount((int) $business->id, '1101');
+        $creditAccount = $this->createAccount((int) $business->id, '4101');
+        $foreignAccount = $this->createAccount((int) $otherBusiness->id, '1101');
+        $this->createJournal((int) $business->id, 1, $debitAccount, $creditAccount);
+        $headers = ['X-Business-Id' => (string) $business->id];
+
+        $response = $this->withToken($ownerToken)->withHeaders($headers)
+            ->getJson('/api/v1/accounting/reports/account-matrix?from_date=2026-12-01&to_date=2026-12-31')
+            ->assertOk()
+            ->assertJsonPath('data.periods.0', '2026-12')
+            ->assertJsonPath('data.chart.0.debit_total', '100.00')
+            ->assertJsonPath('data.chart.0.credit_total', '100.00');
+
+        $this->assertCount(2, $response->json('data.accounts'));
+        $this->withToken($ownerToken)->withHeaders($headers)
+            ->getJson('/api/v1/accounting/reports/account-matrix?from_date=2026-12-01&to_date=2026-12-31&account_id='.$foreignAccount)
+            ->assertNotFound();
+    }
+
     public function test_grouped_journal_summary_aggregates_visible_documents_only(): void
     {
         [$business, $ownerToken, $memberToken, $membership] = $this->businessContext('06');
