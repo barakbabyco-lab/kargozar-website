@@ -96,18 +96,6 @@ class AccountingCurrencyTest extends TestCase
         ])->assertCreated();
 
         [$assetAccount, $equityAccount] = $this->addJournalAccounts($business);
-        $liabilityAccount = DB::table('business_accounts')->insertGetId([
-            'business_id' => $business->id,
-            'code' => '2100',
-            'name' => 'حساب پرداختنی ارزی',
-            'category' => 'liability',
-            'normal_balance' => 'credit',
-            'is_system' => true,
-            'is_active' => true,
-            'allow_posting' => true,
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
         $periodId = DB::table('business_accounting_periods')->insertGetId([
             'business_id' => $business->id,
             'name' => 'دوره آزمایشی ۱۴۰۵',
@@ -184,6 +172,18 @@ class AccountingCurrencyTest extends TestCase
         ])->assertCreated();
 
         [$assetAccount, $equityAccount] = $this->addJournalAccounts($business);
+        $liabilityAccount = DB::table('business_accounts')->insertGetId([
+            'business_id' => $business->id,
+            'code' => '2100',
+            'name' => 'حساب پرداختنی ارزی',
+            'category' => 'liability',
+            'normal_balance' => 'credit',
+            'is_system' => true,
+            'is_active' => true,
+            'allow_posting' => true,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
         $periodId = DB::table('business_accounting_periods')->insertGetId([
             'business_id' => $business->id,
             'name' => 'دوره تسعیر آزمایشی',
