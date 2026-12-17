@@ -39,7 +39,7 @@ Baseline: the official Parmis Star web accounting subsystem feature catalogue (v
 - [ ] Native XLSX exports for any additional report/document lists identified during final parity review.
 - [ ] Default descriptions and reusable description dictionaries beyond journal templates.
 - [ ] Composite statements and grouped journal reporting.
-- [x] Journal register filters by date range, document number, source type, header text, account, party and line description; account filters enforce each member's configured account visibility. Aggregate journal reports remain pending.
+- [x] Journal register filters in both API and finance UI by date range, document number, source type, header text, account, party and line description; account filters enforce each member's configured account visibility. UI includes paginated results; aggregate journal reports remain pending.
 - [ ] Chart-based accounting reports and account-matrix reports.
 - [ ] Remaining version-specific accounting settings and controls, to be verified against the exact deployed Parmis edition.
 
