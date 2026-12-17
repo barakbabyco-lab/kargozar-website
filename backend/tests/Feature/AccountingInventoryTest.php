@@ -428,7 +428,7 @@ class AccountingInventoryTest extends TestCase
 
         $export = $this->withToken($token)->withHeaders($headers)
             ->get('/api/v1/accounting/inventory-balances/export.xlsx')->assertOk();
-        $this->assertSame("PK\\x03\\x04", substr($export->getContent(), 0, 4));
+        $this->assertSame("PK\x03\x04", substr($export->getContent(), 0, 4));
         $this->assertStringContainsString('کالای آزمایشی', $export->getContent());
         $this->assertStringContainsString('10000', $export->getContent());
     }
