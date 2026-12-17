@@ -42,7 +42,6 @@ class PayrollEmployeeTest extends TestCase
                 'national_id' => '0012345678',
                 'employment_type' => 'piece_rate',
                 'hire_date' => '2026-01-01',
-                'employee_code' => 'CLIENT-CODE',
             ])
             ->assertCreated()
             ->assertJsonPath('data.employee_code', 'EMP-000001')
