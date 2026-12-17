@@ -17,6 +17,7 @@ use App\Services\Accounting\BusinessSequenceService;
 use App\Services\Accounting\AccountingPeriodService;
 use App\Services\Accounting\InventoryCostingService;
 use App\Services\Accounting\InvoiceJournalPostingService;
+use App\Services\Accounting\XlsxWorkbook;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -40,6 +41,45 @@ class InvoiceController extends Controller
             ->orderByDesc('invoice_date')->orderByDesc('number')->paginate(25);
 
         return response()->json(['data' => $rows]);
+    }
+
+    public function exportIndex(Request $request, string $kind, XlsxWorkbook $workbook)
+    {
+        [$model] = $this->config($kind);
+        $businessId = (int) $request->attributes->get('current_business')->id;
+        $invoices = $model::query()->where('business_id', $businessId)
+            ->with('party:id,code,name')
+            ->orderByDesc('invoice_date')->orderByDesc('number')->get();
+        $rows = $invoices->map(fn ($invoice): array => [
+            $invoice->number,
+            $invoice->invoice_date?->toDateString() ?? '',
+            $invoice->due_date?->toDateString() ?? '',
+            $invoice->party?->code ?? '',
+            $invoice->party?->name ?? '',
+            strtoupper($invoice->currency_code ?: 'IRR'),
+            $invoice->exchange_rate ?: '1.0000000000',
+            $invoice->subtotal,
+            $invoice->discount_total,
+            $invoice->tax_total,
+            $invoice->grand_total,
+            $invoice->foreign_grand_total ?? $invoice->grand_total,
+            $invoice->status,
+            $invoice->description ?? '',
+        ])->all();
+        $title = $kind === 'sales' ? 'فاکتورهای فروش' : 'فاکتورهای خرید';
+        $binary = $workbook->make($title, [
+            'شماره فاکتور', 'تاریخ', 'سررسید', 'کد طرف‌حساب', 'طرف‌حساب', 'ارز', 'نرخ ارز',
+            'جمع جزء', 'تخفیف', 'مالیات', 'مبلغ پایه', 'مبلغ ارزی', 'وضعیت', 'شرح',
+        ], $rows, [0, 6, 7, 8, 9, 10, 11]);
+        $filename = $kind . '-invoices-' . now()->format('Ymd-His') . '.xlsx';
+
+        return response($binary, 200, [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            'Content-Disposition' => 'attachment; filename="' . $filename . '"; filename*=UTF-8' . "''" . rawurlencode($filename),
+            'Content-Length' => (string) strlen($binary),
+            'Cache-Control' => 'private, no-store, max-age=0',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
     }
 
     private function prepareInvoiceAmounts(array $lines, $items, string $exchangeRate): array
