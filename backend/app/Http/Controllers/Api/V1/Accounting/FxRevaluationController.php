@@ -93,10 +93,11 @@ class FxRevaluationController extends Controller
             $closing = round($foreignBalance * (float) $rate->rate, 2);
             $difference = round($closing - $carrying, 2);
 
-            // Debit-positive balances: asset increases are gains; liability
-            // credit increases are gains (therefore negative signed difference).
-            $gain = $account->normal_balance === 'debit' ? max($difference, 0) : max(-$difference, 0);
-            $loss = $account->normal_balance === 'debit' ? max(-$difference, 0) : max($difference, 0);
+            // The signed ledger balance is debit minus credit. A positive
+            // remeasurement difference increases net assets; a negative one
+            // decreases them, regardless of whether the account is asset or liability.
+            $gain = max($difference, 0);
+            $loss = max(-$difference, 0);
 
             $rows[] = [
                 'account_id' => (int) $account->id,
@@ -319,22 +320,12 @@ class FxRevaluationController extends Controller
                 $accountCredit = 0.0;
                 $gain = 0.0;
                 $loss = 0.0;
-                if ($row['normal_balance'] === 'debit') {
-                    if ($difference > 0) {
-                        $accountDebit = $difference;
-                        $gain = $difference;
-                    } else {
-                        $accountCredit = abs($difference);
-                        $loss = abs($difference);
-                    }
+                if ($difference > 0) {
+                    $accountDebit = $difference;
+                    $gain = $difference;
                 } else {
-                    if ($difference < 0) {
-                        $accountCredit = abs($difference);
-                        $gain = abs($difference);
-                    } else {
-                        $accountDebit = $difference;
-                        $loss = $difference;
-                    }
+                    $accountCredit = abs($difference);
+                    $loss = abs($difference);
                 }
 
                 $lines[] = [
