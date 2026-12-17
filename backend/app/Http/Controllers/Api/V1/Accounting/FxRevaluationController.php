@@ -102,6 +102,7 @@ class FxRevaluationController extends Controller
                 'account_code' => $account->code,
                 'account_name' => $account->name,
                 'category' => $account->category,
+                'normal_balance' => $account->normal_balance,
                 'currency_code' => $balance->currency_code,
                 'foreign_balance' => number_format($foreignBalance, 2, '.', ''),
                 'carrying_balance' => number_format($carrying, 2, '.', ''),
@@ -140,4 +141,326 @@ class FxRevaluationController extends Controller
             ],
         ]);
     }
+
+    private function canManage(Request $request): bool
+    {
+        $businessId = (int) $request->attributes->get('current_business')->id;
+        $membership = DB::table('business_memberships')
+            ->where('business_id', $businessId)
+            ->where('customer_id', $request->user()->id)
+            ->where('status', 'active')
+            ->first();
+
+        return $membership && in_array($membership->role, ['owner', 'admin'], true);
+    }
+
+    private function ensureSequence(int $businessId): void
+    {
+        DB::table('business_sequences')->insertOrIgnore([
+            'business_id' => $businessId,
+            'sequence_key' => 'journal',
+            'next_value' => 1,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+    }
+
+    public function index(Request $request): JsonResponse
+    {
+        $businessId = (int) $request->attributes->get('current_business')->id;
+        $rows = DB::table('business_fx_revaluations as runs')
+            ->leftJoin('business_accounting_periods as periods', 'periods.id', '=', 'runs.period_id')
+            ->leftJoin('journal_entries as journals', 'journals.id', '=', 'runs.journal_entry_id')
+            ->leftJoin('journal_entries as reversals', 'reversals.id', '=', 'runs.reversed_journal_entry_id')
+            ->where('runs.business_id', $businessId)
+            ->orderByDesc('runs.id')
+            ->get([
+                'runs.id', 'runs.period_id', 'periods.name as period_name',
+                'runs.status', 'runs.gain_total', 'runs.loss_total',
+                'runs.journal_entry_id', 'journals.number as journal_number',
+                'runs.reversed_journal_entry_id', 'reversals.number as reversal_number',
+                'runs.reversal_reason', 'runs.created_at', 'runs.reversed_at',
+            ]);
+
+        return response()->json(['data' => $rows]);
+    }
+
+    public function post(Request $request, AccountingAccessService $access, BusinessSequenceService $sequences): JsonResponse
+    {
+        if (! $this->canManage($request)) {
+            return response()->json(['error' => ['code' => 'FX_REVALUATION_FORBIDDEN', 'message' => 'ثبت سند تسعیر فقط برای مالک یا مدیر کسب‌وکار مجاز است.']], 403);
+        }
+
+        $validated = $request->validate([
+            'period_id' => ['required', 'integer', 'min:1'],
+            'account_ids' => ['required', 'array', 'min:1', 'max:200'],
+            'account_ids.*' => ['required', 'integer', 'distinct', 'min:1'],
+            'idempotency_key' => ['required', 'string', 'min:8', 'max:80', 'regex:/^[A-Za-z0-9._:-]+$/'],
+        ]);
+
+        $businessId = (int) $request->attributes->get('current_business')->id;
+        $existing = DB::table('business_fx_revaluations')
+            ->where('business_id', $businessId)
+            ->where('idempotency_key', $validated['idempotency_key'])
+            ->first();
+        if ($existing) {
+            return response()->json(['data' => $existing, 'idempotent_replay' => true]);
+        }
+
+        $preview = $this->preview($request, $access);
+        if ($preview->getStatusCode() !== 200) {
+            return $preview;
+        }
+        $previewData = $preview->getData(true);
+        $rows = $previewData['data'] ?? [];
+        $summary = $previewData['summary'] ?? [];
+        $baseCode = $summary['base_currency'] ?? 'IRR';
+
+        if (array_sum(array_map(fn ($row) => abs((float) $row['difference']), $rows)) < 0.01) {
+            return response()->json(['error' => ['code' => 'FX_REVALUATION_NO_ADJUSTMENT', 'message' => 'برای حساب‌های انتخاب‌شده تعدیل ارزی لازم نیست.']], 422);
+        }
+
+        $result = DB::transaction(function () use ($businessId, $validated, $rows, $summary, $baseCode, $request, $sequences): array {
+            $period = DB::table('business_accounting_periods')
+                ->where('business_id', $businessId)
+                ->lockForUpdate()
+                ->find($validated['period_id']);
+            if (! $period) {
+                abort(404);
+            }
+            if ($period->status !== 'open') {
+                abort(response()->json(['error' => ['code' => 'ACCOUNTING_PERIOD_NOT_OPEN', 'message' => 'دوره مالی بسته است و امکان ثبت تسعیر ندارد.']], 409));
+            }
+
+            $existingActive = DB::table('business_fx_revaluations')
+                ->where('business_id', $businessId)
+                ->where('active_period_key', (string) $period->id)
+                ->lockForUpdate()
+                ->first();
+            if ($existingActive) {
+                abort(response()->json(['error' => ['code' => 'FX_REVALUATION_ALREADY_POSTED', 'message' => 'برای این دوره یک تسعیر فعال ثبت شده است؛ ابتدا سند قبلی را بررسی یا برگشت دهید.']], 409));
+            }
+
+            DB::table('business_accounts')->insertOrIgnore([
+                [
+                    'business_id' => $businessId, 'code' => '4300', 'name' => 'سود تسعیر ارز',
+                    'category' => 'revenue', 'normal_balance' => 'credit', 'is_system' => true,
+                    'is_active' => true, 'allow_posting' => true, 'created_at' => now(), 'updated_at' => now(),
+                ],
+                [
+                    'business_id' => $businessId, 'code' => '5400', 'name' => 'زیان تسعیر ارز',
+                    'category' => 'expense', 'normal_balance' => 'debit', 'is_system' => true,
+                    'is_active' => true, 'allow_posting' => true, 'created_at' => now(), 'updated_at' => now(),
+                ],
+            ]);
+            $gainAccount = DB::table('business_accounts')->where('business_id', $businessId)->where('code', '4300')->first();
+            $lossAccount = DB::table('business_accounts')->where('business_id', $businessId)->where('code', '5400')->first();
+            if (! $gainAccount || ! $lossAccount
+                || $gainAccount->category !== 'revenue' || $gainAccount->normal_balance !== 'credit' || ! $gainAccount->is_active || ! $gainAccount->allow_posting
+                || $lossAccount->category !== 'expense' || $lossAccount->normal_balance !== 'debit' || ! $lossAccount->is_active || ! $lossAccount->allow_posting) {
+                abort(response()->json(['error' => ['code' => 'FX_REVALUATION_ACCOUNTS_INVALID', 'message' => 'حساب‌های سیستمی سود و زیان تسعیر ارز وجود ندارند یا تنظیمات آن‌ها معتبر نیست.']], 409));
+            }
+
+            $runId = DB::table('business_fx_revaluations')->insertGetId([
+                'business_id' => $businessId,
+                'period_id' => $period->id,
+                'idempotency_key' => $validated['idempotency_key'],
+                'status' => 'posted',
+                'active_period_key' => (string) $period->id,
+                'account_ids' => json_encode(array_values($validated['account_ids']), JSON_THROW_ON_ERROR),
+                'calculation_snapshot' => json_encode($rows, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR),
+                'gain_total' => $summary['gain_total'],
+                'loss_total' => $summary['loss_total'],
+                'created_by_customer_id' => $request->user()->id,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
+            $lines = [];
+            foreach ($rows as $row) {
+                $difference = round((float) $row['difference'], 2);
+                if (abs($difference) < 0.01) {
+                    continue;
+                }
+
+                $accountDebit = 0.0;
+                $accountCredit = 0.0;
+                $gain = 0.0;
+                $loss = 0.0;
+                if ($row['normal_balance'] === 'debit') {
+                    if ($difference > 0) {
+                        $accountDebit = $difference;
+                        $gain = $difference;
+                    } else {
+                        $accountCredit = abs($difference);
+                        $loss = abs($difference);
+                    }
+                } else {
+                    if ($difference < 0) {
+                        $accountCredit = abs($difference);
+                        $gain = abs($difference);
+                    } else {
+                        $accountDebit = $difference;
+                        $loss = $difference;
+                    }
+                }
+
+                $lines[] = [
+                    'business_account_id' => (int) $row['account_id'],
+                    'debit' => $accountDebit, 'credit' => $accountCredit,
+                    'description' => 'تعدیل مانده '.$row['currency_code'].' - '.$row['account_name'],
+                ];
+                if ($gain > 0) {
+                    $lines[] = ['business_account_id' => (int) $gainAccount->id, 'debit' => 0, 'credit' => $gain, 'description' => 'سود تحقق‌نیافته تسعیر '.$row['currency_code']];
+                }
+                if ($loss > 0) {
+                    $lines[] = ['business_account_id' => (int) $lossAccount->id, 'debit' => $loss, 'credit' => 0, 'description' => 'زیان تحقق‌نیافته تسعیر '.$row['currency_code']];
+                }
+            }
+
+            $debitCents = array_sum(array_map(fn ($line) => (int) round($line['debit'] * 100), $lines));
+            $creditCents = array_sum(array_map(fn ($line) => (int) round($line['credit'] * 100), $lines));
+            if (count($lines) < 2 || $debitCents !== $creditCents) {
+                throw new RuntimeException('FX revaluation journal is not balanced.');
+            }
+
+            $this->ensureSequence($businessId);
+            $number = $sequences->next($businessId, 'journal');
+            $journalId = DB::table('journal_entries')->insertGetId([
+                'business_id' => $businessId,
+                'number' => $number,
+                'entry_date' => $period->ends_on,
+                'status' => 'posted',
+                'source_type' => 'fx_revaluation',
+                'source_id' => $runId,
+                'description' => 'سند تسعیر ارز پایان دوره '.$period->name,
+                'posted_at' => now(),
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
+            foreach ($lines as $line) {
+                $debit = round((float) $line['debit'], 2);
+                $credit = round((float) $line['credit'], 2);
+                DB::table('journal_entry_lines')->insert([
+                    'journal_entry_id' => $journalId,
+                    'business_account_id' => $line['business_account_id'],
+                    'currency_code' => $baseCode,
+                    'exchange_rate' => '1.0000000000',
+                    'foreign_debit' => number_format($debit, 2, '.', ''),
+                    'foreign_credit' => number_format($credit, 2, '.', ''),
+                    'debit' => number_format($debit, 2, '.', ''),
+                    'credit' => number_format($credit, 2, '.', ''),
+                    'description' => $line['description'],
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]);
+            }
+
+            DB::table('business_fx_revaluations')->where('id', $runId)->update([
+                'journal_entry_id' => $journalId,
+                'updated_at' => now(),
+            ]);
+
+            return [
+                'run' => DB::table('business_fx_revaluations')->where('id', $runId)->first(),
+                'journal' => DB::table('journal_entries')->where('id', $journalId)->first(),
+            ];
+        });
+
+        return response()->json(['data' => $result], 201);
+    }
+
+    public function reverse(Request $request, int $run, BusinessSequenceService $sequences): JsonResponse
+    {
+        if (! $this->canManage($request)) {
+            return response()->json(['error' => ['code' => 'FX_REVALUATION_FORBIDDEN', 'message' => 'برگشت سند تسعیر فقط برای مالک یا مدیر کسب‌وکار مجاز است.']], 403);
+        }
+
+        $validated = $request->validate(['reason' => ['required', 'string', 'min:5', 'max:1000']]);
+        $businessId = (int) $request->attributes->get('current_business')->id;
+
+        $result = DB::transaction(function () use ($businessId, $run, $validated, $request, $sequences): array {
+            $record = DB::table('business_fx_revaluations')
+                ->where('business_id', $businessId)
+                ->lockForUpdate()
+                ->find($run);
+            if (! $record) {
+                abort(404);
+            }
+            if ($record->status === 'reversed' || $record->reversed_journal_entry_id) {
+                abort(response()->json(['error' => ['code' => 'FX_REVALUATION_ALREADY_REVERSED', 'message' => 'این سند قبلاً برگشت داده شده است.']], 409));
+            }
+
+            $period = DB::table('business_accounting_periods')
+                ->where('business_id', $businessId)
+                ->lockForUpdate()
+                ->find($record->period_id);
+            if (! $period || $period->status !== 'open') {
+                abort(response()->json(['error' => ['code' => 'ACCOUNTING_PERIOD_NOT_OPEN', 'message' => 'برای برگشت سند تسعیر، دوره مالی باید باز باشد.']], 409));
+            }
+
+            $original = DB::table('journal_entries')->where('business_id', $businessId)->where('id', $record->journal_entry_id)->first();
+            if (! $original || $original->status !== 'posted') {
+                abort(response()->json(['error' => ['code' => 'FX_REVALUATION_JOURNAL_NOT_POSTED', 'message' => 'سند اصلی تسعیر ثبت‌شده و معتبر نیست.']], 409));
+            }
+
+            $originalLines = DB::table('journal_entry_lines')->where('journal_entry_id', $original->id)->orderBy('id')->get();
+            if ($originalLines->count() < 2) {
+                abort(response()->json(['error' => ['code' => 'FX_REVALUATION_JOURNAL_INVALID', 'message' => 'سند اصلی ردیف‌های کافی ندارد.']], 409));
+            }
+
+            $this->ensureSequence($businessId);
+            $number = $sequences->next($businessId, 'journal');
+            $reversalId = DB::table('journal_entries')->insertGetId([
+                'business_id' => $businessId,
+                'number' => $number,
+                'entry_date' => now()->toDateString(),
+                'status' => 'posted',
+                'source_type' => 'fx_revaluation_reversal',
+                'source_id' => $record->id,
+                'description' => 'برگشت سند تسعیر شماره '.$original->number.' - '.$validated['reason'],
+                'posted_at' => now(),
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
+            foreach ($originalLines as $line) {
+                DB::table('journal_entry_lines')->insert([
+                    'journal_entry_id' => $reversalId,
+                    'business_account_id' => $line->business_account_id,
+                    'party_id' => $line->party_id,
+                    'cost_center_id' => $line->cost_center_id,
+                    'project_id' => $line->project_id,
+                    'currency_code' => $line->currency_code,
+                    'exchange_rate' => $line->exchange_rate,
+                    'foreign_debit' => $line->foreign_credit,
+                    'foreign_credit' => $line->foreign_debit,
+                    'debit' => $line->credit,
+                    'credit' => $line->debit,
+                    'description' => 'برگشت: '.$line->description,
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]);
+            }
+
+            DB::table('business_fx_revaluations')->where('id', $record->id)->update([
+                'status' => 'reversed',
+                'active_period_key' => null,
+                'reversed_journal_entry_id' => $reversalId,
+                'reversal_reason' => $validated['reason'],
+                'reversed_by_customer_id' => $request->user()->id,
+                'reversed_at' => now(),
+                'updated_at' => now(),
+            ]);
+
+            return [
+                'run' => DB::table('business_fx_revaluations')->where('id', $record->id)->first(),
+                'reversal' => DB::table('journal_entries')->where('id', $reversalId)->first(),
+            ];
+        });
+
+        return response()->json(['data' => $result], 201);
+    }
+
 }
