@@ -10,7 +10,7 @@ class BusinessAccount extends Model
 {
     protected $fillable = [
         'business_id', 'code', 'name', 'category', 'normal_balance',
-        'parent_id', 'is_system', 'is_active', 'allow_posting',
+        'parent_id', 'is_system', 'is_active', 'allow_posting', 'monetary_classification',
     ];
 
     protected function casts(): array
