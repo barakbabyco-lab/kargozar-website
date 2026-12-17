@@ -13,6 +13,7 @@ return new class extends Migration
             $table->foreignId('business_id')->constrained()->cascadeOnDelete();
             $table->foreignId('period_id')->constrained('business_accounting_periods')->restrictOnDelete();
             $table->string('idempotency_key', 80);
+            $table->char('preview_hash', 64);
             $table->string('status', 16)->default('posted');
             $table->string('active_period_key', 32)->nullable();
             $table->json('account_ids');
