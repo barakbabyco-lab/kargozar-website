@@ -161,6 +161,13 @@ class AccountingAccessTest extends TestCase
             ->getJson('/api/v1/accounting/general-ledger?account_id='.$hiddenDebit)
             ->assertNotFound();
 
+        $this->withToken($memberToken)->withHeaders($headers)
+            ->get('/api/v1/accounting/general-ledger/export.xlsx?account_id='.$selectedDebit)
+            ->assertOk();
+        $this->withToken($memberToken)->withHeaders($headers)
+            ->get('/api/v1/accounting/general-ledger/export.xlsx?account_id='.$hiddenDebit)
+            ->assertNotFound();
+
         $trial = $this->withToken($memberToken)->withHeaders($headers)
             ->getJson('/api/v1/accounting/trial-balance')
             ->assertOk();
