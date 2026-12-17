@@ -160,6 +160,49 @@ class AccountingCurrencyTest extends TestCase
         $this->assertSame(1, DB::table('journal_entries')->where('business_id', $business->id)->count(), 'Preview must not post or mutate journal entries.');
     }
 
+    public function test_fx_revaluation_requires_explicit_monetary_classification(): void
+    {
+        [$business, $token] = $this->context('09127771030');
+        $headers = ['X-Business-Id' => (string) $business->id];
+        $this->addCurrency($token, $headers, 'USD');
+        [$assetAccount] = $this->addJournalAccounts($business);
+        $periodId = DB::table('business_accounting_periods')->insertGetId([
+            'business_id' => $business->id,
+            'name' => 'دوره طبقه‌بندی حساب',
+            'starts_on' => '2026-01-01',
+            'ends_on' => '2026-12-31',
+            'status' => 'open',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $payload = ['period_id' => $periodId, 'account_ids' => [$assetAccount]];
+        $this->withToken($token)->withHeaders($headers)
+            ->postJson('/api/v1/accounting/fx-revaluation/preview', $payload)
+            ->assertStatus(422)
+            ->assertJsonPath('error.code', 'FX_REVALUATION_ACCOUNT_INVALID');
+
+        $this->withToken($token)->withHeaders($headers)
+            ->patchJson('/api/v1/accounting/accounts/'.$assetAccount, ['monetary_classification' => 'non_monetary'])
+            ->assertOk()
+            ->assertJsonPath('data.monetary_classification', 'non_monetary');
+
+        $this->withToken($token)->withHeaders($headers)
+            ->postJson('/api/v1/accounting/fx-revaluation/preview', $payload)
+            ->assertStatus(422)
+            ->assertJsonPath('error.code', 'FX_REVALUATION_ACCOUNT_INVALID');
+
+        $this->withToken($token)->withHeaders($headers)
+            ->patchJson('/api/v1/accounting/accounts/'.$assetAccount, ['monetary_classification' => 'monetary'])
+            ->assertOk()
+            ->assertJsonPath('data.monetary_classification', 'monetary');
+
+        $this->withToken($token)->withHeaders($headers)
+            ->postJson('/api/v1/accounting/fx-revaluation/preview', $payload)
+            ->assertOk()
+            ->assertJsonPath('summary.is_preview_only', true);
+    }
+
     public function test_fx_revaluation_posts_once_and_creates_a_balanced_reversal(): void
     {
         [$business, $token] = $this->context('09127771020');
