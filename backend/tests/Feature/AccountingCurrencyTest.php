@@ -463,6 +463,37 @@ class AccountingCurrencyTest extends TestCase
         ]);
     }
 
+    public function test_trial_balance_can_be_downloaded_as_a_native_xlsx_workbook(): void
+    {
+        [$business, $token] = $this->context('09127771009');
+        $headers = ['X-Business-Id' => (string) $business->id];
+        $this->withToken($token)->withHeaders($headers)->getJson('/api/v1/accounting/currencies')->assertOk();
+        [$debitAccount, $creditAccount] = $this->addJournalAccounts($business);
+
+        $this->withToken($token)->withHeaders($headers)->postJson('/api/v1/accounting/journal-entries', [
+            'entry_date' => '2026-12-16',
+            'description' => 'آزمون خروجی اکسل',
+            'lines' => [
+                ['account_id' => $debitAccount, 'debit' => 1250, 'credit' => 0],
+                ['account_id' => $creditAccount, 'debit' => 0, 'credit' => 1250],
+            ],
+        ])->assertCreated();
+
+        $response = $this->withToken($token)->withHeaders($headers)
+            ->get('/api/v1/accounting/trial-balance/export.xlsx?from_date=2026-12-16&to_date=2026-12-16');
+
+        $response->assertOk();
+        $this->assertStringContainsString(
+            'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            $response->headers->get('Content-Type')
+        );
+        $this->assertStringContainsString('.xlsx', $response->headers->get('Content-Disposition'));
+        $this->assertSame("PK\x03\x04", substr($response->getContent(), 0, 4));
+        $this->assertStringContainsString('xl/workbook.xml', $response->getContent());
+        $this->assertStringContainsString('حساب دریافتنی', $response->getContent());
+        $this->assertStringContainsString('1250.00', $response->getContent());
+    }
+
     public function test_trial_balance_merges_legacy_null_and_explicit_base_currency_lines(): void
     {
         [$business, $token] = $this->context('09127771008');
