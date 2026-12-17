@@ -177,6 +177,12 @@ class AccountingAccessTest extends TestCase
         $this->withToken($memberToken)->withHeaders($headers)
             ->getJson('/api/v1/accounting/general-ledger?account_id='.$hiddenDebit)
             ->assertNotFound();
+        $this->withToken($memberToken)->withHeaders($headers)
+            ->patchJson('/api/v1/accounting/accounts/'.$hiddenDebit, ['name' => 'تغییر غیرمجاز'])
+            ->assertNotFound();
+        $this->withToken($memberToken)->withHeaders($headers)
+            ->deleteJson('/api/v1/accounting/accounts/'.$hiddenDebit)
+            ->assertNotFound();
 
         $this->withToken($memberToken)->withHeaders($headers)
             ->get('/api/v1/accounting/general-ledger/export.xlsx?account_id='.$selectedDebit)
