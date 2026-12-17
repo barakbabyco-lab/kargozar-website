@@ -254,4 +254,80 @@ class AccountingAccessTest extends TestCase
             ])->assertStatus(422)
             ->assertJsonPath('error.code', 'ACCOUNT_ACCESS_SCOPE_INVALID');
     }
+
+    public function test_selected_account_scope_covers_cash_accounts_and_journal_templates(): void
+    {
+        [$business, $ownerToken, $memberToken, $membership] = $this->businessContext('05');
+        $headers = ['X-Business-Id' => (string) $business->id];
+        $visibleAccount = $this->createAccount($business->id, '1151');
+        $hiddenAccount = $this->createAccount($business->id, '1152');
+
+        $visibleCash = (int) DB::table('business_cash_accounts')->insertGetId([
+            'business_id' => $business->id,
+            'business_account_id' => $visibleAccount,
+            'name' => 'صندوق مجاز',
+            'type' => 'cash',
+            'is_active' => true,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        $hiddenCash = (int) DB::table('business_cash_accounts')->insertGetId([
+            'business_id' => $business->id,
+            'business_account_id' => $hiddenAccount,
+            'name' => 'صندوق غیرمجاز',
+            'type' => 'cash',
+            'is_active' => true,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        DB::table('business_memberships')->where('id', $membership->id)->update([
+            'permissions' => json_encode([
+                'accounting' => [
+                    'accounts' => ['mode' => 'selected', 'ids' => [$visibleAccount]],
+                    'documents' => ['mode' => 'all', 'ids' => []],
+                ],
+            ]),
+        ]);
+
+        Auth::forgetGuards();
+        $cashResponse = $this->withToken($memberToken)->withHeaders($headers)
+            ->getJson('/api/v1/accounting/cash-accounts')->assertOk();
+        $cashIds = collect($cashResponse->json('data'))->pluck('id')->map(fn ($id) => (int) $id)->all();
+        $this->assertSame([$visibleCash], $cashIds);
+        $this->withToken($memberToken)->withHeaders($headers)
+            ->get('/api/v1/accounting/cash-accounts/export.xlsx')->assertOk();
+
+        $this->withToken($memberToken)->withHeaders($headers)
+            ->postJson('/api/v1/accounting/cash-accounts', [
+                'name' => 'صندوق جدید خارج از محدوده',
+                'type' => 'cash',
+            ])->assertForbidden()
+            ->assertJsonPath('error.code', 'ACCOUNT_ACCESS_FORBIDDEN');
+
+        $this->withToken($ownerToken)->withHeaders($headers)
+            ->postJson('/api/v1/accounting/journal-templates', [
+                'name' => 'الگوی حساب پنهان',
+                'lines' => [
+                    ['account_id' => $hiddenAccount, 'debit' => 100, 'credit' => 0],
+                    ['account_id' => $visibleAccount, 'debit' => 0, 'credit' => 100],
+                ],
+            ])->assertCreated();
+
+        Auth::forgetGuards();
+        $templates = $this->withToken($memberToken)->withHeaders($headers)
+            ->getJson('/api/v1/accounting/journal-templates')->assertOk();
+        $this->assertCount(0, $templates->json('data'));
+
+        $this->withToken($memberToken)->withHeaders($headers)
+            ->postJson('/api/v1/accounting/journal-templates', [
+                'name' => 'الگوی غیرمجاز',
+                'lines' => [
+                    ['account_id' => $hiddenAccount, 'debit' => 100, 'credit' => 0],
+                    ['account_id' => $visibleAccount, 'debit' => 0, 'credit' => 100],
+                ],
+            ])->assertForbidden()
+            ->assertJsonPath('error.code', 'ACCOUNT_ACCESS_FORBIDDEN');
+    }
+
 }
