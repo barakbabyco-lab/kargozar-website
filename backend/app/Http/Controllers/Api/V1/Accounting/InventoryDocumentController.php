@@ -480,7 +480,7 @@ class InventoryDocumentController extends Controller
             ->firstOrFail();
     }
 
-    public function exportIndex(Request $request, XlsxWorkbook $workbook)
+    public function exportBalances(Request $request, XlsxWorkbook $workbook)
     {
         $businessId = (int) $request->attributes->get('current_business')->id;
         $rows = DB::table('inventory_balances')
