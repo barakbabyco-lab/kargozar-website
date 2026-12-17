@@ -305,6 +305,7 @@ class AccountingAccessTest extends TestCase
             ])->assertForbidden()
             ->assertJsonPath('error.code', 'ACCOUNT_ACCESS_FORBIDDEN');
 
+        Auth::forgetGuards();
         $this->withToken($ownerToken)->withHeaders($headers)
             ->postJson('/api/v1/accounting/journal-templates', [
                 'name' => 'الگوی حساب پنهان',
