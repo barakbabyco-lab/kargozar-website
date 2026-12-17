@@ -215,6 +215,13 @@ class AccountingAccessTest extends TestCase
         $visibleIds = collect($trial->json('data'))->pluck('id')->map(fn ($id) => (int) $id)->all();
         $this->assertContains($selectedDebit, $visibleIds);
         $this->assertNotContains($hiddenDebit, $visibleIds);
+
+        $matrix = $this->withToken($memberToken)->withHeaders($headers)
+            ->getJson('/api/v1/accounting/reports/account-matrix?from_date=2026-12-01&to_date=2026-12-31')
+            ->assertOk();
+        $matrixAccountIds = collect($matrix->json('data.accounts'))->pluck('account_id')->map(fn ($id) => (int) $id)->all();
+        $this->assertContains($selectedDebit, $matrixAccountIds);
+        $this->assertNotContains($hiddenDebit, $matrixAccountIds);
     }
 
     public function test_owner_admin_default_access_is_not_limited_and_non_manager_cannot_change_permissions(): void
