@@ -13,8 +13,8 @@ use Illuminate\Support\Facades\DB;
 class FxRevaluationController extends Controller
 {
     /**
-     * Read-only preview. The caller must explicitly select monetary asset/liability
-     * accounts; the chart of accounts does not yet carry a monetary/non-monetary flag.
+     * Read-only preview. Only posting accounts explicitly classified as monetary
+     * asset/liability accounts can be remeasured.
      */
     public function preview(Request $request, AccountingAccessService $access): JsonResponse
     {
@@ -43,11 +43,13 @@ class FxRevaluationController extends Controller
             ->whereIn('id', $validated['account_ids'])
             ->where('is_active', true)
             ->whereIn('category', ['asset', 'liability'])
+            ->where('allow_posting', true)
+            ->where('monetary_classification', 'monetary')
             ->orderBy('code')
-            ->get(['id', 'code', 'name', 'category', 'normal_balance']);
+            ->get(['id', 'code', 'name', 'category', 'normal_balance', 'monetary_classification']);
 
         if ($accounts->count() !== count($validated['account_ids'])) {
-            return response()->json(['error' => ['code' => 'FX_REVALUATION_ACCOUNT_INVALID', 'message' => 'همه حساب‌ها باید فعال، متعلق به همین کسب‌وکار و از گروه دارایی یا بدهی باشند. حساب‌های غیرپولی و حساب‌های درآمد، هزینه و حقوق مالکانه را انتخاب نکنید.']], 422);
+            return response()->json(['error' => ['code' => 'FX_REVALUATION_ACCOUNT_INVALID', 'message' => 'همه حساب‌ها باید فعال، قابل ثبت، متعلق به همین کسب‌وکار و صریحاً به‌عنوان پولی از گروه دارایی یا بدهی طبقه‌بندی شده باشند.']], 422);
         }
 
         foreach ($accounts as $account) {
