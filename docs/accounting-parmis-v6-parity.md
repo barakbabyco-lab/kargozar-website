@@ -19,8 +19,8 @@ Baseline: the official Parmis Star web accounting subsystem feature catalogue (v
 - [x] Accounting-period close validation: block closure when a posted journal is incomplete or out of balance.
 - [x] Complete lookups for parties, items and warehouses; paginated document/ledger lists.
 - [x] UTF-8 CSV exports for core lists, invoices, ledgers and reports.
-- [x] Native XLSX exports for trial balance, general ledger, party ledger, party balances, receivable/payable reconciliation, cost-center and project reports; selected report screens download these workbooks directly.
-- [ ] Native XLSX export for remaining reports and document lists, including operational document lists.
+- [x] Native XLSX exports for trial balance, journal register, general ledger, party ledger, party balances, receivable/payable reconciliation, cost-center and project reports; selected report screens download these workbooks directly.
+- [ ] Native XLSX export for remaining reports and document lists, including sales/purchase invoices, treasury and inventory document lists.
 
 ## Partial or not yet implemented
 
