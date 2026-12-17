@@ -100,6 +100,91 @@ class JournalEntryController extends Controller
         return response()->json(['data' => $rows]);
     }
 
+    public function journalSummary(Request $request, AccountingAccessService $access): JsonResponse
+    {
+        $validated = $request->validate([
+            'from_date' => ['nullable', 'date'],
+            'to_date' => ['nullable', 'date', 'after_or_equal:from_date'],
+            'group_by' => ['nullable', 'in:source_type,status,month'],
+            'source_type' => ['nullable', 'string', 'max:64'],
+            'status' => ['nullable', 'in:draft,posted,voided,reversed'],
+            'account_id' => ['nullable', 'integer', 'min:1'],
+            'party_id' => ['nullable', 'integer', 'min:1'],
+        ]);
+
+        $businessId = (int) $request->attributes->get('current_business')->id;
+        if (! empty($validated['account_id'])) {
+            abort_unless($access->canAccessAccount($request, (int) $validated['account_id']), 404);
+            abort_unless(BusinessAccount::query()->where('business_id', $businessId)
+                ->whereKey($validated['account_id'])->exists(), 404);
+        }
+
+        $visibleEntries = JournalEntry::query()->where('business_id', $businessId);
+        $access->applyJournalVisibility($visibleEntries, $request);
+
+        $query = DB::table('journal_entries as entries')
+            ->join('journal_entry_lines as lines', 'lines.journal_entry_id', '=', 'entries.id')
+            ->where('entries.business_id', $businessId)
+            ->whereIn('entries.id', $visibleEntries->select('journal_entries.id'));
+
+        if (! empty($validated['from_date'])) {
+            $query->whereDate('entries.entry_date', '>=', $validated['from_date']);
+        }
+        if (! empty($validated['to_date'])) {
+            $query->whereDate('entries.entry_date', '<=', $validated['to_date']);
+        }
+        if (! empty($validated['source_type'])) {
+            $query->where('entries.source_type', $validated['source_type']);
+        }
+        if (! empty($validated['status'])) {
+            $query->where('entries.status', $validated['status']);
+        }
+        if (! empty($validated['account_id'])) {
+            $query->where('lines.business_account_id', $validated['account_id']);
+        }
+        if (! empty($validated['party_id'])) {
+            $query->where('lines.party_id', $validated['party_id']);
+        }
+
+        $groupBy = $validated['group_by'] ?? 'source_type';
+        $groupExpression = match ($groupBy) {
+            'status' => 'entries.status',
+            'month' => "DATE_FORMAT(entries.entry_date, '%Y-%m')",
+            default => 'COALESCE(entries.source_type, \'unknown\')',
+        };
+
+        $groups = (clone $query)
+            ->selectRaw($groupExpression.' as group_key')
+            ->selectRaw('COUNT(DISTINCT entries.id) as document_count')
+            ->selectRaw('COALESCE(SUM(lines.debit), 0) as debit_total')
+            ->selectRaw('COALESCE(SUM(lines.credit), 0) as credit_total')
+            ->groupByRaw($groupExpression)
+            ->orderBy('group_key')
+            ->get()
+            ->map(fn ($row): array => [
+                'key' => (string) $row->group_key,
+                'document_count' => (int) $row->document_count,
+                'debit_total' => number_format((float) $row->debit_total, 2, '.', ''),
+                'credit_total' => number_format((float) $row->credit_total, 2, '.', ''),
+            ]);
+
+        $totals = (clone $query)
+            ->selectRaw('COUNT(DISTINCT entries.id) as document_count')
+            ->selectRaw('COALESCE(SUM(lines.debit), 0) as debit_total')
+            ->selectRaw('COALESCE(SUM(lines.credit), 0) as credit_total')
+            ->first();
+
+        return response()->json(['data' => [
+            'group_by' => $groupBy,
+            'groups' => $groups,
+            'totals' => [
+                'document_count' => (int) ($totals->document_count ?? 0),
+                'debit_total' => number_format((float) ($totals->debit_total ?? 0), 2, '.', ''),
+                'credit_total' => number_format((float) ($totals->credit_total ?? 0), 2, '.', ''),
+            ],
+        ]]);
+    }
+
     public function store(Request $request, BusinessSequenceService $sequences, AccountingPeriodService $periods, AccountingAccessService $access): JsonResponse
     {
         $validated = $request->validate([
