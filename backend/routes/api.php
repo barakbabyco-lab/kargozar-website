@@ -154,6 +154,7 @@ Route::prefix('v1')->group(function (): void {
             Route::get('cheques', [BusinessChequeController::class, 'index']);
             Route::post('cheques', [BusinessChequeController::class, 'store']);
             Route::post('cheques/{cheque}/transition', [BusinessChequeController::class, 'transition']);
+            Route::get('treasury-documents/export.xlsx', [TreasuryController::class, 'exportIndex']);
             Route::get('treasury-documents', [TreasuryController::class, 'index']);
             Route::post('treasury-documents', [TreasuryController::class, 'store']);
             Route::get('treasury-documents/{document}', [TreasuryController::class, 'show']);
