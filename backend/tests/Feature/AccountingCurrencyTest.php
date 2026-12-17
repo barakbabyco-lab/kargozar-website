@@ -82,6 +82,83 @@ class AccountingCurrencyTest extends TestCase
         return [$debit, $credit];
     }
 
+    public function test_fx_revaluation_preview_uses_period_end_rate_for_selected_monetary_asset(): void
+    {
+        [$business, $token] = $this->context('09127771019');
+        $headers = ['X-Business-Id' => (string) $business->id];
+        $this->addCurrency($token, $headers, 'USD');
+
+        $this->withToken($token)->withHeaders($headers)->postJson('/api/v1/accounting/exchange-rates', [
+            'currency_code' => 'USD',
+            'rate_date' => '2026-12-31',
+            'rate' => 11000,
+            'source' => 'آزمون نرخ پایان دوره',
+        ])->assertCreated();
+
+        [$assetAccount, $equityAccount] = $this->addJournalAccounts($business);
+        $periodId = DB::table('business_accounting_periods')->insertGetId([
+            'business_id' => $business->id,
+            'name' => 'دوره آزمایشی ۱۴۰۵',
+            'starts_on' => '2026-01-01',
+            'ends_on' => '2026-12-31',
+            'status' => 'open',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $entryId = DB::table('journal_entries')->insertGetId([
+            'business_id' => $business->id,
+            'number' => 9001,
+            'entry_date' => '2026-12-20',
+            'status' => 'posted',
+            'source_type' => 'manual',
+            'source_id' => 9001,
+            'description' => 'مانده ارزی آزمایشی',
+            'posted_at' => now(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        DB::table('journal_entry_lines')->insert([
+            [
+                'journal_entry_id' => $entryId,
+                'business_account_id' => $assetAccount,
+                'currency_code' => 'USD',
+                'exchange_rate' => '10000.0000000000',
+                'foreign_debit' => '100.00',
+                'foreign_credit' => '0.00',
+                'debit' => '1000000.00',
+                'credit' => '0.00',
+                'created_at' => now(),
+                'updated_at' => now(),
+            ],
+            [
+                'journal_entry_id' => $entryId,
+                'business_account_id' => $equityAccount,
+                'currency_code' => 'IRR',
+                'exchange_rate' => '1.0000000000',
+                'foreign_debit' => '0.00',
+                'foreign_credit' => '1000000.00',
+                'debit' => '0.00',
+                'credit' => '1000000.00',
+                'created_at' => now(),
+                'updated_at' => now(),
+            ],
+        ]);
+
+        $this->withToken($token)->withHeaders($headers)->postJson('/api/v1/accounting/fx-revaluation/preview', [
+            'period_id' => $periodId,
+            'account_ids' => [$assetAccount],
+        ])->assertOk()
+            ->assertJsonPath('summary.is_preview_only', true)
+            ->assertJsonPath('summary.gain_total', '100000.00')
+            ->assertJsonPath('summary.loss_total', '0.00')
+            ->assertJsonPath('data.0.foreign_balance', '100.00')
+            ->assertJsonPath('data.0.carrying_balance', '1000000.00')
+            ->assertJsonPath('data.0.closing_balance', '1100000.00');
+
+        $this->assertSame(1, DB::table('journal_entries')->where('business_id', $business->id)->count(), 'Preview must not post or mutate journal entries.');
+    }
+
     public function test_currency_registry_seeds_base_currency_and_accepts_additional_currency(): void
     {
         [$business, $token] = $this->context('09127771001');
