@@ -34,7 +34,18 @@ class AccountingAccessController extends Controller
             ->orderBy('role')->orderBy('id')
             ->get(['id', 'business_id', 'customer_id', 'role', 'status', 'permissions']);
 
-        return response()->json(['data' => $rows]);
+        $accounts = DB::table('business_accounts')->where('business_id', $businessId)->where('is_active', true)
+            ->orderBy('code')->get(['id', 'code', 'name', 'category']);
+        $documents = DB::table('journal_entries')->where('business_id', $businessId)
+            ->orderByDesc('entry_date')->orderByDesc('number')->limit(1000)
+            ->get(['id', 'number', 'entry_date', 'description', 'source_type']);
+
+        return response()->json([
+            'data' => $rows,
+            'accounts' => $accounts,
+            'documents' => $documents,
+            'documents_limit' => 1000,
+        ]);
     }
 
     public function update(Request $request, int $membership): JsonResponse
