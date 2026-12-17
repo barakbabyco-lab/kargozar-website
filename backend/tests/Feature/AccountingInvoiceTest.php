@@ -89,7 +89,7 @@ class AccountingInvoiceTest extends TestCase
 
         $export = $this->withToken($token)->withHeader('X-Business-Id',(string)$business->id)
             ->get('/api/v1/accounting/sales-invoices/export.xlsx')->assertOk();
-        $this->assertSame("PK\\x03\\x04", substr($export->getContent(), 0, 4));
+        $this->assertSame("PK\x03\x04", substr($export->getContent(), 0, 4));
         $this->assertStringContainsString('مشتری تست', $export->getContent());
         $this->assertStringContainsString('209000.00', $export->getContent());
     }
