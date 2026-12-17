@@ -480,4 +480,16 @@ class AccountingTreasuryTest extends TestCase
         $this->assertStringContainsString('طرف‌حساب خزانه', $export->getContent());
     }
 
+
+    public function test_party_master_data_can_be_downloaded_as_a_native_xlsx_workbook(): void
+    {
+        [$owner, $business, $party, $service, $token] = $this->setupTreasuryBusiness();
+        $headers = ['X-Business-Id' => (string) $business->id];
+
+        $export = $this->withToken($token)->withHeaders($headers)
+            ->get('/api/v1/accounting/parties/export.xlsx')->assertOk();
+        $this->assertSame("PK\\x03\\x04", substr($export->getContent(), 0, 4));
+        $this->assertStringContainsString('طرف‌حساب خزانه', $export->getContent());
+    }
+
 }
