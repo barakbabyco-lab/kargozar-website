@@ -1,6 +1,6 @@
 <?php
 
-namespace App\\Services\\Accounting;
+namespace App\Services\Accounting;
 
 final class XlsxWorkbook
 {
