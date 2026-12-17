@@ -113,6 +113,8 @@ Route::prefix('v1')->group(function (): void {
             Route::patch('cost-centers/{id}', [AccountingDimensionController::class, 'updateCostCenter']);
             Route::delete('cost-centers/{id}', [AccountingDimensionController::class, 'deleteCostCenter']);
             Route::get('projects', [AccountingDimensionController::class, 'projects']);
+            Route::get('reports/cost-centers/export.xlsx', [AccountingDimensionController::class, 'exportCostCenterReportXlsx']);
+            Route::get('reports/projects/export.xlsx', [AccountingDimensionController::class, 'exportProjectReportXlsx']);
             Route::get('reports/cost-centers', [AccountingDimensionController::class, 'costCenterReport']);
             Route::get('reports/projects', [AccountingDimensionController::class, 'projectReport']);
             Route::post('projects', [AccountingDimensionController::class, 'storeProject']);
