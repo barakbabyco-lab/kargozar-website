@@ -236,6 +236,19 @@ class AccountingCurrencyTest extends TestCase
         $previewHash = $preview->json('preview_hash');
         $this->assertSame(64, strlen($previewHash));
 
+        DB::table('business_exchange_rates')->where('business_id', $business->id)
+            ->where('currency_code', 'USD')->whereDate('rate_date', '2026-12-31')
+            ->update(['rate' => '12000.0000000000']);
+        $this->withToken($token)->withHeaders($headers)->postJson('/api/v1/accounting/fx-revaluations', [
+            'period_id' => $periodId,
+            'account_ids' => [$assetAccount, $liabilityAccount],
+            'preview_hash' => $previewHash,
+            'idempotency_key' => 'fx-period-2026-unique-01',
+        ])->assertStatus(409)->assertJsonPath('error.code', 'FX_REVALUATION_PREVIEW_STALE');
+        DB::table('business_exchange_rates')->where('business_id', $business->id)
+            ->where('currency_code', 'USD')->whereDate('rate_date', '2026-12-31')
+            ->update(['rate' => '11000.0000000000']);
+
         $posted = $this->withToken($token)->withHeaders($headers)->postJson('/api/v1/accounting/fx-revaluations', [
             'period_id' => $periodId,
             'account_ids' => [$assetAccount, $liabilityAccount],
