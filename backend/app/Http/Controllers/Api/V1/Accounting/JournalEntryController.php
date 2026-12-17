@@ -696,7 +696,7 @@ class JournalEntryController extends Controller
 
         return response($binary, 200, [
             'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-            'Content-Disposition' => 'attachment; filename="' . $filename . '"; filename*=UTF-8\\'\\'' . rawurlencode($filename),
+            'Content-Disposition' => 'attachment; filename="' . $filename . '"; filename*=UTF-8\'\' . rawurlencode($filename),
             'Content-Length' => (string) strlen($binary),
             'Cache-Control' => 'private, no-store, max-age=0',
             'X-Content-Type-Options' => 'nosniff',
