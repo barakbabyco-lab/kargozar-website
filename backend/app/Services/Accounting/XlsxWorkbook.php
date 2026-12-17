@@ -13,7 +13,7 @@ final class XlsxWorkbook
      */
     public function make(string $sheetName, array $headers, array $rows, array $numericColumns = []): string
     {
-        $sheetName = mb_substr(preg_replace('/[\\\\\\/\\?\\*\\[\\]:]/u', ' ', $sheetName) ?: 'گزارش', 0, 31);
+        $sheetName = mb_substr(str_replace(['\\', '/', '?', '*', '[', ']', ':'], ' ', $sheetName) ?: 'گزارش', 0, 31);
         $allRows = array_merge([$headers], $rows);
         $lastColumn = $this->columnName(max(1, count($headers)));
         $lastRow = max(1, count($allRows));
