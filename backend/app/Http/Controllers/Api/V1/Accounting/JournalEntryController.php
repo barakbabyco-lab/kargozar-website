@@ -607,6 +607,42 @@ class JournalEntryController extends Controller
         ]);
     }
 
+    public function exportJournalEntriesXlsx(Request $request, AccountingAccessService $access, XlsxWorkbook $workbook)
+    {
+        $businessId = (int) $request->attributes->get('current_business')->id;
+        $query = JournalEntry::query()->where('business_id', $businessId);
+        $access->applyJournalVisibility($query, $request);
+        $entries = $query->with('lines.account:id,code,name')
+            ->orderBy('entry_date')->orderBy('number')->get();
+        $rows = [];
+        foreach ($entries as $entry) {
+            foreach ($entry->lines as $line) {
+                $rows[] = [
+                    $entry->entry_date?->toDateString() ?? '',
+                    $entry->number,
+                    $entry->document_number_2 ?? '',
+                    $entry->document_number_3 ?? '',
+                    $entry->status,
+                    $entry->source_type,
+                    $line->account?->code ?? '',
+                    $line->account?->name ?? '',
+                    $line->description ?: $entry->description,
+                    $line->debit,
+                    $line->credit,
+                ];
+            }
+        }
+
+        return $this->xlsxResponse(
+            $workbook,
+            'اسناد حسابداری',
+            ['تاریخ', 'شماره سند', 'شماره دوم', 'شماره سوم', 'وضعیت', 'منشأ', 'کد حساب', 'عنوان حساب', 'شرح', 'بدهکار', 'بستانکار'],
+            $rows,
+            [9, 10],
+            'journal-entries'
+        );
+    }
+
     public function exportGeneralLedgerXlsx(Request $request, AccountingAccessService $access, XlsxWorkbook $workbook)
     {
         $payload = $this->generalLedger($request, $access)->getData(true);
