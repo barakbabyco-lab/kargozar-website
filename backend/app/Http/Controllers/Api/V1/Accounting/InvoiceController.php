@@ -683,6 +683,9 @@ class InvoiceController extends Controller
                     'error' => ['code' => 'REVERSAL_JOURNAL_UNBALANCED', 'message' => 'سند برگشت تراز نیست؛ تمام عملیات لغو شد.'],
                 ], 409));
             }
+            if (! $access->canAccessJournalEntry($request, (int) $reversalEntry->id, $businessId)) {
+                abort(response()->json(['error' => ['code' => 'ACCOUNT_ACCESS_FORBIDDEN', 'message' => 'سند برگشت شامل حساب یا سندی خارج از محدوده دسترسی شماست؛ عملیات لغو شد.']], 403));
+            }
 
             $record->update(['status' => 'reversed']);
 
