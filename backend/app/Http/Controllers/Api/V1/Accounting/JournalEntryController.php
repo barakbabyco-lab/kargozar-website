@@ -40,7 +40,7 @@ class JournalEntryController extends Controller
             'to_date' => ['nullable', 'date', 'after_or_equal:from_date'],
             'number' => ['nullable', 'integer', 'min:1'],
             'source_type' => ['nullable', 'string', 'max:64'],
-            'status' => ['nullable', 'string', 'max:16'],
+            'status' => ['nullable', 'in:draft,posted,voided,reversed'],
             'account_id' => ['nullable', 'integer', 'min:1'],
             'party_id' => ['nullable', 'integer', 'min:1'],
             'line_description' => ['nullable', 'string', 'max:500'],
@@ -49,6 +49,9 @@ class JournalEntryController extends Controller
         ]);
 
         $businessId = (int) $request->attributes->get('current_business')->id;
+        if (! empty($validated['party_id'])) {
+            abort_unless(BusinessParty::query()->where('business_id', $businessId)->whereKey($validated['party_id'])->exists(), 404);
+        }
         if (! empty($validated['account_id'])) {
             abort_unless($access->canAccessAccount($request, (int) $validated['account_id']), 404);
             abort_unless(BusinessAccount::query()->where('business_id', $businessId)
