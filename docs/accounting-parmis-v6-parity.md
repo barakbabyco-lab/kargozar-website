@@ -25,7 +25,9 @@ Baseline: the official Parmis Star web accounting subsystem feature catalogue (v
 
 - [x] Multi-currency foundation: business currency registry, date-effective exchange rates, foreign amounts and base-currency equivalents on manual journals and invoices, separate foreign-currency values on journal lines and trial-balance currency detail.
 - [x] Foreign-currency receipts/payments: invoice allocations are kept in invoice currency, base carrying values are posted to the ledger, and realized exchange gains/losses are posted to dedicated accounts.
-- [ ] Period-end foreign-currency revaluation and unrealized FX gains/losses; validate the remaining 14-currency behaviours against the deployed Parmis edition.
+- [x] Read-only period-end FX revaluation preview for explicitly selected monetary asset/liability accounts, using the latest rate on or before period end and separating unrealized gains/losses.
+- [ ] Posting the revaluation journal, batch idempotency, audit history and controlled reversal; monetary/non-monetary account classification must be explicit before automating selection.
+- [ ] Validate the remaining 14-currency behaviours against the deployed Parmis edition.
 - [ ] 10-column and 12-column trial-balance layouts; the current base-currency report retains its 8-column layout and shows foreign-currency balances separately. Exact Parmis column definitions are not present in the public feature catalogue and must be checked against a report sample before matching the layouts.
 - [ ] Per-user access restrictions for selected accounts and accounting documents.
 - [ ] Bulk status changes for manual journal entries.
