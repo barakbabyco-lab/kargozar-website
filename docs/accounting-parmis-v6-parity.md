@@ -21,7 +21,7 @@ Baseline: the official Parmis Star web accounting subsystem feature catalogue (v
 - [x] UTF-8 CSV exports for core lists, invoices, ledgers and reports.
 - [x] Native XLSX exports for trial balance, journal register, sales/purchase invoice registers, treasury and inventory document registers, general ledger, party ledger, party balances, receivable/payable reconciliation, cost-center and project reports; selected report screens download these workbooks directly.
 - [x] Native XLSX exports for cheque register, cash/bank accounts and stock balances; each download returns a real XLSX workbook and is covered by feature tests.
-- [ ] Native XLSX exports for remaining master-data lists, including parties, items and warehouses.
+- [x] Native XLSX exports for master-data lists: parties, items and warehouses; downloads include the complete business-scoped register, not only the current page.
 
 ## Partial or not yet implemented
 
@@ -35,7 +35,7 @@ Baseline: the official Parmis Star web accounting subsystem feature catalogue (v
 - [x] Per-user visibility restrictions for selected accounts and journal documents, with an owner/admin configuration screen; journal, ledger, trial-balance, dimension reports, attachments and account mutations enforce the configured scope.
 - [ ] Bulk status changes for manual journal entries.
 - [ ] Official-style print layouts for ledgers and journals, including sequential print.
-- [ ] Native XLSX exports for remaining master-data lists and any report/document lists not yet covered by native workbooks.
+- [ ] Native XLSX exports for any additional report/document lists identified during final parity review.
 - [ ] Default descriptions and reusable description dictionaries beyond journal templates.
 - [ ] Composite statements and grouped journal reporting.
 - [ ] Journal filtering by line-level criteria and aggregate journal reports.
