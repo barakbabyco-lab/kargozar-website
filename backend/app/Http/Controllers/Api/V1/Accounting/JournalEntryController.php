@@ -96,7 +96,7 @@ class JournalEntryController extends Controller
         }
 
         $rows = $query
-            ->with(['lines.account:id,code,name', 'lines.costCenter:id,code,name', 'lines.project:id,code,name'])
+            ->with(['lines.account:id,code,name', 'lines.party:id,code,name', 'lines.costCenter:id,code,name', 'lines.project:id,code,name'])
             ->orderByDesc('entry_date')
             ->orderByDesc('number')
             ->paginate((int) ($validated['per_page'] ?? 25));
