@@ -85,8 +85,10 @@ class AccountingPeriodController extends Controller
                 ->where('entries.status', 'posted')
                 ->whereDate('entries.entry_date', '>=', $record->starts_on)
                 ->whereDate('entries.entry_date', '<=', $record->ends_on)
+                ->select('entries.id')
                 ->groupBy('entries.id')
                 ->havingRaw('COUNT(lines.id) < 2 OR ABS(COALESCE(SUM(lines.debit), 0) - COALESCE(SUM(lines.credit), 0)) >= 0.01')
+                ->get()
                 ->count();
 
             if ($invalidJournalCount > 0) {
