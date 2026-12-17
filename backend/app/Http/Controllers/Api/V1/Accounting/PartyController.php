@@ -297,7 +297,7 @@ class PartyController extends Controller
     {
         $businessId = (int) $request->attributes->get('current_business')->id;
         $records = BusinessParty::query()->where('business_id', $businessId)->with('parent:id,code,name')->orderBy('code')->get();
-        $rows = $records->map(fn (BusinessParty $party): array => [$party->code, $party->name, ['customer' => 'مشتری', 'supplier' => 'تأمین‌کننده', 'both' => 'مشتری و تأمین‌کننده', 'other' => 'سایر'][$party->type] ?? $party->type, $party->parent?->code ?? '', $party->parent?->name ?? '', $party->mobile ?? '', $party->phone ?? '', $party->email ?? '', $party->address ?? '', (float) $party->opening_balance, $party->opening_balance_side === 'debit' ? 'بدهکار' : ($party->opening_balance_side === 'credit' ? 'بستانکار' : '')]).all();
+        $rows = $records->map(fn (BusinessParty $party): array => [$party->code, $party->name, ['customer' => 'مشتری', 'supplier' => 'تأمین‌کننده', 'both' => 'مشتری و تأمین‌کننده', 'other' => 'سایر'][$party->type] ?? $party->type, $party->parent?->code ?? '', $party->parent?->name ?? '', $party->mobile ?? '', $party->phone ?? '', $party->email ?? '', $party->address ?? '', (float) $party->opening_balance, $party->opening_balance_side === 'debit' ? 'بدهکار' : ($party->opening_balance_side === 'credit' ? 'بستانکار' : '')])->all();
         $binary = $workbook->make('فهرست اشخاص و طرف‌حساب‌ها', ['کد شخص', 'نام شخص / شرکت', 'نوع', 'کد بالادستی', 'نام بالادستی', 'موبایل', 'تلفن', 'ایمیل', 'نشانی', 'مانده افتتاحیه (ریال)', 'ماهیت مانده'], $rows, []);
         $filename = 'parties-' . now()->format('Ymd-His') . '.xlsx';
         return response($binary, 200, [
