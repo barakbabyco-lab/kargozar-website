@@ -457,10 +457,9 @@ class JournalEntryController extends Controller
             ->when($allowedAccountIds !== null, fn ($query) => $query->whereIn('accounts.id', $allowedAccountIds))
             ->when($allowedDocumentIds !== null, fn ($query) => $query->whereIn('entries.id', $allowedDocumentIds))
             ->when($toDate, fn ($query) => $query->whereDate('entries.entry_date', '<=', $toDate))
-            ->select([
-                'accounts.id as account_id',
-                'lines.currency_code',
-            ])
+            ->select(['accounts.id as account_id'])
+            // Normalize legacy NULL currency codes and explicit base-currency codes
+            // before grouping so both generations of journal lines share one balance.
             ->selectRaw('COALESCE(lines.currency_code, ?) as resolved_currency_code', [$baseCurrency])
             ->selectRaw(
                 'COALESCE(SUM(CASE WHEN (? IS NOT NULL AND DATE(entries.entry_date) < ?) THEN CASE WHEN COALESCE(lines.currency_code, ?) = ? THEN COALESCE(lines.foreign_debit, lines.debit) ELSE COALESCE(lines.foreign_debit, 0) END ELSE 0 END), 0) as opening_debit_total',
@@ -478,7 +477,8 @@ class JournalEntryController extends Controller
                 'COALESCE(SUM(CASE WHEN (? IS NULL OR DATE(entries.entry_date) >= ?) THEN CASE WHEN COALESCE(lines.currency_code, ?) = ? THEN COALESCE(lines.foreign_credit, lines.credit) ELSE COALESCE(lines.foreign_credit, 0) END ELSE 0 END), 0) as period_credit_total',
                 [$fromDate, $fromDate, $baseCurrency, $baseCurrency]
             )
-            ->groupBy('accounts.id', 'lines.currency_code')
+            ->groupBy('accounts.id')
+            ->groupByRaw('COALESCE(lines.currency_code, ?)', [$baseCurrency])
             ->orderBy('accounts.id')
             ->orderBy('lines.currency_code')
             ->get()
