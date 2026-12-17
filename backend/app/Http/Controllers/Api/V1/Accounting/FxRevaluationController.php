@@ -415,7 +415,7 @@ class FxRevaluationController extends Controller
             $reversalId = DB::table('journal_entries')->insertGetId([
                 'business_id' => $businessId,
                 'number' => $number,
-                'entry_date' => now()->toDateString(),
+                'entry_date' => $original->entry_date,
                 'status' => 'posted',
                 'source_type' => 'fx_revaluation_reversal',
                 'source_id' => $record->id,
