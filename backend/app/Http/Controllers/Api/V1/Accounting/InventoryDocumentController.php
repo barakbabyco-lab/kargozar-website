@@ -10,6 +10,7 @@ use App\Services\Accounting\BusinessSequenceService;
 use App\Services\Accounting\AccountingPeriodService;
 use App\Services\Accounting\InventoryCostingService;
 use App\Services\Accounting\InventoryDocumentJournalPostingService;
+use App\Services\Accounting\XlsxWorkbook;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -116,6 +117,51 @@ class InventoryDocumentController extends Controller
         });
 
         return response()->json(['data' => $document], 201);
+    }
+
+    public function exportIndex(Request $request, XlsxWorkbook $workbook)
+    {
+        $businessId = (int) $request->attributes->get('current_business')->id;
+        $documents = InventoryDocument::query()->where('business_id', $businessId)
+            ->with(['warehouse:id,code,name', 'destinationWarehouse:id,code,name', 'lines.item:id,code,name'])
+            ->orderByDesc('document_date')->orderByDesc('number')->get();
+        $typeLabels = ['receipt' => 'رسید', 'issue' => 'حواله', 'transfer' => 'انتقال'];
+        $rows = [];
+        foreach ($documents as $document) {
+            foreach ($document->lines as $line) {
+                $quantity = (float) $line->quantity;
+                $unitCost = (float) ($line->unit_cost ?? 0);
+                $rows[] = [
+                    $document->number,
+                    $typeLabels[$document->type] ?? $document->type,
+                    $document->document_date?->toDateString() ?? '',
+                    $document->warehouse?->code ?? '',
+                    $document->warehouse?->name ?? '',
+                    $document->destinationWarehouse?->code ?? '',
+                    $document->destinationWarehouse?->name ?? '',
+                    $line->item?->code ?? '',
+                    $line->item_name ?: ($line->item?->name ?? ''),
+                    $quantity,
+                    $unitCost,
+                    round($quantity * $unitCost, 2),
+                    $document->status,
+                    $document->description ?? '',
+                ];
+            }
+        }
+        $binary = $workbook->make('اسناد انبار', [
+            'شماره سند', 'نوع', 'تاریخ', 'کد انبار', 'انبار مبدأ', 'کد مقصد', 'انبار مقصد',
+            'کد کالا', 'شرح کالا', 'مقدار', 'بهای واحد', 'مبلغ ردیف', 'وضعیت', 'شرح سند',
+        ], $rows, [0, 9, 10, 11]);
+        $filename = 'inventory-documents-' . now()->format('Ymd-His') . '.xlsx';
+
+        return response($binary, 200, [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            'Content-Disposition' => 'attachment; filename="' . $filename . '"; filename*=UTF-8' . "''" . rawurlencode($filename),
+            'Content-Length' => (string) strlen($binary),
+            'Cache-Control' => 'private, no-store, max-age=0',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
     }
 
     public function show(Request $request, int $document): JsonResponse
