@@ -598,7 +598,7 @@ class AccountingAccessTest extends TestCase
         $secondPageEntry = $pageTwo->json('data.data.0');
         $this->assertNotSame((int) $firstPageEntry['id'], (int) $secondPageEntry['id']);
         $this->assertEqualsCanonicalizing(
-            [(int) $first->id, (int) $second->id],
+            [(int) $first, (int) $second],
             [(int) $firstPageEntry['id'], (int) $secondPageEntry['id']]
         );
         $this->assertNotEmpty($secondPageEntry['lines']);
