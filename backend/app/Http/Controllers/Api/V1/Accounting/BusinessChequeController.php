@@ -10,6 +10,7 @@ use App\Models\JournalEntry;
 use App\Models\TreasuryDocument;
 use App\Services\Accounting\AccountingPeriodService;
 use App\Services\Accounting\BusinessSequenceService;
+use App\Services\Accounting\AccountingAccessService;
 use App\Services\Accounting\XlsxWorkbook;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -18,11 +19,12 @@ use Illuminate\Support\Facades\Validator;
 
 class BusinessChequeController extends Controller
 {
-    public function index(Request $request): JsonResponse
+    public function index(Request $request, AccountingAccessService $access): JsonResponse
     {
         $businessId = (int) $request->attributes->get('current_business')->id;
         $query = BusinessCheque::query()->where('business_id', $businessId)
             ->with(['party:id,name', 'cashAccount:id,name,type', 'treasuryDocument:id,number,status'])
+            ->whereHas('cashAccount', fn ($cash) => $access->applyAccountVisibility($cash, $request, 'business_cash_accounts.business_account_id'))
             ->orderByDesc('due_date')->orderByDesc('number');
 
         if ($request->filled('type') && in_array($request->query('type'), ['received', 'issued'], true)) {
@@ -35,7 +37,7 @@ class BusinessChequeController extends Controller
         return response()->json(['data' => $query->paginate(50)]);
     }
 
-    public function store(Request $request, BusinessSequenceService $sequences, TreasuryController $treasury): JsonResponse
+    public function store(Request $request, BusinessSequenceService $sequences, TreasuryController $treasury, AccountingAccessService $access): JsonResponse
     {
         $validator = Validator::make($request->all(), [
             'type' => ['required', 'in:received,issued'],
@@ -59,8 +61,12 @@ class BusinessChequeController extends Controller
 
         $data = $validator->validated();
         $businessId = (int) $request->attributes->get('current_business')->id;
-        if (! BusinessCashAccount::query()->where('business_id', $businessId)->where('is_active', true)->where('type', 'bank')->whereKey($data['cash_account_id'])->exists()) {
+        $cashAccount = BusinessCashAccount::query()->where('business_id', $businessId)->where('is_active', true)->where('type', 'bank')->whereKey($data['cash_account_id'])->first();
+        if (! $cashAccount) {
             return response()->json(['error' => ['code' => 'CASH_ACCOUNT_NOT_FOUND', 'message' => 'حساب بانکی فعال متعلق به این کسب‌وکار پیدا نشد؛ چک فقط به حساب بانکی متصل می‌شود.']], 422);
+        }
+        if (! $access->canAccessAccount($request, (int) $cashAccount->business_account_id)) {
+            return response()->json(['error' => ['code' => 'ACCOUNT_ACCESS_FORBIDDEN', 'message' => 'به حساب بانکی انتخاب‌شده دسترسی ندارید.']], 403);
         }
         if (! BusinessParty::query()->where('business_id', $businessId)->whereKey($data['party_id'])->exists()) {
             return response()->json(['error' => ['code' => 'PARTY_NOT_FOUND', 'message' => 'طرف‌حساب متعلق به این کسب‌وکار پیدا نشد.']], 422);
@@ -129,6 +135,11 @@ class BusinessChequeController extends Controller
         $businessId = (int) $request->attributes->get('current_business')->id;
         return DB::transaction(function () use ($request, $cheque, $action, $businessId, $sequences, $periods, $treasury): JsonResponse {
             $record = BusinessCheque::query()->where('business_id', $businessId)->lockForUpdate()->findOrFail($cheque);
+            $cashAccountId = (int) BusinessCashAccount::query()->where('business_id', $businessId)
+                ->whereKey($record->cash_account_id)->value('business_account_id');
+            if (! app(AccountingAccessService::class)->canAccessAccount($request, $cashAccountId)) {
+                return response()->json(['error' => ['code' => 'ACCOUNT_ACCESS_FORBIDDEN', 'message' => 'به حساب بانکی مرتبط با این چک دسترسی ندارید.']], 403);
+            }
 
             if ($action === 'deposit') {
                 if ($record->type !== 'received' || $record->status !== 'registered') {
@@ -209,12 +220,13 @@ class BusinessChequeController extends Controller
         });
     }
 
-    public function exportIndex(Request $request, XlsxWorkbook $workbook)
+    public function exportIndex(Request $request, XlsxWorkbook $workbook, AccountingAccessService $access)
     {
         $businessId = (int) $request->attributes->get('current_business')->id;
-        $records = BusinessCheque::query()->where('business_id', $businessId)
+        $query = BusinessCheque::query()->where('business_id', $businessId)
             ->with(['party:id,name', 'cashAccount:id,name,type', 'treasuryDocument:id,number,status'])
-            ->orderByDesc('due_date')->orderByDesc('number')->get();
+            ->whereHas('cashAccount', fn ($cash) => $access->applyAccountVisibility($cash, $request, 'business_cash_accounts.business_account_id'));
+        $records = $query->orderByDesc('due_date')->orderByDesc('number')->get();
         $typeLabels = ['received' => 'دریافتی', 'issued' => 'پرداختی'];
         $statusLabels = ['registered' => 'ثبت‌شده', 'deposited' => 'واگذارشده', 'cleared' => 'وصول/پاس‌شده', 'returned' => 'برگشتی', 'cancelled' => 'لغوشده'];
         $rows = $records->map(fn (BusinessCheque $record): array => [
