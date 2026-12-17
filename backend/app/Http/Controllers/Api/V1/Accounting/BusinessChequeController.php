@@ -207,4 +207,36 @@ class BusinessChequeController extends Controller
             return response()->json(['data' => $record->fresh()->load(['party:id,name', 'cashAccount:id,name,type'])]);
         });
     }
+
+    public function exportIndex(Request $request, XlsxWorkbook $workbook)
+    {
+        $businessId = (int) $request->attributes->get('current_business')->id;
+        $records = BusinessCheque::query()->where('business_id', $businessId)
+            ->with(['party:id,name', 'cashAccount:id,name,type', 'treasuryDocument:id,number,status'])
+            ->orderByDesc('due_date')->orderByDesc('number')->get();
+        $typeLabels = ['received' => 'دریافتی', 'issued' => 'پرداختی'];
+        $statusLabels = ['registered' => 'ثبت‌شده', 'deposited' => 'واگذارشده', 'cleared' => 'وصول/پاس‌شده', 'returned' => 'برگشتی', 'cancelled' => 'لغوشده'];
+        $rows = $records->map(fn (BusinessCheque $record): array => [
+            $record->number, $record->cheque_number, $typeLabels[$record->type] ?? $record->type,
+            $record->bank_name, $record->branch ?? '', $record->account_number ?? '',
+            $record->party?->name ?? '', $record->cashAccount?->name ?? '',
+            $record->issue_date?->toDateString() ?? '', $record->due_date?->toDateString() ?? '',
+            (float) $record->amount, $statusLabels[$record->status] ?? $record->status,
+            $record->treasuryDocument?->number ?? '', $record->description ?? '',
+        ])->all();
+        $binary = $workbook->make('دفتر چک‌ها', [
+            'شماره ثبت', 'شماره چک', 'نوع', 'بانک', 'شعبه', 'شماره حساب',
+            'طرف‌حساب', 'حساب بانکی مرتبط', 'تاریخ صدور', 'تاریخ سررسید',
+            'مبلغ (ریال)', 'وضعیت', 'شماره سند خزانه', 'شرح',
+        ], $rows, [0, 10, 12]);
+        $filename = 'cheques-' . now()->format('Ymd-His') . '.xlsx';
+        return response($binary, 200, [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            'Content-Disposition' => 'attachment; filename="' . $filename . '"; filename*=UTF-8' . "''" . rawurlencode($filename),
+            'Content-Length' => (string) strlen($binary),
+            'Cache-Control' => 'private, no-store, max-age=0',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
+    }
+
 }
