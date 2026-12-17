@@ -36,7 +36,7 @@ return new class extends Migration
             $table->softDeletes();
             $table->unique(['business_id', 'employee_code'], 'payroll_employee_business_code_unique');
             $table->index(['business_id', 'employment_status', 'last_name'], 'payroll_employee_business_status_name_idx');
-            $table->index(['business_id', 'national_id'], 'payroll_employee_business_national_id_idx');
+            $table->unique(['business_id', 'national_id'], 'payroll_employee_business_national_id_unique');
         });
     }
 
