@@ -415,4 +415,37 @@ class AccountingAccessTest extends TestCase
             ->assertJsonPath('error.code', 'ACCOUNT_ACCESS_FORBIDDEN');
     }
 
+    public function test_journal_register_supports_line_filters_and_rejects_restricted_account_filters(): void
+    {
+        [$business, $ownerToken, $memberToken, $membership] = $this->businessContext('05');
+        $headers = ['X-Business-Id' => (string) $business->id];
+
+        $selectedDebit = $this->createAccount($business->id, '1151');
+        $selectedCredit = $this->createAccount($business->id, '3151');
+        $hiddenDebit = $this->createAccount($business->id, '1152');
+        $hiddenCredit = $this->createAccount($business->id, '3152');
+        $visibleEntry = $this->createJournal($business->id, 1, $selectedDebit, $selectedCredit);
+        $this->createJournal($business->id, 2, $hiddenDebit, $hiddenCredit);
+
+        $this->withToken($ownerToken)->withHeaders($headers)
+            ->putJson('/api/v1/accounting/access/memberships/'.$membership->id, [
+                'accounts_mode' => 'selected',
+                'account_ids' => [$selectedDebit, $selectedCredit],
+                'documents_mode' => 'all',
+            ])->assertOk();
+
+        Auth::forgetGuards();
+        $filtered = $this->withToken($memberToken)->withHeaders($headers)
+            ->getJson('/api/v1/accounting/journal-entries?account_id='.$selectedDebit.'&line_description='.urlencode('بدهکار').'&from_date=2026-12-10&to_date=2026-12-10')
+            ->assertOk();
+        $this->assertSame(
+            [$visibleEntry],
+            collect($filtered->json('data.data'))->pluck('id')->map(fn ($id) => (int) $id)->all()
+        );
+
+        $this->withToken($memberToken)->withHeaders($headers)
+            ->getJson('/api/v1/accounting/journal-entries?account_id='.$hiddenDebit)
+            ->assertNotFound();
+    }
+
 }
