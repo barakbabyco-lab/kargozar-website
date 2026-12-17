@@ -16,6 +16,7 @@ use App\Http\Controllers\Api\V1\Accounting\AccountController;
 use App\Http\Controllers\Api\V1\Accounting\AccountingDimensionController;
 use App\Http\Controllers\Api\V1\Accounting\AccountingPeriodController;
 use App\Http\Controllers\Api\V1\Accounting\AccountingCurrencyController;
+use App\Http\Controllers\Api\V1\Accounting\FxRevaluationController;
 use App\Http\Controllers\Api\V1\Accounting\AccountingAccessController;
 use App\Http\Controllers\Api\V1\Accounting\CashAccountController;
 use App\Http\Controllers\Api\V1\Accounting\TreasuryController;
@@ -92,6 +93,7 @@ Route::prefix('v1')->group(function (): void {
             Route::post('currencies', [AccountingCurrencyController::class, 'store']);
             Route::get('exchange-rates', [AccountingCurrencyController::class, 'rates']);
             Route::post('exchange-rates', [AccountingCurrencyController::class, 'storeRate']);
+            Route::post('fx-revaluation/preview', [FxRevaluationController::class, 'preview']);
             Route::get('periods', [AccountingPeriodController::class, 'index']);
             Route::post('periods', [AccountingPeriodController::class, 'store']);
             Route::post('periods/{period}/close', [AccountingPeriodController::class, 'close']);
