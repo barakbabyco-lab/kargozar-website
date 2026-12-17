@@ -14,6 +14,7 @@ use App\Models\PurchaseInvoiceLine;
 use App\Models\SalesInvoice;
 use App\Models\SalesInvoiceLine;
 use App\Services\Accounting\BusinessSequenceService;
+use App\Services\Accounting\AccountingAccessService;
 use App\Services\Accounting\AccountingPeriodService;
 use App\Services\Accounting\InventoryCostingService;
 use App\Services\Accounting\InvoiceJournalPostingService;
@@ -32,24 +33,25 @@ class InvoiceController extends Controller
             : [PurchaseInvoice::class, PurchaseInvoiceLine::class, 'purchase_invoice'];
     }
 
-    public function index(Request $request, string $kind): JsonResponse
+    public function index(Request $request, string $kind, AccountingAccessService $access): JsonResponse
     {
         [$model] = $this->config($kind);
-        $rows = $model::query()
+        $query = $model::query()
             ->where('business_id', $request->attributes->get('current_business')->id)
-            ->with('party:id,name')
-            ->orderByDesc('invoice_date')->orderByDesc('number')->paginate(25);
+            ->with('party:id,name');
+        $access->applySourceJournalVisibility($query, $request, [$kind.'_invoice']);
+        $rows = $query->orderByDesc('invoice_date')->orderByDesc('number')->paginate(25);
 
         return response()->json(['data' => $rows]);
     }
 
-    public function exportIndex(Request $request, string $kind, XlsxWorkbook $workbook)
+    public function exportIndex(Request $request, string $kind, XlsxWorkbook $workbook, AccountingAccessService $access)
     {
         [$model] = $this->config($kind);
         $businessId = (int) $request->attributes->get('current_business')->id;
-        $invoices = $model::query()->where('business_id', $businessId)
-            ->with('party:id,code,name')
-            ->orderByDesc('invoice_date')->orderByDesc('number')->get();
+        $query = $model::query()->where('business_id', $businessId)->with('party:id,code,name');
+        $access->applySourceJournalVisibility($query, $request, [$kind.'_invoice']);
+        $invoices = $query->orderByDesc('invoice_date')->orderByDesc('number')->get();
         $rows = $invoices->map(fn ($invoice): array => [
             $invoice->number,
             $invoice->invoice_date?->toDateString() ?? '',
@@ -334,12 +336,12 @@ class InvoiceController extends Controller
         return response()->json(['data' => $updated]);
     }
 
-    public function post(Request $request, string $kind, int $invoice, BusinessSequenceService $sequences, InvoiceJournalPostingService $journalPosting, AccountingPeriodService $periods): JsonResponse
+    public function post(Request $request, string $kind, int $invoice, BusinessSequenceService $sequences, InvoiceJournalPostingService $journalPosting, AccountingPeriodService $periods, AccountingAccessService $access): JsonResponse
     {
         [$model] = $this->config($kind);
         $businessId = (int) $request->attributes->get('current_business')->id;
 
-        $result = DB::transaction(function () use ($model, $businessId, $invoice, $kind, $sequences, $journalPosting, $periods): array { 
+        $result = DB::transaction(function () use ($request, $access, $model, $businessId, $invoice, $kind, $sequences, $journalPosting, $periods): array { 
             $targetDate = $model::query()->where('business_id', $businessId)->whereKey($invoice)->value('invoice_date');
             $periods->assertOpen($businessId, (string) $targetDate);
             // Serialize stock-affecting invoice posting within this business.
@@ -448,6 +450,9 @@ class InvoiceController extends Controller
                     'error' => ['code' => 'ACCOUNTING_SETUP_INCOMPLETE', 'message' => $exception->getMessage()],
                 ], 409));
             }
+            if (! $access->canAccessJournalEntry($request, (int) $journalEntry->id, $businessId)) {
+                abort(response()->json(['error' => ['code' => 'ACCOUNT_ACCESS_FORBIDDEN', 'message' => 'سند فاکتور شامل حساب یا سندی خارج از محدوده دسترسی شماست؛ عملیات ثبت نشد.']], 403));
+            }
 
             $record->update(['status' => 'posted', 'posted_at' => now()]);
 
@@ -469,13 +474,13 @@ class InvoiceController extends Controller
      * issue stock at the current moving-average cost and post any valuation
      * difference to the inventory adjustment account (3900).
      */
-    public function reverse(Request $request, string $kind, int $invoice, BusinessSequenceService $sequences, AccountingPeriodService $periods): JsonResponse
+    public function reverse(Request $request, string $kind, int $invoice, BusinessSequenceService $sequences, AccountingPeriodService $periods, AccountingAccessService $access): JsonResponse
     {
         [$model] = $this->config($kind);
         $businessId = (int) $request->attributes->get('current_business')->id;
         $reversalDate = now()->toDateString();
 
-        $result = DB::transaction(function () use ($model, $businessId, $invoice, $kind, $sequences, $periods, $reversalDate): array {
+        $result = DB::transaction(function () use ($request, $access, $model, $businessId, $invoice, $kind, $sequences, $periods, $reversalDate): array {
             DB::table('businesses')->where('id', $businessId)->lockForUpdate()->first();
             $periods->assertOpen($businessId, $reversalDate);
 
@@ -520,6 +525,9 @@ class InvoiceController extends Controller
                 abort(response()->json([
                     'error' => ['code' => 'ORIGINAL_JOURNAL_NOT_FOUND', 'message' => 'سند حسابداری اصلی فاکتور پیدا نشد؛ برگشت انجام نشد.'],
                 ], 409));
+            }
+            if (! $access->canAccessJournalEntry($request, (int) $originalJournal->id, $businessId)) {
+                abort(response()->json(['error' => ['code' => 'ACCOUNT_ACCESS_FORBIDDEN', 'message' => 'به همه حساب‌های سند اصلی فاکتور دسترسی ندارید.']], 403));
             }
 
             $originalInventory = InventoryDocument::query()->where('business_id', $businessId)
@@ -700,20 +708,23 @@ class InvoiceController extends Controller
         return intdiv($quantity, 1000).'.'.str_pad((string) ($quantity % 1000), 3, '0', STR_PAD_LEFT);
     }
 
-    public function show(Request $request, string $kind, int $invoice): JsonResponse
+    public function show(Request $request, string $kind, int $invoice, AccountingAccessService $access): JsonResponse
     {
         [$model] = $this->config($kind);
-        $row = $model::query()->where('business_id', $request->attributes->get('current_business')->id)
-            ->with(['party:id,name', 'lines'])->findOrFail($invoice);
+        $query = $model::query()->where('business_id', $request->attributes->get('current_business')->id)
+            ->with(['party:id,name', 'lines']);
+        $access->applySourceJournalVisibility($query, $request, [$kind.'_invoice']);
+        $row = $query->findOrFail($invoice);
 
         return response()->json(['data' => $row]);
     }
 
-    public function destroy(Request $request, string $kind, int $invoice): JsonResponse
+    public function destroy(Request $request, string $kind, int $invoice, AccountingAccessService $access): JsonResponse
     {
         [$model] = $this->config($kind);
-        $row = $model::query()->where('business_id', $request->attributes->get('current_business')->id)
-            ->findOrFail($invoice);
+        $query = $model::query()->where('business_id', $request->attributes->get('current_business')->id);
+        $access->applySourceJournalVisibility($query, $request, [$kind.'_invoice']);
+        $row = $query->findOrFail($invoice);
         if ($row->status !== 'draft') {
             return response()->json(['error'=>['code'=>'INVOICE_LOCKED','message'=>'فقط پیش‌نویس قابل حذف است.']], 409);
         }
