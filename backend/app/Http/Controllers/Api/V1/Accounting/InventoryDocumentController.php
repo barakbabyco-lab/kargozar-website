@@ -7,6 +7,7 @@ use App\Models\BusinessItem;
 use App\Models\BusinessWarehouse;
 use App\Models\InventoryDocument;
 use App\Services\Accounting\BusinessSequenceService;
+use App\Services\Accounting\AccountingAccessService;
 use App\Services\Accounting\AccountingPeriodService;
 use App\Services\Accounting\InventoryCostingService;
 use App\Services\Accounting\InventoryDocumentJournalPostingService;
@@ -29,13 +30,13 @@ class InventoryDocumentController extends Controller
         };
     }
 
-    public function index(Request $request): JsonResponse
+    public function index(Request $request, AccountingAccessService $access): JsonResponse
     {
-        $rows = InventoryDocument::query()
+        $query = InventoryDocument::query()
             ->where('business_id', $request->attributes->get('current_business')->id)
-            ->with(['warehouse:id,name', 'destinationWarehouse:id,name'])
-            ->orderByDesc('document_date')->orderByDesc('number')
-            ->paginate(25);
+            ->with(['warehouse:id,name', 'destinationWarehouse:id,name']);
+        $access->applySourceJournalVisibility($query, $request, ['inventory_receipt', 'inventory_issue']);
+        $rows = $query->orderByDesc('document_date')->orderByDesc('number')->paginate(25);
 
         return response()->json(['data' => $rows]);
     }
@@ -119,12 +120,13 @@ class InventoryDocumentController extends Controller
         return response()->json(['data' => $document], 201);
     }
 
-    public function exportIndex(Request $request, XlsxWorkbook $workbook)
+    public function exportIndex(Request $request, XlsxWorkbook $workbook, AccountingAccessService $access)
     {
         $businessId = (int) $request->attributes->get('current_business')->id;
-        $documents = InventoryDocument::query()->where('business_id', $businessId)
-            ->with(['warehouse:id,code,name', 'destinationWarehouse:id,code,name', 'lines.item:id,code,name'])
-            ->orderByDesc('document_date')->orderByDesc('number')->get();
+        $query = InventoryDocument::query()->where('business_id', $businessId)
+            ->with(['warehouse:id,code,name', 'destinationWarehouse:id,code,name', 'lines.item:id,code,name']);
+        $access->applySourceJournalVisibility($query, $request, ['inventory_receipt', 'inventory_issue']);
+        $documents = $query->orderByDesc('document_date')->orderByDesc('number')->get();
         $typeLabels = ['receipt' => 'رسید', 'issue' => 'حواله', 'transfer' => 'انتقال'];
         $rows = [];
         foreach ($documents as $document) {
@@ -164,21 +166,22 @@ class InventoryDocumentController extends Controller
         ]);
     }
 
-    public function show(Request $request, int $document): JsonResponse
+    public function show(Request $request, int $document, AccountingAccessService $access): JsonResponse
     {
-        $record = InventoryDocument::query()
+        $query = InventoryDocument::query()
             ->where('business_id', $request->attributes->get('current_business')->id)
-            ->with(['warehouse:id,name', 'destinationWarehouse:id,name', 'lines'])
-            ->findOrFail($document);
+            ->with(['warehouse:id,name', 'destinationWarehouse:id,name', 'lines']);
+        $access->applySourceJournalVisibility($query, $request, ['inventory_receipt', 'inventory_issue']);
+        $record = $query->findOrFail($document);
 
         return response()->json(['data' => $record]);
     }
 
-    public function post(Request $request, int $document, BusinessSequenceService $sequences, AccountingPeriodService $periods): JsonResponse
+    public function post(Request $request, int $document, BusinessSequenceService $sequences, AccountingPeriodService $periods, AccountingAccessService $access): JsonResponse
     {
         $businessId = (int) $request->attributes->get('current_business')->id;
 
-        $record = DB::transaction(function () use ($businessId, $document, $sequences, $periods): InventoryDocument {
+        $record = DB::transaction(function () use ($request, $access, $businessId, $document, $sequences, $periods): InventoryDocument {
             $targetDate = InventoryDocument::query()->where('business_id', $businessId)->whereKey($document)->value('document_date');
             $periods->assertOpen($businessId, (string) $targetDate);
             $record = InventoryDocument::query()->where('business_id', $businessId)
@@ -254,6 +257,9 @@ class InventoryDocumentController extends Controller
                     'error' => ['code' => 'ACCOUNTING_SETUP_INCOMPLETE', 'message' => $exception->getMessage()],
                 ], 409));
             }
+            if ($journalEntry && ! $access->canAccessJournalEntry($request, (int) $journalEntry->id, $businessId)) {
+                abort(response()->json(['error' => ['code' => 'ACCOUNT_ACCESS_FORBIDDEN', 'message' => 'سند انبار شامل حساب یا سندی خارج از محدوده دسترسی شماست؛ عملیات ثبت نشد.']], 403));
+            }
             $posted->setAttribute('journal_entry', $journalEntry);
 
             return $posted;
@@ -290,7 +296,7 @@ class InventoryDocumentController extends Controller
     }
 
 
-    public function card(Request $request, int $itemId): JsonResponse
+    public function card(Request $request, int $itemId, AccountingAccessService $access): JsonResponse
     {
         $validated = $request->validate([
             'from_date' => ['nullable', 'date'],
@@ -298,6 +304,9 @@ class InventoryDocumentController extends Controller
             'warehouse_id' => ['nullable', 'integer'],
         ]);
         $businessId = (int) $request->attributes->get('current_business')->id;
+        if (! $access->canAccessInventoryLedger($request)) {
+            return response()->json(['error' => ['code' => 'ACCOUNT_ACCESS_FORBIDDEN', 'message' => 'به حساب موجودی کالا دسترسی ندارید.']], 403);
+        }
         $item = BusinessItem::query()->where('business_id', $businessId)->findOrFail($itemId);
         $warehouse = null;
         if (! empty($validated['warehouse_id'])) {
@@ -423,8 +432,11 @@ class InventoryDocumentController extends Controller
         ]);
     }
 
-    public function balances(Request $request): JsonResponse
+    public function balances(Request $request, AccountingAccessService $access): JsonResponse
     {
+        if (! $access->canAccessInventoryLedger($request)) {
+            return response()->json(['error' => ['code' => 'ACCOUNT_ACCESS_FORBIDDEN', 'message' => 'به حساب موجودی کالا دسترسی ندارید.']], 403);
+        }
         $rows = DB::table('inventory_balances')
             ->join('business_items', 'business_items.id', '=', 'inventory_balances.item_id')
             ->join('business_warehouses', 'business_warehouses.id', '=', 'inventory_balances.warehouse_id')
@@ -480,8 +492,11 @@ class InventoryDocumentController extends Controller
             ->firstOrFail();
     }
 
-    public function exportBalances(Request $request, XlsxWorkbook $workbook)
+    public function exportBalances(Request $request, XlsxWorkbook $workbook, AccountingAccessService $access)
     {
+        if (! $access->canAccessInventoryLedger($request)) {
+            return response()->json(['error' => ['code' => 'ACCOUNT_ACCESS_FORBIDDEN', 'message' => 'به حساب موجودی کالا دسترسی ندارید.']], 403);
+        }
         $businessId = (int) $request->attributes->get('current_business')->id;
         $rows = DB::table('inventory_balances')
             ->join('business_items', 'business_items.id', '=', 'inventory_balances.item_id')
