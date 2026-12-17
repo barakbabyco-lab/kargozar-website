@@ -57,6 +57,39 @@ class AccountingTreasuryTest extends TestCase
         return [$owner,$business,$party,$service,$token];
     }
 
+    public function test_treasury_register_can_be_downloaded_as_a_native_xlsx_workbook(): void
+    {
+        [$owner, $business, $party, $service, $token] = $this->setupTreasuryBusiness();
+        $headers = ['X-Business-Id' => (string) $business->id];
+        $cash = $this->withToken($token)->withHeaders($headers)->postJson('/api/v1/accounting/cash-accounts', [
+            'name' => 'بانک آزمون', 'type' => 'bank', 'opening_balance' => 0,
+        ])->assertCreated();
+        DB::table('treasury_documents')->insert([
+            'business_id' => $business->id,
+            'number' => 1,
+            'type' => 'receipt',
+            'cash_account_id' => $cash->json('data.id'),
+            'party_id' => $party->id,
+            'document_date' => '2026-12-17',
+            'amount' => '12500.00',
+            'currency_code' => 'IRR',
+            'exchange_rate' => '1.0000000000',
+            'foreign_amount' => '12500.00',
+            'status' => 'posted',
+            'reference' => 'BANK-TEST-01',
+            'description' => 'سند دریافت آزمون',
+            'posted_at' => now(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $export = $this->withToken($token)->withHeaders($headers)
+            ->get('/api/v1/accounting/treasury-documents/export.xlsx')->assertOk();
+        $this->assertSame("PK\\x03\\x04", substr($export->getContent(), 0, 4));
+        $this->assertStringContainsString('طرف‌حساب خزانه', $export->getContent());
+        $this->assertStringContainsString('BANK-TEST-01', $export->getContent());
+    }
+
     public function test_receipt_and_payment_settle_invoices_and_post_balanced_journals(): void
     {
         [$owner,$business,$party,$service,$token] = $this->setupTreasuryBusiness();
