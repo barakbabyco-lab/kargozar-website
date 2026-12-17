@@ -626,7 +626,8 @@ class JournalEntryController extends Controller
                     $entry->source_type,
                     $line->account?->code ?? '',
                     $line->account?->name ?? '',
-                    $line->description ?: $entry->description,
+                    $entry->description ?? '',
+                    $line->description ?? '',
                     $line->debit,
                     $line->credit,
                 ];
@@ -636,9 +637,9 @@ class JournalEntryController extends Controller
         return $this->xlsxResponse(
             $workbook,
             'اسناد حسابداری',
-            ['تاریخ', 'شماره سند', 'شماره دوم', 'شماره سوم', 'وضعیت', 'منشأ', 'کد حساب', 'عنوان حساب', 'شرح', 'بدهکار', 'بستانکار'],
+            ['تاریخ', 'شماره سند', 'شماره دوم', 'شماره سوم', 'وضعیت', 'منشأ', 'کد حساب', 'عنوان حساب', 'شرح سند', 'شرح ردیف', 'بدهکار', 'بستانکار'],
             $rows,
-            [9, 10],
+            [10, 11],
             'journal-entries'
         );
     }
