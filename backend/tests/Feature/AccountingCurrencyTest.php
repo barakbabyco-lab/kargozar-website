@@ -159,6 +159,100 @@ class AccountingCurrencyTest extends TestCase
         $this->assertSame(1, DB::table('journal_entries')->where('business_id', $business->id)->count(), 'Preview must not post or mutate journal entries.');
     }
 
+    public function test_fx_revaluation_posts_once_and_creates_a_balanced_reversal(): void
+    {
+        [$business, $token] = $this->context('09127771020');
+        $headers = ['X-Business-Id' => (string) $business->id];
+        $this->addCurrency($token, $headers, 'USD');
+        $this->withToken($token)->withHeaders($headers)->postJson('/api/v1/accounting/exchange-rates', [
+            'currency_code' => 'USD',
+            'rate_date' => '2026-12-31',
+            'rate' => 11000,
+            'source' => 'آزمون ثبت تسعیر',
+        ])->assertCreated();
+
+        [$assetAccount, $equityAccount] = $this->addJournalAccounts($business);
+        $periodId = DB::table('business_accounting_periods')->insertGetId([
+            'business_id' => $business->id,
+            'name' => 'دوره تسعیر آزمایشی',
+            'starts_on' => '2026-01-01',
+            'ends_on' => '2026-12-31',
+            'status' => 'open',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        $entryId = DB::table('journal_entries')->insertGetId([
+            'business_id' => $business->id,
+            'number' => 9002,
+            'entry_date' => '2026-12-20',
+            'status' => 'posted',
+            'source_type' => 'manual',
+            'source_id' => 9002,
+            'description' => 'مانده ارزی برای ثبت تسعیر',
+            'posted_at' => now(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        DB::table('journal_entry_lines')->insert([
+            [
+                'journal_entry_id' => $entryId, 'business_account_id' => $assetAccount,
+                'currency_code' => 'USD', 'exchange_rate' => '10000.0000000000',
+                'foreign_debit' => '100.00', 'foreign_credit' => '0.00',
+                'debit' => '1000000.00', 'credit' => '0.00',
+                'created_at' => now(), 'updated_at' => now(),
+            ],
+            [
+                'journal_entry_id' => $entryId, 'business_account_id' => $equityAccount,
+                'currency_code' => 'IRR', 'exchange_rate' => '1.0000000000',
+                'foreign_debit' => '0.00', 'foreign_credit' => '1000000.00',
+                'debit' => '0.00', 'credit' => '1000000.00',
+                'created_at' => now(), 'updated_at' => now(),
+            ],
+        ]);
+
+        $posted = $this->withToken($token)->withHeaders($headers)->postJson('/api/v1/accounting/fx-revaluations', [
+            'period_id' => $periodId,
+            'account_ids' => [$assetAccount],
+            'idempotency_key' => 'fx-period-2026-unique-01',
+        ])->assertCreated()
+            ->assertJsonPath('data.run.status', 'posted')
+            ->assertJsonPath('data.journal.source_type', 'fx_revaluation');
+
+        $runId = $posted->json('data.run.id');
+        $journalId = $posted->json('data.journal.id');
+        $this->assertSame(2, DB::table('journal_entries')->where('business_id', $business->id)->count());
+        $this->assertSame(100000.0, (float) DB::table('journal_entry_lines')->where('journal_entry_id', $journalId)->sum('debit'));
+        $this->assertSame(100000.0, (float) DB::table('journal_entry_lines')->where('journal_entry_id', $journalId)->sum('credit'));
+
+        $this->withToken($token)->withHeaders($headers)->postJson('/api/v1/accounting/fx-revaluations', [
+            'period_id' => $periodId,
+            'account_ids' => [$assetAccount],
+            'idempotency_key' => 'fx-period-2026-unique-01',
+        ])->assertOk()->assertJsonPath('idempotent_replay', true);
+        $this->assertSame(2, DB::table('journal_entries')->where('business_id', $business->id)->count());
+
+        $reversed = $this->withToken($token)->withHeaders($headers)->postJson('/api/v1/accounting/fx-revaluations/'.$runId.'/reverse', [
+            'reason' => 'اصلاح نرخ پایان دوره',
+        ])->assertCreated()->assertJsonPath('data.run.status', 'reversed');
+
+        $reversalId = $reversed->json('data.reversal.id');
+        $this->assertSame(3, DB::table('journal_entries')->where('business_id', $business->id)->count());
+        $this->assertSame('2026-12-31', DB::table('journal_entries')->where('id', $reversalId)->value('entry_date'));
+        $this->assertSame(100000.0, (float) DB::table('journal_entry_lines')->where('journal_entry_id', $reversalId)->sum('debit'));
+        $this->assertSame(100000.0, (float) DB::table('journal_entry_lines')->where('journal_entry_id', $reversalId)->sum('credit'));
+        $this->assertDatabaseHas('business_fx_revaluations', [
+            'id' => $runId,
+            'status' => 'reversed',
+            'active_period_key' => null,
+            'reversed_journal_entry_id' => $reversalId,
+            'reversal_reason' => 'اصلاح نرخ پایان دوره',
+        ]);
+
+        $this->withToken($token)->withHeaders($headers)->postJson('/api/v1/accounting/fx-revaluations/'.$runId.'/reverse', [
+            'reason' => 'تلاش برای برگشت مجدد',
+        ])->assertStatus(409)->assertJsonPath('error.code', 'FX_REVALUATION_ALREADY_REVERSED');
+    }
+
     public function test_currency_registry_seeds_base_currency_and_accepts_additional_currency(): void
     {
         [$business, $token] = $this->context('09127771001');
