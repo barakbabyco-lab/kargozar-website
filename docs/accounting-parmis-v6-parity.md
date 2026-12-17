@@ -18,7 +18,8 @@ Baseline: the official Parmis Star web accounting subsystem feature catalogue (v
 - [x] Reconciliation checks between receivable/payable subledgers and control accounts.
 - [x] Accounting-period close validation: block closure when a posted journal is incomplete or out of balance.
 - [x] Complete lookups for parties, items and warehouses; paginated document/ledger lists.
-- [x] Excel-compatible CSV exports for core lists, invoices, ledgers and reports.
+- [x] UTF-8 CSV exports for core lists, invoices, ledgers and reports.
+- [x] Native XLSX export for the trial-balance report; other report exports remain CSV.
 
 ## Partial or not yet implemented
 
@@ -29,7 +30,7 @@ Baseline: the official Parmis Star web accounting subsystem feature catalogue (v
 - [ ] Per-user access restrictions for selected accounts and accounting documents.
 - [ ] Bulk status changes for manual journal entries.
 - [ ] Official-style print layouts for ledgers and journals, including sequential print.
-- [ ] Native XLSX export; current export is UTF-8 CSV that opens in Excel.
+- [ ] Native XLSX export for the remaining reports and document lists.
 - [ ] Default descriptions and reusable description dictionaries beyond journal templates.
 - [ ] Composite statements and grouped journal reporting.
 - [ ] Journal filtering by line-level criteria and aggregate journal reports.
