@@ -115,6 +115,16 @@ class AccountingAccessTest extends TestCase
 
         $selectedEntry = $this->createJournal($business->id, 1, $selectedDebit, $selectedCredit);
         $hiddenEntry = $this->createJournal($business->id, 2, $hiddenDebit, $hiddenCredit);
+        $selectedCenter = (int) DB::table('business_cost_centers')->insertGetId([
+            'business_id' => $business->id, 'code' => 'CC01', 'name' => 'مرکز مجاز',
+            'is_active' => true, 'created_at' => now(), 'updated_at' => now(),
+        ]);
+        $hiddenCenter = (int) DB::table('business_cost_centers')->insertGetId([
+            'business_id' => $business->id, 'code' => 'CC02', 'name' => 'مرکز غیرمجاز',
+            'is_active' => true, 'created_at' => now(), 'updated_at' => now(),
+        ]);
+        DB::table('journal_entry_lines')->where('journal_entry_id', $selectedEntry)->where('business_account_id', $selectedDebit)->update(['cost_center_id' => $selectedCenter]);
+        DB::table('journal_entry_lines')->where('journal_entry_id', $hiddenEntry)->where('business_account_id', $hiddenDebit)->update(['cost_center_id' => $hiddenCenter]);
 
         $this->withToken($ownerToken)->withHeaders($headers)
             ->putJson('/api/v1/accounting/access/memberships/'.$membership->id, [
@@ -167,6 +177,13 @@ class AccountingAccessTest extends TestCase
         $this->withToken($memberToken)->withHeaders($headers)
             ->get('/api/v1/accounting/general-ledger/export.xlsx?account_id='.$hiddenDebit)
             ->assertNotFound();
+
+        $dimensionReport = $this->withToken($memberToken)->withHeaders($headers)
+            ->getJson('/api/v1/accounting/reports/cost-centers')
+            ->assertOk();
+        $visibleDimensionIds = collect($dimensionReport->json('data'))->pluck('id')->map(fn ($id) => (int) $id)->all();
+        $this->assertContains($selectedCenter, $visibleDimensionIds);
+        $this->assertNotContains($hiddenCenter, $visibleDimensionIds);
 
         $trial = $this->withToken($memberToken)->withHeaders($headers)
             ->getJson('/api/v1/accounting/trial-balance')
