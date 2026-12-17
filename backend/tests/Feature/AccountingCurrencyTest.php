@@ -462,4 +462,53 @@ class AccountingCurrencyTest extends TestCase
             'credit' => '0.00',
         ]);
     }
+
+    public function test_trial_balance_merges_legacy_null_and_explicit_base_currency_lines(): void
+    {
+        [$business, $token] = $this->context('09127771008');
+        $headers = ['X-Business-Id' => (string) $business->id];
+        $this->withToken($token)->withHeaders($headers)->getJson('/api/v1/accounting/currencies')->assertOk();
+        [$debitAccount, $creditAccount] = $this->addJournalAccounts($business);
+
+        $legacy = $this->withToken($token)->withHeaders($headers)->postJson('/api/v1/accounting/journal-entries', [
+            'entry_date' => '2026-12-16',
+            'description' => 'سند قدیمی ریالی',
+            'lines' => [
+                ['account_id' => $debitAccount, 'debit' => 100, 'credit' => 0],
+                ['account_id' => $creditAccount, 'debit' => 0, 'credit' => 100],
+            ],
+        ])->assertCreated();
+        $legacyEntryId = $legacy->json('data.id');
+
+        // Simulate rows created before currency columns were populated.
+        DB::table('journal_entry_lines')->where('journal_entry_id', $legacyEntryId)->update([
+            'currency_code' => null,
+            'exchange_rate' => null,
+            'foreign_debit' => null,
+            'foreign_credit' => null,
+        ]);
+
+        $this->withToken($token)->withHeaders($headers)->postJson('/api/v1/accounting/journal-entries', [
+            'entry_date' => '2026-12-16',
+            'description' => 'سند جدید ریالی',
+            'lines' => [
+                ['account_id' => $debitAccount, 'debit' => 200, 'credit' => 0],
+                ['account_id' => $creditAccount, 'debit' => 0, 'credit' => 200],
+            ],
+        ])->assertCreated();
+
+        $trial = $this->withToken($token)->withHeaders($headers)
+            ->getJson('/api/v1/accounting/trial-balance?from_date=2026-12-16&to_date=2026-12-16')
+            ->assertOk();
+
+        $debitRow = collect($trial->json('data'))->firstWhere('id', $debitAccount);
+        $baseBalances = collect($debitRow['currency_balances'])
+            ->where('currency_code', 'IRR')
+            ->values();
+
+        $this->assertCount(1, $baseBalances, 'Legacy NULL and explicit IRR lines must be one currency balance.');
+        $this->assertSame('300.00', $baseBalances->first()['period_debit_total']);
+        $this->assertSame('300.00', $baseBalances->first()['closing_debit_balance']);
+        $this->assertSame(1, $trial->json('summary.currency_count'));
+    }
 }
