@@ -751,9 +751,65 @@ class JournalEntryController extends Controller
 
     public function exportJournalEntriesXlsx(Request $request, AccountingAccessService $access, XlsxWorkbook $workbook)
     {
+        $validated = $request->validate([
+            'from_date' => ['nullable', 'date'],
+            'to_date' => ['nullable', 'date', 'after_or_equal:from_date'],
+            'number' => ['nullable', 'integer', 'min:1'],
+            'source_type' => ['nullable', 'string', 'max:64'],
+            'status' => ['nullable', 'in:draft,posted,voided,reversed'],
+            'account_id' => ['nullable', 'integer', 'min:1'],
+            'party_id' => ['nullable', 'integer', 'min:1'],
+            'line_description' => ['nullable', 'string', 'max:500'],
+            'search' => ['nullable', 'string', 'max:255'],
+        ]);
+
         $businessId = (int) $request->attributes->get('current_business')->id;
+        if (! empty($validated['account_id'])) {
+            abort_unless($access->canAccessAccount($request, (int) $validated['account_id']), 404);
+            abort_unless(BusinessAccount::query()->where('business_id', $businessId)
+                ->whereKey($validated['account_id'])->exists(), 404);
+        }
+
         $query = JournalEntry::query()->where('business_id', $businessId);
         $access->applyJournalVisibility($query, $request);
+
+        if (! empty($validated['from_date'])) {
+            $query->whereDate('entry_date', '>=', $validated['from_date']);
+        }
+        if (! empty($validated['to_date'])) {
+            $query->whereDate('entry_date', '<=', $validated['to_date']);
+        }
+        if (! empty($validated['number'])) {
+            $query->where('number', $validated['number']);
+        }
+        if (! empty($validated['source_type'])) {
+            $query->where('source_type', $validated['source_type']);
+        }
+        if (! empty($validated['status'])) {
+            $query->where('status', $validated['status']);
+        }
+        if (! empty($validated['search'])) {
+            $term = trim($validated['search']);
+            $query->where(function ($searchQuery) use ($term): void {
+                $searchQuery->where('description', 'like', '%'.$term.'%')
+                    ->orWhere('document_number_2', 'like', '%'.$term.'%')
+                    ->orWhere('document_number_3', 'like', '%'.$term.'%');
+            });
+        }
+        if (! empty($validated['account_id']) || ! empty($validated['party_id']) || ! empty($validated['line_description'])) {
+            $query->whereHas('lines', function ($lineQuery) use ($validated): void {
+                if (! empty($validated['account_id'])) {
+                    $lineQuery->where('business_account_id', $validated['account_id']);
+                }
+                if (! empty($validated['party_id'])) {
+                    $lineQuery->where('party_id', $validated['party_id']);
+                }
+                if (! empty($validated['line_description'])) {
+                    $lineQuery->where('description', 'like', '%'.trim($validated['line_description']).'%');
+                }
+            });
+        }
+
         $entries = $query->with('lines.account:id,code,name')
             ->orderBy('entry_date')->orderBy('number')->get();
         $rows = [];
