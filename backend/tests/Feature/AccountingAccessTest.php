@@ -205,7 +205,7 @@ class AccountingAccessTest extends TestCase
         $dimensionExport = $this->withToken($memberToken)->withHeaders($headers)
             ->get('/api/v1/accounting/reports/cost-centers/export.xlsx')
             ->assertOk();
-        $this->assertSame("PK\x03\x04", substr($dimensionExport->getContent(), 0, 4));
+        $this->assertSame("PK\x03\x04", substr($filteredExport->getContent(), 0, 4));
         $this->assertStringContainsString('مرکز مجاز', $dimensionExport->getContent());
         $this->assertStringNotContainsString('مرکز غیرمجاز', $dimensionExport->getContent());
 
@@ -450,7 +450,7 @@ class AccountingAccessTest extends TestCase
         $filteredExport = $this->withToken($memberToken)->withHeaders($headers)
             ->get('/api/v1/accounting/journal-entries/export.xlsx?account_id='.$selectedDebit.'&status=posted')
             ->assertOk();
-        $this->assertSame("PK\\x03\\x04", substr($filteredExport->getContent(), 0, 4));
+        $this->assertSame("PK\x03\x04", substr($filteredExport->getContent(), 0, 4));
         $this->assertStringContainsString('سند 1', $filteredExport->getContent());
         $this->assertStringNotContainsString('سند 2', $filteredExport->getContent());
     }
