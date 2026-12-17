@@ -446,6 +446,13 @@ class AccountingAccessTest extends TestCase
         $this->withToken($memberToken)->withHeaders($headers)
             ->getJson('/api/v1/accounting/journal-entries?account_id='.$hiddenDebit)
             ->assertNotFound();
+
+        $filteredExport = $this->withToken($memberToken)->withHeaders($headers)
+            ->get('/api/v1/accounting/journal-entries/export.xlsx?account_id='.$selectedDebit.'&status=posted')
+            ->assertOk();
+        $this->assertSame("PK\\x03\\x04", substr($filteredExport->getContent(), 0, 4));
+        $this->assertStringContainsString('سند 1', $filteredExport->getContent());
+        $this->assertStringNotContainsString('سند 2', $filteredExport->getContent());
     }
 
     public function test_grouped_journal_summary_aggregates_visible_documents_only(): void
