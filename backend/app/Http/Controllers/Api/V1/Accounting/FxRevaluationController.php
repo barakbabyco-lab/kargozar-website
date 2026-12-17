@@ -43,7 +43,7 @@ class FxRevaluationController extends Controller
             ->where('is_active', true)
             ->whereIn('category', ['asset', 'liability'])
             ->orderBy('code')
-            ->get(['id', 'code', 'name', 'category']);
+            ->get(['id', 'code', 'name', 'category', 'normal_balance']);
 
         if ($accounts->count() !== count($validated['account_ids'])) {
             return response()->json(['error' => ['code' => 'FX_REVALUATION_ACCOUNT_INVALID', 'message' => 'همه حساب‌ها باید فعال، متعلق به همین کسب‌وکار و از گروه دارایی یا بدهی باشند. حساب‌های غیرپولی و حساب‌های درآمد، هزینه و حقوق مالکانه را انتخاب نکنید.']], 422);
@@ -94,8 +94,8 @@ class FxRevaluationController extends Controller
 
             // Debit-positive balances: asset increases are gains; liability
             // credit increases are gains (therefore negative signed difference).
-            $gain = $account->category === 'asset' ? max($difference, 0) : max(-$difference, 0);
-            $loss = $account->category === 'asset' ? max(-$difference, 0) : max($difference, 0);
+            $gain = $account->normal_balance === 'debit' ? max($difference, 0) : max(-$difference, 0);
+            $loss = $account->normal_balance === 'debit' ? max(-$difference, 0) : max($difference, 0);
 
             $rows[] = [
                 'account_id' => (int) $account->id,
