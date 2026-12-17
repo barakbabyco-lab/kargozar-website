@@ -66,6 +66,8 @@ class FxRevaluationController extends Controller
             ->whereNotNull('lines.currency_code')
             ->where('lines.currency_code', '<>', $baseCode)
             ->groupBy('lines.business_account_id', 'lines.currency_code')
+            ->orderBy('lines.business_account_id')
+            ->orderBy('lines.currency_code')
             ->selectRaw('lines.business_account_id, lines.currency_code, SUM(COALESCE(lines.foreign_debit, 0) - COALESCE(lines.foreign_credit, 0)) as foreign_balance, SUM(lines.debit - lines.credit) as carrying_balance')
             ->havingRaw('ABS(SUM(COALESCE(lines.foreign_debit, 0) - COALESCE(lines.foreign_credit, 0))) >= 0.01')
             ->get();
