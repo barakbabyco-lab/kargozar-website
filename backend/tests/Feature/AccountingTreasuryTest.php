@@ -441,7 +441,7 @@ class AccountingTreasuryTest extends TestCase
 
         $export = $this->withToken($token)->withHeaders($headers)
             ->get('/api/v1/accounting/cash-accounts/export.xlsx')->assertOk();
-        $this->assertSame("PK\\x03\\x04", substr($export->getContent(), 0, 4));
+        $this->assertSame("PK\x03\x04", substr($export->getContent(), 0, 4));
         $this->assertStringContainsString('بانک صادرات آزمون', $export->getContent());
         $this->assertStringContainsString('12500', $export->getContent());
     }
@@ -475,7 +475,7 @@ class AccountingTreasuryTest extends TestCase
 
         $export = $this->withToken($token)->withHeaders($headers)
             ->get('/api/v1/accounting/cheques/export.xlsx')->assertOk();
-        $this->assertSame("PK\\x03\\x04", substr($export->getContent(), 0, 4));
+        $this->assertSame("PK\x03\x04", substr($export->getContent(), 0, 4));
         $this->assertStringContainsString('CHQ-XLSX-01', $export->getContent());
         $this->assertStringContainsString('طرف‌حساب خزانه', $export->getContent());
     }
