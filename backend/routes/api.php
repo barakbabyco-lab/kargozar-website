@@ -132,6 +132,7 @@ Route::prefix('v1')->group(function (): void {
             Route::get('journal-templates', [JournalTemplateController::class, 'index']);
             Route::post('journal-templates', [JournalTemplateController::class, 'store']);
             Route::delete('journal-templates/{template}', [JournalTemplateController::class, 'destroy']);
+            Route::get('reports/account-matrix', [JournalEntryController::class, 'accountMatrix']);
             Route::get('reports/journal-summary', [JournalEntryController::class, 'journalSummary']);
             Route::get('journal-entries/export.xlsx', [JournalEntryController::class, 'exportJournalEntriesXlsx']);
             Route::get('journal-entries', [JournalEntryController::class, 'index']);
