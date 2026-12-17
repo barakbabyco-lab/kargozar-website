@@ -31,7 +31,7 @@ Baseline: the official Parmis Star web accounting subsystem feature catalogue (v
 - [ ] Add explicit monetary/non-monetary classification to the chart of accounts before offering automatic account selection.
 - [ ] Validate the remaining 14-currency behaviours against the deployed Parmis edition.
 - [ ] 10-column and 12-column trial-balance layouts; the current base-currency report retains its 8-column layout and shows foreign-currency balances separately. Exact Parmis column definitions are not present in the public feature catalogue and must be checked against a report sample before matching the layouts.
-- [ ] Per-user access restrictions for selected accounts and accounting documents.
+- [x] Per-user visibility restrictions for selected accounts and journal documents, with an owner/admin configuration screen; journal, ledger, trial-balance, dimension reports, attachments and account mutations enforce the configured scope.
 - [ ] Bulk status changes for manual journal entries.
 - [ ] Official-style print layouts for ledgers and journals, including sequential print.
 - [ ] Native XLSX export for remaining reports and document lists, including cost-center/project reports and operational document lists.
