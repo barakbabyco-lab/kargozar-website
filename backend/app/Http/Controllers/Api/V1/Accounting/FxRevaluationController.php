@@ -233,6 +233,19 @@ class FxRevaluationController extends Controller
                 abort(response()->json(['error' => ['code' => 'ACCOUNTING_PERIOD_NOT_OPEN', 'message' => 'دوره مالی بسته است و امکان ثبت تسعیر ندارد.']], 409));
             }
 
+            $sameKey = DB::table('business_fx_revaluations')
+                ->where('business_id', $businessId)
+                ->where('idempotency_key', $validated['idempotency_key'])
+                ->lockForUpdate()
+                ->first();
+            if ($sameKey) {
+                return [
+                    'run' => $sameKey,
+                    'journal' => DB::table('journal_entries')->where('id', $sameKey->journal_entry_id)->first(),
+                    'idempotent_replay' => true,
+                ];
+            }
+
             $existingActive = DB::table('business_fx_revaluations')
                 ->where('business_id', $businessId)
                 ->where('active_period_key', (string) $period->id)
@@ -382,6 +395,10 @@ class FxRevaluationController extends Controller
                 'journal' => DB::table('journal_entries')->where('id', $journalId)->first(),
             ];
         });
+
+        if (! empty($result['idempotent_replay'])) {
+            return response()->json(['data' => ['run' => $result['run'], 'journal' => $result['journal']], 'idempotent_replay' => true]);
+        }
 
         return response()->json(['data' => $result], 201);
     }
