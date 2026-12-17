@@ -179,6 +179,9 @@ class InventoryDocumentController extends Controller
 
     public function post(Request $request, int $document, BusinessSequenceService $sequences, AccountingPeriodService $periods, AccountingAccessService $access): JsonResponse
     {
+        if (! $access->canAccessInventoryLedger($request)) {
+            return response()->json(['error' => ['code' => 'ACCOUNT_ACCESS_FORBIDDEN', 'message' => 'برای ثبت عملیات انبار، دسترسی به حساب موجودی کالا لازم است.']], 403);
+        }
         $businessId = (int) $request->attributes->get('current_business')->id;
 
         $record = DB::transaction(function () use ($request, $access, $businessId, $document, $sequences, $periods): InventoryDocument {
@@ -268,14 +271,13 @@ class InventoryDocumentController extends Controller
         return response()->json(['data' => $record]);
     }
 
-    public function destroy(Request $request, int $document): JsonResponse
+    public function destroy(Request $request, int $document, AccountingAccessService $access): JsonResponse
     {
         $businessId = (int) $request->attributes->get('current_business')->id;
-        $deleted = DB::transaction(function () use ($businessId, $document): bool {
-            $record = InventoryDocument::query()
-                ->where('business_id', $businessId)
-                ->lockForUpdate()
-                ->findOrFail($document);
+        $deleted = DB::transaction(function () use ($request, $access, $businessId, $document): bool {
+            $query = InventoryDocument::query()->where('business_id', $businessId);
+            $access->applySourceJournalVisibility($query, $request, ['inventory_receipt', 'inventory_issue']);
+            $record = $query->lockForUpdate()->findOrFail($document);
 
             if ($record->status !== 'draft') {
                 return false;
