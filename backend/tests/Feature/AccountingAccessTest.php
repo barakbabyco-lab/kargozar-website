@@ -329,6 +329,59 @@ class AccountingAccessTest extends TestCase
         $this->withToken($memberToken)->withHeaders($headers)
             ->get('/api/v1/accounting/cheques/export.xlsx')->assertOk();
 
+        $visibleInvoice = (int) DB::table('sales_invoices')->insertGetId([
+            'business_id' => $business->id, 'party_id' => $partyId, 'number' => 101,
+            'invoice_date' => '2026-12-10', 'status' => 'posted',
+            'subtotal' => '100.00', 'discount_total' => '0.00', 'tax_total' => '0.00',
+            'grand_total' => '100.00', 'created_at' => now(), 'updated_at' => now(),
+        ]);
+        $hiddenInvoice = (int) DB::table('sales_invoices')->insertGetId([
+            'business_id' => $business->id, 'party_id' => $partyId, 'number' => 102,
+            'invoice_date' => '2026-12-11', 'status' => 'posted',
+            'subtotal' => '200.00', 'discount_total' => '0.00', 'tax_total' => '0.00',
+            'grand_total' => '200.00', 'created_at' => now(), 'updated_at' => now(),
+        ]);
+        $visibleInvoiceEntry = $this->createJournal($business->id, 201, $visibleAccount, $visibleAccount);
+        DB::table('journal_entries')->where('id', $visibleInvoiceEntry)->update(['source_type' => 'sales_invoice', 'source_id' => $visibleInvoice]);
+        $hiddenInvoiceEntry = $this->createJournal($business->id, 202, $visibleAccount, $hiddenAccount);
+        DB::table('journal_entries')->where('id', $hiddenInvoiceEntry)->update(['source_type' => 'sales_invoice', 'source_id' => $hiddenInvoice]);
+
+        Auth::forgetGuards();
+        $invoiceList = $this->withToken($memberToken)->withHeaders($headers)
+            ->getJson('/api/v1/accounting/sales-invoices')->assertOk();
+        $this->assertSame([$visibleInvoice], collect($invoiceList->json('data.data'))->pluck('id')->map(fn ($id) => (int) $id)->all());
+        $this->withToken($memberToken)->withHeaders($headers)
+            ->getJson('/api/v1/accounting/sales-invoices/'.$hiddenInvoice)->assertNotFound();
+
+        $warehouseId = (int) DB::table('business_warehouses')->insertGetId([
+            'business_id' => $business->id, 'code' => 1, 'name' => 'انبار دسترسی',
+            'is_default' => true, 'is_active' => true, 'created_at' => now(), 'updated_at' => now(),
+        ]);
+        $visibleInventory = (int) DB::table('inventory_documents')->insertGetId([
+            'business_id' => $business->id, 'number' => 301, 'type' => 'receipt',
+            'warehouse_id' => $warehouseId, 'document_date' => '2026-12-10',
+            'status' => 'posted', 'created_at' => now(), 'updated_at' => now(),
+        ]);
+        $hiddenInventory = (int) DB::table('inventory_documents')->insertGetId([
+            'business_id' => $business->id, 'number' => 302, 'type' => 'receipt',
+            'warehouse_id' => $warehouseId, 'document_date' => '2026-12-11',
+            'status' => 'posted', 'created_at' => now(), 'updated_at' => now(),
+        ]);
+        $visibleInventoryEntry = $this->createJournal($business->id, 203, $visibleAccount, $visibleAccount);
+        DB::table('journal_entries')->where('id', $visibleInventoryEntry)->update(['source_type' => 'inventory_receipt', 'source_id' => $visibleInventory]);
+        $hiddenInventoryEntry = $this->createJournal($business->id, 204, $visibleAccount, $hiddenAccount);
+        DB::table('journal_entries')->where('id', $hiddenInventoryEntry)->update(['source_type' => 'inventory_receipt', 'source_id' => $hiddenInventory]);
+
+        Auth::forgetGuards();
+        $inventoryList = $this->withToken($memberToken)->withHeaders($headers)
+            ->getJson('/api/v1/accounting/inventory-documents')->assertOk();
+        $this->assertSame([$visibleInventory], collect($inventoryList->json('data.data'))->pluck('id')->map(fn ($id) => (int) $id)->all());
+        $this->withToken($memberToken)->withHeaders($headers)
+            ->getJson('/api/v1/accounting/inventory-documents/'.$hiddenInventory)->assertNotFound();
+        $this->withToken($memberToken)->withHeaders($headers)
+            ->getJson('/api/v1/accounting/inventory-balances')->assertForbidden()
+            ->assertJsonPath('error.code', 'ACCOUNT_ACCESS_FORBIDDEN');
+
         $this->withToken($memberToken)->withHeaders($headers)
             ->postJson('/api/v1/accounting/cash-accounts', [
                 'name' => 'صندوق جدید خارج از محدوده',
