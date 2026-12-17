@@ -132,6 +132,7 @@ class JournalEntryController extends Controller
             ->when($allowedDocumentIds !== null, fn ($q) => $q->whereIn('entries.id', $allowedDocumentIds));
 
         if (! empty($validated['account_id'])) {
+            abort_unless(BusinessAccount::query()->where('business_id', $businessId)->whereKey($validated['account_id'])->exists(), 404);
             abort_unless($access->canAccessAccount($request, (int) $validated['account_id']), 404);
             $query->where('accounts.id', $validated['account_id']);
         }
