@@ -13,6 +13,7 @@ use App\Models\JournalEntry;
 use App\Services\Accounting\BusinessSequenceService;
 use App\Services\Accounting\AccountingPeriodService;
 use App\Services\Accounting\InvoiceCurrencyResolver;
+use App\Services\Accounting\XlsxWorkbook;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -125,6 +126,42 @@ class TreasuryController extends Controller
             ->orderByDesc('document_date')->orderByDesc('number')->paginate(25);
 
         return response()->json(['data' => $rows]);
+    }
+
+    public function exportIndex(Request $request, XlsxWorkbook $workbook)
+    {
+        $businessId = (int) $request->attributes->get('current_business')->id;
+        $documents = TreasuryDocument::query()->where('business_id', $businessId)
+            ->with(['party:id,code,name', 'cashAccount:id,name,type'])
+            ->orderByDesc('document_date')->orderByDesc('number')->get();
+        $rows = $documents->map(fn (TreasuryDocument $document): array => [
+            $document->number,
+            $document->type === 'receipt' ? 'دریافت' : 'پرداخت',
+            $document->document_date?->toDateString() ?? '',
+            $document->party?->code ?? '',
+            $document->party?->name ?? '',
+            $document->cashAccount?->name ?? '',
+            strtoupper($document->currency_code ?: 'IRR'),
+            $document->exchange_rate ?: '1.0000000000',
+            $document->amount,
+            $document->foreign_amount ?? $document->amount,
+            $document->reference ?? '',
+            $document->status,
+            $document->description ?? '',
+        ])->all();
+        $binary = $workbook->make('اسناد خزانه‌داری', [
+            'شماره', 'نوع', 'تاریخ', 'کد طرف‌حساب', 'طرف‌حساب', 'صندوق / بانک', 'ارز',
+            'نرخ ارز', 'مبلغ پایه', 'مبلغ ارزی', 'مرجع', 'وضعیت', 'شرح',
+        ], $rows, [0, 7, 8, 9]);
+        $filename = 'treasury-documents-' . now()->format('Ymd-His') . '.xlsx';
+
+        return response($binary, 200, [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            'Content-Disposition' => 'attachment; filename="' . $filename . '"; filename*=UTF-8' . "''" . rawurlencode($filename),
+            'Content-Length' => (string) strlen($binary),
+            'Cache-Control' => 'private, no-store, max-age=0',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
     }
 
     public function show(Request $request, int $document): JsonResponse
