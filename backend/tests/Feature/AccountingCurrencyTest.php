@@ -205,7 +205,7 @@ class AccountingCurrencyTest extends TestCase
 
         // Reset the cached Sanctum guard after the owner requests above so the
         // restricted member token is resolved as the authenticated user.
-        \\Illuminate\\Support\\Facades\\Auth::forgetGuards();
+        \Illuminate\Support\Facades\Auth::forgetGuards();
 
         $this->withToken($memberToken)->withHeaders($headers)
             ->postJson('/api/v1/accounting/fx-revaluation/preview', ['period_id' => $periodId, 'account_ids' => [$assetAccount]])
