@@ -159,6 +159,7 @@ Route::prefix('v1')->group(function (): void {
             Route::post('treasury-documents', [TreasuryController::class, 'store']);
             Route::get('treasury-documents/{document}', [TreasuryController::class, 'show']);
             Route::post('treasury-documents/{document}/post', [TreasuryController::class, 'post']);
+            Route::get('inventory-documents/export.xlsx', [InventoryDocumentController::class, 'exportIndex']);
             Route::get('inventory-documents', [InventoryDocumentController::class, 'index']);
             Route::post('inventory-documents', [InventoryDocumentController::class, 'store']);
             Route::get('inventory-documents/{document}', [InventoryDocumentController::class, 'show']);
