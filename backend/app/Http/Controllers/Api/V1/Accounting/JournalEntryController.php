@@ -40,6 +40,7 @@ class JournalEntryController extends Controller
             'to_date' => ['nullable', 'date', 'after_or_equal:from_date'],
             'number' => ['nullable', 'integer', 'min:1'],
             'source_type' => ['nullable', 'string', 'max:64'],
+            'status' => ['nullable', 'in:draft,posted,voided,reversed'],
             'account_id' => ['nullable', 'integer', 'min:1'],
             'party_id' => ['nullable', 'integer', 'min:1'],
             'line_description' => ['nullable', 'string', 'max:500'],
@@ -68,6 +69,9 @@ class JournalEntryController extends Controller
         }
         if (! empty($validated['source_type'])) {
             $query->where('source_type', $validated['source_type']);
+        }
+        if (! empty($validated['status'])) {
+            $query->where('status', $validated['status']);
         }
         if (! empty($validated['search'])) {
             $term = trim($validated['search']);
