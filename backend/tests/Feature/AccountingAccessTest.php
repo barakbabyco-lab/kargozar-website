@@ -595,8 +595,13 @@ class AccountingAccessTest extends TestCase
             ->assertJsonPath('data.current_page', 2)
             ->assertJsonCount(1, 'data.data');
 
-        $this->assertSame((int) $first->id, (int) $pageTwo->json('data.data.0.id') === (int) $first->id ? (int) $first->id : (int) $second->id);
-        $this->assertNotEmpty($pageTwo->json('data.data.0.lines'));
+        $secondPageEntry = $pageTwo->json('data.data.0');
+        $this->assertNotSame((int) $firstPageEntry['id'], (int) $secondPageEntry['id']);
+        $this->assertEqualsCanonicalizing(
+            [(int) $first->id, (int) $second->id],
+            [(int) $firstPageEntry['id'], (int) $secondPageEntry['id']]
+        );
+        $this->assertNotEmpty($secondPageEntry['lines']);
     }
 
     public function test_general_ledger_returns_period_opening_running_and_closing_balances(): void
