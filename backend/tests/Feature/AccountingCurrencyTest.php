@@ -257,8 +257,8 @@ class AccountingCurrencyTest extends TestCase
         ])->assertCreated()
             ->assertJsonPath('data.run.status', 'posted')
             ->assertJsonPath('data.journal.source_type', 'fx_revaluation')
-            ->assertJsonPath('data.run.gain_total', '100000.00')
-            ->assertJsonPath('data.run.loss_total', '50000.00');
+            ->assertJsonPath('data.run.gain_total', 100000)
+            ->assertJsonPath('data.run.loss_total', 50000);
 
         $runId = $posted->json('data.run.id');
         $journalId = $posted->json('data.journal.id');
