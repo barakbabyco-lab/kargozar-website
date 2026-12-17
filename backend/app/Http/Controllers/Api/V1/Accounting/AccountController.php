@@ -69,10 +69,11 @@ class AccountController extends Controller
         return response()->json(['data' => $account], 201);
     }
 
-    public function update(Request $request, int $account): JsonResponse
+    public function update(Request $request, int $account, AccountingAccessService $access): JsonResponse
     {
         $businessId = $this->businessId($request);
         $record = BusinessAccount::query()->where('business_id', $businessId)->findOrFail($account);
+        abort_unless($access->canAccessAccount($request, (int) $record->id), 404);
         $data = $request->validate([
             'code' => ['sometimes', 'required', 'string', 'max:16', 'regex:/^[0-9A-Za-z._-]+$/', Rule::unique('business_accounts')->where('business_id', $businessId)->ignore($record->id)],
             'name' => ['sometimes', 'required', 'string', 'max:191'],
@@ -132,9 +133,10 @@ class AccountController extends Controller
         return response()->json(['data' => $record->fresh()]);
     }
 
-    public function destroy(Request $request, int $account): JsonResponse
+    public function destroy(Request $request, int $account, AccountingAccessService $access): JsonResponse
     {
         $record = BusinessAccount::query()->where('business_id', $this->businessId($request))->findOrFail($account);
+        abort_unless($access->canAccessAccount($request, (int) $record->id), 404);
         if ($record->is_system) {
             return response()->json(['error' => ['code' => 'SYSTEM_ACCOUNT_PROTECTED', 'message' => 'حساب سیستمی حذف نمی‌شود؛ در صورت نیاز آن را غیرفعال کنید.']], 409);
         }
