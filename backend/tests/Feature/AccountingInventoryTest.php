@@ -433,4 +433,24 @@ class AccountingInventoryTest extends TestCase
         $this->assertStringContainsString('10000', $export->getContent());
     }
 
+
+    public function test_item_and_warehouse_master_data_can_be_downloaded_as_native_xlsx_workbooks(): void
+    {
+        $owner = Customer::create(['mobile' => '09121114029', 'status' => 'active']);
+        [$business, $warehouse, $destination, $item] = $this->setupBusiness($owner);
+        $token = $owner->createToken('master-data-xlsx-test')->plainTextToken;
+        $headers = ['X-Business-Id' => (string) $business->id];
+
+        $items = $this->withToken($token)->withHeaders($headers)
+            ->get('/api/v1/accounting/items/export.xlsx')->assertOk();
+        $this->assertSame("PK\\x03\\x04", substr($items->getContent(), 0, 4));
+        $this->assertStringContainsString('کالای آزمایشی', $items->getContent());
+
+        $warehouses = $this->withToken($token)->withHeaders($headers)
+            ->get('/api/v1/accounting/warehouses/export.xlsx')->assertOk();
+        $this->assertSame("PK\\x03\\x04", substr($warehouses->getContent(), 0, 4));
+        $this->assertStringContainsString('انبار مرکزی', $warehouses->getContent());
+        $this->assertStringContainsString('انبار شعبه', $warehouses->getContent());
+    }
+
 }
