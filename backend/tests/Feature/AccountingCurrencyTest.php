@@ -881,4 +881,104 @@ class AccountingCurrencyTest extends TestCase
         $this->assertSame('300.00', $baseBalances->first()['closing_debit_balance']);
         $this->assertSame(1, $trial->json('summary.currency_count'));
     }
+
+    public function test_fx_preview_rejects_closed_period_missing_rate_and_restricted_account(): void
+    {
+        [$business, $ownerToken] = $this->context('09127771991');
+        $headers = ['X-Business-Id' => (string) $business->id];
+        $this->addCurrency($ownerToken, $headers, 'USD');
+
+        [$assetAccount, $equityAccount] = $this->addJournalAccounts($business);
+        DB::table('business_accounts')->where('id', $assetAccount)
+            ->update(['monetary_classification' => 'monetary']);
+
+        $periodId = DB::table('business_accounting_periods')->insertGetId([
+            'business_id' => $business->id,
+            'name' => 'دوره کنترل خطاهای تسعیر',
+            'starts_on' => '2026-01-01',
+            'ends_on' => '2026-12-31',
+            'status' => 'closed',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $entryId = DB::table('journal_entries')->insertGetId([
+            'business_id' => $business->id,
+            'number' => 9091,
+            'entry_date' => '2026-12-20',
+            'status' => 'posted',
+            'source_type' => 'manual',
+            'source_id' => 9091,
+            'description' => 'مانده ارزی برای آزمون کنترل‌ها',
+            'posted_at' => now(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        DB::table('journal_entry_lines')->insert([
+            [
+                'journal_entry_id' => $entryId,
+                'business_account_id' => $assetAccount,
+                'currency_code' => 'USD',
+                'exchange_rate' => '10000.0000000000',
+                'foreign_debit' => '25.00',
+                'foreign_credit' => '0.00',
+                'debit' => '250000.00',
+                'credit' => '0.00',
+                'created_at' => now(),
+                'updated_at' => now(),
+            ],
+            [
+                'journal_entry_id' => $entryId,
+                'business_account_id' => $equityAccount,
+                'currency_code' => 'IRR',
+                'exchange_rate' => '1.0000000000',
+                'foreign_debit' => '0.00',
+                'foreign_credit' => '250000.00',
+                'debit' => '0.00',
+                'credit' => '250000.00',
+                'created_at' => now(),
+                'updated_at' => now(),
+            ],
+        ]);
+
+        $payload = ['period_id' => $periodId, 'account_ids' => [$assetAccount]];
+
+        $this->withToken($ownerToken)->withHeaders($headers)
+            ->postJson('/api/v1/accounting/fx-revaluation/preview', $payload)
+            ->assertStatus(409)
+            ->assertJsonPath('error.code', 'ACCOUNTING_PERIOD_NOT_OPEN');
+
+        DB::table('business_accounting_periods')->where('id', $periodId)->update(['status' => 'open']);
+
+        $this->withToken($ownerToken)->withHeaders($headers)
+            ->postJson('/api/v1/accounting/fx-revaluation/preview', $payload)
+            ->assertStatus(422)
+            ->assertJsonPath('error.code', 'FX_REVALUATION_RATE_MISSING')
+            ->assertJsonPath('error.currencies.0', 'USD');
+
+        $member = Customer::create(['mobile' => '09127771992', 'status' => 'active']);
+        $membership = BusinessMembership::create([
+            'business_id' => $business->id,
+            'customer_id' => $member->id,
+            'role' => 'accountant',
+            'status' => 'active',
+            'joined_at' => now(),
+            'permissions' => [
+                'accounting' => [
+                    'accounts' => ['mode' => 'selected', 'ids' => []],
+                    'documents' => ['mode' => 'all', 'ids' => []],
+                ],
+            ],
+        ]);
+        $memberToken = $member->createToken('restricted-fx-preview')->plainTextToken;
+
+        $this->withToken($memberToken)->withHeaders($headers)
+            ->postJson('/api/v1/accounting/fx-revaluation/preview', $payload)
+            ->assertForbidden()
+            ->assertJsonPath('error.code', 'ACCOUNT_ACCESS_FORBIDDEN');
+
+        $this->assertSame(1, DB::table('journal_entries')->where('business_id', $business->id)->count());
+        $this->assertNotNull($membership->id);
+    }
+
 }
