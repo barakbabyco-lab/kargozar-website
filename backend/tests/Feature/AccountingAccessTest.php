@@ -479,6 +479,10 @@ class AccountingAccessTest extends TestCase
         $this->withToken($ownerToken)->withHeaders($headers)
             ->getJson('/api/v1/accounting/journal-entries?party_id='.$foreignPartyId)
             ->assertNotFound();
+
+        $this->withToken($ownerToken)->withHeaders($headers)
+            ->getJson('/api/v1/accounting/reports/journal-summary?party_id='.$foreignPartyId)
+            ->assertNotFound();
     }
 
     public function test_grouped_journal_summary_aggregates_visible_documents_only(): void
