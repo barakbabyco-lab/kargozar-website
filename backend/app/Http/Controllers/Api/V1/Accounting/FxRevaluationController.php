@@ -210,7 +210,21 @@ class FxRevaluationController extends Controller
             ->where('idempotency_key', $validated['idempotency_key'])
             ->first();
         if ($existing) {
-            return response()->json(['data' => $existing, 'idempotent_replay' => true]);
+            $storedIds = json_decode($existing->account_ids, true) ?: [];
+            $requestedIds = array_map('intval', $validated['account_ids']);
+            sort($storedIds);
+            sort($requestedIds);
+            if ((int) $existing->period_id !== (int) $validated['period_id'] || $storedIds !== $requestedIds) {
+                return response()->json(['error' => ['code' => 'FX_REVALUATION_IDEMPOTENCY_KEY_REUSED', 'message' => 'کلید تکرار با دوره یا حساب‌های متفاوت استفاده شده است.']], 409);
+            }
+
+            return response()->json([
+                'data' => [
+                    'run' => $existing,
+                    'journal' => DB::table('journal_entries')->where('id', $existing->journal_entry_id)->first(),
+                ],
+                'idempotent_replay' => true,
+            ]);
         }
 
         $preview = $this->preview($request, $access);
@@ -244,6 +258,14 @@ class FxRevaluationController extends Controller
                 ->lockForUpdate()
                 ->first();
             if ($sameKey) {
+                $storedIds = json_decode($sameKey->account_ids, true) ?: [];
+                $requestedIds = array_map('intval', $validated['account_ids']);
+                sort($storedIds);
+                sort($requestedIds);
+                if ((int) $sameKey->period_id !== (int) $validated['period_id'] || $storedIds !== $requestedIds) {
+                    abort(response()->json(['error' => ['code' => 'FX_REVALUATION_IDEMPOTENCY_KEY_REUSED', 'message' => 'کلید تکرار با دوره یا حساب‌های متفاوت استفاده شده است.']], 409));
+                }
+
                 return [
                     'run' => $sameKey,
                     'journal' => DB::table('journal_entries')->where('id', $sameKey->journal_entry_id)->first(),
