@@ -298,6 +298,37 @@ class AccountingAccessTest extends TestCase
         $this->withToken($memberToken)->withHeaders($headers)
             ->get('/api/v1/accounting/cash-accounts/export.xlsx')->assertOk();
 
+        $partyId = (int) DB::table('business_parties')->insertGetId([
+            'business_id' => $business->id,
+            'code' => 7001,
+            'name' => 'طرف‌حساب آزمون',
+            'type' => 'customer',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        DB::table('business_cheques')->insert([
+            [
+                'business_id' => $business->id, 'number' => 1, 'type' => 'received',
+                'party_id' => $partyId, 'cash_account_id' => $visibleCash,
+                'cheque_number' => 'V-001', 'bank_name' => 'بانک آزمون', 'amount' => '100.00',
+                'issue_date' => '2026-12-01', 'due_date' => '2026-12-20', 'status' => 'registered',
+                'created_at' => now(), 'updated_at' => now(),
+            ],
+            [
+                'business_id' => $business->id, 'number' => 2, 'type' => 'received',
+                'party_id' => $partyId, 'cash_account_id' => $hiddenCash,
+                'cheque_number' => 'H-001', 'bank_name' => 'بانک آزمون', 'amount' => '200.00',
+                'issue_date' => '2026-12-01', 'due_date' => '2026-12-21', 'status' => 'registered',
+                'created_at' => now(), 'updated_at' => now(),
+            ],
+        ]);
+        Auth::forgetGuards();
+        $cheques = $this->withToken($memberToken)->withHeaders($headers)
+            ->getJson('/api/v1/accounting/cheques')->assertOk();
+        $this->assertSame(['V-001'], collect($cheques->json('data.data'))->pluck('cheque_number')->all());
+        $this->withToken($memberToken)->withHeaders($headers)
+            ->get('/api/v1/accounting/cheques/export.xlsx')->assertOk();
+
         $this->withToken($memberToken)->withHeaders($headers)
             ->postJson('/api/v1/accounting/cash-accounts', [
                 'name' => 'صندوق جدید خارج از محدوده',
