@@ -86,6 +86,12 @@ class AccountingInvoiceTest extends TestCase
         $this->withToken($token)->withHeader('X-Business-Id',(string)$business->id)
             ->postJson('/api/v1/accounting/sales-invoices',$payload)
             ->assertCreated()->assertJsonPath('data.number',2);
+
+        $export = $this->withToken($token)->withHeader('X-Business-Id',(string)$business->id)
+            ->get('/api/v1/accounting/sales-invoices/export.xlsx')->assertOk();
+        $this->assertSame("PK\\x03\\x04", substr($export->getContent(), 0, 4));
+        $this->assertStringContainsString('مشتری تست', $export->getContent());
+        $this->assertStringContainsString('209000.00', $export->getContent());
     }
 
     public function test_invoice_rejects_discount_larger_than_line_amount_without_consuming_number(): void
