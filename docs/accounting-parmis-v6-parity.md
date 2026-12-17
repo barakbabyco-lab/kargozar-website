@@ -33,7 +33,7 @@ Baseline: the official Parmis Star web accounting subsystem feature catalogue (v
 - [x] Explicit monetary/non-monetary/unclassified field on posting accounts in the chart of accounts; FX preview and posting accept only accounts explicitly marked monetary. Existing accounts default to unclassified and must be reviewed by the business before use.
 - [ ] Validate the remaining 14-currency behaviours against the deployed Parmis edition.
 - [ ] 10-column and 12-column trial-balance layouts; the current base-currency report retains its 8-column layout and shows foreign-currency balances separately. Exact Parmis column definitions are not present in the public feature catalogue and must be checked against a report sample before matching the layouts.
-- [x] Per-user visibility restrictions for selected accounts and journal documents, with an owner/admin configuration screen; journal, ledger, trial-balance, dimension reports, attachments and account mutations enforce the configured scope.
+- [x] Per-user visibility restrictions for selected accounts and journal documents, with an owner/admin configuration screen; journal, ledger, trial-balance, dimension reports, attachments, cash/bank lists and cheque operations enforce the configured account/document scope. Journal templates containing out-of-scope accounts are hidden and cannot be created or deleted by restricted members.
 - [ ] Bulk status changes for manual journal entries.
 - [ ] Official-style print layouts for ledgers and journals, including sequential print.
 - [ ] Native XLSX exports for any additional report/document lists identified during final parity review.
