@@ -247,9 +247,14 @@ class AccountingCurrencyTest extends TestCase
 
         $this->withToken($token)->withHeaders($headers)->postJson('/api/v1/accounting/fx-revaluations', [
             'period_id' => $periodId,
-            'account_ids' => [$assetAccount],
+            'account_ids' => [$assetAccount, $liabilityAccount],
             'idempotency_key' => 'fx-period-2026-unique-01',
         ])->assertOk()->assertJsonPath('idempotent_replay', true);
+        $this->withToken($token)->withHeaders($headers)->postJson('/api/v1/accounting/fx-revaluations', [
+            'period_id' => $periodId,
+            'account_ids' => [$assetAccount],
+            'idempotency_key' => 'fx-period-2026-unique-01',
+        ])->assertStatus(409)->assertJsonPath('error.code', 'FX_REVALUATION_IDEMPOTENCY_KEY_REUSED');
         $this->assertSame(2, DB::table('journal_entries')->where('business_id', $business->id)->count());
 
         $reversed = $this->withToken($token)->withHeaders($headers)->postJson('/api/v1/accounting/fx-revaluations/'.$runId.'/reverse', [
