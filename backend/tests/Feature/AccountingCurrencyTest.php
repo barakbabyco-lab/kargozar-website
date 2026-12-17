@@ -253,6 +253,31 @@ class AccountingCurrencyTest extends TestCase
         ])->assertStatus(409)->assertJsonPath('error.code', 'FX_REVALUATION_ALREADY_REVERSED');
     }
 
+    public function test_non_admin_cannot_post_or_view_fx_revaluation_history(): void
+    {
+        [$business, $ownerToken] = $this->context('09127771021');
+        $member = Customer::create(['mobile' => '09127771022', 'status' => 'active']);
+        BusinessMembership::create([
+            'business_id' => $business->id,
+            'customer_id' => $member->id,
+            'role' => 'accountant',
+            'status' => 'active',
+            'joined_at' => now(),
+        ]);
+        $headers = ['X-Business-Id' => (string) $business->id];
+        $memberToken = $member->createToken('accountant-fx-test')->plainTextToken;
+
+        $this->withToken($memberToken)->withHeaders($headers)
+            ->getJson('/api/v1/accounting/fx-revaluations')
+            ->assertForbidden()
+            ->assertJsonPath('error.code', 'FX_REVALUATION_FORBIDDEN');
+
+        $this->withToken($memberToken)->withHeaders($headers)
+            ->postJson('/api/v1/accounting/fx-revaluations', [])
+            ->assertForbidden()
+            ->assertJsonPath('error.code', 'FX_REVALUATION_FORBIDDEN');
+    }
+
     public function test_currency_registry_seeds_base_currency_and_accepts_additional_currency(): void
     {
         [$business, $token] = $this->context('09127771001');
