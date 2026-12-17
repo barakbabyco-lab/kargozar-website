@@ -57,6 +57,16 @@ jobs:
           console.log('Jalali conversion round-trip and invalid-date checks passed.');
           JS
 
+      - name: Set up Node.js for the accounting frontend build
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22.14"
+
+      - name: Build accounting frontend assets
+        run: |
+          npm install --ignore-scripts --no-audit --no-fund
+          npm run build
+
       - name: Set up PHP and Composer
         uses: shivammathur/setup-php@v2
         with:
