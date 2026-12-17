@@ -443,12 +443,12 @@ class AccountingInventoryTest extends TestCase
 
         $items = $this->withToken($token)->withHeaders($headers)
             ->get('/api/v1/accounting/items/export.xlsx')->assertOk();
-        $this->assertSame("PK\\x03\\x04", substr($items->getContent(), 0, 4));
+        $this->assertSame("PK\x03\x04", substr($items->getContent(), 0, 4));
         $this->assertStringContainsString('کالای آزمایشی', $items->getContent());
 
         $warehouses = $this->withToken($token)->withHeaders($headers)
             ->get('/api/v1/accounting/warehouses/export.xlsx')->assertOk();
-        $this->assertSame("PK\\x03\\x04", substr($warehouses->getContent(), 0, 4));
+        $this->assertSame("PK\x03\x04", substr($warehouses->getContent(), 0, 4));
         $this->assertStringContainsString('انبار مرکزی', $warehouses->getContent());
         $this->assertStringContainsString('انبار شعبه', $warehouses->getContent());
     }
