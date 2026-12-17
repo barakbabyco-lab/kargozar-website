@@ -231,7 +231,7 @@ class WarehouseController extends Controller
     {
         $businessId = (int) $request->attributes->get('current_business')->id;
         $records = BusinessWarehouse::query()->where('business_id', $businessId)->orderByDesc('is_default')->orderBy('code')->get();
-        $rows = $records->map(fn (BusinessWarehouse $warehouse): array => [$warehouse->code, $warehouse->name, $warehouse->location ?? '', $warehouse->is_default ? 'پیش‌فرض' : 'عادی', $warehouse->is_active ? 'فعال' : 'غیرفعال']).all();
+        $rows = $records->map(fn (BusinessWarehouse $warehouse): array => [$warehouse->code, $warehouse->name, $warehouse->location ?? '', $warehouse->is_default ? 'پیش‌فرض' : 'عادی', $warehouse->is_active ? 'فعال' : 'غیرفعال'])->all();
         $binary = $workbook->make('فهرست انبارها', ['کد انبار', 'نام انبار', 'محل استقرار', 'نوع', 'وضعیت'], $rows, []);
         $filename = 'warehouses-' . now()->format('Ymd-His') . '.xlsx';
         return response($binary, 200, [
