@@ -483,6 +483,19 @@ class AccountingAccessTest extends TestCase
         $this->withToken($memberToken)->withHeaders($headers)
             ->getJson('/api/v1/accounting/reports/journal-summary?account_id='.$hiddenDebit)
             ->assertNotFound();
+
+        $postedRegister = $this->withToken($memberToken)->withHeaders($headers)
+            ->getJson('/api/v1/accounting/journal-entries?status=posted')
+            ->assertOk();
+        $this->assertSame(
+            [$visibleEntry],
+            collect($postedRegister->json('data.data'))->pluck('id')->map(fn ($id) => (int) $id)->all()
+        );
+
+        $draftRegister = $this->withToken($memberToken)->withHeaders($headers)
+            ->getJson('/api/v1/accounting/journal-entries?status=draft')
+            ->assertOk();
+        $this->assertSame([], $draftRegister->json('data.data'));
     }
 
 
