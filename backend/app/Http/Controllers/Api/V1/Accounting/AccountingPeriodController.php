@@ -108,6 +108,10 @@ class AccountingPeriodController extends Controller
             return DB::table('business_accounting_periods')->where('id', $record->id)->first();
         });
 
+        if ($updated instanceof JsonResponse) {
+            return $updated;
+        }
+
         return response()->json(['data' => $updated]);
     }
 
