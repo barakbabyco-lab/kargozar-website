@@ -40,7 +40,7 @@ Baseline: the official Parmis Star web accounting subsystem feature catalogue (v
 - [ ] Default descriptions and reusable description dictionaries beyond journal templates.
 - [x] Grouped journal summary API and finance UI by source type, document status or month, with date/account/party filters, document counts and debit/credit totals; member document/account visibility is enforced. Group rows now drill down to the matching journal register; the register supports status filtering.
 - [x] Journal register filters in API and finance UI by date range, document number, source type, status, header text, account, party and line description; account filters enforce each member's configured account visibility. UI includes pagination, filtered XLSX export and grouped-report drill-down.
-- [ ] Chart-based accounting reports and account-matrix reports.
+- [x] Monthly account activity matrix by account and period, with debit/credit trend bars; the API scopes results to the current business and the user's selected account/document visibility.
 - [ ] Remaining version-specific accounting settings and controls, to be verified against the exact deployed Parmis edition.
 
 ## Verification and release
