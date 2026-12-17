@@ -103,10 +103,13 @@ Route::prefix('v1')->group(function (): void {
             Route::post('periods/{period}/reopen', [AccountingPeriodController::class, 'reopen']);
             Route::get('parties/hierarchy-report', [PartyController::class, 'hierarchyReport']);
             Route::get('parties/lookup', [PartyController::class, 'lookup']);
+            Route::get('parties/export.xlsx', [PartyController::class, 'exportXlsx']);
             Route::apiResource('parties', PartyController::class);
             Route::get('items/lookup', [ItemController::class, 'lookup']);
+            Route::get('items/export.xlsx', [ItemController::class, 'exportXlsx']);
             Route::apiResource('items', ItemController::class);
             Route::get('warehouses/lookup', [WarehouseController::class, 'lookup']);
+            Route::get('warehouses/export.xlsx', [WarehouseController::class, 'exportXlsx']);
             Route::apiResource('warehouses', WarehouseController::class);
             Route::get('cost-centers', [AccountingDimensionController::class, 'costCenters']);
             Route::post('cost-centers', [AccountingDimensionController::class, 'storeCostCenter']);
