@@ -59,20 +59,22 @@ class FxRevaluationController extends Controller
         }
 
         $baseCode = strtoupper($business->base_currency ?: 'IRR');
-        $balances = DB::table('journal_entry_lines as lines')
+        $allowedDocumentIds = $access->selectedDocumentIds($request);
+        $balancesQuery = DB::table('journal_entry_lines as lines')
             ->join('journal_entries as entries', 'entries.id', '=', 'lines.journal_entry_id')
             ->where('entries.business_id', $businessId)
             ->where('entries.status', 'posted')
             ->whereDate('entries.entry_date', '<=', $period->ends_on)
             ->whereIn('lines.business_account_id', $accounts->pluck('id'))
+            ->when($allowedDocumentIds !== null, fn ($query) => $query->whereIn('entries.id', $allowedDocumentIds))
             ->whereNotNull('lines.currency_code')
             ->where('lines.currency_code', '<>', $baseCode)
             ->groupBy('lines.business_account_id', 'lines.currency_code')
             ->orderBy('lines.business_account_id')
             ->orderBy('lines.currency_code')
             ->selectRaw('lines.business_account_id, lines.currency_code, SUM(COALESCE(lines.foreign_debit, 0) - COALESCE(lines.foreign_credit, 0)) as foreign_balance, SUM(lines.debit - lines.credit) as carrying_balance')
-            ->havingRaw('ABS(SUM(COALESCE(lines.foreign_debit, 0) - COALESCE(lines.foreign_credit, 0))) >= 0.01')
-            ->get();
+            ->havingRaw('ABS(SUM(COALESCE(lines.foreign_debit, 0) - COALESCE(lines.foreign_credit, 0))) >= 0.01');
+        $balances = $balancesQuery->get();
 
         $accountMap = $accounts->keyBy('id');
         $rows = [];
