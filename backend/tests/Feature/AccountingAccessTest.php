@@ -604,6 +604,57 @@ class AccountingAccessTest extends TestCase
         $this->assertNotEmpty($secondPageEntry['lines']);
     }
 
+    public function test_journal_descriptions_are_business_scoped_and_reject_duplicate_names(): void
+    {
+        [$business, $ownerToken] = $this->businessContext('06');
+        [$otherBusiness, $otherOwnerToken] = $this->businessContext('07');
+        $headers = ['X-Business-Id' => (string) $business->id];
+        $otherHeaders = ['X-Business-Id' => (string) $otherBusiness->id];
+
+        $created = $this->withToken($ownerToken)->withHeaders($headers)
+            ->postJson('/api/v1/accounting/journal-descriptions', [
+                'name' => 'خرید نقدی',
+                'description' => 'بابت خرید نقدی کالا طبق فاکتور',
+            ])->assertCreated()
+            ->assertJsonPath('data.name', 'خرید نقدی')
+            ->assertJsonPath('data.description', 'بابت خرید نقدی کالا طبق فاکتور');
+
+        Auth::forgetGuards();
+        $this->withToken($ownerToken)->withHeaders($headers)
+            ->postJson('/api/v1/accounting/journal-descriptions', [
+                'name' => 'خرید نقدی',
+                'description' => 'شرح تکراری',
+            ])->assertUnprocessable()
+            ->assertJsonValidationErrors(['name']);
+
+        Auth::forgetGuards();
+        $this->withToken($otherOwnerToken)->withHeaders($otherHeaders)
+            ->getJson('/api/v1/accounting/journal-descriptions')
+            ->assertOk()->assertJsonCount(0, 'data');
+
+        Auth::forgetGuards();
+        $this->withToken($otherOwnerToken)->withHeaders($otherHeaders)
+            ->deleteJson('/api/v1/accounting/journal-descriptions/'.$created->json('data.id'))
+            ->assertNotFound();
+
+        Auth::forgetGuards();
+        $this->withToken($ownerToken)->withHeaders($headers)
+            ->getJson('/api/v1/accounting/journal-descriptions')
+            ->assertOk()->assertJsonCount(1, 'data');
+    }
+
+    public function test_journal_description_requires_name_and_nonempty_text(): void
+    {
+        [$business, $ownerToken] = $this->businessContext('08');
+
+        $this->withToken($ownerToken)->withHeaders(['X-Business-Id' => (string) $business->id])
+            ->postJson('/api/v1/accounting/journal-descriptions', [
+                'name' => '',
+                'description' => '',
+            ])->assertUnprocessable()
+            ->assertJsonValidationErrors(['name', 'description']);
+    }
+
     public function test_general_ledger_returns_period_opening_running_and_closing_balances(): void
     {
         [$business, $ownerToken] = $this->businessContext('11');
