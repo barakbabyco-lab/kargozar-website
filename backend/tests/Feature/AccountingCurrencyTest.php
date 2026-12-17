@@ -492,6 +492,19 @@ class AccountingCurrencyTest extends TestCase
         $this->assertStringContainsString('xl/workbook.xml', $response->getContent());
         $this->assertStringContainsString('حساب دریافتنی', $response->getContent());
         $this->assertStringContainsString('1250.00', $response->getContent());
+        $temporaryFile = tempnam(sys_get_temp_dir(), 'kargozar-xlsx-');
+        try {
+            file_put_contents($temporaryFile, $response->getContent());
+            $archive = new \\ZipArchive();
+            $this->assertTrue($archive->open($temporaryFile) === true, 'The response must be a valid ZIP-based XLSX archive.');
+            $sheet = $archive->getFromName('xl/worksheets/sheet1.xml');
+            $this->assertIsString($sheet);
+            $this->assertStringContainsString('حساب دریافتنی', $sheet);
+            $this->assertStringContainsString('1250.00', $sheet);
+            $archive->close();
+        } finally {
+            @unlink($temporaryFile);
+        }
     }
 
     public function test_trial_balance_merges_legacy_null_and_explicit_base_currency_lines(): void
