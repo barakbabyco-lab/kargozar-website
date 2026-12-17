@@ -30,6 +30,7 @@ use App\Http\Controllers\Api\V1\Staff\Auth\StaffLoginController;
 use App\Http\Controllers\Api\V1\Staff\StaffCatalogController;
 use App\Http\Controllers\Api\V1\Staff\StaffServiceRequestController;
 use App\Http\Controllers\Api\V1\Payroll\EmployeeController;
+use App\Http\Controllers\Api\V1\Payroll\PersonnelOrderController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->group(function (): void {
@@ -90,6 +91,10 @@ Route::prefix('v1')->group(function (): void {
 
         Route::prefix('payroll')->middleware('business.context')->group(function (): void {
             Route::apiResource('employees', EmployeeController::class);
+            Route::get('personnel-orders', [PersonnelOrderController::class, 'index']);
+            Route::post('personnel-orders', [PersonnelOrderController::class, 'store']);
+            Route::get('personnel-orders/{order}', [PersonnelOrderController::class, 'show']);
+            Route::post('personnel-orders/{order}/approve', [PersonnelOrderController::class, 'approve']);
         });
 
         Route::prefix('accounting')->middleware('business.context')->group(function (): void {
