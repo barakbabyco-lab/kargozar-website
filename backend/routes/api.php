@@ -11,6 +11,7 @@ use App\Http\Controllers\Api\V1\Accounting\WarehouseController;
 use App\Http\Controllers\Api\V1\Accounting\InventoryDocumentController;
 use App\Http\Controllers\Api\V1\Accounting\JournalEntryController;
 use App\Http\Controllers\Api\V1\Accounting\JournalTemplateController;
+use App\Http\Controllers\Api\V1\Accounting\JournalDescriptionController;
 use App\Http\Controllers\Api\V1\Accounting\JournalEntryAttachmentController;
 use App\Http\Controllers\Api\V1\Accounting\AccountController;
 use App\Http\Controllers\Api\V1\Accounting\AccountingDimensionController;
@@ -132,6 +133,9 @@ Route::prefix('v1')->group(function (): void {
             Route::get('journal-templates', [JournalTemplateController::class, 'index']);
             Route::post('journal-templates', [JournalTemplateController::class, 'store']);
             Route::delete('journal-templates/{template}', [JournalTemplateController::class, 'destroy']);
+            Route::get('journal-descriptions', [JournalDescriptionController::class, 'index']);
+            Route::post('journal-descriptions', [JournalDescriptionController::class, 'store']);
+            Route::delete('journal-descriptions/{description}', [JournalDescriptionController::class, 'destroy']);
             Route::get('reports/account-matrix', [JournalEntryController::class, 'accountMatrix']);
             Route::get('reports/journal-summary', [JournalEntryController::class, 'journalSummary']);
             Route::get('journal-entries/export.xlsx', [JournalEntryController::class, 'exportJournalEntriesXlsx']);
