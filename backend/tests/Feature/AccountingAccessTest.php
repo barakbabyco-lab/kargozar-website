@@ -190,6 +190,11 @@ class AccountingAccessTest extends TestCase
         $this->withToken($memberToken)->withHeaders($headers)
             ->get('/api/v1/accounting/general-ledger/export.xlsx?account_id='.$hiddenDebit)
             ->assertNotFound();
+        $journalExport = $this->withToken($memberToken)->withHeaders($headers)
+            ->get('/api/v1/accounting/journal-entries/export.xlsx')
+            ->assertOk();
+        $this->assertStringContainsString('سند 1', $journalExport->getContent());
+        $this->assertStringNotContainsString('سند 2', $journalExport->getContent());
 
         $dimensionReport = $this->withToken($memberToken)->withHeaders($headers)
             ->getJson('/api/v1/accounting/reports/cost-centers')
