@@ -96,6 +96,18 @@ class AccountingCurrencyTest extends TestCase
         ])->assertCreated();
 
         [$assetAccount, $equityAccount] = $this->addJournalAccounts($business);
+        $liabilityAccount = DB::table('business_accounts')->insertGetId([
+            'business_id' => $business->id,
+            'code' => '2100',
+            'name' => 'حساب پرداختنی ارزی',
+            'category' => 'liability',
+            'normal_balance' => 'credit',
+            'is_system' => true,
+            'is_active' => true,
+            'allow_posting' => true,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
         $periodId = DB::table('business_accounting_periods')->insertGetId([
             'business_id' => $business->id,
             'name' => 'دوره آزمایشی ۱۴۰۵',
@@ -202,27 +214,36 @@ class AccountingCurrencyTest extends TestCase
                 'created_at' => now(), 'updated_at' => now(),
             ],
             [
+                'journal_entry_id' => $entryId, 'business_account_id' => $liabilityAccount,
+                'currency_code' => 'USD', 'exchange_rate' => '10000.0000000000',
+                'foreign_debit' => '0.00', 'foreign_credit' => '50.00',
+                'debit' => '0.00', 'credit' => '500000.00',
+                'created_at' => now(), 'updated_at' => now(),
+            ],
+            [
                 'journal_entry_id' => $entryId, 'business_account_id' => $equityAccount,
                 'currency_code' => 'IRR', 'exchange_rate' => '1.0000000000',
-                'foreign_debit' => '0.00', 'foreign_credit' => '1000000.00',
-                'debit' => '0.00', 'credit' => '1000000.00',
+                'foreign_debit' => '0.00', 'foreign_credit' => '500000.00',
+                'debit' => '0.00', 'credit' => '500000.00',
                 'created_at' => now(), 'updated_at' => now(),
             ],
         ]);
 
         $posted = $this->withToken($token)->withHeaders($headers)->postJson('/api/v1/accounting/fx-revaluations', [
             'period_id' => $periodId,
-            'account_ids' => [$assetAccount],
+            'account_ids' => [$assetAccount, $liabilityAccount],
             'idempotency_key' => 'fx-period-2026-unique-01',
         ])->assertCreated()
             ->assertJsonPath('data.run.status', 'posted')
-            ->assertJsonPath('data.journal.source_type', 'fx_revaluation');
+            ->assertJsonPath('data.journal.source_type', 'fx_revaluation')
+            ->assertJsonPath('data.run.gain_total', '100000.00')
+            ->assertJsonPath('data.run.loss_total', '50000.00');
 
         $runId = $posted->json('data.run.id');
         $journalId = $posted->json('data.journal.id');
         $this->assertSame(2, DB::table('journal_entries')->where('business_id', $business->id)->count());
-        $this->assertSame(100000.0, (float) DB::table('journal_entry_lines')->where('journal_entry_id', $journalId)->sum('debit'));
-        $this->assertSame(100000.0, (float) DB::table('journal_entry_lines')->where('journal_entry_id', $journalId)->sum('credit'));
+        $this->assertSame(150000.0, (float) DB::table('journal_entry_lines')->where('journal_entry_id', $journalId)->sum('debit'));
+        $this->assertSame(150000.0, (float) DB::table('journal_entry_lines')->where('journal_entry_id', $journalId)->sum('credit'));
 
         $this->withToken($token)->withHeaders($headers)->postJson('/api/v1/accounting/fx-revaluations', [
             'period_id' => $periodId,
@@ -238,8 +259,8 @@ class AccountingCurrencyTest extends TestCase
         $reversalId = $reversed->json('data.reversal.id');
         $this->assertSame(3, DB::table('journal_entries')->where('business_id', $business->id)->count());
         $this->assertSame('2026-12-31', DB::table('journal_entries')->where('id', $reversalId)->value('entry_date'));
-        $this->assertSame(100000.0, (float) DB::table('journal_entry_lines')->where('journal_entry_id', $reversalId)->sum('debit'));
-        $this->assertSame(100000.0, (float) DB::table('journal_entry_lines')->where('journal_entry_id', $reversalId)->sum('credit'));
+        $this->assertSame(150000.0, (float) DB::table('journal_entry_lines')->where('journal_entry_id', $reversalId)->sum('debit'));
+        $this->assertSame(150000.0, (float) DB::table('journal_entry_lines')->where('journal_entry_id', $reversalId)->sum('credit'));
         $this->assertDatabaseHas('business_fx_revaluations', [
             'id' => $runId,
             'status' => 'reversed',
