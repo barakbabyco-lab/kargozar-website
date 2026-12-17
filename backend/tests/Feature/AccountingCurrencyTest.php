@@ -96,6 +96,7 @@ class AccountingCurrencyTest extends TestCase
         ])->assertCreated();
 
         [$assetAccount, $equityAccount] = $this->addJournalAccounts($business);
+        DB::table('business_accounts')->where('id', $assetAccount)->update(['monetary_classification' => 'monetary']);
         $periodId = DB::table('business_accounting_periods')->insertGetId([
             'business_id' => $business->id,
             'name' => 'دوره آزمایشی ۱۴۰۵',
@@ -184,6 +185,7 @@ class AccountingCurrencyTest extends TestCase
             'created_at' => now(),
             'updated_at' => now(),
         ]);
+        DB::table('business_accounts')->whereIn('id', [$assetAccount, $liabilityAccount])->update(['monetary_classification' => 'monetary']);
         $periodId = DB::table('business_accounting_periods')->insertGetId([
             'business_id' => $business->id,
             'name' => 'دوره تسعیر آزمایشی',
