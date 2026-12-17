@@ -446,7 +446,9 @@ class JournalEntryController extends Controller
 
         $base = DB::table('journal_entry_lines as lines')
             ->join('journal_entries as entries', 'entries.id', '=', 'lines.journal_entry_id')
-            ->leftJoin('business_parties as parties', 'parties.id', '=', 'lines.party_id')
+            ->leftJoin('business_parties as parties', function ($join) use ($businessId): void {
+                $join->on('parties.id', '=', 'lines.party_id')->where('parties.business_id', '=', $businessId);
+            })
             ->where('entries.business_id', $businessId)
             ->where('entries.status', 'posted')
             ->where('lines.business_account_id', $account->id);
