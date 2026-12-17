@@ -221,7 +221,7 @@ class FxRevaluationController extends Controller
             return response()->json(['error' => ['code' => 'FX_REVALUATION_NO_ADJUSTMENT', 'message' => 'برای حساب‌های انتخاب‌شده تعدیل ارزی لازم نیست.']], 422);
         }
 
-        $result = DB::transaction(function () use ($businessId, $validated, $rows, $summary, $baseCode, $request, $sequences): array {
+        $result = DB::transaction(function () use ($businessId, $validated, $request, $sequences, $access): array {
             $period = DB::table('business_accounting_periods')
                 ->where('business_id', $businessId)
                 ->lockForUpdate()
@@ -240,6 +240,20 @@ class FxRevaluationController extends Controller
                 ->first();
             if ($existingActive) {
                 abort(response()->json(['error' => ['code' => 'FX_REVALUATION_ALREADY_POSTED', 'message' => 'برای این دوره یک تسعیر فعال ثبت شده است؛ ابتدا سند قبلی را بررسی یا برگشت دهید.']], 409));
+            }
+
+            // Recalculate after locking the period so no journal can be posted
+            // concurrently against this period between preview and journal creation.
+            $freshPreview = $this->preview($request, $access);
+            if ($freshPreview->getStatusCode() !== 200) {
+                abort($freshPreview);
+            }
+            $freshData = $freshPreview->getData(true);
+            $rows = $freshData['data'] ?? [];
+            $summary = $freshData['summary'] ?? [];
+            $baseCode = $summary['base_currency'] ?? 'IRR';
+            if (array_sum(array_map(fn ($row) => abs((float) $row['difference']), $rows)) < 0.01) {
+                abort(response()->json(['error' => ['code' => 'FX_REVALUATION_NO_ADJUSTMENT', 'message' => 'پس از محاسبه مجدد، تعدیل ارزی لازم نیست.']], 422));
             }
 
             DB::table('business_accounts')->insertOrIgnore([
