@@ -480,7 +480,7 @@ class JournalEntryController extends Controller
             ->groupBy('accounts.id')
             ->groupByRaw('COALESCE(lines.currency_code, ?)', [$baseCurrency])
             ->orderBy('accounts.id')
-            ->orderBy('lines.currency_code')
+            ->orderBy('resolved_currency_code')
             ->get()
             ->map(function ($row): array {
                 $openingDebit = round((float) $row->opening_debit_total, 2);
