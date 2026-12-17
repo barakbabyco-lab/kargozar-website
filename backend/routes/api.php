@@ -146,11 +146,14 @@ Route::prefix('v1')->group(function (): void {
             Route::delete('journal-entry-attachments/{attachment}', [JournalEntryAttachmentController::class, 'destroy']);
             Route::get('journal-entries/{entry}', [JournalEntryController::class, 'show']);
             Route::get('items/{item}/inventory-card', [InventoryDocumentController::class, 'card']);
+            Route::get('inventory-balances/export.xlsx', [InventoryDocumentController::class, 'exportBalances']);
             Route::get('inventory-balances', [InventoryDocumentController::class, 'balances']);
+            Route::get('cash-accounts/export.xlsx', [CashAccountController::class, 'exportIndex']);
             Route::get('cash-accounts', [CashAccountController::class, 'index']);
             Route::post('cash-accounts', [CashAccountController::class, 'store']);
             Route::get('treasury-open-invoices', [TreasuryController::class, 'openInvoices']);
             // Cheques remain pending until their linked treasury document is posted.
+            Route::get('cheques/export.xlsx', [BusinessChequeController::class, 'exportIndex']);
             Route::get('cheques', [BusinessChequeController::class, 'index']);
             Route::post('cheques', [BusinessChequeController::class, 'store']);
             Route::post('cheques/{cheque}/transition', [BusinessChequeController::class, 'transition']);
