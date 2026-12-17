@@ -44,7 +44,14 @@ class AccountController extends Controller
             'normal_balance' => ['required', Rule::in(['debit', 'credit'])],
             'parent_id' => ['nullable', 'integer'],
             'allow_posting' => ['sometimes', 'boolean'],
+            'monetary_classification' => ['sometimes', Rule::in(['unclassified', 'monetary', 'non_monetary'])],
         ]);
+
+        $classification = $data['monetary_classification'] ?? 'unclassified';
+        $allowPosting = $data['allow_posting'] ?? true;
+        if ($classification !== 'unclassified' && (! in_array($data['category'], ['asset', 'liability'], true) || ! $allowPosting)) {
+            return response()->json(['error' => ['code' => 'INVALID_MONETARY_CLASSIFICATION', 'message' => 'ماهیت پولی یا غیرپولی فقط برای حساب‌های قابل ثبت از گروه دارایی و بدهی قابل تعیین است.']], 422);
+        }
 
         $parent = null;
         if (! empty($data['parent_id'])) {
@@ -63,7 +70,8 @@ class AccountController extends Controller
             'parent_id' => $parent?->id,
             'is_system' => false,
             'is_active' => true,
-            'allow_posting' => $data['allow_posting'] ?? true,
+            'allow_posting' => $allowPosting,
+            'monetary_classification' => $classification,
         ]);
 
         return response()->json(['data' => $account], 201);
@@ -82,6 +90,7 @@ class AccountController extends Controller
             'parent_id' => ['sometimes', 'nullable', 'integer'],
             'is_active' => ['sometimes', 'boolean'],
             'allow_posting' => ['sometimes', 'boolean'],
+            'monetary_classification' => ['sometimes', Rule::in(['unclassified', 'monetary', 'non_monetary'])],
         ]);
 
         if ($record->is_system && (isset($data['code']) || isset($data['category']) || array_key_exists('parent_id', $data))) {
@@ -89,6 +98,11 @@ class AccountController extends Controller
         }
 
         $category = $data['category'] ?? $record->category;
+        $classification = $data['monetary_classification'] ?? $record->monetary_classification;
+        $allowPosting = $data['allow_posting'] ?? $record->allow_posting;
+        if ($classification !== 'unclassified' && (! in_array($category, ['asset', 'liability'], true) || ! $allowPosting)) {
+            return response()->json(['error' => ['code' => 'INVALID_MONETARY_CLASSIFICATION', 'message' => 'ماهیت پولی یا غیرپولی فقط برای حساب‌های قابل ثبت از گروه دارایی و بدهی قابل تعیین است.']], 422);
+        }
         $parentId = array_key_exists('parent_id', $data) ? $data['parent_id'] : $record->parent_id;
         if ($parentId) {
             $parent = BusinessAccount::query()->where('business_id', $businessId)->find($parentId);
