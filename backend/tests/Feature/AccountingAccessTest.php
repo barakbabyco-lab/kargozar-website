@@ -566,6 +566,39 @@ class AccountingAccessTest extends TestCase
     }
 
 
+    public function test_journal_register_paginates_with_line_relations_required_by_continuous_print(): void
+    {
+        [$business, $ownerToken] = $this->businessContext('05');
+        $headers = ['X-Business-Id' => (string) $business->id];
+
+        $debit = $this->createAccount($business->id, '1151');
+        $credit = $this->createAccount($business->id, '3151');
+        $first = $this->createJournal($business->id, 1, $debit, $credit);
+        $second = $this->createJournal($business->id, 2, $debit, $credit);
+
+        $pageOne = $this->withToken($ownerToken)->withHeaders($headers)
+            ->getJson('/api/v1/accounting/journal-entries?per_page=1&page=1')
+            ->assertOk()
+            ->assertJsonPath('data.current_page', 1)
+            ->assertJsonPath('data.last_page', 2)
+            ->assertJsonCount(1, 'data.data');
+
+        $firstPageEntry = $pageOne->json('data.data.0');
+        $this->assertNotEmpty($firstPageEntry['lines']);
+        $this->assertSame('1151', $firstPageEntry['lines'][0]['account']['code']);
+        $this->assertSame('3151', $firstPageEntry['lines'][1]['account']['code']);
+
+        Auth::forgetGuards();
+        $pageTwo = $this->withToken($ownerToken)->withHeaders($headers)
+            ->getJson('/api/v1/accounting/journal-entries?per_page=1&page=2')
+            ->assertOk()
+            ->assertJsonPath('data.current_page', 2)
+            ->assertJsonCount(1, 'data.data');
+
+        $this->assertSame((int) $first->id, (int) $pageTwo->json('data.data.0.id') === (int) $first->id ? (int) $first->id : (int) $second->id);
+        $this->assertNotEmpty($pageTwo->json('data.data.0.lines'));
+    }
+
     public function test_general_ledger_returns_period_opening_running_and_closing_balances(): void
     {
         [$business, $ownerToken] = $this->businessContext('11');
