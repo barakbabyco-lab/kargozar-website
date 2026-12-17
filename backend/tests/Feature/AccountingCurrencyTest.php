@@ -973,7 +973,7 @@ class AccountingCurrencyTest extends TestCase
         $memberToken = $member->createToken('restricted-fx-preview')->plainTextToken;
 
         // Ensure Sanctum resolves the member token rather than reusing the prior owner's guard.
-        \\Illuminate\\Support\\Facades\\Auth::forgetGuards();
+        \Illuminate\Support\Facades\Auth::forgetGuards();
 
         $this->withToken($memberToken)->withHeaders($headers)
             ->postJson('/api/v1/accounting/fx-revaluation/preview', $payload)
