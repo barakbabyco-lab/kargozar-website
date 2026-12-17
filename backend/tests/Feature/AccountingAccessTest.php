@@ -680,6 +680,33 @@ class AccountingAccessTest extends TestCase
         $this->assertCount(1, $response->json('data'));
     }
 
+    public function test_general_ledger_does_not_expose_a_party_from_another_business(): void
+    {
+        [$business, $ownerToken] = $this->businessContext('13');
+        [$otherBusiness] = $this->businessContext('14');
+        $debitAccount = $this->createAccount((int) $business->id, '1173');
+        $creditAccount = $this->createAccount((int) $business->id, '4173');
+        $entryId = $this->createJournal((int) $business->id, 1, $debitAccount, $creditAccount);
+        $foreignPartyId = (int) DB::table('business_parties')->insertGetId([
+            'business_id' => $otherBusiness->id,
+            'code' => 999,
+            'name' => 'اطلاعات محرمانه کسب‌وکار دیگر',
+            'type' => 'customer',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        DB::table('journal_entry_lines')->where('journal_entry_id', $entryId)
+            ->where('business_account_id', $debitAccount)->update(['party_id' => $foreignPartyId]);
+
+        $response = $this->withToken($ownerToken)->withHeaders(['X-Business-Id' => (string) $business->id])
+            ->getJson('/api/v1/accounting/general-ledger?account_id='.$debitAccount)
+            ->assertOk()
+            ->assertJsonPath('data.0.party_id', null)
+            ->assertJsonPath('data.0.party_name', null);
+
+        $this->assertStringNotContainsString('اطلاعات محرمانه کسب‌وکار دیگر', $response->getContent());
+    }
+
     public function test_party_ledger_opening_balance_and_descendant_scope_are_consistent(): void
     {
         [$business, $ownerToken] = $this->businessContext('12');
