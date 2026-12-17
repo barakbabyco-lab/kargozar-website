@@ -163,6 +163,7 @@ Route::prefix('v1')->group(function (): void {
             Route::get('inventory-documents/{document}', [InventoryDocumentController::class, 'show']);
             Route::post('inventory-documents/{document}/post', [InventoryDocumentController::class, 'post']);
             Route::delete('inventory-documents/{document}', [InventoryDocumentController::class, 'destroy']);
+            Route::get('{kind}-invoices/export.xlsx', [InvoiceController::class, 'exportIndex'])->whereIn('kind', ['sales', 'purchase']);
             Route::get('{kind}-invoices', [InvoiceController::class, 'index'])->whereIn('kind', ['sales', 'purchase']);
             Route::post('{kind}-invoices', [InvoiceController::class, 'store'])->whereIn('kind', ['sales', 'purchase']);
             Route::get('{kind}-invoices/{invoice}', [InvoiceController::class, 'show'])->whereIn('kind', ['sales', 'purchase']);
