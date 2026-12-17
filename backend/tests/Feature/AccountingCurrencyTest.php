@@ -229,9 +229,17 @@ class AccountingCurrencyTest extends TestCase
             ],
         ]);
 
+        $preview = $this->withToken($token)->withHeaders($headers)->postJson('/api/v1/accounting/fx-revaluation/preview', [
+            'period_id' => $periodId,
+            'account_ids' => [$assetAccount, $liabilityAccount],
+        ])->assertOk();
+        $previewHash = $preview->json('preview_hash');
+        $this->assertSame(64, strlen($previewHash));
+
         $posted = $this->withToken($token)->withHeaders($headers)->postJson('/api/v1/accounting/fx-revaluations', [
             'period_id' => $periodId,
             'account_ids' => [$assetAccount, $liabilityAccount],
+            'preview_hash' => $previewHash,
             'idempotency_key' => 'fx-period-2026-unique-01',
         ])->assertCreated()
             ->assertJsonPath('data.run.status', 'posted')
@@ -248,6 +256,7 @@ class AccountingCurrencyTest extends TestCase
         $this->withToken($token)->withHeaders($headers)->postJson('/api/v1/accounting/fx-revaluations', [
             'period_id' => $periodId,
             'account_ids' => [$assetAccount, $liabilityAccount],
+            'preview_hash' => $previewHash,
             'idempotency_key' => 'fx-period-2026-unique-01',
         ])->assertOk()->assertJsonPath('idempotent_replay', true);
         $this->withToken($token)->withHeaders($headers)->postJson('/api/v1/accounting/fx-revaluations', [
