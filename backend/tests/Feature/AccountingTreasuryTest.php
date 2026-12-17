@@ -429,4 +429,55 @@ class AccountingTreasuryTest extends TestCase
         $this->assertEquals(500.0, (float) DB::table('journal_entry_lines')->where('journal_entry_id', $reversal->id)->sum('credit'));
     }
 
+
+    public function test_cash_accounts_can_be_downloaded_as_a_native_xlsx_workbook_with_ledger_balance(): void
+    {
+        [$owner, $business, $party, $service, $token] = $this->setupTreasuryBusiness();
+        $headers = ['X-Business-Id' => (string) $business->id];
+
+        $this->withToken($token)->withHeaders($headers)->postJson('/api/v1/accounting/cash-accounts', [
+            'name' => 'بانک صادرات آزمون', 'type' => 'bank', 'account_number' => 'IR123456', 'opening_balance' => 12500,
+        ])->assertCreated();
+
+        $export = $this->withToken($token)->withHeaders($headers)
+            ->get('/api/v1/accounting/cash-accounts/export.xlsx')->assertOk();
+        $this->assertSame("PK\\x03\\x04", substr($export->getContent(), 0, 4));
+        $this->assertStringContainsString('بانک صادرات آزمون', $export->getContent());
+        $this->assertStringContainsString('12500', $export->getContent());
+    }
+
+    public function test_cheque_register_can_be_downloaded_as_a_native_xlsx_workbook(): void
+    {
+        [$owner, $business, $party, $service, $token] = $this->setupTreasuryBusiness();
+        $headers = ['X-Business-Id' => (string) $business->id];
+        $cash = $this->withToken($token)->withHeaders($headers)->postJson('/api/v1/accounting/cash-accounts', [
+            'name' => 'بانک چک‌ها', 'type' => 'bank', 'opening_balance' => 0,
+        ])->assertCreated();
+
+        DB::table('business_cheques')->insert([
+            'business_id' => $business->id,
+            'number' => 1,
+            'type' => 'received',
+            'party_id' => $party->id,
+            'cash_account_id' => $cash->json('data.id'),
+            'cheque_number' => 'CHQ-XLSX-01',
+            'bank_name' => 'بانک آزمون',
+            'branch' => 'شعبه مرکزی',
+            'account_number' => 'IR987654',
+            'amount' => '87500.00',
+            'issue_date' => '2026-12-10',
+            'due_date' => '2026-12-30',
+            'status' => 'registered',
+            'description' => 'چک آزمایشی برای خروجی اکسل',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $export = $this->withToken($token)->withHeaders($headers)
+            ->get('/api/v1/accounting/cheques/export.xlsx')->assertOk();
+        $this->assertSame("PK\\x03\\x04", substr($export->getContent(), 0, 4));
+        $this->assertStringContainsString('CHQ-XLSX-01', $export->getContent());
+        $this->assertStringContainsString('طرف‌حساب خزانه', $export->getContent());
+    }
+
 }
