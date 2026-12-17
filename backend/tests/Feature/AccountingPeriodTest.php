@@ -120,7 +120,7 @@ class AccountingPeriodTest extends TestCase
     public function test_period_cannot_close_while_a_posted_journal_is_unbalanced(): void
     {
         [$business, $token] = $this->ownerContext();
-        $periodId = \\Illuminate\\Support\\Facades\\DB::table('business_accounting_periods')->insertGetId([
+        $periodId = \Illuminate\Support\Facades\DB::table('business_accounting_periods')->insertGetId([
             'business_id' => $business->id,
             'name' => 'دوره نیازمند اصلاح',
             'starts_on' => '2026-01-01',
@@ -132,7 +132,7 @@ class AccountingPeriodTest extends TestCase
 
         $accountIds = [];
         foreach ([['1100', 'دریافتنی', 'asset', 'debit'], ['3100', 'سرمایه', 'equity', 'credit']] as [$code, $name, $category, $normal]) {
-            $accountIds[] = \\Illuminate\\Support\\Facades\\DB::table('business_accounts')->insertGetId([
+            $accountIds[] = \Illuminate\Support\Facades\DB::table('business_accounts')->insertGetId([
                 'business_id' => $business->id,
                 'code' => $code,
                 'name' => $name,
@@ -146,7 +146,7 @@ class AccountingPeriodTest extends TestCase
             ]);
         }
 
-        $entryId = \\Illuminate\\Support\\Facades\\DB::table('journal_entries')->insertGetId([
+        $entryId = \Illuminate\Support\Facades\DB::table('journal_entries')->insertGetId([
             'business_id' => $business->id,
             'number' => 1,
             'entry_date' => '2026-06-15',
@@ -155,7 +155,7 @@ class AccountingPeriodTest extends TestCase
             'created_at' => now(),
             'updated_at' => now(),
         ]);
-        \\Illuminate\\Support\\Facades\\DB::table('journal_entry_lines')->insert([
+        \Illuminate\Support\Facades\DB::table('journal_entry_lines')->insert([
             ['journal_entry_id' => $entryId, 'business_account_id' => $accountIds[0], 'debit' => 100, 'credit' => 0, 'created_at' => now(), 'updated_at' => now()],
             ['journal_entry_id' => $entryId, 'business_account_id' => $accountIds[1], 'debit' => 0, 'credit' => 90, 'created_at' => now(), 'updated_at' => now()],
         ]);
