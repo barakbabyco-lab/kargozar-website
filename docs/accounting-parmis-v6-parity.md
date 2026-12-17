@@ -37,7 +37,7 @@ Baseline: the official Parmis Star web accounting subsystem feature catalogue (v
 - [ ] Bulk status changes for manual journal entries.
 - [x] Print layouts for individual journal vouchers, the complete filtered journal register (all pages in one continuous print job), and the general ledger and party subsidiary ledger; printouts include business branding assets when configured, totals, and page numbering. Browser acceptance testing remains required.
 - [ ] Native XLSX exports for any additional report/document lists identified during final parity review.
-- [ ] Default descriptions and reusable description dictionaries beyond journal templates.
+- [x] Business-scoped reusable journal description dictionary: named reusable phrases can be saved from the manual journal form, selected to fill the journal header description, listed per business, and deleted without crossing business boundaries; duplicate names are rejected.
 - [x] Grouped journal summary API and finance UI by source type, document status or month, with date/account/party filters, document counts and debit/credit totals; member document/account visibility is enforced. Group rows now drill down to the matching journal register; the register supports status filtering.
 - [x] Journal register filters in API and finance UI by date range, document number, source type, status, header text, account, party and line description; account filters enforce each member's configured account visibility. UI includes pagination, filtered XLSX export and grouped-report drill-down.
 - [x] Monthly account activity matrix by account and period, with debit/credit trend bars; the API scopes results to the current business and the user's selected account/document visibility.
