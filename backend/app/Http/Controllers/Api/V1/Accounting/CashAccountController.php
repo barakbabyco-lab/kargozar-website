@@ -108,4 +108,37 @@ class CashAccountController extends Controller
 
         return response()->json(['data' => $cashAccount], 201);
     }
+
+    public function exportIndex(Request $request, XlsxWorkbook $workbook)
+    {
+        $businessId = (int) $request->attributes->get('current_business')->id;
+        $accounts = BusinessCashAccount::query()->where('business_id', $businessId)
+            ->with('account:id,code,name')->orderBy('name')->get();
+        $rows = $accounts->map(function (BusinessCashAccount $cashAccount): array {
+            $balance = DB::table('journal_entry_lines')
+                ->join('journal_entries', 'journal_entries.id', '=', 'journal_entry_lines.journal_entry_id')
+                ->where('journal_entries.business_id', $cashAccount->business_id)
+                ->where('journal_entries.status', 'posted')
+                ->where('journal_entry_lines.business_account_id', $cashAccount->business_account_id)
+                ->selectRaw('COALESCE(SUM(journal_entry_lines.debit - journal_entry_lines.credit), 0) as balance')
+                ->value('balance');
+            return [
+                $cashAccount->name, $cashAccount->type === 'bank' ? 'بانک' : 'صندوق',
+                $cashAccount->account?->code ?? '', $cashAccount->account_number ?? '',
+                $cashAccount->is_active ? 'فعال' : 'غیرفعال', (float) $balance,
+            ];
+        })->all();
+        $binary = $workbook->make('صندوق‌ها و بانک‌ها', [
+            'عنوان', 'نوع', 'کد حساب کل', 'شماره حساب / شبا', 'وضعیت', 'مانده (ریال)',
+        ], $rows, [5]);
+        $filename = 'cash-accounts-' . now()->format('Ymd-His') . '.xlsx';
+        return response($binary, 200, [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            'Content-Disposition' => 'attachment; filename="' . $filename . '"; filename*=UTF-8' . "''" . rawurlencode($filename),
+            'Content-Length' => (string) strlen($binary),
+            'Cache-Control' => 'private, no-store, max-age=0',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
+    }
+
 }
