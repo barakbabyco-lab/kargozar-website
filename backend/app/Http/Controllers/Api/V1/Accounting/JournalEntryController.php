@@ -13,6 +13,7 @@ use App\Models\JournalEntry;
 use App\Services\Accounting\BusinessSequenceService;
 use App\Services\Accounting\AccountingPeriodService;
 use App\Services\Accounting\AccountingAccessService;
+use App\Services\Accounting\XlsxWorkbook;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -603,6 +604,59 @@ class JournalEntryController extends Controller
                 'settled_total' => number_format($rows->sum(fn (array $row): float => (float) $row['settled_total']), 2, '.', ''),
                 'outstanding_balance' => number_format($rows->sum(fn (array $row): float => (float) $row['outstanding_balance']), 2, '.', ''),
             ],
+        ]);
+    }
+
+    public function exportTrialBalanceXlsx(Request $request, AccountingAccessService $access, XlsxWorkbook $workbook)
+    {
+        $payload = $this->trialBalance($request, $access)->getData(true);
+        $headers = ['کد حساب', 'عنوان حساب', 'گروه', 'ارز', 'مانده اول بدهکار', 'مانده اول بستانکار', 'گردش بدهکار', 'گردش بستانکار', 'مانده پایان بدهکار', 'مانده پایان بستانکار'];
+        $categoryNames = ['asset' => 'دارایی', 'liability' => 'بدهی', 'equity' => 'حقوق مالکانه', 'revenue' => 'درآمد', 'expense' => 'هزینه'];
+        $rows = [];
+
+        foreach (($payload['data'] ?? []) as $account) {
+            $category = $categoryNames[$account['category'] ?? ''] ?? ($account['category'] ?? '');
+            $rows[] = [
+                $account['code'] ?? '',
+                $account['name'] ?? '',
+                $category,
+                $payload['summary']['base_currency'] ?? 'IRR',
+                $account['opening_debit_total'] ?? '0',
+                $account['opening_credit_total'] ?? '0',
+                $account['period_debit_total'] ?? '0',
+                $account['period_credit_total'] ?? '0',
+                $account['closing_debit_balance'] ?? '0',
+                $account['closing_credit_balance'] ?? '0',
+            ];
+
+            foreach (($account['currency_balances'] ?? []) as $currency) {
+                if (($currency['currency_code'] ?? null) === ($payload['summary']['base_currency'] ?? 'IRR')) {
+                    continue;
+                }
+                $rows[] = [
+                    $account['code'] ?? '',
+                    $account['name'] ?? '',
+                    $category . ' - گردش ارزی',
+                    $currency['currency_code'] ?? '',
+                    $currency['opening_debit_total'] ?? '0',
+                    $currency['opening_credit_total'] ?? '0',
+                    $currency['period_debit_total'] ?? '0',
+                    $currency['period_credit_total'] ?? '0',
+                    $currency['closing_debit_balance'] ?? '0',
+                    $currency['closing_credit_balance'] ?? '0',
+                ];
+            }
+        }
+
+        $binary = $workbook->make('تراز آزمایشی', $headers, $rows, [4, 5, 6, 7, 8, 9]);
+        $filename = 'trial-balance-' . now()->format('Ymd-His') . '.xlsx';
+
+        return response($binary, 200, [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            'Content-Disposition' => 'attachment; filename="' . $filename . '"; filename*=UTF-8\'\'' . rawurlencode($filename),
+            'Content-Length' => (string) strlen($binary),
+            'Cache-Control' => 'private, no-store, max-age=0',
+            'X-Content-Type-Options' => 'nosniff',
         ]);
     }
 
