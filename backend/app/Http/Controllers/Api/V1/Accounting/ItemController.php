@@ -114,7 +114,7 @@ class ItemController extends Controller
     {
         $businessId = (int) $request->attributes->get('current_business')->id;
         $records = BusinessItem::query()->where('business_id', $businessId)->orderBy('code')->get();
-        $rows = $records->map(fn (BusinessItem $item): array => [$item->code, $item->name, $item->type === 'goods' ? 'کالا' : 'خدمت', $item->unit ?? '', $item->sale_price === null ? '' : (float) $item->sale_price, $item->purchase_price === null ? '' : (float) $item->purchase_price, $item->is_active ? 'فعال' : 'غیرفعال', $item->description ?? '']).all();
+        $rows = $records->map(fn (BusinessItem $item): array => [$item->code, $item->name, $item->type === 'goods' ? 'کالا' : 'خدمت', $item->unit ?? '', $item->sale_price === null ? '' : (float) $item->sale_price, $item->purchase_price === null ? '' : (float) $item->purchase_price, $item->is_active ? 'فعال' : 'غیرفعال', $item->description ?? ''])->all();
         $binary = $workbook->make('فهرست کالاها و خدمات', ['کد کالا/خدمت', 'عنوان', 'نوع', 'واحد', 'قیمت فروش (ریال)', 'قیمت خرید (ریال)', 'وضعیت', 'شرح'], $rows, []);
         $filename = 'items-' . now()->format('Ymd-His') . '.xlsx';
         return response($binary, 200, [
