@@ -23,6 +23,10 @@ class JournalDescriptionController extends Controller
     public function store(Request $request): JsonResponse
     {
         $businessId = (int) $request->attributes->get('current_business')->id;
+        $request->merge([
+            'name' => is_string($request->input('name')) ? trim($request->input('name')) : $request->input('name'),
+            'description' => is_string($request->input('description')) ? trim($request->input('description')) : $request->input('description'),
+        ]);
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:120', Rule::unique('accounting_journal_descriptions', 'name')->where('business_id', $businessId)],
             'description' => ['required', 'string', 'max:500'],
