@@ -455,6 +455,32 @@ class AccountingAccessTest extends TestCase
         $this->assertStringNotContainsString('سند 2', $filteredExport->getContent());
     }
 
+    public function test_journal_register_rejects_unknown_status_and_foreign_party_filters(): void
+    {
+        [$business, $ownerToken] = $this->businessContext('07');
+        [$otherBusiness] = $this->businessContext('08');
+        $headers = ['X-Business-Id' => (string) $business->id];
+
+        $this->withToken($ownerToken)->withHeaders($headers)
+            ->getJson('/api/v1/accounting/journal-entries?status=unexpected')
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['status']);
+
+        $foreignPartyId = (int) DB::table('business_parties')->insertGetId([
+            'business_id' => $otherBusiness->id,
+            'code' => 1,
+            'name' => 'تفصیلی کسب‌وکار دیگر',
+            'type' => 'customer',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        Auth::forgetGuards();
+        $this->withToken($ownerToken)->withHeaders($headers)
+            ->getJson('/api/v1/accounting/journal-entries?party_id='.$foreignPartyId)
+            ->assertNotFound();
+    }
+
     public function test_grouped_journal_summary_aggregates_visible_documents_only(): void
     {
         [$business, $ownerToken, $memberToken, $membership] = $this->businessContext('06');
