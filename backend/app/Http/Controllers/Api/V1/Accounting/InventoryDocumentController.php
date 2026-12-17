@@ -479,4 +479,36 @@ class InventoryDocumentController extends Controller
             ->lockForUpdate()
             ->firstOrFail();
     }
+
+    public function exportIndex(Request $request, XlsxWorkbook $workbook)
+    {
+        $businessId = (int) $request->attributes->get('current_business')->id;
+        $rows = DB::table('inventory_balances')
+            ->join('business_items', 'business_items.id', '=', 'inventory_balances.item_id')
+            ->join('business_warehouses', 'business_warehouses.id', '=', 'inventory_balances.warehouse_id')
+            ->where('inventory_balances.business_id', $businessId)
+            ->select([
+                'business_items.code as item_code', 'business_items.name as item_name',
+                'business_warehouses.code as warehouse_code', 'business_warehouses.name as warehouse_name',
+                'business_items.unit', 'inventory_balances.quantity', 'inventory_balances.average_unit_cost',
+                DB::raw('ROUND(inventory_balances.quantity * inventory_balances.average_unit_cost, 2) as inventory_value'),
+            ])->orderBy('business_warehouses.name')->orderBy('business_items.code')->get()
+            ->map(fn ($row): array => [
+                $row->item_code, $row->item_name, $row->warehouse_code, $row->warehouse_name,
+                $row->quantity, $row->unit, $row->average_unit_cost, $row->inventory_value,
+            ])->all();
+        $binary = $workbook->make('مانده موجودی انبار', [
+            'کد کالا', 'نام کالا', 'کد انبار', 'نام انبار', 'مقدار موجود', 'واحد',
+            'میانگین بهای واحد (ریال)', 'ارزش موجودی (ریال)',
+        ], $rows, [4, 6, 7]);
+        $filename = 'inventory-balances-' . now()->format('Ymd-His') . '.xlsx';
+        return response($binary, 200, [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            'Content-Disposition' => 'attachment; filename="' . $filename . '"; filename*=UTF-8' . "''" . rawurlencode($filename),
+            'Content-Length' => (string) strlen($binary),
+            'Cache-Control' => 'private, no-store, max-age=0',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
+    }
+
 }
