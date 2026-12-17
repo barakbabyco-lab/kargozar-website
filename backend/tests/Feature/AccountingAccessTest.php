@@ -448,4 +448,42 @@ class AccountingAccessTest extends TestCase
             ->assertNotFound();
     }
 
+    public function test_grouped_journal_summary_aggregates_visible_documents_only(): void
+    {
+        [$business, $ownerToken, $memberToken, $membership] = $this->businessContext('06');
+        $headers = ['X-Business-Id' => (string) $business->id];
+
+        $visibleDebit = $this->createAccount($business->id, '1161');
+        $visibleCredit = $this->createAccount($business->id, '3161');
+        $hiddenDebit = $this->createAccount($business->id, '1162');
+        $hiddenCredit = $this->createAccount($business->id, '3162');
+        $visibleEntry = $this->createJournal($business->id, 1, $visibleDebit, $visibleCredit);
+        $hiddenEntry = $this->createJournal($business->id, 2, $hiddenDebit, $hiddenCredit);
+        DB::table('journal_entries')->where('id', $visibleEntry)->update(['source_type' => 'manual']);
+        DB::table('journal_entries')->where('id', $hiddenEntry)->update(['source_type' => 'sales_invoice']);
+
+        $this->withToken($ownerToken)->withHeaders($headers)
+            ->putJson('/api/v1/accounting/access/memberships/'.$membership->id, [
+                'accounts_mode' => 'selected',
+                'account_ids' => [$visibleDebit, $visibleCredit],
+                'documents_mode' => 'all',
+            ])->assertOk();
+
+        Auth::forgetGuards();
+        $summary = $this->withToken($memberToken)->withHeaders($headers)
+            ->getJson('/api/v1/accounting/reports/journal-summary?group_by=source_type')
+            ->assertOk()
+            ->assertJsonPath('data.group_by', 'source_type')
+            ->assertJsonPath('data.totals.document_count', 1)
+            ->assertJsonPath('data.totals.debit_total', '100.00')
+            ->assertJsonPath('data.totals.credit_total', '100.00');
+
+        $this->assertSame(['manual'], collect($summary->json('data.groups'))->pluck('key')->all());
+
+        $this->withToken($memberToken)->withHeaders($headers)
+            ->getJson('/api/v1/accounting/reports/journal-summary?account_id='.$hiddenDebit)
+            ->assertNotFound();
+    }
+
+
 }
