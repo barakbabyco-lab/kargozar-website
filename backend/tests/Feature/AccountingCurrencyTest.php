@@ -752,6 +752,42 @@ class AccountingCurrencyTest extends TestCase
         }
     }
 
+    public function test_general_ledger_can_be_downloaded_as_a_native_xlsx_workbook(): void
+    {
+        [$business, $token] = $this->context('09127771029');
+        $headers = ['X-Business-Id' => (string) $business->id];
+        [$debitAccount, $creditAccount] = $this->addJournalAccounts($business);
+
+        $this->withToken($token)->withHeaders($headers)->postJson('/api/v1/accounting/journal-entries', [
+            'entry_date' => '2026-12-16',
+            'description' => 'آزمون خروجی گردش حساب',
+            'lines' => [
+                ['account_id' => $debitAccount, 'debit' => 2750, 'credit' => 0],
+                ['account_id' => $creditAccount, 'debit' => 0, 'credit' => 2750],
+            ],
+        ])->assertCreated();
+
+        $response = $this->withToken($token)->withHeaders($headers)
+            ->get('/api/v1/accounting/general-ledger/export.xlsx?account_id='.$debitAccount.'&from_date=2026-12-16&to_date=2026-12-16');
+
+        $response->assertOk();
+        $this->assertSame("PK\\x03\\x04", substr($response->getContent(), 0, 4));
+        $this->assertStringContainsString('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', $response->headers->get('Content-Type'));
+        $temporaryFile = tempnam(sys_get_temp_dir(), 'kargozar-ledger-xlsx-');
+        try {
+            file_put_contents($temporaryFile, $response->getContent());
+            $archive = new \\ZipArchive();
+            $this->assertTrue($archive->open($temporaryFile) === true);
+            $sheet = $archive->getFromName('xl/worksheets/sheet1.xml');
+            $this->assertIsString($sheet);
+            $this->assertStringContainsString('آزمون خروجی گردش حساب', $sheet);
+            $this->assertStringContainsString('2750.00', $sheet);
+            $archive->close();
+        } finally {
+            @unlink($temporaryFile);
+        }
+    }
+
     public function test_trial_balance_merges_legacy_null_and_explicit_base_currency_lines(): void
     {
         [$business, $token] = $this->context('09127771008');
