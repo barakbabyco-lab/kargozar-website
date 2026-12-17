@@ -94,6 +94,9 @@ Route::prefix('v1')->group(function (): void {
             Route::get('exchange-rates', [AccountingCurrencyController::class, 'rates']);
             Route::post('exchange-rates', [AccountingCurrencyController::class, 'storeRate']);
             Route::post('fx-revaluation/preview', [FxRevaluationController::class, 'preview']);
+            Route::get('fx-revaluations', [FxRevaluationController::class, 'index']);
+            Route::post('fx-revaluations', [FxRevaluationController::class, 'post']);
+            Route::post('fx-revaluations/{run}/reverse', [FxRevaluationController::class, 'reverse']);
             Route::get('periods', [AccountingPeriodController::class, 'index']);
             Route::post('periods', [AccountingPeriodController::class, 'store']);
             Route::post('periods/{period}/close', [AccountingPeriodController::class, 'close']);
