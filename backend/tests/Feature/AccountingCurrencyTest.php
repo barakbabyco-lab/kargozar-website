@@ -495,7 +495,7 @@ class AccountingCurrencyTest extends TestCase
         $temporaryFile = tempnam(sys_get_temp_dir(), 'kargozar-xlsx-');
         try {
             file_put_contents($temporaryFile, $response->getContent());
-            $archive = new \\ZipArchive();
+            $archive = new \ZipArchive();
             $this->assertTrue($archive->open($temporaryFile) === true, 'The response must be a valid ZIP-based XLSX archive.');
             $sheet = $archive->getFromName('xl/worksheets/sheet1.xml');
             $this->assertIsString($sheet);
