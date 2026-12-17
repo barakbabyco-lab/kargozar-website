@@ -168,6 +168,10 @@ class FxRevaluationController extends Controller
 
     public function index(Request $request): JsonResponse
     {
+        if (! $this->canManage($request)) {
+            return response()->json(['error' => ['code' => 'FX_REVALUATION_FORBIDDEN', 'message' => 'مشاهده سوابق تسعیر فقط برای مالک یا مدیر کسب‌وکار مجاز است.']], 403);
+        }
+
         $businessId = (int) $request->attributes->get('current_business')->id;
         $rows = DB::table('business_fx_revaluations as runs')
             ->leftJoin('business_accounting_periods as periods', 'periods.id', '=', 'runs.period_id')
