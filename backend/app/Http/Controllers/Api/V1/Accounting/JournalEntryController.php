@@ -607,6 +607,102 @@ class JournalEntryController extends Controller
         ]);
     }
 
+    public function exportGeneralLedgerXlsx(Request $request, AccountingAccessService $access, XlsxWorkbook $workbook)
+    {
+        $payload = $this->generalLedger($request, $access)->getData(true);
+        $rows = [];
+        foreach (($payload['data'] ?? []) as $line) {
+            $rows[] = [
+                $line['entry_date'] ?? '',
+                $line['entry_number'] ?? '',
+                $line['description'] ?? '',
+                $line['party_name'] ?? '',
+                $line['debit'] ?? '0',
+                $line['credit'] ?? '0',
+                $line['running_balance'] ?? '0',
+            ];
+        }
+
+        return $this->xlsxResponse($workbook, 'گردش حساب', ['تاریخ', 'شماره سند', 'شرح', 'طرف‌حساب', 'بدهکار', 'بستانکار', 'مانده'], $rows, [4, 5, 6], 'general-ledger');
+    }
+
+    public function exportPartyLedgerXlsx(Request $request, AccountingAccessService $access, XlsxWorkbook $workbook)
+    {
+        $payload = $this->partyLedger($request, $access)->getData(true);
+        $rows = [];
+        foreach (($payload['data'] ?? []) as $line) {
+            $rows[] = [
+                $line['entry_date'] ?? '',
+                $line['entry_number'] ?? '',
+                $line['party_code'] ?? '',
+                $line['party_name'] ?? '',
+                $line['account_code'] ?? '',
+                $line['account_name'] ?? '',
+                $line['description'] ?? '',
+                $line['debit'] ?? '0',
+                $line['credit'] ?? '0',
+                $line['running_balance'] ?? '0',
+            ];
+        }
+
+        return $this->xlsxResponse($workbook, 'گردش طرف حساب', ['تاریخ', 'شماره سند', 'کد تفصیلی', 'طرف‌حساب', 'کد حساب', 'عنوان حساب', 'شرح', 'بدهکار', 'بستانکار', 'مانده'], $rows, [7, 8, 9], 'party-ledger');
+    }
+
+    public function exportPartyBalancesXlsx(Request $request, AccountingAccessService $access, XlsxWorkbook $workbook)
+    {
+        $payload = $this->partyBalances($request, $access)->getData(true);
+        $rows = [];
+        foreach (($payload['data'] ?? []) as $line) {
+            $rows[] = [
+                $line['code'] ?? '',
+                $line['name'] ?? '',
+                $line['invoiced_total'] ?? '0',
+                $line['opening_balance_total'] ?? '0',
+                $line['opening_balance_settled_total'] ?? '0',
+                $line['settled_total'] ?? '0',
+                $line['outstanding_balance'] ?? '0',
+            ];
+        }
+
+        $type = $request->query('type', 'receivable') === 'payable' ? 'payables' : 'receivables';
+        $title = $type === 'payables' ? 'مانده بدهکاران' : 'مانده بستانکاران';
+
+        return $this->xlsxResponse($workbook, $title, ['کد طرف‌حساب', 'نام طرف‌حساب', 'جمع فاکتورها', 'مانده افتتاحیه', 'تسویه افتتاحیه', 'جمع پرداخت/دریافت', 'مانده باز'], $rows, [2, 3, 4, 5, 6], $type);
+    }
+
+    public function exportReconciliationXlsx(Request $request, AccountingAccessService $access, XlsxWorkbook $workbook)
+    {
+        $payload = $this->reconciliation($request, $access)->getData(true);
+        $data = $payload['data'] ?? [];
+        $rows = [];
+        foreach (['receivables' => 'دریافتنی‌ها', 'payables' => 'پرداختنی‌ها'] as $key => $label) {
+            $item = $data[$key] ?? [];
+            $rows[] = [
+                $label,
+                $item['subledger_balance'] ?? '0',
+                $item['general_ledger_balance'] ?? '0',
+                $item['difference'] ?? '0',
+                ! empty($item['is_reconciled']) ? 'تطبیق‌شده' : 'دارای اختلاف',
+            ];
+        }
+
+        return $this->xlsxResponse($workbook, 'مغایرت‌گیری', ['سرفصل', 'مانده تفصیلی', 'مانده کل', 'اختلاف', 'وضعیت'], $rows, [1, 2, 3], 'account-reconciliation');
+    }
+
+    private function xlsxResponse(XlsxWorkbook $workbook, string $sheetName, array $headers, array $rows, array $numericColumns, string $prefix)
+    {
+        $binary = $workbook->make($sheetName, $headers, $rows, $numericColumns);
+        $filename = $prefix . '-' . now()->format('Ymd-His') . '.xlsx';
+
+        return response($binary, 200, [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            'Content-Disposition' => 'attachment; filename="' . $filename . '"; filename*=UTF-8\\'\\'' . rawurlencode($filename),
+            'Content-Length' => (string) strlen($binary),
+            'Cache-Control' => 'private, no-store, max-age=0',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
+    }
+
     public function exportTrialBalanceXlsx(Request $request, AccountingAccessService $access, XlsxWorkbook $workbook)
     {
         $payload = $this->trialBalance($request, $access)->getData(true);
