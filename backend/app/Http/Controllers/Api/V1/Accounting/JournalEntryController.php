@@ -120,6 +120,9 @@ class JournalEntryController extends Controller
         ]);
 
         $businessId = (int) $request->attributes->get('current_business')->id;
+        if (! empty($validated['party_id'])) {
+            abort_unless(BusinessParty::query()->where('business_id', $businessId)->whereKey($validated['party_id'])->exists(), 404);
+        }
         if (! empty($validated['account_id'])) {
             abort_unless($access->canAccessAccount($request, (int) $validated['account_id']), 404);
             abort_unless(BusinessAccount::query()->where('business_id', $businessId)
