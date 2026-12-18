@@ -107,6 +107,8 @@ Route::prefix('v1')->group(function (): void {
             Route::post('items', [PayrollItemController::class, 'store']);
             Route::get('items/{item}/formulas', [PayrollItemController::class, 'formulas']);
             Route::post('items/{item}/formulas', [PayrollItemController::class, 'storeFormula']);
+            Route::post('items/{item}/formulas/{formula}/preview', [PayrollItemController::class, 'previewFormula']);
+            Route::post('items/{item}/formulas/{formula}/approve', [PayrollItemController::class, 'approveFormula']);
             Route::get('employees/{employee}/terms', [EmployeeTermController::class, 'index']);
             Route::post('employees/{employee}/terms', [EmployeeTermController::class, 'store']);
             Route::post('employees/{employee}/terms/{term}/approve', [EmployeeTermController::class, 'approve']);
