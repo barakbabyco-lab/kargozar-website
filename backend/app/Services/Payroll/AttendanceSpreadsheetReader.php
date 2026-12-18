@@ -108,10 +108,18 @@ class AttendanceSpreadsheetReader
             $packageNamespace = 'http://schemas.openxmlformats.org/package/2006/relationships';
             $workbook = $this->xml($zip->getFromName('xl/workbook.xml'));
             $relations = $this->xml($zip->getFromName('xl/_rels/workbook.xml.rels'));
-            $firstSheet = $workbook->children($mainNamespace)->sheets->children($mainNamespace)->sheet[0] ?? null;
-            $relationshipId = (string) ($firstSheet?->attributes($relationshipNamespace)->id ?? '');
+            $sheetNodes = $workbook->xpath('//*[local-name()="sheet"]') ?: [];
+            $firstSheet = $sheetNodes[0] ?? null;
+            $relationshipId = '';
+            if ($firstSheet) {
+                foreach ($firstSheet->getNamespaces(true) as $namespaceUri) {
+                    foreach ($firstSheet->attributes($namespaceUri) as $attributeName => $attributeValue) {
+                        if ($attributeName === 'id') $relationshipId = (string) $attributeValue;
+                    }
+                }
+            }
             $target = null;
-            foreach ($relations->children($packageNamespace)->Relationship as $relation) {
+            foreach ($relations->xpath('//*[local-name()="Relationship"]') ?: [] as $relation) {
                 if ((string) $relation['Id'] === $relationshipId) $target = (string) $relation['Target'];
             }
             if (!$target) throw new RuntimeException('برگه اول فایل XLSX پیدا نشد.');
