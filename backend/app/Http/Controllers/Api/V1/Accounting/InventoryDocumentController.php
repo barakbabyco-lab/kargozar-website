@@ -7,9 +7,11 @@ use App\Models\BusinessItem;
 use App\Models\BusinessWarehouse;
 use App\Models\InventoryDocument;
 use App\Services\Accounting\BusinessSequenceService;
+use App\Services\Accounting\AccountingAccessService;
 use App\Services\Accounting\AccountingPeriodService;
 use App\Services\Accounting\InventoryCostingService;
 use App\Services\Accounting\InventoryDocumentJournalPostingService;
+use App\Services\Accounting\XlsxWorkbook;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -28,13 +30,13 @@ class InventoryDocumentController extends Controller
         };
     }
 
-    public function index(Request $request): JsonResponse
+    public function index(Request $request, AccountingAccessService $access): JsonResponse
     {
-        $rows = InventoryDocument::query()
+        $query = InventoryDocument::query()
             ->where('business_id', $request->attributes->get('current_business')->id)
-            ->with(['warehouse:id,name', 'destinationWarehouse:id,name'])
-            ->orderByDesc('document_date')->orderByDesc('number')
-            ->paginate(25);
+            ->with(['warehouse:id,name', 'destinationWarehouse:id,name']);
+        $access->applySourceJournalVisibility($query, $request, ['inventory_receipt', 'inventory_issue']);
+        $rows = $query->orderByDesc('document_date')->orderByDesc('number')->paginate(25);
 
         return response()->json(['data' => $rows]);
     }
@@ -118,21 +120,71 @@ class InventoryDocumentController extends Controller
         return response()->json(['data' => $document], 201);
     }
 
-    public function show(Request $request, int $document): JsonResponse
+    public function exportIndex(Request $request, XlsxWorkbook $workbook, AccountingAccessService $access)
     {
-        $record = InventoryDocument::query()
+        $businessId = (int) $request->attributes->get('current_business')->id;
+        $query = InventoryDocument::query()->where('business_id', $businessId)
+            ->with(['warehouse:id,code,name', 'destinationWarehouse:id,code,name', 'lines.item:id,code,name']);
+        $access->applySourceJournalVisibility($query, $request, ['inventory_receipt', 'inventory_issue']);
+        $documents = $query->orderByDesc('document_date')->orderByDesc('number')->get();
+        $typeLabels = ['receipt' => 'رسید', 'issue' => 'حواله', 'transfer' => 'انتقال'];
+        $rows = [];
+        foreach ($documents as $document) {
+            foreach ($document->lines as $line) {
+                $quantity = (float) $line->quantity;
+                $unitCost = (float) ($line->unit_cost ?? 0);
+                $rows[] = [
+                    $document->number,
+                    $typeLabels[$document->type] ?? $document->type,
+                    $document->document_date?->toDateString() ?? '',
+                    $document->warehouse?->code ?? '',
+                    $document->warehouse?->name ?? '',
+                    $document->destinationWarehouse?->code ?? '',
+                    $document->destinationWarehouse?->name ?? '',
+                    $line->item?->code ?? '',
+                    $line->item_name ?: ($line->item?->name ?? ''),
+                    $quantity,
+                    $unitCost,
+                    round($quantity * $unitCost, 2),
+                    $document->status,
+                    $document->description ?? '',
+                ];
+            }
+        }
+        $binary = $workbook->make('اسناد انبار', [
+            'شماره سند', 'نوع', 'تاریخ', 'کد انبار', 'انبار مبدأ', 'کد مقصد', 'انبار مقصد',
+            'کد کالا', 'شرح کالا', 'مقدار', 'بهای واحد', 'مبلغ ردیف', 'وضعیت', 'شرح سند',
+        ], $rows, [0, 9, 10, 11]);
+        $filename = 'inventory-documents-' . now()->format('Ymd-His') . '.xlsx';
+
+        return response($binary, 200, [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            'Content-Disposition' => 'attachment; filename="' . $filename . '"; filename*=UTF-8' . "''" . rawurlencode($filename),
+            'Content-Length' => (string) strlen($binary),
+            'Cache-Control' => 'private, no-store, max-age=0',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
+    }
+
+    public function show(Request $request, int $document, AccountingAccessService $access): JsonResponse
+    {
+        $query = InventoryDocument::query()
             ->where('business_id', $request->attributes->get('current_business')->id)
-            ->with(['warehouse:id,name', 'destinationWarehouse:id,name', 'lines'])
-            ->findOrFail($document);
+            ->with(['warehouse:id,name', 'destinationWarehouse:id,name', 'lines']);
+        $access->applySourceJournalVisibility($query, $request, ['inventory_receipt', 'inventory_issue']);
+        $record = $query->findOrFail($document);
 
         return response()->json(['data' => $record]);
     }
 
-    public function post(Request $request, int $document, BusinessSequenceService $sequences, AccountingPeriodService $periods): JsonResponse
+    public function post(Request $request, int $document, BusinessSequenceService $sequences, AccountingPeriodService $periods, AccountingAccessService $access): JsonResponse
     {
+        if (! $access->canAccessInventoryLedger($request)) {
+            return response()->json(['error' => ['code' => 'ACCOUNT_ACCESS_FORBIDDEN', 'message' => 'برای ثبت عملیات انبار، دسترسی به حساب موجودی کالا لازم است.']], 403);
+        }
         $businessId = (int) $request->attributes->get('current_business')->id;
 
-        $record = DB::transaction(function () use ($businessId, $document, $sequences, $periods): InventoryDocument {
+        $record = DB::transaction(function () use ($request, $access, $businessId, $document, $sequences, $periods): InventoryDocument {
             $targetDate = InventoryDocument::query()->where('business_id', $businessId)->whereKey($document)->value('document_date');
             $periods->assertOpen($businessId, (string) $targetDate);
             $record = InventoryDocument::query()->where('business_id', $businessId)
@@ -208,6 +260,9 @@ class InventoryDocumentController extends Controller
                     'error' => ['code' => 'ACCOUNTING_SETUP_INCOMPLETE', 'message' => $exception->getMessage()],
                 ], 409));
             }
+            if ($journalEntry && ! $access->canAccessJournalEntry($request, (int) $journalEntry->id, $businessId)) {
+                abort(response()->json(['error' => ['code' => 'ACCOUNT_ACCESS_FORBIDDEN', 'message' => 'سند انبار شامل حساب یا سندی خارج از محدوده دسترسی شماست؛ عملیات ثبت نشد.']], 403));
+            }
             $posted->setAttribute('journal_entry', $journalEntry);
 
             return $posted;
@@ -216,14 +271,13 @@ class InventoryDocumentController extends Controller
         return response()->json(['data' => $record]);
     }
 
-    public function destroy(Request $request, int $document): JsonResponse
+    public function destroy(Request $request, int $document, AccountingAccessService $access): JsonResponse
     {
         $businessId = (int) $request->attributes->get('current_business')->id;
-        $deleted = DB::transaction(function () use ($businessId, $document): bool {
-            $record = InventoryDocument::query()
-                ->where('business_id', $businessId)
-                ->lockForUpdate()
-                ->findOrFail($document);
+        $deleted = DB::transaction(function () use ($request, $access, $businessId, $document): bool {
+            $query = InventoryDocument::query()->where('business_id', $businessId);
+            $access->applySourceJournalVisibility($query, $request, ['inventory_receipt', 'inventory_issue']);
+            $record = $query->lockForUpdate()->findOrFail($document);
 
             if ($record->status !== 'draft') {
                 return false;
@@ -244,7 +298,7 @@ class InventoryDocumentController extends Controller
     }
 
 
-    public function card(Request $request, int $itemId): JsonResponse
+    public function card(Request $request, int $itemId, AccountingAccessService $access): JsonResponse
     {
         $validated = $request->validate([
             'from_date' => ['nullable', 'date'],
@@ -252,6 +306,9 @@ class InventoryDocumentController extends Controller
             'warehouse_id' => ['nullable', 'integer'],
         ]);
         $businessId = (int) $request->attributes->get('current_business')->id;
+        if (! $access->canAccessInventoryLedger($request)) {
+            return response()->json(['error' => ['code' => 'ACCOUNT_ACCESS_FORBIDDEN', 'message' => 'به حساب موجودی کالا دسترسی ندارید.']], 403);
+        }
         $item = BusinessItem::query()->where('business_id', $businessId)->findOrFail($itemId);
         $warehouse = null;
         if (! empty($validated['warehouse_id'])) {
@@ -377,8 +434,11 @@ class InventoryDocumentController extends Controller
         ]);
     }
 
-    public function balances(Request $request): JsonResponse
+    public function balances(Request $request, AccountingAccessService $access): JsonResponse
     {
+        if (! $access->canAccessInventoryLedger($request)) {
+            return response()->json(['error' => ['code' => 'ACCOUNT_ACCESS_FORBIDDEN', 'message' => 'به حساب موجودی کالا دسترسی ندارید.']], 403);
+        }
         $rows = DB::table('inventory_balances')
             ->join('business_items', 'business_items.id', '=', 'inventory_balances.item_id')
             ->join('business_warehouses', 'business_warehouses.id', '=', 'inventory_balances.warehouse_id')
@@ -433,4 +493,39 @@ class InventoryDocumentController extends Controller
             ->lockForUpdate()
             ->firstOrFail();
     }
+
+    public function exportBalances(Request $request, XlsxWorkbook $workbook, AccountingAccessService $access)
+    {
+        if (! $access->canAccessInventoryLedger($request)) {
+            return response()->json(['error' => ['code' => 'ACCOUNT_ACCESS_FORBIDDEN', 'message' => 'به حساب موجودی کالا دسترسی ندارید.']], 403);
+        }
+        $businessId = (int) $request->attributes->get('current_business')->id;
+        $rows = DB::table('inventory_balances')
+            ->join('business_items', 'business_items.id', '=', 'inventory_balances.item_id')
+            ->join('business_warehouses', 'business_warehouses.id', '=', 'inventory_balances.warehouse_id')
+            ->where('inventory_balances.business_id', $businessId)
+            ->select([
+                'business_items.code as item_code', 'business_items.name as item_name',
+                'business_warehouses.code as warehouse_code', 'business_warehouses.name as warehouse_name',
+                'business_items.unit', 'inventory_balances.quantity', 'inventory_balances.average_unit_cost',
+                DB::raw('ROUND(inventory_balances.quantity * inventory_balances.average_unit_cost, 2) as inventory_value'),
+            ])->orderBy('business_warehouses.name')->orderBy('business_items.code')->get()
+            ->map(fn ($row): array => [
+                $row->item_code, $row->item_name, $row->warehouse_code, $row->warehouse_name,
+                $row->quantity, $row->unit, $row->average_unit_cost, $row->inventory_value,
+            ])->all();
+        $binary = $workbook->make('مانده موجودی انبار', [
+            'کد کالا', 'نام کالا', 'کد انبار', 'نام انبار', 'مقدار موجود', 'واحد',
+            'میانگین بهای واحد (ریال)', 'ارزش موجودی (ریال)',
+        ], $rows, [4, 6, 7]);
+        $filename = 'inventory-balances-' . now()->format('Ymd-His') . '.xlsx';
+        return response($binary, 200, [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            'Content-Disposition' => 'attachment; filename="' . $filename . '"; filename*=UTF-8' . "''" . rawurlencode($filename),
+            'Content-Length' => (string) strlen($binary),
+            'Cache-Control' => 'private, no-store, max-age=0',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
+    }
+
 }

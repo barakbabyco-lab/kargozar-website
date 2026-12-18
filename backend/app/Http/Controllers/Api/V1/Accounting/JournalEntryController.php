@@ -13,6 +13,7 @@ use App\Models\JournalEntry;
 use App\Services\Accounting\BusinessSequenceService;
 use App\Services\Accounting\AccountingPeriodService;
 use App\Services\Accounting\AccountingAccessService;
+use App\Services\Accounting\XlsxWorkbook;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -34,16 +35,237 @@ class JournalEntryController extends Controller
 
     public function index(Request $request, AccountingAccessService $access): JsonResponse
     {
-        $query = JournalEntry::query()
-            ->where('business_id', $request->attributes->get('current_business')->id);
+        $validated = $request->validate([
+            'from_date' => ['nullable', 'date'],
+            'to_date' => ['nullable', 'date', 'after_or_equal:from_date'],
+            'number' => ['nullable', 'integer', 'min:1'],
+            'source_type' => ['nullable', 'string', 'max:64'],
+            'status' => ['nullable', 'in:draft,posted,voided,reversed'],
+            'account_id' => ['nullable', 'integer', 'min:1'],
+            'party_id' => ['nullable', 'integer', 'min:1'],
+            'line_description' => ['nullable', 'string', 'max:500'],
+            'search' => ['nullable', 'string', 'max:255'],
+            'per_page' => ['nullable', 'integer', 'min:1', 'max:100'],
+        ]);
+
+        $businessId = (int) $request->attributes->get('current_business')->id;
+        if (! empty($validated['party_id'])) {
+            abort_unless(BusinessParty::query()->where('business_id', $businessId)->whereKey($validated['party_id'])->exists(), 404);
+        }
+        if (! empty($validated['account_id'])) {
+            abort_unless($access->canAccessAccount($request, (int) $validated['account_id']), 404);
+            abort_unless(BusinessAccount::query()->where('business_id', $businessId)
+                ->whereKey($validated['account_id'])->exists(), 404);
+        }
+
+        $query = JournalEntry::query()->where('business_id', $businessId);
         $access->applyJournalVisibility($query, $request);
+
+        if (! empty($validated['from_date'])) {
+            $query->whereDate('entry_date', '>=', $validated['from_date']);
+        }
+        if (! empty($validated['to_date'])) {
+            $query->whereDate('entry_date', '<=', $validated['to_date']);
+        }
+        if (! empty($validated['number'])) {
+            $query->where('number', $validated['number']);
+        }
+        if (! empty($validated['source_type'])) {
+            $query->where('source_type', $validated['source_type']);
+        }
+        if (! empty($validated['status'])) {
+            $query->where('status', $validated['status']);
+        }
+        if (! empty($validated['search'])) {
+            $term = trim($validated['search']);
+            $query->where(function ($searchQuery) use ($term): void {
+                $searchQuery->where('description', 'like', '%'.$term.'%')
+                    ->orWhere('document_number_2', 'like', '%'.$term.'%')
+                    ->orWhere('document_number_3', 'like', '%'.$term.'%');
+            });
+        }
+        if (! empty($validated['account_id']) || ! empty($validated['party_id']) || ! empty($validated['line_description'])) {
+            $query->whereHas('lines', function ($lineQuery) use ($validated): void {
+                if (! empty($validated['account_id'])) {
+                    $lineQuery->where('business_account_id', $validated['account_id']);
+                }
+                if (! empty($validated['party_id'])) {
+                    $lineQuery->where('party_id', $validated['party_id']);
+                }
+                if (! empty($validated['line_description'])) {
+                    $lineQuery->where('description', 'like', '%'.trim($validated['line_description']).'%');
+                }
+            });
+        }
+
         $rows = $query
-            ->with(['lines.account:id,code,name', 'lines.costCenter:id,code,name', 'lines.project:id,code,name'])
+            ->with(['lines.account:id,code,name', 'lines.party:id,code,name', 'lines.costCenter:id,code,name', 'lines.project:id,code,name'])
             ->orderByDesc('entry_date')
             ->orderByDesc('number')
-            ->paginate(25);
+            ->paginate((int) ($validated['per_page'] ?? 25));
 
         return response()->json(['data' => $rows]);
+    }
+
+    public function accountMatrix(Request $request, AccountingAccessService $access): JsonResponse
+    {
+        $validated = $request->validate([
+            'from_date' => ['required', 'date'],
+            'to_date' => ['required', 'date', 'after_or_equal:from_date'],
+            'account_id' => ['nullable', 'integer', 'min:1'],
+        ]);
+
+        $businessId = (int) $request->attributes->get('current_business')->id;
+        $allowedAccountIds = $access->selectedAccountIds($request);
+        $allowedDocumentIds = $access->selectedDocumentIds($request);
+
+        $query = DB::table('journal_entry_lines as lines')
+            ->join('journal_entries as entries', 'entries.id', '=', 'lines.journal_entry_id')
+            ->join('business_accounts as accounts', 'accounts.id', '=', 'lines.business_account_id')
+            ->where('entries.business_id', $businessId)
+            ->where('entries.status', 'posted')
+            ->where('accounts.business_id', $businessId)
+            ->where('accounts.is_active', true)
+            ->whereDate('entries.entry_date', '>=', $validated['from_date'])
+            ->whereDate('entries.entry_date', '<=', $validated['to_date'])
+            ->when($allowedAccountIds !== null, fn ($q) => $q->whereIn('accounts.id', $allowedAccountIds))
+            ->when($allowedDocumentIds !== null, fn ($q) => $q->whereIn('entries.id', $allowedDocumentIds));
+
+        if (! empty($validated['account_id'])) {
+            abort_unless(BusinessAccount::query()->where('business_id', $businessId)->whereKey($validated['account_id'])->exists(), 404);
+            abort_unless($access->canAccessAccount($request, (int) $validated['account_id']), 404);
+            $query->where('accounts.id', $validated['account_id']);
+        }
+
+        $rows = $query
+            ->select(['accounts.id as account_id', 'accounts.code', 'accounts.name', 'accounts.category'])
+            ->selectRaw("SUBSTR(entries.entry_date, 1, 7) as period")
+            ->selectRaw('COALESCE(SUM(lines.debit), 0) as debit_total')
+            ->selectRaw('COALESCE(SUM(lines.credit), 0) as credit_total')
+            ->groupBy('accounts.id', 'accounts.code', 'accounts.name', 'accounts.category')
+            ->groupByRaw('SUBSTR(entries.entry_date, 1, 7)')
+            ->orderBy('accounts.code')
+            ->orderBy('period')
+            ->get();
+
+        $periods = $rows->pluck('period')->unique()->values();
+        $accounts = $rows->groupBy('account_id')->map(function ($items): array {
+            $first = $items->first();
+            $periods = $items->mapWithKeys(fn ($row): array => [$row->period => [
+                'debit' => number_format((float) $row->debit_total, 2, '.', ''),
+                'credit' => number_format((float) $row->credit_total, 2, '.', ''),
+            ]]);
+
+            return [
+                'account_id' => (int) $first->account_id,
+                'code' => (string) $first->code,
+                'name' => (string) $first->name,
+                'category' => (string) $first->category,
+                'periods' => $periods,
+            ];
+        })->values();
+
+        $chart = $rows->groupBy('period')->map(fn ($items): array => [
+            'period' => (string) $items->first()->period,
+            'debit_total' => number_format((float) $items->sum('debit_total'), 2, '.', ''),
+            'credit_total' => number_format((float) $items->sum('credit_total'), 2, '.', ''),
+        ])->values();
+
+        return response()->json(['data' => [
+            'from_date' => $validated['from_date'],
+            'to_date' => $validated['to_date'],
+            'periods' => $periods,
+            'accounts' => $accounts,
+            'chart' => $chart,
+        ]]);
+    }
+
+    public function journalSummary(Request $request, AccountingAccessService $access): JsonResponse
+    {
+        $validated = $request->validate([
+            'from_date' => ['nullable', 'date'],
+            'to_date' => ['nullable', 'date', 'after_or_equal:from_date'],
+            'group_by' => ['nullable', 'in:source_type,status,month'],
+            'source_type' => ['nullable', 'string', 'max:64'],
+            'status' => ['nullable', 'in:draft,posted,voided,reversed'],
+            'account_id' => ['nullable', 'integer', 'min:1'],
+            'party_id' => ['nullable', 'integer', 'min:1'],
+        ]);
+
+        $businessId = (int) $request->attributes->get('current_business')->id;
+        if (! empty($validated['party_id'])) {
+            abort_unless(BusinessParty::query()->where('business_id', $businessId)->whereKey($validated['party_id'])->exists(), 404);
+        }
+        if (! empty($validated['account_id'])) {
+            abort_unless($access->canAccessAccount($request, (int) $validated['account_id']), 404);
+            abort_unless(BusinessAccount::query()->where('business_id', $businessId)
+                ->whereKey($validated['account_id'])->exists(), 404);
+        }
+
+        $visibleEntries = JournalEntry::query()->where('business_id', $businessId);
+        $access->applyJournalVisibility($visibleEntries, $request);
+
+        $query = DB::table('journal_entries as entries')
+            ->join('journal_entry_lines as lines', 'lines.journal_entry_id', '=', 'entries.id')
+            ->where('entries.business_id', $businessId)
+            ->whereIn('entries.id', $visibleEntries->select('journal_entries.id'));
+
+        if (! empty($validated['from_date'])) {
+            $query->whereDate('entries.entry_date', '>=', $validated['from_date']);
+        }
+        if (! empty($validated['to_date'])) {
+            $query->whereDate('entries.entry_date', '<=', $validated['to_date']);
+        }
+        if (! empty($validated['source_type'])) {
+            $query->where('entries.source_type', $validated['source_type']);
+        }
+        if (! empty($validated['status'])) {
+            $query->where('entries.status', $validated['status']);
+        }
+        if (! empty($validated['account_id'])) {
+            $query->where('lines.business_account_id', $validated['account_id']);
+        }
+        if (! empty($validated['party_id'])) {
+            $query->where('lines.party_id', $validated['party_id']);
+        }
+
+        $groupBy = $validated['group_by'] ?? 'source_type';
+        $groupExpression = match ($groupBy) {
+            'status' => 'entries.status',
+            'month' => "DATE_FORMAT(entries.entry_date, '%Y-%m')",
+            default => 'COALESCE(entries.source_type, \'unknown\')',
+        };
+
+        $groups = (clone $query)
+            ->selectRaw($groupExpression.' as group_key')
+            ->selectRaw('COUNT(DISTINCT entries.id) as document_count')
+            ->selectRaw('COALESCE(SUM(lines.debit), 0) as debit_total')
+            ->selectRaw('COALESCE(SUM(lines.credit), 0) as credit_total')
+            ->groupByRaw($groupExpression)
+            ->orderBy('group_key')
+            ->get()
+            ->map(fn ($row): array => [
+                'key' => (string) $row->group_key,
+                'document_count' => (int) $row->document_count,
+                'debit_total' => number_format((float) $row->debit_total, 2, '.', ''),
+                'credit_total' => number_format((float) $row->credit_total, 2, '.', ''),
+            ]);
+
+        $totals = (clone $query)
+            ->selectRaw('COUNT(DISTINCT entries.id) as document_count')
+            ->selectRaw('COALESCE(SUM(lines.debit), 0) as debit_total')
+            ->selectRaw('COALESCE(SUM(lines.credit), 0) as credit_total')
+            ->first();
+
+        return response()->json(['data' => [
+            'group_by' => $groupBy,
+            'groups' => $groups,
+            'totals' => [
+                'document_count' => (int) ($totals->document_count ?? 0),
+                'debit_total' => number_format((float) ($totals->debit_total ?? 0), 2, '.', ''),
+                'credit_total' => number_format((float) ($totals->credit_total ?? 0), 2, '.', ''),
+            ],
+        ]]);
     }
 
     public function store(Request $request, BusinessSequenceService $sequences, AccountingPeriodService $periods, AccountingAccessService $access): JsonResponse
@@ -224,7 +446,9 @@ class JournalEntryController extends Controller
 
         $base = DB::table('journal_entry_lines as lines')
             ->join('journal_entries as entries', 'entries.id', '=', 'lines.journal_entry_id')
-            ->leftJoin('business_parties as parties', 'parties.id', '=', 'lines.party_id')
+            ->leftJoin('business_parties as parties', function ($join) use ($businessId): void {
+                $join->on('parties.id', '=', 'lines.party_id')->where('parties.business_id', '=', $businessId);
+            })
             ->where('entries.business_id', $businessId)
             ->where('entries.status', 'posted')
             ->where('lines.business_account_id', $account->id);
@@ -457,10 +681,9 @@ class JournalEntryController extends Controller
             ->when($allowedAccountIds !== null, fn ($query) => $query->whereIn('accounts.id', $allowedAccountIds))
             ->when($allowedDocumentIds !== null, fn ($query) => $query->whereIn('entries.id', $allowedDocumentIds))
             ->when($toDate, fn ($query) => $query->whereDate('entries.entry_date', '<=', $toDate))
-            ->select([
-                'accounts.id as account_id',
-                'lines.currency_code',
-            ])
+            ->select(['accounts.id as account_id'])
+            // Normalize legacy NULL currency codes and explicit base-currency codes
+            // before grouping so both generations of journal lines share one balance.
             ->selectRaw('COALESCE(lines.currency_code, ?) as resolved_currency_code', [$baseCurrency])
             ->selectRaw(
                 'COALESCE(SUM(CASE WHEN (? IS NOT NULL AND DATE(entries.entry_date) < ?) THEN CASE WHEN COALESCE(lines.currency_code, ?) = ? THEN COALESCE(lines.foreign_debit, lines.debit) ELSE COALESCE(lines.foreign_debit, 0) END ELSE 0 END), 0) as opening_debit_total',
@@ -478,9 +701,10 @@ class JournalEntryController extends Controller
                 'COALESCE(SUM(CASE WHEN (? IS NULL OR DATE(entries.entry_date) >= ?) THEN CASE WHEN COALESCE(lines.currency_code, ?) = ? THEN COALESCE(lines.foreign_credit, lines.credit) ELSE COALESCE(lines.foreign_credit, 0) END ELSE 0 END), 0) as period_credit_total',
                 [$fromDate, $fromDate, $baseCurrency, $baseCurrency]
             )
-            ->groupBy('accounts.id', 'lines.currency_code')
+            ->groupBy('accounts.id')
+            ->groupByRaw('COALESCE(lines.currency_code, ?)', [$baseCurrency])
             ->orderBy('accounts.id')
-            ->orderBy('lines.currency_code')
+            ->orderBy('resolved_currency_code')
             ->get()
             ->map(function ($row): array {
                 $openingDebit = round((float) $row->opening_debit_total, 2);
@@ -603,6 +827,248 @@ class JournalEntryController extends Controller
                 'settled_total' => number_format($rows->sum(fn (array $row): float => (float) $row['settled_total']), 2, '.', ''),
                 'outstanding_balance' => number_format($rows->sum(fn (array $row): float => (float) $row['outstanding_balance']), 2, '.', ''),
             ],
+        ]);
+    }
+
+    public function exportJournalEntriesXlsx(Request $request, AccountingAccessService $access, XlsxWorkbook $workbook)
+    {
+        $validated = $request->validate([
+            'from_date' => ['nullable', 'date'],
+            'to_date' => ['nullable', 'date', 'after_or_equal:from_date'],
+            'number' => ['nullable', 'integer', 'min:1'],
+            'source_type' => ['nullable', 'string', 'max:64'],
+            'status' => ['nullable', 'in:draft,posted,voided,reversed'],
+            'account_id' => ['nullable', 'integer', 'min:1'],
+            'party_id' => ['nullable', 'integer', 'min:1'],
+            'line_description' => ['nullable', 'string', 'max:500'],
+            'search' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        $businessId = (int) $request->attributes->get('current_business')->id;
+        if (! empty($validated['account_id'])) {
+            abort_unless($access->canAccessAccount($request, (int) $validated['account_id']), 404);
+            abort_unless(BusinessAccount::query()->where('business_id', $businessId)
+                ->whereKey($validated['account_id'])->exists(), 404);
+        }
+
+        $query = JournalEntry::query()->where('business_id', $businessId);
+        $access->applyJournalVisibility($query, $request);
+
+        if (! empty($validated['from_date'])) {
+            $query->whereDate('entry_date', '>=', $validated['from_date']);
+        }
+        if (! empty($validated['to_date'])) {
+            $query->whereDate('entry_date', '<=', $validated['to_date']);
+        }
+        if (! empty($validated['number'])) {
+            $query->where('number', $validated['number']);
+        }
+        if (! empty($validated['source_type'])) {
+            $query->where('source_type', $validated['source_type']);
+        }
+        if (! empty($validated['status'])) {
+            $query->where('status', $validated['status']);
+        }
+        if (! empty($validated['search'])) {
+            $term = trim($validated['search']);
+            $query->where(function ($searchQuery) use ($term): void {
+                $searchQuery->where('description', 'like', '%'.$term.'%')
+                    ->orWhere('document_number_2', 'like', '%'.$term.'%')
+                    ->orWhere('document_number_3', 'like', '%'.$term.'%');
+            });
+        }
+        if (! empty($validated['account_id']) || ! empty($validated['party_id']) || ! empty($validated['line_description'])) {
+            $query->whereHas('lines', function ($lineQuery) use ($validated): void {
+                if (! empty($validated['account_id'])) {
+                    $lineQuery->where('business_account_id', $validated['account_id']);
+                }
+                if (! empty($validated['party_id'])) {
+                    $lineQuery->where('party_id', $validated['party_id']);
+                }
+                if (! empty($validated['line_description'])) {
+                    $lineQuery->where('description', 'like', '%'.trim($validated['line_description']).'%');
+                }
+            });
+        }
+
+        $entries = $query->with('lines.account:id,code,name')
+            ->orderBy('entry_date')->orderBy('number')->get();
+        $rows = [];
+        foreach ($entries as $entry) {
+            foreach ($entry->lines as $line) {
+                $rows[] = [
+                    $entry->entry_date?->toDateString() ?? '',
+                    $entry->number,
+                    $entry->document_number_2 ?? '',
+                    $entry->document_number_3 ?? '',
+                    $entry->status,
+                    $entry->source_type,
+                    $line->account?->code ?? '',
+                    $line->account?->name ?? '',
+                    $entry->description ?? '',
+                    $line->description ?? '',
+                    $line->debit,
+                    $line->credit,
+                ];
+            }
+        }
+
+        return $this->xlsxResponse(
+            $workbook,
+            'اسناد حسابداری',
+            ['تاریخ', 'شماره سند', 'شماره دوم', 'شماره سوم', 'وضعیت', 'منشأ', 'کد حساب', 'عنوان حساب', 'شرح سند', 'شرح ردیف', 'بدهکار', 'بستانکار'],
+            $rows,
+            [10, 11],
+            'journal-entries'
+        );
+    }
+
+    public function exportGeneralLedgerXlsx(Request $request, AccountingAccessService $access, XlsxWorkbook $workbook)
+    {
+        $payload = $this->generalLedger($request, $access)->getData(true);
+        $rows = [];
+        foreach (($payload['data'] ?? []) as $line) {
+            $rows[] = [
+                $line['entry_date'] ?? '',
+                $line['entry_number'] ?? '',
+                $line['description'] ?? '',
+                $line['party_name'] ?? '',
+                $line['debit'] ?? '0',
+                $line['credit'] ?? '0',
+                $line['running_balance'] ?? '0',
+            ];
+        }
+
+        return $this->xlsxResponse($workbook, 'گردش حساب', ['تاریخ', 'شماره سند', 'شرح', 'طرف‌حساب', 'بدهکار', 'بستانکار', 'مانده'], $rows, [4, 5, 6], 'general-ledger');
+    }
+
+    public function exportPartyLedgerXlsx(Request $request, AccountingAccessService $access, XlsxWorkbook $workbook)
+    {
+        $payload = $this->partyLedger($request, $access)->getData(true);
+        $rows = [];
+        foreach (($payload['data'] ?? []) as $line) {
+            $rows[] = [
+                $line['entry_date'] ?? '',
+                $line['entry_number'] ?? '',
+                $line['party_code'] ?? '',
+                $line['party_name'] ?? '',
+                $line['account_code'] ?? '',
+                $line['account_name'] ?? '',
+                $line['description'] ?? '',
+                $line['debit'] ?? '0',
+                $line['credit'] ?? '0',
+                $line['running_balance'] ?? '0',
+            ];
+        }
+
+        return $this->xlsxResponse($workbook, 'گردش طرف حساب', ['تاریخ', 'شماره سند', 'کد تفصیلی', 'طرف‌حساب', 'کد حساب', 'عنوان حساب', 'شرح', 'بدهکار', 'بستانکار', 'مانده'], $rows, [7, 8, 9], 'party-ledger');
+    }
+
+    public function exportPartyBalancesXlsx(Request $request, AccountingAccessService $access, XlsxWorkbook $workbook)
+    {
+        $payload = $this->partyBalances($request, $access)->getData(true);
+        $rows = [];
+        foreach (($payload['data'] ?? []) as $line) {
+            $rows[] = [
+                $line['code'] ?? '',
+                $line['name'] ?? '',
+                $line['invoiced_total'] ?? '0',
+                $line['opening_balance_total'] ?? '0',
+                $line['opening_balance_settled_total'] ?? '0',
+                $line['settled_total'] ?? '0',
+                $line['outstanding_balance'] ?? '0',
+            ];
+        }
+
+        $type = $request->query('type', 'receivable') === 'payable' ? 'payables' : 'receivables';
+        $title = $type === 'payables' ? 'مانده بدهکاران' : 'مانده بستانکاران';
+
+        return $this->xlsxResponse($workbook, $title, ['کد طرف‌حساب', 'نام طرف‌حساب', 'جمع فاکتورها', 'مانده افتتاحیه', 'تسویه افتتاحیه', 'جمع پرداخت/دریافت', 'مانده باز'], $rows, [2, 3, 4, 5, 6], $type);
+    }
+
+    public function exportReconciliationXlsx(Request $request, AccountingAccessService $access, XlsxWorkbook $workbook)
+    {
+        $payload = $this->reconciliation($request, $access)->getData(true);
+        $data = $payload['data'] ?? [];
+        $rows = [];
+        foreach (['receivables' => 'دریافتنی‌ها', 'payables' => 'پرداختنی‌ها'] as $key => $label) {
+            $item = $data[$key] ?? [];
+            $rows[] = [
+                $label,
+                $item['subledger_balance'] ?? '0',
+                $item['general_ledger_balance'] ?? '0',
+                $item['difference'] ?? '0',
+                ! empty($item['is_reconciled']) ? 'تطبیق‌شده' : 'دارای اختلاف',
+            ];
+        }
+
+        return $this->xlsxResponse($workbook, 'مغایرت‌گیری', ['سرفصل', 'مانده تفصیلی', 'مانده کل', 'اختلاف', 'وضعیت'], $rows, [1, 2, 3], 'account-reconciliation');
+    }
+
+    private function xlsxResponse(XlsxWorkbook $workbook, string $sheetName, array $headers, array $rows, array $numericColumns, string $prefix)
+    {
+        $binary = $workbook->make($sheetName, $headers, $rows, $numericColumns);
+        $filename = $prefix . '-' . now()->format('Ymd-His') . '.xlsx';
+
+        return response($binary, 200, [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            'Content-Disposition' => 'attachment; filename="' . $filename . '"; filename*=UTF-8' . "''" . rawurlencode($filename),
+            'Content-Length' => (string) strlen($binary),
+            'Cache-Control' => 'private, no-store, max-age=0',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
+    }
+
+    public function exportTrialBalanceXlsx(Request $request, AccountingAccessService $access, XlsxWorkbook $workbook)
+    {
+        $payload = $this->trialBalance($request, $access)->getData(true);
+        $headers = ['کد حساب', 'عنوان حساب', 'گروه', 'ارز', 'مانده اول بدهکار', 'مانده اول بستانکار', 'گردش بدهکار', 'گردش بستانکار', 'مانده پایان بدهکار', 'مانده پایان بستانکار'];
+        $categoryNames = ['asset' => 'دارایی', 'liability' => 'بدهی', 'equity' => 'حقوق مالکانه', 'revenue' => 'درآمد', 'expense' => 'هزینه'];
+        $rows = [];
+
+        foreach (($payload['data'] ?? []) as $account) {
+            $category = $categoryNames[$account['category'] ?? ''] ?? ($account['category'] ?? '');
+            $rows[] = [
+                $account['code'] ?? '',
+                $account['name'] ?? '',
+                $category,
+                $payload['summary']['base_currency'] ?? 'IRR',
+                $account['opening_debit_total'] ?? '0',
+                $account['opening_credit_total'] ?? '0',
+                $account['period_debit_total'] ?? '0',
+                $account['period_credit_total'] ?? '0',
+                $account['closing_debit_balance'] ?? '0',
+                $account['closing_credit_balance'] ?? '0',
+            ];
+
+            foreach (($account['currency_balances'] ?? []) as $currency) {
+                if (($currency['currency_code'] ?? null) === ($payload['summary']['base_currency'] ?? 'IRR')) {
+                    continue;
+                }
+                $rows[] = [
+                    $account['code'] ?? '',
+                    $account['name'] ?? '',
+                    $category . ' - گردش ارزی',
+                    $currency['currency_code'] ?? '',
+                    $currency['opening_debit_total'] ?? '0',
+                    $currency['opening_credit_total'] ?? '0',
+                    $currency['period_debit_total'] ?? '0',
+                    $currency['period_credit_total'] ?? '0',
+                    $currency['closing_debit_balance'] ?? '0',
+                    $currency['closing_credit_balance'] ?? '0',
+                ];
+            }
+        }
+
+        $binary = $workbook->make('تراز آزمایشی', $headers, $rows, [4, 5, 6, 7, 8, 9]);
+        $filename = 'trial-balance-' . now()->format('Ymd-His') . '.xlsx';
+
+        return response($binary, 200, [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            'Content-Disposition' => 'attachment; filename="' . $filename . '"; filename*=UTF-8\'\'' . rawurlencode($filename),
+            'Content-Length' => (string) strlen($binary),
+            'Cache-Control' => 'private, no-store, max-age=0',
+            'X-Content-Type-Options' => 'nosniff',
         ]);
     }
 

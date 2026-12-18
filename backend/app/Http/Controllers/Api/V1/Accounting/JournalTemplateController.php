@@ -6,23 +6,28 @@ use App\Http\Controllers\Controller;
 use App\Models\AccountingJournalTemplate;
 use App\Models\BusinessAccount;
 use App\Models\BusinessParty;
+use App\Services\Accounting\AccountingAccessService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 class JournalTemplateController extends Controller
 {
-    public function index(Request $request): JsonResponse
+    public function index(Request $request, AccountingAccessService $access): JsonResponse
     {
         $rows = AccountingJournalTemplate::query()
             ->where('business_id', $request->attributes->get('current_business')->id)
             ->orderBy('name')
-            ->get();
+            ->get()
+            ->filter(fn (AccountingJournalTemplate $template): bool => collect($template->lines ?? [])->every(
+                fn (array $line): bool => $access->canAccessAccount($request, (int) ($line['account_id'] ?? 0))
+            ))
+            ->values();
 
         return response()->json(['data' => $rows]);
     }
 
-    public function store(Request $request): JsonResponse
+    public function store(Request $request, AccountingAccessService $access): JsonResponse
     {
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:120'],
@@ -39,6 +44,11 @@ class JournalTemplateController extends Controller
 
         $businessId = (int) $request->attributes->get('current_business')->id;
         $accountIds = collect($validated['lines'])->pluck('account_id')->unique()->values();
+        foreach ($accountIds as $accountId) {
+            if (! $access->canAccessAccount($request, (int) $accountId)) {
+                return response()->json(['error' => ['code' => 'ACCOUNT_ACCESS_FORBIDDEN', 'message' => 'الگو شامل حسابی خارج از محدوده دسترسی شماست.']], 403);
+            }
+        }
         $accounts = BusinessAccount::query()
             ->where('business_id', $businessId)->where('is_active', true)->where('allow_posting', true)
             ->whereIn('id', $accountIds)->count();
@@ -85,11 +95,16 @@ class JournalTemplateController extends Controller
         return response()->json(['data' => $template], 201);
     }
 
-    public function destroy(Request $request, int $template): JsonResponse
+    public function destroy(Request $request, int $template, AccountingAccessService $access): JsonResponse
     {
         $record = AccountingJournalTemplate::query()
             ->where('business_id', $request->attributes->get('current_business')->id)
             ->findOrFail($template);
+        foreach (collect($record->lines ?? []) as $line) {
+            if (! $access->canAccessAccount($request, (int) ($line['account_id'] ?? 0))) {
+                return response()->json(['error' => ['code' => 'ACCOUNT_ACCESS_FORBIDDEN', 'message' => 'الگو شامل حسابی خارج از محدوده دسترسی شماست.']], 403);
+            }
+        }
         $record->delete();
 
         return response()->json(['data' => ['id' => $record->id, 'deleted' => true]]);

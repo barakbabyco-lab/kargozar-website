@@ -58,6 +58,41 @@ class AccountingInventoryTest extends TestCase
         return [$business, $first, $second, $item];
     }
 
+    public function test_inventory_document_register_can_be_downloaded_as_a_native_xlsx_workbook(): void
+    {
+        $owner = Customer::create(['mobile' => '09121114009', 'status' => 'active']);
+        [$business, $warehouse, $destination, $item] = $this->setupBusiness($owner);
+        $token = $owner->createToken('inventory-xlsx-test')->plainTextToken;
+        $headers = ['X-Business-Id' => (string) $business->id];
+        $documentId = (int) DB::table('inventory_documents')->insertGetId([
+            'business_id' => $business->id,
+            'number' => 1,
+            'type' => 'receipt',
+            'warehouse_id' => $warehouse->id,
+            'document_date' => '2026-12-17',
+            'status' => 'posted',
+            'description' => 'رسید آزمون انبار',
+            'posted_at' => now(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        DB::table('inventory_document_lines')->insert([
+            'inventory_document_id' => $documentId,
+            'item_id' => $item->id,
+            'item_name' => $item->name,
+            'quantity' => '4.000',
+            'unit_cost' => '2500.00',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $export = $this->withToken($token)->withHeaders($headers)
+            ->get('/api/v1/accounting/inventory-documents/export.xlsx')->assertOk();
+        $this->assertSame("PK\x03\x04", substr($export->getContent(), 0, 4));
+        $this->assertStringContainsString('کالای آزمایشی', $export->getContent());
+        $this->assertStringContainsString('10000', $export->getContent());
+    }
+
     public function test_receipt_updates_stock_only_after_posting_and_issue_cannot_make_stock_negative(): void
     {
         $owner = Customer::create(['mobile' => '09121114001', 'status' => 'active']);
@@ -371,6 +406,51 @@ class AccountingInventoryTest extends TestCase
             ->assertJsonPath('data.total_out', '0.000')
             ->assertJsonPath('data.closing_quantity', '7.000');
         $this->assertCount(0, $period->json('data.movements'));
+    }
+
+
+    public function test_inventory_balances_can_be_downloaded_as_a_native_xlsx_workbook(): void
+    {
+        $owner = Customer::create(['mobile' => '09121114019', 'status' => 'active']);
+        [$business, $warehouse, $destination, $item] = $this->setupBusiness($owner);
+        $token = $owner->createToken('inventory-balances-xlsx-test')->plainTextToken;
+        $headers = ['X-Business-Id' => (string) $business->id];
+
+        DB::table('inventory_balances')->insert([
+            'business_id' => $business->id,
+            'warehouse_id' => $warehouse->id,
+            'item_id' => $item->id,
+            'quantity' => '4.000',
+            'average_unit_cost' => '2500.00',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $export = $this->withToken($token)->withHeaders($headers)
+            ->get('/api/v1/accounting/inventory-balances/export.xlsx')->assertOk();
+        $this->assertSame("PK\x03\x04", substr($export->getContent(), 0, 4));
+        $this->assertStringContainsString('کالای آزمایشی', $export->getContent());
+        $this->assertStringContainsString('10000', $export->getContent());
+    }
+
+
+    public function test_item_and_warehouse_master_data_can_be_downloaded_as_native_xlsx_workbooks(): void
+    {
+        $owner = Customer::create(['mobile' => '09121114029', 'status' => 'active']);
+        [$business, $warehouse, $destination, $item] = $this->setupBusiness($owner);
+        $token = $owner->createToken('master-data-xlsx-test')->plainTextToken;
+        $headers = ['X-Business-Id' => (string) $business->id];
+
+        $items = $this->withToken($token)->withHeaders($headers)
+            ->get('/api/v1/accounting/items/export.xlsx')->assertOk();
+        $this->assertSame("PK\x03\x04", substr($items->getContent(), 0, 4));
+        $this->assertStringContainsString('کالای آزمایشی', $items->getContent());
+
+        $warehouses = $this->withToken($token)->withHeaders($headers)
+            ->get('/api/v1/accounting/warehouses/export.xlsx')->assertOk();
+        $this->assertSame("PK\x03\x04", substr($warehouses->getContent(), 0, 4));
+        $this->assertStringContainsString('انبار مرکزی', $warehouses->getContent());
+        $this->assertStringContainsString('انبار شعبه', $warehouses->getContent());
     }
 
 }

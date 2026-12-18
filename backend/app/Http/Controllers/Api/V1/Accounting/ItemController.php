@@ -11,6 +11,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
+use App\Services\Accounting\XlsxWorkbook;
 
 class ItemController extends Controller
 {
@@ -109,4 +110,20 @@ class ItemController extends Controller
             ->where('business_id', $request->attributes->get('current_business')->id)
             ->findOrFail($id);
     }
+    public function exportXlsx(Request $request, XlsxWorkbook $workbook)
+    {
+        $businessId = (int) $request->attributes->get('current_business')->id;
+        $records = BusinessItem::query()->where('business_id', $businessId)->orderBy('code')->get();
+        $rows = $records->map(fn (BusinessItem $item): array => [$item->code, $item->name, $item->type === 'goods' ? 'کالا' : 'خدمت', $item->unit ?? '', $item->sale_price === null ? '' : (float) $item->sale_price, $item->purchase_price === null ? '' : (float) $item->purchase_price, $item->is_active ? 'فعال' : 'غیرفعال', $item->description ?? ''])->all();
+        $binary = $workbook->make('فهرست کالاها و خدمات', ['کد کالا/خدمت', 'عنوان', 'نوع', 'واحد', 'قیمت فروش (ریال)', 'قیمت خرید (ریال)', 'وضعیت', 'شرح'], $rows, []);
+        $filename = 'items-' . now()->format('Ymd-His') . '.xlsx';
+        return response($binary, 200, [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            'Content-Disposition' => 'attachment; filename="' . $filename . '"; filename*=UTF-8' . "''" . rawurlencode($filename),
+            'Content-Length' => (string) strlen($binary),
+            'Cache-Control' => 'private, no-store, max-age=0',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
+    }
+
 }

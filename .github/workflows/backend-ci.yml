@@ -2,7 +2,7 @@ name: Test Kargozar Laravel backend
 
 on:
   push:
-    branches: [main, feature/accounting-web-mvp]
+    branches: [main, feature/accounting-web-mvp, accounting-completion-phase-1, rebuild/accounting-dark-workspace-sync-main]
     paths:
       - "backend/**"
       - ".github/workflows/backend-ci.yml"
@@ -63,13 +63,23 @@ jobs:
           console.log('Jalali conversion round-trip and invalid-date checks passed.');
           JS
 
+      - name: Set up Node.js for the accounting frontend build
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22.14"
+
+      - name: Build accounting frontend assets
+        run: |
+          npm install --ignore-scripts --no-audit --no-fund
+          npm run build
+
       - name: Set up PHP and Composer
         uses: shivammathur/setup-php@v2
         with:
           php-version: "8.3"
           tools: composer:v2
           coverage: none
-          extensions: ctype, curl, dom, fileinfo, filter, gd, hash, mbstring, openssl, pcre, pdo, session, tokenizer, xml, pdo_sqlite
+          extensions: ctype, curl, dom, fileinfo, filter, gd, hash, mbstring, openssl, pcre, pdo, session, tokenizer, xml, zip, pdo_sqlite
 
       - name: Install PHP dependencies
         run: composer install --no-interaction --prefer-dist --no-progress
@@ -110,7 +120,7 @@ jobs:
     runs-on: ubuntu-latest
     services:
       mysql:
-        image: mariadb:10.11
+        image: mysql:8.0
         env:
           MYSQL_ROOT_PASSWORD: root
           MYSQL_DATABASE: kargozar_test
@@ -142,7 +152,7 @@ jobs:
       - name: Prepare application key
         run: cp .env.example .env && php artisan key:generate
 
-      - name: Verify MariaDB 10.11 migrations and seed data
+      - name: Verify MySQL 8 migrations and seed data
         env:
           DB_CONNECTION: mysql
           DB_HOST: 127.0.0.1

@@ -8,6 +8,7 @@ use App\Models\PurchaseInvoice;
 use App\Models\SalesInvoice;
 use App\Services\Accounting\BusinessSequenceService;
 use App\Services\Accounting\PartyOpeningBalanceService;
+use App\Services\Accounting\XlsxWorkbook;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -292,4 +293,20 @@ class PartyController extends Controller
             ->where('business_id', $request->attributes->get('current_business')->id)
             ->findOrFail($id);
     }
+    public function exportXlsx(Request $request, XlsxWorkbook $workbook)
+    {
+        $businessId = (int) $request->attributes->get('current_business')->id;
+        $records = BusinessParty::query()->where('business_id', $businessId)->with('parent:id,code,name')->orderBy('code')->get();
+        $rows = $records->map(fn (BusinessParty $party): array => [$party->code, $party->name, ['customer' => 'مشتری', 'supplier' => 'تأمین‌کننده', 'both' => 'مشتری و تأمین‌کننده', 'other' => 'سایر'][$party->type] ?? $party->type, $party->parent?->code ?? '', $party->parent?->name ?? '', $party->mobile ?? '', $party->phone ?? '', $party->email ?? '', $party->address ?? '', (float) $party->opening_balance, $party->opening_balance_side === 'debit' ? 'بدهکار' : ($party->opening_balance_side === 'credit' ? 'بستانکار' : '')])->all();
+        $binary = $workbook->make('فهرست اشخاص و طرف‌حساب‌ها', ['کد شخص', 'نام شخص / شرکت', 'نوع', 'کد بالادستی', 'نام بالادستی', 'موبایل', 'تلفن', 'ایمیل', 'نشانی', 'مانده افتتاحیه (ریال)', 'ماهیت مانده'], $rows, []);
+        $filename = 'parties-' . now()->format('Ymd-His') . '.xlsx';
+        return response($binary, 200, [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            'Content-Disposition' => 'attachment; filename="' . $filename . '"; filename*=UTF-8' . "''" . rawurlencode($filename),
+            'Content-Length' => (string) strlen($binary),
+            'Cache-Control' => 'private, no-store, max-age=0',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
+    }
+
 }

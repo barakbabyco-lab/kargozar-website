@@ -26,6 +26,11 @@ class JournalEntryLine extends Model
         return $this->belongsTo(BusinessProject::class, 'project_id');
     }
 
+    public function party(): BelongsTo
+    {
+        return $this->belongsTo(BusinessParty::class, 'party_id');
+    }
+
     public function account(): BelongsTo
     {
         return $this->belongsTo(BusinessAccount::class, 'business_account_id');

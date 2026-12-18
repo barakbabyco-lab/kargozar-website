@@ -101,11 +101,53 @@ class AccountingAccessService
         }
     }
 
+    /**
+     * Restrict operational source records by the journal entry they generated.
+     * Draft source records remain visible when no journal exists; document-only
+     * restrictions require a linked journal entry selected by the manager.
+     */
+    public function applySourceJournalVisibility(Builder $query, Request $request, array $sourceTypes): void
+    {
+        $table = $query->getModel()->getTable();
+        $key = $query->getModel()->getQualifiedKeyName();
+        $documentIds = $this->selectedDocumentIds($request);
+        $accountIds = $this->selectedAccountIds($request);
+
+        if ($documentIds !== null) {
+            $query->whereExists(function (QueryBuilder $entries) use ($table, $key, $sourceTypes, $documentIds): void {
+                $entries->selectRaw('1')->from('journal_entries')
+                    ->whereColumn('journal_entries.source_id', $key)
+                    ->whereIn('journal_entries.source_type', $sourceTypes)
+                    ->whereIn('journal_entries.id', $documentIds);
+            });
+        }
+
+        if ($accountIds !== null) {
+            $query->whereNotExists(function (QueryBuilder $entries) use ($table, $key, $sourceTypes, $accountIds): void {
+                $entries->selectRaw('1')->from('journal_entries')
+                    ->whereColumn('journal_entries.source_id', $key)
+                    ->whereIn('journal_entries.source_type', $sourceTypes)
+                    ->whereExists(function (QueryBuilder $lines) use ($accountIds): void {
+                        $lines->selectRaw('1')->from('journal_entry_lines')
+                            ->whereColumn('journal_entry_lines.journal_entry_id', 'journal_entries.id')
+                            ->whereNotIn('journal_entry_lines.business_account_id', $accountIds);
+                    });
+            });
+        }
+    }
+
     public function applyAccountVisibility(Builder|QueryBuilder $query, Request $request, string $qualifiedId = 'id'): void
     {
         $accountIds = $this->selectedAccountIds($request);
         if ($accountIds !== null) {
             $query->whereIn($qualifiedId, $accountIds);
         }
+    }
+
+    public function canAccessInventoryLedger(Request $request): bool
+    {
+        return $this->canAccessAccount($request, (int) DB::table('business_accounts')
+            ->where('business_id', $request->attributes->get('current_business')->id)
+            ->where('code', '1200')->value('id'));
     }
 }
