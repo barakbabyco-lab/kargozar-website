@@ -110,14 +110,7 @@ class AttendanceSpreadsheetReader
             $relations = $this->xml($zip->getFromName('xl/_rels/workbook.xml.rels'));
             $sheetNodes = $workbook->xpath('//*[local-name()="sheet"]') ?: [];
             $firstSheet = $sheetNodes[0] ?? null;
-            $relationshipId = '';
-            if ($firstSheet) {
-                foreach ($firstSheet->getNamespaces(true) as $namespaceUri) {
-                    foreach ($firstSheet->attributes($namespaceUri) as $attributeName => $attributeValue) {
-                        if ($attributeName === 'id') $relationshipId = (string) $attributeValue;
-                    }
-                }
-            }
+            $relationshipId = $firstSheet ? (string) ($firstSheet->attributes($relationshipNamespace)['id'] ?? '') : '';
             $target = null;
             foreach ($relations->xpath('//*[local-name()="Relationship"]') ?: [] as $relation) {
                 if ((string) $relation['Id'] === $relationshipId) $target = (string) $relation['Target'];
@@ -130,23 +123,22 @@ class AttendanceSpreadsheetReader
             $sharedXml = $zip->getFromName('xl/sharedStrings.xml');
             if ($sharedXml !== false) {
                 $sharedRoot = $this->xml($sharedXml);
-                foreach ($sharedRoot->children($mainNamespace)->si as $item) {
-                    $sharedText = (string) $item->children($mainNamespace)->t;
-                    $shared[] = $sharedText !== '' ? $sharedText : $this->allText($item, $mainNamespace);
+                foreach ($sharedRoot->xpath('//*[local-name()="si"]') ?: [] as $item) {
+                    $shared[] = $this->allText($item, $mainNamespace);
                 }
             }
             $rows = [];
-            foreach ($sheet->children($mainNamespace)->sheetData->children($mainNamespace)->row as $rowNode) {
+            foreach ($sheet->xpath('//*[local-name()="sheetData"]/*[local-name()="row"]') ?: [] as $rowNode) {
                 $cells = [];
-                foreach ($rowNode->children($mainNamespace)->c as $cell) {
-                    $cellMain = $cell->children($mainNamespace);
+                foreach ($rowNode->xpath('./*[local-name()="c"]') ?: [] as $cell) {
                     $reference = (string) $cell['r'];
                     preg_match('/^[A-Z]+/', $reference, $match);
                     $column = $this->columnIndex($match[0] ?? 'A');
                     $type = (string) $cell['t'];
-                    $value = (string) ($cellMain->v ?? '');
+                    $valueNodes = $cell->xpath('./*[local-name()="v"]') ?: [];
+                    $value = isset($valueNodes[0]) ? (string) $valueNodes[0] : '';
                     if ($type === 's') $value = $shared[(int) $value] ?? '';
-                    elseif ($type === 'inlineStr') $value = $this->allText($cellMain->is, $mainNamespace);
+                    elseif ($type === 'inlineStr') $value = $this->allText($cell, $mainNamespace);
                     $cells[$column] = $value;
                 }
                 if ($cells) {
