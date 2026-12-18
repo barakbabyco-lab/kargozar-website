@@ -76,9 +76,11 @@ class PayrollEmployeeItemAssignmentTest extends TestCase
     public function test_assignment_cannot_reference_another_business_payroll_item(): void
     {
         [$businessA, $tokenA] = $this->context('09125550402');
-        [$businessB, $tokenB] = $this->context('09125550403');
+        $owner = Customer::where('mobile', '09125550402')->firstOrFail();
+        $businessB = Business::create(['owner_customer_id' => $owner->id, 'display_name' => 'Second Payroll Business', 'status' => 'active']);
+        BusinessMembership::create(['business_id' => $businessB->id, 'customer_id' => $owner->id, 'role' => 'owner', 'status' => 'active', 'joined_at' => now()]);
         $employeeId = $this->employee($tokenA, $businessA->id);
-        $foreignItemId = $this->item($tokenB, $businessB->id, 'آیتم کسب‌وکار دیگر');
+        $foreignItemId = $this->item($tokenA, $businessB->id, 'آیتم کسب‌وکار دیگر');
 
         $this->withToken($tokenA)->withHeaders(['X-Business-Id' => (string) $businessA->id])
             ->postJson("/api/v1/payroll/employees/{$employeeId}/item-assignments", [
