@@ -71,7 +71,9 @@ class WorkRecordController extends Controller
                 'created_by_customer_id' => $request->user()->getAuthIdentifier(),
             ]);
         } catch (\Illuminate\Database\QueryException $exception) {
-            if (str_contains($exception->getMessage(), 'pay_attendance_employee_day_unique')) {
+            $duplicate = PayrollAttendanceRecord::query()->where('business_id', $businessId)
+                ->where('employee_id', $data['employee_id'])->whereDate('work_date', $data['work_date'])->exists();
+            if ($duplicate) {
                 return response()->json(['error' => ['code' => 'ATTENDANCE_DAY_EXISTS', 'message' => 'برای این پرسنل در این تاریخ قبلاً رکورد کارکرد ثبت شده است.']], 409);
             }
             throw $exception;
@@ -132,7 +134,9 @@ class WorkRecordController extends Controller
                 'status' => 'draft', 'created_by_customer_id' => $request->user()->getAuthIdentifier(),
             ]);
         } catch (\Illuminate\Database\QueryException $exception) {
-            if (str_contains($exception->getMessage(), 'pay_production_source_unique')) {
+            $duplicate = !empty($data['source_reference']) && PayrollProductionRecord::query()
+                ->where('business_id', $businessId)->where('source_reference', $data['source_reference'])->exists();
+            if ($duplicate) {
                 return response()->json(['error' => ['code' => 'PRODUCTION_SOURCE_EXISTS', 'message' => 'این رکورد منبع قبلاً وارد شده است.']], 409);
             }
             throw $exception;
