@@ -94,6 +94,19 @@ class EmployeeItemAssignmentController extends Controller
                 ->where('employee_id', $record->id)->lockForUpdate()->findOrFail($assignment);
             if ($current->status !== 'draft') return ['conflict' => true];
 
+            if ($current->calculation_source === 'formula_reference') {
+                $formula = PayrollItemFormulaVersion::query()
+                    ->where('business_id', $record->business_id)
+                    ->where('payroll_item_id', $current->payroll_item_id)
+                    ->where('status', 'approved')
+                    ->whereKey($current->formula_version_id)
+                    ->first();
+                if (!$formula || $formula->effective_from->gt($current->effective_until ?? '9999-12-31')
+                    || ($formula->effective_until && $formula->effective_until->lt($current->effective_from))) {
+                    return ['formula_invalid' => true];
+                }
+            }
+
             $overlap = PayrollEmployeeItemAssignment::query()->where('business_id', $record->business_id)
                 ->where('employee_id', $record->id)->where('payroll_item_id', $current->payroll_item_id)
                 ->where('status', 'approved')->whereDate('effective_from', '<=', $current->effective_until ?? '9999-12-31')
@@ -110,6 +123,7 @@ class EmployeeItemAssignmentController extends Controller
             return ['data' => $current->refresh()->load(['payrollItem', 'employeeTerm'])];
         });
         if (isset($result['conflict'])) return response()->json(['error' => ['code' => 'ASSIGNMENT_NOT_DRAFT', 'message' => 'فقط تخصیص پیش‌نویس قابل تأیید است.']], 409);
+        if (isset($result['formula_invalid'])) return response()->json(['error' => ['code' => 'APPROVED_FORMULA_REQUIRED', 'message' => 'نسخه فرمول باید تأییدشده و دارای بازه اعتبار سازگار باشد.']], 422);
         if (isset($result['overlap'])) return response()->json(['error' => ['code' => 'ASSIGNMENT_DATE_OVERLAP', 'message' => 'برای همین آیتم، بازه اعتبار با تخصیص تأییدشده دیگری هم‌پوشانی دارد.']], 422);
         return response()->json(['data' => $result['data']]);
     }
