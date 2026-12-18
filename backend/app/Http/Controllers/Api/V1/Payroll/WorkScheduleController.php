@@ -47,8 +47,8 @@ class WorkScheduleController extends Controller
             return $this->invalid(['employee_id' => ['پرسنل متعلق به این کسب‌وکار نیست.']]);
         }
         $allowedDays = ['1','2','3','4','5','6','7'];
-        if (array_diff(array_keys($data['weekly_rules']), $allowedDays)) {
-            return $this->invalid(['weekly_rules' => ['کلید روزهای هفته باید از ۱ تا ۷ باشد.']]);
+        if (array_diff(array_keys($data['weekly_rules']), $allowedDays) || array_diff($allowedDays, array_keys($data['weekly_rules']))) {
+            return $this->invalid(['weekly_rules' => ['برای هر هفت روز هفته، از کلید ۱ تا ۷، وضعیت روز کاری و دقایق آن را مشخص کنید.']]);
         }
         $schedule = PayrollWorkSchedule::create([
             ...$data, 'business_id' => $businessId, 'status' => 'draft',
