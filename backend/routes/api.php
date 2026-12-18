@@ -36,6 +36,7 @@ use App\Http\Controllers\Api\V1\Payroll\EmployeeTermController;
 use App\Http\Controllers\Api\V1\Payroll\EmployeeItemAssignmentController;
 use App\Http\Controllers\Api\V1\Payroll\PayrollRunController;
 use App\Http\Controllers\Api\V1\Payroll\WorkRecordController;
+use App\Http\Controllers\Api\V1\Payroll\WorkScheduleController;
 use App\Http\Controllers\Api\V1\Payroll\AttendanceImportController;
 use Illuminate\Support\Facades\Route;
 
@@ -102,7 +103,8 @@ Route::prefix('v1')->group(function (): void {
             Route::post('periods/{period}/calculate', [PayrollRunController::class, 'calculate']);
             Route::get('work-schedules', [WorkScheduleController::class, 'index']);
             Route::post('work-schedules', [WorkScheduleController::class, 'store']);
-            Route::post('work-schedules/{schedule}/approve', [WorkScheduleController::class, 'approve']);\n            Route::get('attendance', [WorkRecordController::class, 'attendance']);
+            Route::post('work-schedules/{schedule}/approve', [WorkScheduleController::class, 'approve']);
+            Route::get('attendance', [WorkRecordController::class, 'attendance']);
             Route::post('attendance', [WorkRecordController::class, 'storeAttendance']);
             Route::post('attendance-imports/preview', [AttendanceImportController::class, 'preview']);
             Route::post('attendance-imports/{batch}/commit', [AttendanceImportController::class, 'commit']);
