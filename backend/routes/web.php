@@ -9,7 +9,9 @@ Route::get('/', function () {
 });
 
 Route::view('/accounting/login', 'accounting.login')->name('accounting.login');
-Route::view('/accounting', 'accounting.app')->name('accounting.app');
+Route::view('/accounting', 'accounting.workspace-v2')->name('accounting.app');
+Route::view('/accounting/legacy', 'accounting.app')->name('accounting.legacy');
+Route::view('/accounting/workspace-v2-preview', 'accounting.workspace-v2')->name('accounting.workspace-v2.preview');
 
 Route::get('/sitemap.xml', [ServiceSeoController::class, 'sitemap'])->name('seo.sitemap');
 

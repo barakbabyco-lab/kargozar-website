@@ -33,7 +33,7 @@ try {
     $codeBackup = $backupDir.'/accounting-source-before-'.$stamp.'.zip';
     $zip = new ZipArchive();
     if ($zip->open($codeBackup, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) throw new RuntimeException('Could not create the source-code backup.');
-    $backupPaths = ['app/Http','app/Models','app/Services','bootstrap/app.php','config/database.php','config/services.php','database/migrations','resources/views/accounting','routes/api.php'];
+    $backupPaths = ['app/Http','app/Models','app/Services','bootstrap/app.php','config/database.php','config/services.php','database/migrations','resources/views/accounting','routes/api.php','routes/web.php'];
     foreach ($backupPaths as $relative) {
         $full = $app.'/'.$relative;
         if (is_file($full)) $zip->addFile($full, $relative);
@@ -97,7 +97,7 @@ try {
         if ($name === false || str_starts_with($name, '/') || preg_match('~(^|/)\.\.(/|$)~', $name)) {
             $sourceZip->close(); throw new RuntimeException('The source archive contains an unsafe path.');
         }
-        if (! preg_match('~^(app/|bootstrap/$|bootstrap/app\.php$|config/$|config/(database|services)\.php$|database/$|database/migrations/|resources/$|resources/views/$|resources/views/accounting/|routes/$|routes/api\.php$)~', $name)) {
+        if (! preg_match('~^(app/|bootstrap/$|bootstrap/app\.php$|config/$|config/(database|services)\.php$|database/$|database/migrations/|resources/$|resources/views/$|resources/views/accounting/|routes/$|routes/(api|web)\.php$)~', $name)) {
             $sourceZip->close(); throw new RuntimeException('The source archive contains an unexpected path.');
         }
     }
@@ -136,6 +136,20 @@ try {
         '2026_12_16_000018_create_accounting_multi_currency_tables.php',
         '2026_12_16_000019_add_currency_fields_to_accounting_invoices.php',
         '2026_12_16_000020_add_multi_currency_treasury_and_fx_accounts.php',
+        '2026_12_17_000001_create_business_fx_revaluations_table.php',
+        '2026_12_17_000002_add_monetary_classification_to_business_accounts.php',
+        '2026_12_18_000001_create_accounting_journal_descriptions_table.php',
+        '2026_12_17_000001_create_accounting_v2_foundation_tables.php',
+        '2026_12_17_000002_create_accounting_v2_sequences_table.php',
+        '2026_12_17_000003_create_accounting_v2_purchase_tables.php',
+        '2026_12_17_000004_create_accounting_v2_chart_and_journals.php',
+        '2026_12_17_000005_create_accounting_v2_inventory_tables.php',
+        '2026_12_17_000006_create_accounting_v2_cash_tables.php',
+        '2026_12_17_000007_create_accounting_v2_inventory_adjustments.php',
+        '2026_12_17_000008_create_accounting_v2_checks.php',
+        '2026_12_17_000008_create_accounting_v2_periods.php',
+        '2026_12_17_000009_create_accounting_v2_inventory_transfers.php',
+        '2026_12_17_000010_create_accounting_v2_cheques.php',
     ];
     $migrationOutput = [];
     foreach ($migrationFiles as $migration) {
@@ -152,10 +166,38 @@ try {
         'business_cash_accounts','treasury_documents','treasury_allocations','business_accounting_periods','business_cheques',
         'business_cost_centers','business_projects','accounting_journal_templates','journal_entry_attachments',
         'business_currencies','business_exchange_rates',
+        'accounting_v2_parties',
+        'accounting_v2_items',
+        'accounting_v2_sales_invoices',
+        'accounting_v2_sales_invoice_lines',
+        'accounting_v2_payment_terms',
+        'accounting_v2_sequences',
+        'accounting_v2_purchase_invoices',
+        'accounting_v2_purchase_invoice_lines',
+        'accounting_v2_purchase_payment_terms',
+        'accounting_v2_accounts',
+        'accounting_v2_journal_entries',
+        'accounting_v2_journal_lines',
+        'accounting_v2_warehouses',
+        'accounting_v2_inventory_balances',
+        'accounting_v2_stock_movements',
+        'accounting_v2_cash_accounts',
+        'accounting_v2_cash_transactions',
+        'accounting_v2_inventory_adjustments',
+        'accounting_v2_inventory_adjustment_lines',
+        'accounting_v2_checks',
+        'accounting_v2_periods',
+        'accounting_v2_inventory_transfers',
+        'accounting_v2_inventory_transfer_lines',
+        'accounting_v2_cheques',
+        'accounting_v2_cheque_events',
+        'business_fx_revaluations',
+        'accounting_journal_descriptions',
     ];
     $missing = [];
     foreach ($requiredTables as $table) if (! Illuminate\Support\Facades\Schema::hasTable($table)) $missing[] = $table;
     $requiredColumns = [
+        'business_accounts' => ['monetary_classification'],
         'business_parties' => ['parent_id'],
         'journal_entries' => ['document_number_2', 'document_number_3'],
         'journal_entry_lines' => ['cost_center_id', 'project_id', 'currency_code', 'exchange_rate', 'foreign_debit', 'foreign_credit'],
@@ -182,6 +224,33 @@ try {
         'business_cash_accounts','treasury_documents','treasury_allocations','business_accounting_periods',
         'business_cheques','business_cost_centers','business_projects','accounting_journal_templates',
         'journal_entry_attachments','business_currencies','business_exchange_rates',
+        'accounting_v2_parties',
+        'accounting_v2_items',
+        'accounting_v2_sales_invoices',
+        'accounting_v2_sales_invoice_lines',
+        'accounting_v2_payment_terms',
+        'accounting_v2_sequences',
+        'accounting_v2_purchase_invoices',
+        'accounting_v2_purchase_invoice_lines',
+        'accounting_v2_purchase_payment_terms',
+        'accounting_v2_accounts',
+        'accounting_v2_journal_entries',
+        'accounting_v2_journal_lines',
+        'accounting_v2_warehouses',
+        'accounting_v2_inventory_balances',
+        'accounting_v2_stock_movements',
+        'accounting_v2_cash_accounts',
+        'accounting_v2_cash_transactions',
+        'accounting_v2_inventory_adjustments',
+        'accounting_v2_inventory_adjustment_lines',
+        'accounting_v2_checks',
+        'accounting_v2_periods',
+        'accounting_v2_inventory_transfers',
+        'accounting_v2_inventory_transfer_lines',
+        'accounting_v2_cheques',
+        'accounting_v2_cheque_events',
+        'business_fx_revaluations',
+        'accounting_journal_descriptions',
     ];
     $wrongEngines = [];
     foreach ($requiredInnoDbTables as $table) {

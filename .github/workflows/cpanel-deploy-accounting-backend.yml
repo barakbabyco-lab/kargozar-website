@@ -14,6 +14,7 @@ on:
       - 'backend/database/migrations/**'
       - 'backend/resources/views/accounting/**'
       - 'backend/routes/api.php'
+      - 'backend/routes/web.php'
 
 permissions:
   contents: read
@@ -38,6 +39,9 @@ jobs:
           cp -a backend/database/migrations "$stage/database/migrations"
           cp -a backend/resources/views/accounting "$stage/resources/views/accounting"
           cp -a backend/routes/api.php "$stage/routes/api.php"
+          cp -a backend/routes/web.php "$stage/routes/web.php"
+          test -f "$stage/resources/views/accounting/workspace-v2.blade.php"
+          grep -q "accounting.workspace-v2" "$stage/routes/web.php"
           test -f "$stage/app/Http/Controllers/Api/V1/BusinessWorkspaceController.php"
           test -f "$stage/app/Http/Controllers/Api/V1/Accounting/AccountingPeriodController.php"
           test -f "$stage/app/Http/Controllers/Api/V1/Accounting/AccountingAccessController.php"
@@ -54,6 +58,8 @@ jobs:
           grep -q '2026_12_16_000020_add_multi_currency_treasury_and_fx_accounts.php' backend/deploy/accounting_deploy_runner.php
           grep -q 'business_currencies' backend/deploy/accounting_deploy_runner.php
           grep -q 'journal_entry_attachments' backend/deploy/accounting_deploy_runner.php
+          grep -q '2026_12_18_000001_create_accounting_journal_descriptions_table.php' backend/deploy/accounting_deploy_runner.php
+          grep -q '2026_12_17_000010_create_accounting_v2_cheques.php' backend/deploy/accounting_deploy_runner.php
           (cd "$stage" && zip -qr "$RUNNER_TEMP/kargozar-accounting-source.zip" .)
           unzip -t "$RUNNER_TEMP/kargozar-accounting-source.zip"
           sha256sum "$RUNNER_TEMP/kargozar-accounting-source.zip"
