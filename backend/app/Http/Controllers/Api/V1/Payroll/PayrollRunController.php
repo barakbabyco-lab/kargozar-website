@@ -241,7 +241,7 @@ class PayrollRunController extends Controller
                             'id' => $formula->id, 'version' => $formula->version, 'expression' => $formula->expression,
                             'variables' => $formula->variables, 'inputs' => $inputs, 'result' => $amount,
                         ];
-                    } else {
+                    } elseif ($assignment->calculation_source === 'manual_amount') {
                         $amount = (int) ($assignment->amount ?? 0);
                     }
                     if ($amount < 0) {
