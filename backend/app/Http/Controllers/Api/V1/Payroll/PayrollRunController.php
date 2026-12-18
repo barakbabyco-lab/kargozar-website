@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Api\V1\Payroll;
 
 use App\Http\Controllers\Controller;
 use App\Models\PayrollEmployee;
+use App\Models\PayrollAttendanceRecord;
+use App\Models\PayrollProductionRecord;
 use App\Models\PayrollEmployeeItemAssignment;
 use App\Models\PayrollEmployeeTerm;
 use App\Models\PayrollPeriod;
@@ -75,16 +77,77 @@ class PayrollRunController extends Controller
                     ->orderByDesc('effective_from')->first();
                 if (!$term) { $warnings[] = ['employee_id' => $employee->id, 'code' => 'MISSING_APPROVED_TERM']; continue; }
 
+                $attendance = PayrollAttendanceRecord::query()->where('business_id', $businessId)
+                    ->where('employee_id', $employee->id)->where('status', 'approved')
+                    ->whereBetween('work_date', [$lockedPeriod->starts_on, $lockedPeriod->ends_on])
+                    ->selectRaw('COALESCE(SUM(scheduled_minutes),0) as scheduled_minutes')
+                    ->selectRaw('COALESCE(SUM(worked_minutes),0) as worked_minutes')
+                    ->selectRaw('COALESCE(SUM(overtime_minutes),0) as overtime_minutes')
+                    ->selectRaw('COALESCE(SUM(late_minutes),0) as late_minutes')
+                    ->selectRaw('COALESCE(SUM(early_leave_minutes),0) as early_leave_minutes')
+                    ->selectRaw('COALESCE(SUM(absence_minutes),0) as absence_minutes')
+                    ->selectRaw('COALESCE(SUM(paid_leave_minutes),0) as paid_leave_minutes')
+                    ->selectRaw('COALESCE(SUM(unpaid_leave_minutes),0) as unpaid_leave_minutes')
+                    ->selectRaw('COALESCE(SUM(arduous_minutes),0) as arduous_minutes')->first();
+                $production = PayrollProductionRecord::query()->where('business_id', $businessId)
+                    ->where('employee_id', $employee->id)->where('status', 'approved')
+                    ->whereBetween('work_date', [$lockedPeriod->starts_on, $lockedPeriod->ends_on])
+                    ->selectRaw('COALESCE(SUM(accepted_quantity),0) as piece_quantity')
+                    ->selectRaw('COALESCE(SUM(calculated_amount),0) as production_amount')->first();
+                $workInputs = [
+                    'scheduled_minutes' => (float) ($attendance->scheduled_minutes ?? 0),
+                    'regular_minutes' => (float) ($attendance->worked_minutes ?? 0),
+                    'worked_minutes' => (float) ($attendance->worked_minutes ?? 0),
+                    'overtime_minutes' => (float) ($attendance->overtime_minutes ?? 0),
+                    'late_minutes' => (float) ($attendance->late_minutes ?? 0),
+                    'early_leave_minutes' => (float) ($attendance->early_leave_minutes ?? 0),
+                    'absence_minutes' => (float) ($attendance->absence_minutes ?? 0),
+                    'paid_leave_minutes' => (float) ($attendance->paid_leave_minutes ?? 0),
+                    'unpaid_leave_minutes' => (float) ($attendance->unpaid_leave_minutes ?? 0),
+                    'arduous_minutes' => (float) ($attendance->arduous_minutes ?? 0),
+                    'piece_quantity' => (float) ($production->piece_quantity ?? 0),
+                    'production_amount' => (float) ($production->production_amount ?? 0),
+                    'commission_base' => (float) ($production->production_amount ?? 0),
+                ];
+
                 $employeeHasLine = false;
                 if ($term->wage_basis === 'monthly' && $term->base_salary !== null) {
                     $amount = (int) $term->base_salary;
                     $this->line($businessId, $run, $employee->id, 'earning', 'BASE', 'حقوق پایه ماهانه', $amount, [
                         'term_id' => $term->id, 'wage_basis' => $term->wage_basis, 'base_salary' => $term->base_salary,
                         'effective_from' => $term->effective_from?->toDateString(), 'effective_until' => $term->effective_until?->toDateString(),
+                        'approved_work_inputs' => $workInputs,
                     ]);
                     $earnings += $amount;
                     $employeeHasLine = true;
-                } elseif (in_array($term->wage_basis, ['daily', 'hourly', 'piece', 'commission'], true)) {
+                    if (($workInputs['overtime_minutes'] ?? 0) > 0) {
+                        if ($term->standard_minutes_monthly && $term->standard_minutes_monthly > 0 && $term->overtime_multiplier !== null) {
+                            $overtimeAmount = (int) round(((float) $term->base_salary / (int) $term->standard_minutes_monthly)
+                                * (float) $workInputs['overtime_minutes'] * (float) $term->overtime_multiplier);
+                            $this->line($businessId, $run, $employee->id, 'earning', 'OVERTIME', 'اضافه‌کاری بر اساس کارکرد تأییدشده', $overtimeAmount, [
+                                'term_id' => $term->id, 'base_salary' => $term->base_salary,
+                                'standard_minutes_monthly' => $term->standard_minutes_monthly,
+                                'overtime_multiplier' => $term->overtime_multiplier,
+                                'attendance' => $workInputs,
+                            ]);
+                            $earnings += $overtimeAmount;
+                        } else {
+                            $warnings[] = ['employee_id' => $employee->id, 'code' => 'OVERTIME_CONFIGURATION_REQUIRED'];
+                        }
+                    }
+                } elseif ($term->wage_basis === 'piece') {
+                    if (($workInputs['production_amount'] ?? 0) > 0) {
+                        $pieceAmount = (int) $workInputs['production_amount'];
+                        $this->line($businessId, $run, $employee->id, 'earning', 'PIECE', 'دستمزد کارمزدی بر اساس تولید تأییدشده', $pieceAmount, [
+                            'term_id' => $term->id, 'production' => $workInputs,
+                        ]);
+                        $earnings += $pieceAmount;
+                        $employeeHasLine = true;
+                    } else {
+                        $warnings[] = ['employee_id' => $employee->id, 'code' => 'APPROVED_PRODUCTION_INPUT_REQUIRED'];
+                        continue;
+                    }
+                } elseif (in_array($term->wage_basis, ['daily', 'hourly', 'commission'], true)) {
                     $warnings[] = ['employee_id' => $employee->id, 'code' => 'ATTENDANCE_OR_PRODUCTION_INPUT_REQUIRED', 'wage_basis' => $term->wage_basis];
                     continue;
                 } else {
@@ -105,8 +168,26 @@ class PayrollRunController extends Controller
                         'default_quantity' => $assignment->default_quantity, 'item_type' => $assignment->payrollItem?->item_type,
                     ];
                     if ($assignment->calculation_source === 'unit_rate') {
-                        $warnings[] = ['employee_id' => $employee->id, 'assignment_id' => $assignment->id, 'code' => 'PRODUCTION_OR_ATTENDANCE_QUANTITY_REQUIRED'];
-                        continue;
+                        $itemCode = $assignment->payrollItem?->item_code;
+                        $quantityQuery = PayrollProductionRecord::query()->where('business_id', $businessId)
+                            ->where('employee_id', $employee->id)->where('status', 'approved')
+                            ->whereBetween('work_date', [$lockedPeriod->starts_on, $lockedPeriod->ends_on]);
+                        if (!$itemCode) {
+                            $warnings[] = ['employee_id' => $employee->id, 'assignment_id' => $assignment->id, 'code' => 'PRODUCTION_ITEM_CODE_REQUIRED'];
+                            continue;
+                        }
+                        $quantityQuery->where(function ($query) use ($itemCode): void {
+                            $query->where('product_code', $itemCode)->orWhere('operation_code', $itemCode);
+                        });
+                        $quantity = (float) $quantityQuery->sum('accepted_quantity');
+                        if ($quantity <= 0) {
+                            $warnings[] = ['employee_id' => $employee->id, 'assignment_id' => $assignment->id, 'code' => 'MATCHING_APPROVED_PRODUCTION_QUANTITY_REQUIRED'];
+                            continue;
+                        }
+                        $amount = (int) round($quantity * (int) $assignment->unit_rate);
+                        $calculationSnapshot['production_quantity'] = $quantity;
+                        $calculationSnapshot['matched_item_code'] = $itemCode;
+                        $calculationSnapshot['result'] = $amount;
                     }
                     if ($assignment->calculation_source === 'formula_reference') {
                         $formula = $assignment->formulaVersion;
@@ -121,6 +202,7 @@ class PayrollRunController extends Controller
                             'amount' => (float) ($assignment->amount ?? 0),
                             'unit_rate' => (float) ($assignment->unit_rate ?? 0),
                             'default_quantity' => (float) ($assignment->default_quantity ?? 0),
+                            ...$workInputs,
                         ];
                         $inputs = [];
                         $missing = [];
