@@ -41,6 +41,14 @@ class PayrollWorkInputCalculationTest extends TestCase
         $attendanceId = (int) $attendance->json('data.id');
         $this->withToken($token)->withHeaders($headers)->postJson("/api/v1/payroll/attendance/{$attendanceId}/approve")->assertOk();
 
+        $unpaidDay = $this->withToken($token)->withHeaders($headers)->postJson('/api/v1/payroll/attendance', [
+            'employee_id' => $employeeId, 'work_date' => '2027-01-11',
+            'scheduled_minutes' => 480, 'worked_minutes' => 400, 'absence_minutes' => 40,
+            'unpaid_leave_minutes' => 40, 'override_reason' => 'ثبت غیبت و مرخصی بدون حقوق',
+        ])->assertCreated();
+        $unpaidDayId = (int) $unpaidDay->json('data.id');
+        $this->withToken($token)->withHeaders($headers)->postJson("/api/v1/payroll/attendance/{$unpaidDayId}/approve")->assertOk();
+
         $period = $this->withToken($token)->withHeaders($headers)->postJson('/api/v1/payroll/periods', [
             'year' => 1405, 'month' => 10, 'starts_on' => '2027-01-01', 'ends_on' => '2027-01-31',
         ])->assertCreated();
@@ -48,9 +56,13 @@ class PayrollWorkInputCalculationTest extends TestCase
 
         $run = $this->withToken($token)->withHeaders($headers)->postJson("/api/v1/payroll/periods/{$periodId}/calculate")
             ->assertOk()->assertJsonPath('data.total_earnings', 4884000)
-            ->assertJsonCount(2, 'data.lines');
+            ->assertJsonPath('data.total_deductions', 40000)
+            ->assertJsonPath('data.total_net', 4844000)
+            ->assertJsonCount(3, 'data.lines');
         $overtimeLine = collect($run->json('data.lines'))->firstWhere('item_code', 'OVERTIME');
         $this->assertSame(84000, (int) $overtimeLine['line_amount']);
         $this->assertSame(120.0, (float) $overtimeLine['source_snapshot']['attendance']['overtime_minutes']);
+        $unpaidLine = collect($run->json('data.lines'))->firstWhere('item_code', 'UNPAID_TIME');
+        $this->assertSame(40000, (int) $unpaidLine['line_amount']);
     }
 }
