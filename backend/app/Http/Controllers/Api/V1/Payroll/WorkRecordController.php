@@ -32,7 +32,7 @@ class WorkRecordController extends Controller
         $validator = Validator::make($request->all(), [
             'employee_id' => ['required', 'integer'],
             'work_date' => ['required', 'date'],
-            'scheduled_minutes' => ['required', 'integer', 'min:0', 'max:1440'],
+            'scheduled_minutes' => ['sometimes', 'integer', 'min:0', 'max:1440'],
             'worked_minutes' => ['required', 'integer', 'min:0', 'max:1440'],
             'overtime_minutes' => ['sometimes', 'integer', 'min:0', 'max:1440'],
             'late_minutes' => ['sometimes', 'integer', 'min:0', 'max:1440'],
@@ -53,6 +53,22 @@ class WorkRecordController extends Controller
         $data = $validator->validated();
         if (!PayrollEmployee::query()->where('business_id', $businessId)->whereKey($data['employee_id'])->exists()) {
             return $this->invalid(['employee_id' => ['پرسنل متعلق به این کسب‌وکار نیست.']]);
+        }
+        $day = (string) Carbon::parse($data['work_date'])->dayOfWeekIso;
+        $schedule = PayrollWorkSchedule::query()->where('business_id', $businessId)
+            ->where('employee_id', $data['employee_id'])->where('status', 'approved')
+            ->whereDate('effective_from', '<=', $data['work_date'])
+            ->where(fn ($q) => $q->whereNull('effective_until')->orWhereDate('effective_until', '>=', $data['work_date']))
+            ->orderByDesc('effective_from')->first();
+        if (!array_key_exists('scheduled_minutes', $data)) {
+            if (!$schedule || !isset($schedule->weekly_rules[$day])) {
+                return $this->invalid(['scheduled_minutes' => ['برای این روز برنامه کاری تأییدشده وجود ندارد؛ دقایق موظفی باید از برنامه معتبر تأمین شود.']]);
+            }
+            $data['scheduled_minutes'] = (int) $schedule->weekly_rules[$day]['minutes'];
+        } elseif ($schedule && isset($schedule->weekly_rules[$day])
+            && (int) $data['scheduled_minutes'] !== (int) $schedule->weekly_rules[$day]['minutes']
+            && empty($data['override_reason'])) {
+            return $this->invalid(['override_reason' => ['تغییر دقایق موظفی نسبت به برنامه مصوب نیازمند ذکر علت است.']]);
         }
         $allocated = (int) ($data['worked_minutes'] ?? 0) + (int) ($data['absence_minutes'] ?? 0)
             + (int) ($data['paid_leave_minutes'] ?? 0) + (int) ($data['unpaid_leave_minutes'] ?? 0);
