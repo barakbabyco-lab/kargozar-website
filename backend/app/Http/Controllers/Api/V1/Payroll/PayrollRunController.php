@@ -152,15 +152,13 @@ class PayrollRunController extends Controller
                         }
                     }
                 } elseif ($term->wage_basis === 'piece') {
-                    if (($workInputs['production_amount'] ?? 0) > 0) {
-                        $pieceAmount = (int) $workInputs['production_amount'];
-                        $this->line($businessId, $run, $employee->id, 'earning', 'PIECE', 'دستمزد کارمزدی بر اساس تولید تأییدشده', $pieceAmount, [
-                            'term_id' => $term->id, 'production' => $workInputs,
-                        ]);
-                        $earnings += $pieceAmount;
-                        $employeeHasLine = true;
-                    } else {
-                        $warnings[] = ['employee_id' => $employee->id, 'code' => 'APPROVED_PRODUCTION_INPUT_REQUIRED'];
+                    $hasPieceRate = PayrollEmployeeItemAssignment::query()->where('business_id', $businessId)
+                        ->where('employee_id', $employee->id)->where('status', 'approved')
+                        ->where('calculation_source', 'unit_rate')->whereDate('effective_from', '<=', $lockedPeriod->ends_on)
+                        ->where(fn ($q) => $q->whereNull('effective_until')->orWhereDate('effective_until', '>=', $lockedPeriod->starts_on))
+                        ->exists();
+                    if (!$hasPieceRate) {
+                        $warnings[] = ['employee_id' => $employee->id, 'code' => 'APPROVED_PIECE_RATE_ASSIGNMENT_REQUIRED'];
                         continue;
                     }
                 } elseif (in_array($term->wage_basis, ['daily', 'hourly', 'commission'], true)) {
