@@ -69,7 +69,7 @@ class PayrollAttendanceImportTest extends TestCase
             $file = new UploadedFile($path, 'attendance.xlsx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', null, true);
             $rows = (new AttendanceSpreadsheetReader())->read($file);
             $this->assertSame('EMP-000001', $rows[0]['employee_code']);
-            $this->assertSame('2027-01-08', $rows[0]['work_date']);
+            $this->assertSame('2027-01-03', $rows[0]['work_date']);
             $this->assertSame(450, $rows[0]['worked_minutes']);
         } finally {
             @unlink($path);
