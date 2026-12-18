@@ -14,6 +14,7 @@ on:
       - 'backend/database/migrations/**'
       - 'backend/resources/views/accounting/**'
       - 'backend/routes/api.php'
+      - 'backend/routes/web.php'
 
 permissions:
   contents: read
@@ -37,7 +38,7 @@ jobs:
           cp -a backend/config/database.php backend/config/services.php "$stage/config/"
           cp -a backend/database/migrations "$stage/database/migrations"
           cp -a backend/resources/views/accounting "$stage/resources/views/accounting"
-          cp -a backend/routes/api.php "$stage/routes/api.php"
+          cp -a backend/routes/api.php backend/routes/web.php "$stage/routes/"
           test -f "$stage/app/Http/Controllers/Api/V1/BusinessWorkspaceController.php"
           test -f "$stage/app/Http/Controllers/Api/V1/Accounting/AccountingPeriodController.php"
           test -f "$stage/app/Http/Controllers/Api/V1/Accounting/AccountingAccessController.php"
