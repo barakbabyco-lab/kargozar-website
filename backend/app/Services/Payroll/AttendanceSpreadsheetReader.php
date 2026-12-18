@@ -1,9 +1,9 @@
 <?php
 
-namespace App\\Services\\Payroll;
+namespace App\Services\Payroll;
 
-use Carbon\\Carbon;
-use Illuminate\\Http\\UploadedFile;
+use Carbon\Carbon;
+use Illuminate\Http\UploadedFile;
 use RuntimeException;
 use SimpleXMLElement;
 use ZipArchive;
@@ -60,7 +60,7 @@ class AttendanceSpreadsheetReader
                 if ($field === 'work_date') $value = $this->normalizeDate($value);
                 elseif ($field !== 'employee_code') {
                     $value = str_replace([',', '٬', '،'], '', $value);
-                    if (!preg_match('/^\\d+$/', $value)) throw new RuntimeException('مقدار عددی نامعتبر در ردیف ' . ($index + 2) . '، ستون ' . $field . '.');
+                    if (!preg_match('/^\d+$/', $value)) throw new RuntimeException('مقدار عددی نامعتبر در ردیف ' . ($index + 2) . '، ستون ' . $field . '.');
                     $value = (int) $value;
                 }
                 $row[$field] = $value;
@@ -80,8 +80,8 @@ class AttendanceSpreadsheetReader
         $handle = fopen($path, 'rb');
         if (!$handle) throw new RuntimeException('فایل CSV قابل خواندن نیست.');
         $rows = [];
-        while (($row = fgetcsv($handle, 0, ',', '"', '\\')) !== false) {
-            if (isset($row[0])) $row[0] = preg_replace('/^\\xEF\\xBB\\xBF/', '', (string) $row[0]);
+        while (($row = fgetcsv($handle, 0, ',', '"', '\')) !== false) {
+            if (isset($row[0])) $row[0] = preg_replace('/^\xEF\xBB\xBF/', '', (string) $row[0]);
             $rows[] = $row;
             if (count($rows) > 2001) break;
         }
@@ -176,12 +176,12 @@ class AttendanceSpreadsheetReader
 
     private function normalizeDate(string $value): string
     {
-        if (preg_match('/^\\d+(?:\\.0+)?$/', $value)) {
+        if (preg_match('/^\d+(?:\.0+)?$/', $value)) {
             $serial = (int) $value;
             if ($serial < 1 || $serial > 100000) throw new RuntimeException('شماره سریال تاریخ اکسل معتبر نیست.');
             return Carbon::create(1899, 12, 30)->addDays($serial)->toDateString();
         }
         try { return Carbon::parse($value)->toDateString(); }
-        catch (\\Throwable) { throw new RuntimeException('تاریخ نامعتبر است: ' . $value); }
+        catch (\Throwable) { throw new RuntimeException('تاریخ نامعتبر است: ' . $value); }
     }
 }
