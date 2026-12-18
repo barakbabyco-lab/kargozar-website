@@ -98,6 +98,53 @@ class PayrollItemController extends Controller
         return response()->json(['data' => $formula], 201);
     }
 
+    public function previewFormula(Request $request, int $item, int $formula): JsonResponse
+    {
+        $record = $this->findItem($request, $item);
+        $version = $record->formulaVersions()->where('business_id', $record->business_id)->findOrFail($formula);
+        $data = $request->validate(['values' => ['required', 'array', 'max:50']]);
+        try {
+            $result = app(PayrollFormulaEvaluator::class)->evaluate(
+                $version->expression,
+                $version->variables ?? [],
+                $data['values']
+            );
+        } catch (InvalidArgumentException $exception) {
+            return $this->invalid(['values' => [$exception->getMessage()]]);
+        }
+        return response()->json(['data' => ['formula_id' => $version->id, 'version' => $version->version, 'result' => $result]]);
+    }
+
+    public function approveFormula(Request $request, int $item, int $formula): JsonResponse
+    {
+        $record = $this->findItem($request, $item);
+        $version = DB::transaction(function () use ($request, $record, $formula) {
+            DB::table('payroll_items')->where('id', $record->id)->lockForUpdate()->first();
+            $candidate = PayrollItemFormulaVersion::query()
+                ->where('business_id', $record->business_id)
+                ->where('payroll_item_id', $record->id)
+                ->lockForUpdate()->findOrFail($formula);
+            if ($candidate->status !== 'draft') abort(409, 'فقط فرمول پیش‌نویس قابل تأیید است.');
+            $overlap = PayrollItemFormulaVersion::query()
+                ->where('business_id', $record->business_id)
+                ->where('payroll_item_id', $record->id)
+                ->where('status', 'approved')
+                ->whereDate('effective_from', '<=', $candidate->effective_until ?? '9999-12-31')
+                ->where(fn ($q) => $q->whereNull('effective_until')->orWhereDate('effective_until', '>=', $candidate->effective_from))
+                ->exists();
+            if ($overlap) abort(409, 'بازه اعتبار این فرمول با نسخه تأییدشده دیگری هم‌پوشانی دارد.');
+            $sample = array_fill_keys($candidate->variables ?? [], 1);
+            try {
+                app(PayrollFormulaEvaluator::class)->evaluate($candidate->expression, $candidate->variables ?? [], $sample);
+            } catch (InvalidArgumentException $exception) {
+                abort(422, $exception->getMessage());
+            }
+            $candidate->update(['status' => 'approved']);
+            return $candidate->fresh();
+        });
+        return response()->json(['data' => $version]);
+    }
+
     private function findItem(Request $request, int $id): PayrollItem
     {
         return PayrollItem::query()->where('business_id', $request->attributes->get('current_business')->id)->findOrFail($id);
