@@ -31,6 +31,7 @@ use App\Http\Controllers\Api\V1\Staff\StaffCatalogController;
 use App\Http\Controllers\Api\V1\Staff\StaffServiceRequestController;
 use App\Http\Controllers\Api\V1\Payroll\EmployeeController;
 use App\Http\Controllers\Api\V1\Payroll\PersonnelOrderController;
+use App\Http\Controllers\Api\V1\Payroll\PayrollItemController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->group(function (): void {
