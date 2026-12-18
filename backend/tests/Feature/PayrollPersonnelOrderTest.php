@@ -56,6 +56,7 @@ class PayrollPersonnelOrderTest extends TestCase
         $employee = $this->withToken($tokenA)->withHeaders(['X-Business-Id' => (string) $businessA->id])
             ->postJson('/api/v1/payroll/employees', ['first_name' => 'علی', 'last_name' => 'رضایی'])
             ->assertCreated();
+        $this->app['auth']->forgetGuards();
         $this->withToken($tokenB)->withHeaders(['X-Business-Id' => (string) $businessB->id])
             ->postJson('/api/v1/payroll/personnel-orders', [
                 'employee_id' => $employee->json('data.id'),
