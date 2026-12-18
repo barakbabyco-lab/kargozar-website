@@ -61,6 +61,9 @@ class WorkScheduleController extends Controller
     {
         $businessId = (int) $request->attributes->get('current_business')->id;
         $result = DB::transaction(function () use ($request, $businessId, $schedule) {
+            $employeeId = PayrollWorkSchedule::query()->where('business_id', $businessId)->whereKey($schedule)->value('employee_id');
+            if (!$employeeId) abort(404);
+            PayrollEmployee::query()->where('business_id', $businessId)->whereKey($employeeId)->lockForUpdate()->firstOrFail();
             $row = PayrollWorkSchedule::query()->where('business_id', $businessId)
                 ->lockForUpdate()->findOrFail($schedule);
             if ($row->status !== 'draft') return ['conflict' => true];
