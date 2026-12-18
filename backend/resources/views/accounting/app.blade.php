@@ -101,6 +101,57 @@ table{min-width:680px}th,td{padding:12px 13px;font-size:11px}th{background:#f7f5
 .master-editor-group .field-address,.master-editor-group .field-description{grid-column:1/-1}
 .master-editor-code-note{display:flex;align-items:center;gap:8px;padding:9px 11px;background:#f7f3fa;border:1px dashed #d9cce5;border-radius:7px;color:#62536f;font-size:10px;margin-bottom:12px}
 
+
+/* Approved dark aubergine workspace theme; print templates remain independent. */
+:root{
+ --ink:#fff;--muted:#c5b8d0;--line:#594568;--bg:#1b1025;--panel:#2b1b38;
+ --soft-red:#451c2b;--soft-purple:#3b2850;--shadow:0 8px 26px rgba(0,0,0,.22);
+}
+html,body{background:var(--bg);color:#fff}
+.top,.sidebar{background:#241330;color:#fff;border-color:var(--line)}
+.top{box-shadow:0 2px 14px rgba(0,0,0,.22)}
+.brand b,.heading h1,.section h2,.accounting-dialog-head h2{color:#fff}
+.brand small,.side-title,.side-bottom,.crumb,.heading p,.section p,.stat small,
+.empty span,.muted,.status,.pagination{color:var(--muted)}
+.side-bottom{border-color:var(--line)}
+.menu button{color:#eee6f4}
+.menu button .ico{background:#3b2850;color:#fff}
+.menu button.active,.menu button:hover{background:#49305d;color:#fff}
+.menu button.active .ico{background:var(--red);color:#fff}
+.business-select,.secondary,.pagination button,.row-actions button,
+.search,.field input,.field select,.field textarea,.jalali-date{
+ background:#342342;color:#fff;border-color:var(--line)
+}
+.logout,.danger{background:#451c2b;color:#ffb8bf;border-color:#873744}
+.primary{background:var(--red);color:#fff}
+.section,.stat,.table-wrap,.accounting-dialog,.accounting-dialog-head{
+ background:var(--panel);color:#fff;border-color:var(--line);box-shadow:var(--shadow)
+}
+.section h2{border-color:var(--line)}
+.empty,.invoice-line-tools,.master-editor-group,.master-editor-code-note,
+.accounting-dialog-summary div,.invoice-total{
+ background:#342342;color:#fff;border-color:var(--line)
+}
+th{background:#3b2949;color:#fff}
+td{color:#f4edf8;border-color:var(--line)}
+tbody tr:hover td{background:#3a2948}
+.field label{color:#eee6f4}
+.field input[readonly]{background:#261832;color:#c5b8d0}
+.invoice-total strong,.invoice-total.grand strong{color:#fff}
+.invoice-total.grand{background:#452d59;border-color:#70558a}
+.document-number-note{background:#452d59;color:#fff}
+.accounting-dialog-backdrop{background:rgba(8,3,13,.78)}
+.accounting-dialog-head{border-color:var(--line)}
+.accounting-dialog-head p,.accounting-dialog-summary small{color:var(--muted)}
+.accounting-dialog-summary strong{color:#fff}
+.accounting-dialog-close{background:#342342;color:#ffb8bf;border-color:var(--line)}
+.master-editor-group h3{color:#fff}
+.master-editor-group>p{color:var(--muted)}
+.notice{background:#44351d;border-color:#79602b;color:#ffe1a3}
+.field input:focus,.field select:focus,.field textarea:focus,.search:focus,.jalali-date:focus{
+ border-color:#a47ac5;box-shadow:0 0 0 3px rgba(164,122,197,.18)
+}
+
 </style>
 </head>
 <body>
