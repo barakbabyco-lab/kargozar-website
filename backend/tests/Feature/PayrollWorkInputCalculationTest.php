@@ -53,6 +53,7 @@ class PayrollWorkInputCalculationTest extends TestCase
         $productionId = (int) $production->json('data.id');
         $this->withToken($token)->withHeaders($headers)->postJson("/api/v1/payroll/production-records/{$productionId}/approve")->assertOk();
 
+        // An unrelated product's accepted quantity must not leak into this item's piece-rate total.
         $unrelatedProduction = $this->withToken($token)->withHeaders($headers)->postJson('/api/v1/payroll/production-records', [
             'employee_id' => $employeeId, 'work_date' => '2027-01-13',
             'product_code' => 'UNRELATED-ITEM', 'product_title' => 'محصول نامرتبط',
