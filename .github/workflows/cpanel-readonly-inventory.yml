@@ -1,6 +1,10 @@
 name: cPanel Read-only Host Inventory
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/cpanel-readonly-inventory.yml'
   workflow_dispatch:
 
 permissions:
