@@ -14,7 +14,7 @@ Formula expressions are stored as versioned domain-specific-language definitions
 
 ## Explicitly not implemented yet
 - Activation/approval workflow for formula versions and overlap validation.
-- Employee-specific salary components and effective-dated employment terms.
+- Employee-specific payroll item assignments and component-specific amount/formula bindings.
 - Attendance import, work schedules, overtime and leave calculations.
 - Payroll periods, calculation snapshots, recalculation controls and payslips.
 - Current-year Iranian insurance/tax parameter tables and statutory exports.
