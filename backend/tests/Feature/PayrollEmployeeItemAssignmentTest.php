@@ -29,6 +29,7 @@ class PayrollEmployeeItemAssignmentTest extends TestCase
 
     private function item(string $token, int $businessId, string $title): int
     {
+        $this->app['auth']->forgetGuards();
         return (int) $this->withToken($token)->withHeaders(['X-Business-Id' => (string) $businessId])
             ->postJson('/api/v1/payroll/items', ['title' => $title, 'item_type' => 'earning', 'calculation_method' => 'fixed'])
             ->assertCreated()->json('data.id');
