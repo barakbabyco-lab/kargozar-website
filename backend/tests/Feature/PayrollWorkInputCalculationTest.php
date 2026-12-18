@@ -12,6 +12,57 @@ class PayrollWorkInputCalculationTest extends TestCase
 {
     use RefreshDatabase;
 
+
+
+    public function test_piece_rate_assignment_uses_only_matching_approved_production_quantity(): void
+    {
+        $owner = Customer::create(['mobile' => '09125550179', 'status' => 'active']);
+        $business = Business::create(['owner_customer_id' => $owner->id, 'display_name' => 'Piece Rate Test', 'status' => 'active']);
+        BusinessMembership::create(['business_id' => $business->id, 'customer_id' => $owner->id, 'role' => 'owner', 'status' => 'active', 'joined_at' => now()]);
+        $token = $owner->createToken('piece-rate-test')->plainTextToken;
+        $headers = ['X-Business-Id' => (string) $business->id];
+
+        $employee = $this->withToken($token)->withHeaders($headers)->postJson('/api/v1/payroll/employees', [
+            'first_name' => 'مهدی', 'last_name' => 'کریمی',
+        ])->assertCreated();
+        $employeeId = (int) $employee->json('data.id');
+        $term = $this->withToken($token)->withHeaders($headers)->postJson("/api/v1/payroll/employees/{$employeeId}/terms", [
+            'contract_type' => 'piece_rate', 'wage_basis' => 'piece', 'effective_from' => '2027-01-01',
+        ])->assertCreated();
+        $termId = (int) $term->json('data.id');
+        $this->withToken($token)->withHeaders($headers)->postJson("/api/v1/payroll/employees/{$employeeId}/terms/{$termId}/approve")->assertOk();
+
+        $item = $this->withToken($token)->withHeaders($headers)->postJson('/api/v1/payroll/items', [
+            'title' => 'اجرت دوخت پیراهن', 'item_type' => 'earning', 'calculation_method' => 'piece_rate',
+        ])->assertCreated();
+        $itemId = (int) $item->json('data.id');
+        $itemCode = $item->json('data.item_code');
+        $assignment = $this->withToken($token)->withHeaders($headers)->postJson("/api/v1/payroll/employees/{$employeeId}/item-assignments", [
+            'payroll_item_id' => $itemId, 'calculation_source' => 'unit_rate',
+            'unit_rate' => 75000, 'frequency' => 'monthly', 'effective_from' => '2027-01-01',
+        ])->assertCreated();
+        $assignmentId = (int) $assignment->json('data.id');
+        $this->withToken($token)->withHeaders($headers)->postJson("/api/v1/payroll/employees/{$employeeId}/item-assignments/{$assignmentId}/approve")->assertOk();
+
+        $production = $this->withToken($token)->withHeaders($headers)->postJson('/api/v1/payroll/production-records', [
+            'employee_id' => $employeeId, 'work_date' => '2027-01-12',
+            'product_code' => $itemCode, 'product_title' => 'پیراهن',
+            'accepted_quantity' => 8, 'rejected_quantity' => 2, 'unit_rate' => 1,
+            'source' => 'module_sync', 'source_reference' => 'piece-job:4321',
+        ])->assertCreated();
+        $productionId = (int) $production->json('data.id');
+        $this->withToken($token)->withHeaders($headers)->postJson("/api/v1/payroll/production-records/{$productionId}/approve")->assertOk();
+
+        $period = $this->withToken($token)->withHeaders($headers)->postJson('/api/v1/payroll/periods', [
+            'year' => 1405, 'month' => 10, 'starts_on' => '2027-01-01', 'ends_on' => '2027-01-31',
+        ])->assertCreated();
+        $run = $this->withToken($token)->withHeaders($headers)->postJson('/api/v1/payroll/periods/'.$period->json('data.id').'/calculate')
+            ->assertOk()->assertJsonPath('data.total_earnings', 600000);
+        $this->assertSame(600000, (int) $run->json('data.lines.0.line_amount'));
+        $this->assertSame(8.0, (float) $run->json('data.lines.0.source_snapshot.production_quantity'));
+    }
+
+
     public function test_monthly_payroll_calculates_overtime_only_from_approved_attendance_and_snapshots_inputs(): void
     {
         $owner = Customer::create(['mobile' => '09125550178', 'status' => 'active']);
