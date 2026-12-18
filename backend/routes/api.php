@@ -29,6 +29,15 @@ use App\Http\Controllers\Api\V1\SupportChatController;
 use App\Http\Controllers\Api\V1\Staff\Auth\StaffLoginController;
 use App\Http\Controllers\Api\V1\Staff\StaffCatalogController;
 use App\Http\Controllers\Api\V1\Staff\StaffServiceRequestController;
+use App\Http\Controllers\Api\V1\Payroll\EmployeeController;
+use App\Http\Controllers\Api\V1\Payroll\PersonnelOrderController;
+use App\Http\Controllers\Api\V1\Payroll\PayrollItemController;
+use App\Http\Controllers\Api\V1\Payroll\EmployeeTermController;
+use App\Http\Controllers\Api\V1\Payroll\EmployeeItemAssignmentController;
+use App\Http\Controllers\Api\V1\Payroll\PayrollRunController;
+use App\Http\Controllers\Api\V1\Payroll\WorkRecordController;
+use App\Http\Controllers\Api\V1\Payroll\WorkScheduleController;
+use App\Http\Controllers\Api\V1\Payroll\AttendanceImportController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->group(function (): void {
@@ -86,6 +95,41 @@ Route::prefix('v1')->group(function (): void {
             ->middleware('business.context');
         Route::post('businesses/{business}/branding/{asset}', [BusinessWorkspaceController::class, 'uploadBrandingAsset'])
             ->middleware('business.context');
+
+        Route::prefix('payroll')->middleware('business.context')->group(function (): void {
+            Route::get('periods', [PayrollRunController::class, 'periods']);
+            Route::post('periods', [PayrollRunController::class, 'createPeriod']);
+            Route::get('runs', [PayrollRunController::class, 'runs']);
+            Route::post('periods/{period}/calculate', [PayrollRunController::class, 'calculate']);
+            Route::get('work-schedules', [WorkScheduleController::class, 'index']);
+            Route::post('work-schedules', [WorkScheduleController::class, 'store']);
+            Route::post('work-schedules/{schedule}/approve', [WorkScheduleController::class, 'approve']);
+            Route::get('attendance', [WorkRecordController::class, 'attendance']);
+            Route::post('attendance', [WorkRecordController::class, 'storeAttendance']);
+            Route::post('attendance-imports/preview', [AttendanceImportController::class, 'preview']);
+            Route::post('attendance-imports/{batch}/commit', [AttendanceImportController::class, 'commit']);
+            Route::post('attendance/{record}/approve', [WorkRecordController::class, 'approveAttendance']);
+            Route::get('production-records', [WorkRecordController::class, 'production']);
+            Route::post('production-records', [WorkRecordController::class, 'storeProduction']);
+            Route::post('production-records/{record}/approve', [WorkRecordController::class, 'approveProduction']);
+            Route::apiResource('employees', EmployeeController::class);
+            Route::get('personnel-orders', [PersonnelOrderController::class, 'index']);
+            Route::post('personnel-orders', [PersonnelOrderController::class, 'store']);
+            Route::get('personnel-orders/{order}', [PersonnelOrderController::class, 'show']);
+            Route::post('personnel-orders/{order}/approve', [PersonnelOrderController::class, 'approve']);
+            Route::get('items', [PayrollItemController::class, 'index']);
+            Route::post('items', [PayrollItemController::class, 'store']);
+            Route::get('items/{item}/formulas', [PayrollItemController::class, 'formulas']);
+            Route::post('items/{item}/formulas', [PayrollItemController::class, 'storeFormula']);
+            Route::post('items/{item}/formulas/{formula}/preview', [PayrollItemController::class, 'previewFormula']);
+            Route::post('items/{item}/formulas/{formula}/approve', [PayrollItemController::class, 'approveFormula']);
+            Route::get('employees/{employee}/terms', [EmployeeTermController::class, 'index']);
+            Route::post('employees/{employee}/terms', [EmployeeTermController::class, 'store']);
+            Route::post('employees/{employee}/terms/{term}/approve', [EmployeeTermController::class, 'approve']);
+            Route::get('employees/{employee}/item-assignments', [EmployeeItemAssignmentController::class, 'index']);
+            Route::post('employees/{employee}/item-assignments', [EmployeeItemAssignmentController::class, 'store']);
+            Route::post('employees/{employee}/item-assignments/{assignment}/approve', [EmployeeItemAssignmentController::class, 'approve']);
+        });
 
         Route::prefix('accounting')->middleware('business.context')->group(function (): void {
             Route::get('access/memberships', [AccountingAccessController::class, 'index']);

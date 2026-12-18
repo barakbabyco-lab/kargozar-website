@@ -10,6 +10,7 @@ Route::get('/', function () {
 
 Route::view('/accounting/login', 'accounting.login')->name('accounting.login');
 Route::view('/accounting', 'accounting.app')->name('accounting.app');
+Route::view('/payroll', 'payroll.app')->name('payroll.app');
 
 Route::get('/sitemap.xml', [ServiceSeoController::class, 'sitemap'])->name('seo.sitemap');
 
