@@ -80,7 +80,7 @@ class AttendanceSpreadsheetReader
         $handle = fopen($path, 'rb');
         if (!$handle) throw new RuntimeException('فایل CSV قابل خواندن نیست.');
         $rows = [];
-        while (($row = fgetcsv($handle, 0, ',', '"', '\\\\')) !== false) {
+        while (($row = fgetcsv($handle, 0, ',', '"', '\\')) !== false) {
             if (isset($row[0])) $row[0] = preg_replace('/^\\xEF\\xBB\\xBF/', '', (string) $row[0]);
             $rows[] = $row;
             if (count($rows) > 2001) break;
