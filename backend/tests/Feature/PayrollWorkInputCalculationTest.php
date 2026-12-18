@@ -53,6 +53,15 @@ class PayrollWorkInputCalculationTest extends TestCase
         $productionId = (int) $production->json('data.id');
         $this->withToken($token)->withHeaders($headers)->postJson("/api/v1/payroll/production-records/{$productionId}/approve")->assertOk();
 
+        $unrelatedProduction = $this->withToken($token)->withHeaders($headers)->postJson('/api/v1/payroll/production-records', [
+            'employee_id' => $employeeId, 'work_date' => '2027-01-13',
+            'product_code' => 'UNRELATED-ITEM', 'product_title' => 'محصول نامرتبط',
+            'accepted_quantity' => 100, 'unit_rate' => 1,
+            'source' => 'module_sync', 'source_reference' => 'piece-job:unrelated:4322',
+        ])->assertCreated();
+        $unrelatedId = (int) $unrelatedProduction->json('data.id');
+        $this->withToken($token)->withHeaders($headers)->postJson("/api/v1/payroll/production-records/{$unrelatedId}/approve")->assertOk();
+
         $period = $this->withToken($token)->withHeaders($headers)->postJson('/api/v1/payroll/periods', [
             'year' => 1405, 'month' => 10, 'starts_on' => '2027-01-01', 'ends_on' => '2027-01-31',
         ])->assertCreated();
