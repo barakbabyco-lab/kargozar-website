@@ -40,7 +40,7 @@ class PayrollAttendanceImportTest extends TestCase
     public function test_csv_upload_previews_and_commits_attendance_as_draft_records(): void
     {
         [$token, $headers, $employeeId] = $this->workspace();
-        $csv = "employee_code,work_date,worked_minutes,overtime_minutes\nEMP-000001,2027-01-03,450,30\\n";
+        $csv = "employee_code,work_date,worked_minutes,overtime_minutes\nEMP-000001,2027-01-03,450,30\n";
         $file = UploadedFile::fake()->createWithContent('attendance.csv', $csv);
         $preview = $this->withToken($token)->withHeaders($headers)->post('/api/v1/payroll/attendance-imports/preview', ['file' => $file])
             ->assertCreated()->assertJsonPath('summary.total', 1)->assertJsonPath('summary.valid', 1);
