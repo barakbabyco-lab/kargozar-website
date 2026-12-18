@@ -94,7 +94,7 @@ Route::prefix('v1')->group(function (): void {
             Route::get('personnel-orders', [PersonnelOrderController::class, 'index']);
             Route::post('personnel-orders', [PersonnelOrderController::class, 'store']);
             Route::get('personnel-orders/{order}', [PersonnelOrderController::class, 'show']);
-            Route::post('personnel-orders/{order}/approve', [PersonnelOrderController::class, 'approve']);
+            Route::post('personnel-orders/{order}/approve', [PersonnelOrderController::class, 'approve']);\n            Route::get('items', [PayrollItemController::class, 'index']);\n            Route::post('items', [PayrollItemController::class, 'store']);\n            Route::get('items/{item}/formulas', [PayrollItemController::class, 'formulas']);\n            Route::post('items/{item}/formulas', [PayrollItemController::class, 'storeFormula']);
         });
 
         Route::prefix('accounting')->middleware('business.context')->group(function (): void {
