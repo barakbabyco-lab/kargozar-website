@@ -104,6 +104,7 @@ class PayrollRunController extends Controller
                     'absence_minutes' => (float) ($attendance->absence_minutes ?? 0),
                     'paid_leave_minutes' => (float) ($attendance->paid_leave_minutes ?? 0),
                     'unpaid_leave_minutes' => (float) ($attendance->unpaid_leave_minutes ?? 0),
+                    'unpaid_time_minutes' => (float) (($attendance->unpaid_leave_minutes ?? 0) + ($attendance->absence_minutes ?? 0)),
                     'arduous_minutes' => (float) ($attendance->arduous_minutes ?? 0),
                     'piece_quantity' => (float) ($production->piece_quantity ?? 0),
                     'production_amount' => (float) ($production->production_amount ?? 0),
@@ -133,6 +134,21 @@ class PayrollRunController extends Controller
                             $earnings += $overtimeAmount;
                         } else {
                             $warnings[] = ['employee_id' => $employee->id, 'code' => 'OVERTIME_CONFIGURATION_REQUIRED'];
+                        }
+                    }
+                    if (($workInputs['unpaid_time_minutes'] ?? 0) > 0) {
+                        if ($term->standard_minutes_monthly && $term->standard_minutes_monthly > 0) {
+                            $unpaidAmount = (int) round(((float) $term->base_salary / (int) $term->standard_minutes_monthly)
+                                * (float) $workInputs['unpaid_time_minutes']);
+                            $this->line($businessId, $run, $employee->id, 'deduction', 'UNPAID_TIME', 'کسور غیبت و مرخصی بدون حقوق', $unpaidAmount, [
+                                'term_id' => $term->id, 'base_salary' => $term->base_salary,
+                                'standard_minutes_monthly' => $term->standard_minutes_monthly,
+                                'unpaid_time_minutes' => $workInputs['unpaid_time_minutes'],
+                                'attendance' => $workInputs,
+                            ]);
+                            $deductions += $unpaidAmount;
+                        } else {
+                            $warnings[] = ['employee_id' => $employee->id, 'code' => 'UNPAID_TIME_CONFIGURATION_REQUIRED'];
                         }
                     }
                 } elseif ($term->wage_basis === 'piece') {
