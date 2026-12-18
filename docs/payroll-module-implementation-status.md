@@ -14,8 +14,10 @@ Formula expressions are stored as versioned domain-specific-language definitions
 
 ## Explicitly not implemented yet
 - Activation/approval workflow for formula versions and overlap validation.
-- Employee-specific payroll item assignments and component-specific amount/formula bindings.
+- Employee-specific payroll item assignments with manual amount, unit-rate or formula-reference modes, monthly/per-occurrence/annual/one-time frequency, effective dates and approval.
+- Assignment approval prevents overlapping approved date ranges for the same employee and payroll item; foreign-business item/term references are rejected.
 - Attendance import, work schedules, overtime and leave calculations.
+- Formula DSL evaluation and payroll calculation are not enabled; formula references are metadata only until a safe evaluator and formula approval lifecycle are completed.
 - Payroll periods, calculation snapshots, recalculation controls and payslips.
 - Current-year Iranian insurance/tax parameter tables and statutory exports.
 - Loan deduction opt-in and installment schedules.
