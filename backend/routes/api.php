@@ -34,6 +34,7 @@ use App\Http\Controllers\Api\V1\Payroll\PersonnelOrderController;
 use App\Http\Controllers\Api\V1\Payroll\PayrollItemController;
 use App\Http\Controllers\Api\V1\Payroll\EmployeeTermController;
 use App\Http\Controllers\Api\V1\Payroll\EmployeeItemAssignmentController;
+use App\Http\Controllers\Api\V1\Payroll\PayrollRunController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->group(function (): void {
@@ -93,6 +94,10 @@ Route::prefix('v1')->group(function (): void {
             ->middleware('business.context');
 
         Route::prefix('payroll')->middleware('business.context')->group(function (): void {
+            Route::get('periods', [PayrollRunController::class, 'periods']);
+            Route::post('periods', [PayrollRunController::class, 'createPeriod']);
+            Route::get('runs', [PayrollRunController::class, 'runs']);
+            Route::post('periods/{period}/calculate', [PayrollRunController::class, 'calculate']);
             Route::apiResource('employees', EmployeeController::class);
             Route::get('personnel-orders', [PersonnelOrderController::class, 'index']);
             Route::post('personnel-orders', [PersonnelOrderController::class, 'store']);
