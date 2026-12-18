@@ -33,6 +33,7 @@ use App\Http\Controllers\Api\V1\Payroll\EmployeeController;
 use App\Http\Controllers\Api\V1\Payroll\PersonnelOrderController;
 use App\Http\Controllers\Api\V1\Payroll\PayrollItemController;
 use App\Http\Controllers\Api\V1\Payroll\EmployeeTermController;
+use App\Http\Controllers\Api\V1\Payroll\EmployeeItemAssignmentController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->group(function (): void {
@@ -104,6 +105,9 @@ Route::prefix('v1')->group(function (): void {
             Route::get('employees/{employee}/terms', [EmployeeTermController::class, 'index']);
             Route::post('employees/{employee}/terms', [EmployeeTermController::class, 'store']);
             Route::post('employees/{employee}/terms/{term}/approve', [EmployeeTermController::class, 'approve']);
+            Route::get('employees/{employee}/item-assignments', [EmployeeItemAssignmentController::class, 'index']);
+            Route::post('employees/{employee}/item-assignments', [EmployeeItemAssignmentController::class, 'store']);
+            Route::post('employees/{employee}/item-assignments/{assignment}/approve', [EmployeeItemAssignmentController::class, 'approve']);
         });
 
         Route::prefix('accounting')->middleware('business.context')->group(function (): void {
