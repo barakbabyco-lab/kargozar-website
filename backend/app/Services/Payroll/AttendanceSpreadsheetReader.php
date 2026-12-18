@@ -103,11 +103,15 @@ class AttendanceSpreadsheetReader
                     throw new RuntimeException('حجم بازشده فایل XLSX از حد مجاز بیشتر است.');
                 }
             }
+            $mainNamespace = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main';
+            $relationshipNamespace = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+            $packageNamespace = 'http://schemas.openxmlformats.org/package/2006/relationships';
             $workbook = $this->xml($zip->getFromName('xl/workbook.xml'));
             $relations = $this->xml($zip->getFromName('xl/_rels/workbook.xml.rels'));
-            $relationshipId = (string) ($workbook->sheets->sheet[0]->attributes('http://schemas.openxmlformats.org/officeDocument/2006/relationships')->id ?? '');
+            $firstSheet = $workbook->children($mainNamespace)->sheets->children($mainNamespace)->sheet[0] ?? null;
+            $relationshipId = (string) ($firstSheet?->attributes($relationshipNamespace)->id ?? '');
             $target = null;
-            foreach ($relations->Relationship as $relation) {
+            foreach ($relations->children($packageNamespace)->Relationship as $relation) {
                 if ((string) $relation['Id'] === $relationshipId) $target = (string) $relation['Target'];
             }
             if (!$target) throw new RuntimeException('برگه اول فایل XLSX پیدا نشد.');
@@ -118,19 +122,23 @@ class AttendanceSpreadsheetReader
             $sharedXml = $zip->getFromName('xl/sharedStrings.xml');
             if ($sharedXml !== false) {
                 $sharedRoot = $this->xml($sharedXml);
-                foreach ($sharedRoot->si as $item) $shared[] = (string) $item->t ?: $this->allText($item);
+                foreach ($sharedRoot->children($mainNamespace)->si as $item) {
+                    $sharedText = (string) $item->children($mainNamespace)->t;
+                    $shared[] = $sharedText !== '' ? $sharedText : $this->allText($item);
+                }
             }
             $rows = [];
-            foreach ($sheet->sheetData->row as $rowNode) {
+            foreach ($sheet->children($mainNamespace)->sheetData->children($mainNamespace)->row as $rowNode) {
                 $cells = [];
-                foreach ($rowNode->c as $cell) {
+                foreach ($rowNode->children($mainNamespace)->c as $cell) {
+                    $cellMain = $cell->children($mainNamespace);
                     $reference = (string) $cell['r'];
                     preg_match('/^[A-Z]+/', $reference, $match);
                     $column = $this->columnIndex($match[0] ?? 'A');
                     $type = (string) $cell['t'];
-                    $value = (string) ($cell->v ?? '');
+                    $value = (string) ($cellMain->v ?? '');
                     if ($type === 's') $value = $shared[(int) $value] ?? '';
-                    elseif ($type === 'inlineStr') $value = $this->allText($cell->is);
+                    elseif ($type === 'inlineStr') $value = $this->allText($cellMain->is);
                     $cells[$column] = $value;
                 }
                 if ($cells) {
