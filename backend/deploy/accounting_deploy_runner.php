@@ -33,7 +33,7 @@ try {
     $codeBackup = $backupDir.'/accounting-source-before-'.$stamp.'.zip';
     $zip = new ZipArchive();
     if ($zip->open($codeBackup, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) throw new RuntimeException('Could not create the source-code backup.');
-    $backupPaths = ['app/Http','app/Models','app/Services','bootstrap/app.php','config/database.php','config/services.php','database/migrations','resources/views/accounting','routes/api.php'];
+    $backupPaths = ['app/Http','app/Models','app/Services','bootstrap/app.php','config/database.php','config/services.php','database/migrations','resources/views/accounting','routes/api.php','routes/web.php'];
     foreach ($backupPaths as $relative) {
         $full = $app.'/'.$relative;
         if (is_file($full)) $zip->addFile($full, $relative);
@@ -97,7 +97,7 @@ try {
         if ($name === false || str_starts_with($name, '/') || preg_match('~(^|/)\.\.(/|$)~', $name)) {
             $sourceZip->close(); throw new RuntimeException('The source archive contains an unsafe path.');
         }
-        if (! preg_match('~^(app/|bootstrap/$|bootstrap/app\.php$|config/$|config/(database|services)\.php$|database/$|database/migrations/|resources/$|resources/views/$|resources/views/accounting/|routes/$|routes/api\.php$)~', $name)) {
+        if (! preg_match('~^(app/|bootstrap/$|bootstrap/app\.php$|config/$|config/(database|services)\.php$|database/$|database/migrations/|resources/$|resources/views/$|resources/views/accounting/|routes/$|routes/(api|web)\.php$)~', $name)) {
             $sourceZip->close(); throw new RuntimeException('The source archive contains an unexpected path.');
         }
     }
