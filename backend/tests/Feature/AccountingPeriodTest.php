@@ -116,4 +116,57 @@ class AccountingPeriodTest extends TestCase
         $this->assertDatabaseCount('journal_entries', 0);
     }
 
+
+    public function test_period_cannot_close_while_a_posted_journal_is_unbalanced(): void
+    {
+        [$business, $token] = $this->ownerContext();
+        $periodId = \Illuminate\Support\Facades\DB::table('business_accounting_periods')->insertGetId([
+            'business_id' => $business->id,
+            'name' => 'دوره نیازمند اصلاح',
+            'starts_on' => '2026-01-01',
+            'ends_on' => '2026-12-31',
+            'status' => 'open',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $accountIds = [];
+        foreach ([['1100', 'دریافتنی', 'asset', 'debit'], ['3100', 'سرمایه', 'equity', 'credit']] as [$code, $name, $category, $normal]) {
+            $accountIds[] = \Illuminate\Support\Facades\DB::table('business_accounts')->insertGetId([
+                'business_id' => $business->id,
+                'code' => $code,
+                'name' => $name,
+                'category' => $category,
+                'normal_balance' => $normal,
+                'is_system' => true,
+                'is_active' => true,
+                'allow_posting' => true,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+        }
+
+        $entryId = \Illuminate\Support\Facades\DB::table('journal_entries')->insertGetId([
+            'business_id' => $business->id,
+            'number' => 1,
+            'entry_date' => '2026-06-15',
+            'status' => 'posted',
+            'description' => 'سند نامتوازن آزمایشی',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        \Illuminate\Support\Facades\DB::table('journal_entry_lines')->insert([
+            ['journal_entry_id' => $entryId, 'business_account_id' => $accountIds[0], 'debit' => 100, 'credit' => 0, 'created_at' => now(), 'updated_at' => now()],
+            ['journal_entry_id' => $entryId, 'business_account_id' => $accountIds[1], 'debit' => 0, 'credit' => 90, 'created_at' => now(), 'updated_at' => now()],
+        ]);
+
+        $this->withToken($token)->withHeader('X-Business-Id', (string) $business->id)
+            ->postJson('/api/v1/accounting/periods/'.$periodId.'/close')
+            ->assertStatus(409)
+            ->assertJsonPath('error.code', 'ACCOUNTING_PERIOD_HAS_INVALID_JOURNALS')
+            ->assertJsonPath('error.invalid_journal_count', 1);
+
+        $this->assertDatabaseHas('business_accounting_periods', ['id' => $periodId, 'status' => 'open']);
+    }
+
 }

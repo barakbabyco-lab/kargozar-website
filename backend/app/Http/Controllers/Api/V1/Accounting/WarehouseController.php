@@ -9,6 +9,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
+use App\Services\Accounting\XlsxWorkbook;
 
 class WarehouseController extends Controller
 {
@@ -226,4 +227,20 @@ class WarehouseController extends Controller
             ->where('business_id', $request->attributes->get('current_business')->id)
             ->findOrFail($id);
     }
+    public function exportXlsx(Request $request, XlsxWorkbook $workbook)
+    {
+        $businessId = (int) $request->attributes->get('current_business')->id;
+        $records = BusinessWarehouse::query()->where('business_id', $businessId)->orderByDesc('is_default')->orderBy('code')->get();
+        $rows = $records->map(fn (BusinessWarehouse $warehouse): array => [$warehouse->code, $warehouse->name, $warehouse->location ?? '', $warehouse->is_default ? 'پیش‌فرض' : 'عادی', $warehouse->is_active ? 'فعال' : 'غیرفعال'])->all();
+        $binary = $workbook->make('فهرست انبارها', ['کد انبار', 'نام انبار', 'محل استقرار', 'نوع', 'وضعیت'], $rows, []);
+        $filename = 'warehouses-' . now()->format('Ymd-His') . '.xlsx';
+        return response($binary, 200, [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            'Content-Disposition' => 'attachment; filename="' . $filename . '"; filename*=UTF-8' . "''" . rawurlencode($filename),
+            'Content-Length' => (string) strlen($binary),
+            'Cache-Control' => 'private, no-store, max-age=0',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
+    }
+
 }

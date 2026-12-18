@@ -11,8 +11,10 @@ use App\Models\SalesInvoice;
 use App\Models\TreasuryDocument;
 use App\Models\JournalEntry;
 use App\Services\Accounting\BusinessSequenceService;
+use App\Services\Accounting\AccountingAccessService;
 use App\Services\Accounting\AccountingPeriodService;
 use App\Services\Accounting\InvoiceCurrencyResolver;
+use App\Services\Accounting\XlsxWorkbook;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -127,6 +129,42 @@ class TreasuryController extends Controller
         return response()->json(['data' => $rows]);
     }
 
+    public function exportIndex(Request $request, XlsxWorkbook $workbook)
+    {
+        $businessId = (int) $request->attributes->get('current_business')->id;
+        $documents = TreasuryDocument::query()->where('business_id', $businessId)
+            ->with(['party:id,code,name', 'cashAccount:id,name,type'])
+            ->orderByDesc('document_date')->orderByDesc('number')->get();
+        $rows = $documents->map(fn (TreasuryDocument $document): array => [
+            $document->number,
+            $document->type === 'receipt' ? 'دریافت' : 'پرداخت',
+            $document->document_date?->toDateString() ?? '',
+            $document->party?->code ?? '',
+            $document->party?->name ?? '',
+            $document->cashAccount?->name ?? '',
+            strtoupper($document->currency_code ?: 'IRR'),
+            $document->exchange_rate ?: '1.0000000000',
+            $document->amount,
+            $document->foreign_amount ?? $document->amount,
+            $document->reference ?? '',
+            $document->status,
+            $document->description ?? '',
+        ])->all();
+        $binary = $workbook->make('اسناد خزانه‌داری', [
+            'شماره', 'نوع', 'تاریخ', 'کد طرف‌حساب', 'طرف‌حساب', 'صندوق / بانک', 'ارز',
+            'نرخ ارز', 'مبلغ پایه', 'مبلغ ارزی', 'مرجع', 'وضعیت', 'شرح',
+        ], $rows, [0, 7, 8, 9]);
+        $filename = 'treasury-documents-' . now()->format('Ymd-His') . '.xlsx';
+
+        return response($binary, 200, [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            'Content-Disposition' => 'attachment; filename="' . $filename . '"; filename*=UTF-8' . "''" . rawurlencode($filename),
+            'Content-Length' => (string) strlen($binary),
+            'Cache-Control' => 'private, no-store, max-age=0',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
+    }
+
     public function show(Request $request, int $document): JsonResponse
     {
         $row = TreasuryDocument::query()
@@ -137,7 +175,7 @@ class TreasuryController extends Controller
         return response()->json(['data' => $row]);
     }
 
-    public function store(Request $request, BusinessSequenceService $sequences, ?InvoiceCurrencyResolver $currencyResolver = null): JsonResponse
+    public function store(Request $request, BusinessSequenceService $sequences, ?InvoiceCurrencyResolver $currencyResolver = null, ?AccountingAccessService $access = null): JsonResponse
     {
         $validator = Validator::make($request->all(), [
             'type' => ['required', 'in:receipt,payment'],
@@ -183,6 +221,10 @@ class TreasuryController extends Controller
             ->where('is_active', true)->find($data['cash_account_id']);
         if (! $cashAccount) {
             return response()->json(['error' => ['code' => 'CASH_ACCOUNT_NOT_FOUND', 'message' => 'صندوق یا بانک فعال پیدا نشد.']], 422);
+        }
+        $access ??= app(AccountingAccessService::class);
+        if (! $access->canAccessAccount($request, (int) $cashAccount->business_account_id)) {
+            return response()->json(['error' => ['code' => 'ACCOUNT_ACCESS_FORBIDDEN', 'message' => 'به حساب صندوق یا بانک انتخاب‌شده دسترسی ندارید.']], 403);
         }
         if (! BusinessParty::query()->where('business_id', $businessId)->whereKey($data['party_id'])->exists()) {
             return response()->json(['error' => ['code' => 'PARTY_NOT_FOUND', 'message' => 'طرف‌حساب در این کسب‌وکار پیدا نشد.']], 422);
@@ -276,13 +318,14 @@ class TreasuryController extends Controller
         return response()->json(['data' => $record], 201);
     }
 
-    public function post(Request $request, int $document, BusinessSequenceService $sequences, AccountingPeriodService $periods): JsonResponse
+    public function post(Request $request, int $document, BusinessSequenceService $sequences, AccountingPeriodService $periods, ?AccountingAccessService $access = null): JsonResponse
     {
         $businessId = (int) $request->attributes->get('current_business')->id;
         $business = $request->attributes->get('current_business');
         $baseCurrency = strtoupper($business->base_currency ?: 'IRR');
+        $access ??= app(AccountingAccessService::class);
 
-        $record = DB::transaction(function () use ($businessId, $baseCurrency, $document, $sequences, $periods): TreasuryDocument {
+        $record = DB::transaction(function () use ($request, $access, $businessId, $baseCurrency, $document, $sequences, $periods): TreasuryDocument {
             $targetDate = TreasuryDocument::query()->where('business_id', $businessId)->whereKey($document)->value('document_date');
             $periods->assertOpen($businessId, (string) $targetDate);
             $record = TreasuryDocument::query()->where('business_id', $businessId)
@@ -295,6 +338,9 @@ class TreasuryController extends Controller
                 ->where('is_active', true)->with('account')->lockForUpdate()->find($record->cash_account_id);
             if (! $cashAccount || ! $cashAccount->account) {
                 abort(response()->json(['error' => ['code' => 'CASH_ACCOUNT_NOT_FOUND', 'message' => 'صندوق یا بانک فعال پیدا نشد.']], 409));
+            }
+            if (! $access->canAccessAccount($request, (int) $cashAccount->business_account_id)) {
+                abort(response()->json(['error' => ['code' => 'ACCOUNT_ACCESS_FORBIDDEN', 'message' => 'به حساب صندوق یا بانک انتخاب‌شده دسترسی ندارید.']], 403));
             }
 
             [$model, $invoiceType, $counterCode] = $this->invoiceConfig($record->type);
@@ -384,6 +430,11 @@ class TreasuryController extends Controller
                 ->where('is_active', true)->where('allow_posting', true)->get()->keyBy('code');
             if ($accounting->count() !== count(array_unique($requiredCodes))) {
                 abort(response()->json(['error' => ['code' => 'ACCOUNTING_SETUP_INCOMPLETE', 'message' => 'حساب صندوق/بانک، حساب طرف‌حساب یا حساب سود و زیان تسعیر ارز فعال نیست.']], 409));
+            }
+            foreach ($accounting as $account) {
+                if (! $access->canAccessAccount($request, (int) $account->id)) {
+                    abort(response()->json(['error' => ['code' => 'ACCOUNT_ACCESS_FORBIDDEN', 'message' => 'یکی از حساب‌های موردنیاز سند خزانه خارج از محدوده دسترسی شماست.']], 403));
+                }
             }
 
             $entry = JournalEntry::create([

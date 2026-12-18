@@ -34,7 +34,29 @@ class AccountingAccessController extends Controller
             ->orderBy('role')->orderBy('id')
             ->get(['id', 'business_id', 'customer_id', 'role', 'status', 'permissions']);
 
-        return response()->json(['data' => $rows]);
+        $accounts = DB::table('business_accounts')->where('business_id', $businessId)
+            ->orderBy('code')->get(['id', 'code', 'name', 'category', 'is_active']);
+        $selectedDocumentIds = $rows->flatMap(function (BusinessMembership $row): array {
+            $permissions = $row->permissions ?? [];
+            if (is_string($permissions)) {
+                $permissions = json_decode($permissions, true) ?: [];
+            }
+
+            return data_get($permissions, 'accounting.documents.ids', []);
+        })->map(fn ($id) => (int) $id)->filter(fn (int $id) => $id > 0)->unique()->values();
+        $recentDocumentIds = DB::table('journal_entries')->where('business_id', $businessId)
+            ->orderByDesc('entry_date')->orderByDesc('number')->limit(1000)->pluck('id');
+        $documentIds = $recentDocumentIds->merge($selectedDocumentIds)->unique()->values();
+        $documents = DB::table('journal_entries')->where('business_id', $businessId)
+            ->whereIn('id', $documentIds)->orderByDesc('entry_date')->orderByDesc('number')
+            ->get(['id', 'number', 'entry_date', 'description', 'source_type']);
+
+        return response()->json([
+            'data' => $rows,
+            'accounts' => $accounts,
+            'documents' => $documents,
+            'documents_limit' => 1000,
+        ]);
     }
 
     public function update(Request $request, int $membership): JsonResponse

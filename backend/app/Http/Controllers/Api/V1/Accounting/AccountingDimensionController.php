@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Api\V1\Accounting;
 
 use App\Http\Controllers\Controller;
+use App\Services\Accounting\AccountingAccessService;
+use App\Services\Accounting\XlsxWorkbook;
 use App\Models\BusinessCostCenter;
 use App\Models\BusinessProject;
 use Illuminate\Http\JsonResponse;
@@ -105,17 +107,58 @@ class AccountingDimensionController extends Controller
         return response()->json(['data' => ['deleted' => true]]);
     }
 
-    public function costCenterReport(Request $request): JsonResponse
+    public function costCenterReport(Request $request, AccountingAccessService $access): JsonResponse
     {
-        return $this->report($request, 'cost-centers');
+        return $this->report($request, 'cost-centers', $access);
     }
 
-    public function projectReport(Request $request): JsonResponse
+    public function projectReport(Request $request, AccountingAccessService $access): JsonResponse
     {
-        return $this->report($request, 'projects');
+        return $this->report($request, 'projects', $access);
     }
 
-    public function report(Request $request, string $dimension): JsonResponse
+    public function exportCostCenterReportXlsx(Request $request, AccountingAccessService $access, XlsxWorkbook $workbook)
+    {
+        return $this->exportDimensionReport($request, 'cost-centers', $access, $workbook);
+    }
+
+    public function exportProjectReportXlsx(Request $request, AccountingAccessService $access, XlsxWorkbook $workbook)
+    {
+        return $this->exportDimensionReport($request, 'projects', $access, $workbook);
+    }
+
+    private function exportDimensionReport(Request $request, string $dimension, AccountingAccessService $access, XlsxWorkbook $workbook)
+    {
+        $payload = $this->report($request, $dimension, $access)->getData(true);
+        $rows = [];
+        foreach (($payload['data'] ?? []) as $item) {
+            foreach (($item['accounts'] ?? []) as $account) {
+                $rows[] = [
+                    $item['code'] ?? '',
+                    $item['name'] ?? '',
+                    $account['account_code'] ?? '',
+                    $account['account_name'] ?? '',
+                    $account['debit_total'] ?? '0',
+                    $account['credit_total'] ?? '0',
+                    $account['net_balance'] ?? '0',
+                ];
+            }
+        }
+
+        $title = $dimension === 'projects' ? 'گزارش پروژه‌ها' : 'گزارش مراکز هزینه';
+        $binary = $workbook->make($title, ['کد', 'عنوان', 'کد حساب', 'عنوان حساب', 'بدهکار', 'بستانکار', 'مانده خالص'], $rows, [4, 5, 6]);
+        $filename = $dimension . '-' . now()->format('Ymd-His') . '.xlsx';
+
+        return response($binary, 200, [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            'Content-Disposition' => 'attachment; filename="' . $filename . '"; filename*=UTF-8' . "''" . rawurlencode($filename),
+            'Content-Length' => (string) strlen($binary),
+            'Cache-Control' => 'private, no-store, max-age=0',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
+    }
+
+    public function report(Request $request, string $dimension, AccountingAccessService $access): JsonResponse
     {
         $config = match ($dimension) {
             'cost-centers' => ['table' => 'business_cost_centers', 'column' => 'cost_center_id', 'label' => 'مرکز هزینه'],
@@ -144,7 +187,16 @@ class AccountingDimensionController extends Controller
         if (! empty($filters['to_date'])) {
             $query->whereDate('entries.entry_date', '<=', $filters['to_date']);
         }
+        $allowedAccountIds = $access->selectedAccountIds($request);
+        if ($allowedAccountIds !== null) {
+            $query->whereIn('lines.business_account_id', $allowedAccountIds);
+        }
+        $allowedDocumentIds = $access->selectedDocumentIds($request);
+        if ($allowedDocumentIds !== null) {
+            $query->whereIn('entries.id', $allowedDocumentIds);
+        }
         if (! empty($filters['account_id'])) {
+            abort_unless($access->canAccessAccount($request, (int) $filters['account_id']), 404);
             $query->where('lines.business_account_id', $filters['account_id']);
         }
 

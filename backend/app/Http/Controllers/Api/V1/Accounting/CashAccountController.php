@@ -7,6 +7,8 @@ use App\Models\BusinessAccount;
 use App\Models\BusinessCashAccount;
 use App\Models\JournalEntry;
 use App\Services\Accounting\BusinessSequenceService;
+use App\Services\Accounting\AccountingAccessService;
+use App\Services\Accounting\XlsxWorkbook;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -14,13 +16,12 @@ use Illuminate\Support\Facades\Validator;
 
 class CashAccountController extends Controller
 {
-    public function index(Request $request): JsonResponse
+    public function index(Request $request, AccountingAccessService $access): JsonResponse
     {
         $businessId = (int) $request->attributes->get('current_business')->id;
-        $accounts = BusinessCashAccount::query()
-            ->where('business_id', $businessId)
-            ->with('account:id,code,name')
-            ->orderBy('name')->get();
+        $query = BusinessCashAccount::query()->where('business_id', $businessId);
+        $access->applyAccountVisibility($query, $request, 'business_cash_accounts.business_account_id');
+        $accounts = $query->with('account:id,code,name')->orderBy('name')->get();
 
         $rows = $accounts->map(function (BusinessCashAccount $cashAccount): array {
             $balance = DB::table('journal_entry_lines')
@@ -59,6 +60,9 @@ class CashAccountController extends Controller
         }
 
         $businessId = (int) $request->attributes->get('current_business')->id;
+        if (app(AccountingAccessService::class)->selectedAccountIds($request) !== null) {
+            return response()->json(['error' => ['code' => 'ACCOUNT_ACCESS_FORBIDDEN', 'message' => 'ایجاد صندوق یا بانک جدید خارج از محدوده حساب‌های مجاز است.']], 403);
+        }
         $data = $validator->validated();
         $cashAccount = DB::transaction(function () use ($businessId, $data, $sequences): BusinessCashAccount {
             $sequence = $sequences->next($businessId, 'cash_account');
@@ -108,4 +112,38 @@ class CashAccountController extends Controller
 
         return response()->json(['data' => $cashAccount], 201);
     }
+
+    public function exportIndex(Request $request, XlsxWorkbook $workbook, AccountingAccessService $access)
+    {
+        $businessId = (int) $request->attributes->get('current_business')->id;
+        $query = BusinessCashAccount::query()->where('business_id', $businessId);
+        $access->applyAccountVisibility($query, $request, 'business_cash_accounts.business_account_id');
+        $accounts = $query->with('account:id,code,name')->orderBy('name')->get();
+        $rows = $accounts->map(function (BusinessCashAccount $cashAccount): array {
+            $balance = DB::table('journal_entry_lines')
+                ->join('journal_entries', 'journal_entries.id', '=', 'journal_entry_lines.journal_entry_id')
+                ->where('journal_entries.business_id', $cashAccount->business_id)
+                ->where('journal_entries.status', 'posted')
+                ->where('journal_entry_lines.business_account_id', $cashAccount->business_account_id)
+                ->selectRaw('COALESCE(SUM(journal_entry_lines.debit - journal_entry_lines.credit), 0) as balance')
+                ->value('balance');
+            return [
+                $cashAccount->name, $cashAccount->type === 'bank' ? 'بانک' : 'صندوق',
+                $cashAccount->account?->code ?? '', $cashAccount->account_number ?? '',
+                $cashAccount->is_active ? 'فعال' : 'غیرفعال', (float) $balance,
+            ];
+        })->all();
+        $binary = $workbook->make('صندوق‌ها و بانک‌ها', [
+            'عنوان', 'نوع', 'کد حساب کل', 'شماره حساب / شبا', 'وضعیت', 'مانده (ریال)',
+        ], $rows, [5]);
+        $filename = 'cash-accounts-' . now()->format('Ymd-His') . '.xlsx';
+        return response($binary, 200, [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            'Content-Disposition' => 'attachment; filename="' . $filename . '"; filename*=UTF-8' . "''" . rawurlencode($filename),
+            'Content-Length' => (string) strlen($binary),
+            'Cache-Control' => 'private, no-store, max-age=0',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
+    }
+
 }

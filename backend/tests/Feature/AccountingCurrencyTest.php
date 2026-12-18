@@ -82,6 +82,351 @@ class AccountingCurrencyTest extends TestCase
         return [$debit, $credit];
     }
 
+    public function test_fx_revaluation_preview_uses_period_end_rate_for_selected_monetary_asset(): void
+    {
+        [$business, $token] = $this->context('09127771019');
+        $headers = ['X-Business-Id' => (string) $business->id];
+        $this->addCurrency($token, $headers, 'USD');
+
+        $this->withToken($token)->withHeaders($headers)->postJson('/api/v1/accounting/exchange-rates', [
+            'currency_code' => 'USD',
+            'rate_date' => '2026-12-31',
+            'rate' => 11000,
+            'source' => 'آزمون نرخ پایان دوره',
+        ])->assertCreated();
+
+        [$assetAccount, $equityAccount] = $this->addJournalAccounts($business);
+        DB::table('business_accounts')->where('id', $assetAccount)->update(['monetary_classification' => 'monetary']);
+        $periodId = DB::table('business_accounting_periods')->insertGetId([
+            'business_id' => $business->id,
+            'name' => 'دوره آزمایشی ۱۴۰۵',
+            'starts_on' => '2026-01-01',
+            'ends_on' => '2026-12-31',
+            'status' => 'open',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $entryId = DB::table('journal_entries')->insertGetId([
+            'business_id' => $business->id,
+            'number' => 9001,
+            'entry_date' => '2026-12-20',
+            'status' => 'posted',
+            'source_type' => 'manual',
+            'source_id' => 9001,
+            'description' => 'مانده ارزی آزمایشی',
+            'posted_at' => now(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        DB::table('journal_entry_lines')->insert([
+            [
+                'journal_entry_id' => $entryId,
+                'business_account_id' => $assetAccount,
+                'currency_code' => 'USD',
+                'exchange_rate' => '10000.0000000000',
+                'foreign_debit' => '100.00',
+                'foreign_credit' => '0.00',
+                'debit' => '1000000.00',
+                'credit' => '0.00',
+                'created_at' => now(),
+                'updated_at' => now(),
+            ],
+            [
+                'journal_entry_id' => $entryId,
+                'business_account_id' => $equityAccount,
+                'currency_code' => 'IRR',
+                'exchange_rate' => '1.0000000000',
+                'foreign_debit' => '0.00',
+                'foreign_credit' => '1000000.00',
+                'debit' => '0.00',
+                'credit' => '1000000.00',
+                'created_at' => now(),
+                'updated_at' => now(),
+            ],
+        ]);
+
+        $this->withToken($token)->withHeaders($headers)->postJson('/api/v1/accounting/fx-revaluation/preview', [
+            'period_id' => $periodId,
+            'account_ids' => [$assetAccount],
+        ])->assertOk()
+            ->assertJsonPath('summary.is_preview_only', true)
+            ->assertJsonPath('summary.gain_total', '100000.00')
+            ->assertJsonPath('summary.loss_total', '0.00')
+            ->assertJsonPath('data.0.foreign_balance', '100.00')
+            ->assertJsonPath('data.0.carrying_balance', '1000000.00')
+            ->assertJsonPath('data.0.closing_balance', '1100000.00');
+
+        $this->assertSame(1, DB::table('journal_entries')->where('business_id', $business->id)->count(), 'Preview must not post or mutate journal entries.');
+    }
+
+    public function test_fx_preview_respects_selected_journal_document_visibility(): void
+    {
+        [$business, $ownerToken, $owner] = $this->context('09127771991');
+        $headers = ['X-Business-Id' => (string) $business->id];
+        $this->addCurrency($ownerToken, $headers, 'USD');
+        $this->withToken($ownerToken)->withHeaders($headers)->postJson('/api/v1/accounting/exchange-rates', [
+            'currency_code' => 'USD', 'rate_date' => '2026-12-31', 'rate' => 11000, 'source' => 'تست دسترسی اسناد',
+        ])->assertCreated();
+        [$assetAccount, $equityAccount] = $this->addJournalAccounts($business);
+        DB::table('business_accounts')->where('id', $assetAccount)->update(['monetary_classification' => 'monetary']);
+        $periodId = DB::table('business_accounting_periods')->insertGetId([
+            'business_id' => $business->id, 'name' => 'دوره تست دسترسی', 'starts_on' => '2026-01-01',
+            'ends_on' => '2026-12-31', 'status' => 'open', 'created_at' => now(), 'updated_at' => now(),
+        ]);
+
+        $entryIds = [];
+        foreach ([[9001, 100, 1000000], [9002, 200, 2000000]] as [$number, $foreign, $base]) {
+            $entryId = DB::table('journal_entries')->insertGetId([
+                'business_id' => $business->id, 'number' => $number, 'entry_date' => '2026-12-20',
+                'status' => 'posted', 'source_type' => 'manual', 'source_id' => $number,
+                'description' => 'سند ارزی '.$number, 'posted_at' => now(), 'created_at' => now(), 'updated_at' => now(),
+            ]);
+            $entryIds[] = $entryId;
+            DB::table('journal_entry_lines')->insert([
+                ['journal_entry_id' => $entryId, 'business_account_id' => $assetAccount, 'currency_code' => 'USD',
+                    'exchange_rate' => '10000.0000000000', 'foreign_debit' => number_format($foreign, 2, '.', ''),
+                    'foreign_credit' => '0.00', 'debit' => number_format($base, 2, '.', ''), 'credit' => '0.00',
+                    'created_at' => now(), 'updated_at' => now()],
+                ['journal_entry_id' => $entryId, 'business_account_id' => $equityAccount, 'currency_code' => 'IRR',
+                    'exchange_rate' => '1.0000000000', 'foreign_debit' => '0.00',
+                    'foreign_credit' => number_format($base, 2, '.', ''), 'debit' => '0.00',
+                    'credit' => number_format($base, 2, '.', ''), 'created_at' => now(), 'updated_at' => now()],
+            ]);
+        }
+
+        $member = Customer::create(['mobile' => '09127771992', 'status' => 'active']);
+        BusinessMembership::create([
+            'business_id' => $business->id, 'customer_id' => $member->id, 'role' => 'accountant', 'status' => 'active',
+            'permissions' => ['accounting' => ['documents' => ['mode' => 'selected', 'ids' => [$entryIds[0]]]]],
+            'joined_at' => now(),
+        ]);
+        $memberToken = $member->createToken('fx-selected-documents')->plainTextToken;
+
+        // Reset the cached Sanctum guard after the owner requests above so the
+        // restricted member token is resolved as the authenticated user.
+        \Illuminate\Support\Facades\Auth::forgetGuards();
+
+        $this->withToken($memberToken)->withHeaders($headers)
+            ->postJson('/api/v1/accounting/fx-revaluation/preview', ['period_id' => $periodId, 'account_ids' => [$assetAccount]])
+            ->assertOk()
+            ->assertJsonPath('data.0.foreign_balance', '100.00')
+            ->assertJsonPath('data.0.carrying_balance', '1000000.00')
+            ->assertJsonPath('summary.gain_total', '100000.00');
+    }
+
+    public function test_fx_revaluation_requires_explicit_monetary_classification(): void
+    {
+        [$business, $token] = $this->context('09127771030');
+        $headers = ['X-Business-Id' => (string) $business->id];
+        $this->addCurrency($token, $headers, 'USD');
+        [$assetAccount] = $this->addJournalAccounts($business);
+        $periodId = DB::table('business_accounting_periods')->insertGetId([
+            'business_id' => $business->id,
+            'name' => 'دوره طبقه‌بندی حساب',
+            'starts_on' => '2026-01-01',
+            'ends_on' => '2026-12-31',
+            'status' => 'open',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $payload = ['period_id' => $periodId, 'account_ids' => [$assetAccount]];
+        $this->withToken($token)->withHeaders($headers)
+            ->postJson('/api/v1/accounting/fx-revaluation/preview', $payload)
+            ->assertStatus(422)
+            ->assertJsonPath('error.code', 'FX_REVALUATION_ACCOUNT_INVALID');
+
+        $this->withToken($token)->withHeaders($headers)
+            ->patchJson('/api/v1/accounting/accounts/'.$assetAccount, ['monetary_classification' => 'non_monetary'])
+            ->assertOk()
+            ->assertJsonPath('data.monetary_classification', 'non_monetary');
+
+        $this->withToken($token)->withHeaders($headers)
+            ->postJson('/api/v1/accounting/fx-revaluation/preview', $payload)
+            ->assertStatus(422)
+            ->assertJsonPath('error.code', 'FX_REVALUATION_ACCOUNT_INVALID');
+
+        $this->withToken($token)->withHeaders($headers)
+            ->patchJson('/api/v1/accounting/accounts/'.$assetAccount, ['monetary_classification' => 'monetary'])
+            ->assertOk()
+            ->assertJsonPath('data.monetary_classification', 'monetary');
+
+        $this->withToken($token)->withHeaders($headers)
+            ->postJson('/api/v1/accounting/fx-revaluation/preview', $payload)
+            ->assertOk()
+            ->assertJsonPath('summary.is_preview_only', true);
+    }
+
+    public function test_fx_revaluation_posts_once_and_creates_a_balanced_reversal(): void
+    {
+        [$business, $token] = $this->context('09127771020');
+        $headers = ['X-Business-Id' => (string) $business->id];
+        $this->addCurrency($token, $headers, 'USD');
+        $this->withToken($token)->withHeaders($headers)->postJson('/api/v1/accounting/exchange-rates', [
+            'currency_code' => 'USD',
+            'rate_date' => '2026-12-31',
+            'rate' => 11000,
+            'source' => 'آزمون ثبت تسعیر',
+        ])->assertCreated();
+
+        [$assetAccount, $equityAccount] = $this->addJournalAccounts($business);
+        $liabilityAccount = DB::table('business_accounts')->insertGetId([
+            'business_id' => $business->id,
+            'code' => '2100',
+            'name' => 'حساب پرداختنی ارزی',
+            'category' => 'liability',
+            'normal_balance' => 'credit',
+            'is_system' => true,
+            'is_active' => true,
+            'allow_posting' => true,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        DB::table('business_accounts')->whereIn('id', [$assetAccount, $liabilityAccount])->update(['monetary_classification' => 'monetary']);
+        $periodId = DB::table('business_accounting_periods')->insertGetId([
+            'business_id' => $business->id,
+            'name' => 'دوره تسعیر آزمایشی',
+            'starts_on' => '2026-01-01',
+            'ends_on' => '2026-12-31',
+            'status' => 'open',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        $entryId = DB::table('journal_entries')->insertGetId([
+            'business_id' => $business->id,
+            'number' => 9002,
+            'entry_date' => '2026-12-20',
+            'status' => 'posted',
+            'source_type' => 'manual',
+            'source_id' => 9002,
+            'description' => 'مانده ارزی برای ثبت تسعیر',
+            'posted_at' => now(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        DB::table('journal_entry_lines')->insert([
+            [
+                'journal_entry_id' => $entryId, 'business_account_id' => $assetAccount,
+                'currency_code' => 'USD', 'exchange_rate' => '10000.0000000000',
+                'foreign_debit' => '100.00', 'foreign_credit' => '0.00',
+                'debit' => '1000000.00', 'credit' => '0.00',
+                'created_at' => now(), 'updated_at' => now(),
+            ],
+            [
+                'journal_entry_id' => $entryId, 'business_account_id' => $liabilityAccount,
+                'currency_code' => 'USD', 'exchange_rate' => '10000.0000000000',
+                'foreign_debit' => '0.00', 'foreign_credit' => '50.00',
+                'debit' => '0.00', 'credit' => '500000.00',
+                'created_at' => now(), 'updated_at' => now(),
+            ],
+            [
+                'journal_entry_id' => $entryId, 'business_account_id' => $equityAccount,
+                'currency_code' => 'IRR', 'exchange_rate' => '1.0000000000',
+                'foreign_debit' => '0.00', 'foreign_credit' => '500000.00',
+                'debit' => '0.00', 'credit' => '500000.00',
+                'created_at' => now(), 'updated_at' => now(),
+            ],
+        ]);
+
+        $preview = $this->withToken($token)->withHeaders($headers)->postJson('/api/v1/accounting/fx-revaluation/preview', [
+            'period_id' => $periodId,
+            'account_ids' => [$assetAccount, $liabilityAccount],
+        ])->assertOk();
+        $previewHash = $preview->json('preview_hash');
+        $this->assertSame(64, strlen($previewHash));
+
+        DB::table('business_exchange_rates')->where('business_id', $business->id)
+            ->where('currency_code', 'USD')->whereDate('rate_date', '2026-12-31')
+            ->update(['rate' => '12000.0000000000']);
+        $this->withToken($token)->withHeaders($headers)->postJson('/api/v1/accounting/fx-revaluations', [
+            'period_id' => $periodId,
+            'account_ids' => [$assetAccount, $liabilityAccount],
+            'preview_hash' => $previewHash,
+            'idempotency_key' => 'fx-period-2026-unique-01',
+        ])->assertStatus(409)->assertJsonPath('error.code', 'FX_REVALUATION_PREVIEW_STALE');
+        DB::table('business_exchange_rates')->where('business_id', $business->id)
+            ->where('currency_code', 'USD')->whereDate('rate_date', '2026-12-31')
+            ->update(['rate' => '11000.0000000000']);
+
+        $posted = $this->withToken($token)->withHeaders($headers)->postJson('/api/v1/accounting/fx-revaluations', [
+            'period_id' => $periodId,
+            'account_ids' => [$assetAccount, $liabilityAccount],
+            'preview_hash' => $previewHash,
+            'idempotency_key' => 'fx-period-2026-unique-01',
+        ])->assertCreated()
+            ->assertJsonPath('data.run.status', 'posted')
+            ->assertJsonPath('data.journal.source_type', 'fx_revaluation')
+            ->assertJsonPath('data.run.gain_total', 100000)
+            ->assertJsonPath('data.run.loss_total', 50000);
+
+        $runId = $posted->json('data.run.id');
+        $journalId = $posted->json('data.journal.id');
+        $this->assertSame(2, DB::table('journal_entries')->where('business_id', $business->id)->count());
+        $this->assertSame(150000.0, (float) DB::table('journal_entry_lines')->where('journal_entry_id', $journalId)->sum('debit'));
+        $this->assertSame(150000.0, (float) DB::table('journal_entry_lines')->where('journal_entry_id', $journalId)->sum('credit'));
+
+        $this->withToken($token)->withHeaders($headers)->postJson('/api/v1/accounting/fx-revaluations', [
+            'period_id' => $periodId,
+            'account_ids' => [$assetAccount, $liabilityAccount],
+            'preview_hash' => $previewHash,
+            'idempotency_key' => 'fx-period-2026-unique-01',
+        ])->assertOk()->assertJsonPath('idempotent_replay', true);
+        $this->withToken($token)->withHeaders($headers)->postJson('/api/v1/accounting/fx-revaluations', [
+            'period_id' => $periodId,
+            'account_ids' => [$assetAccount],
+            'preview_hash' => $previewHash,
+            'idempotency_key' => 'fx-period-2026-unique-01',
+        ])->assertStatus(409)->assertJsonPath('error.code', 'FX_REVALUATION_IDEMPOTENCY_KEY_REUSED');
+        $this->assertSame(2, DB::table('journal_entries')->where('business_id', $business->id)->count());
+
+        $reversed = $this->withToken($token)->withHeaders($headers)->postJson('/api/v1/accounting/fx-revaluations/'.$runId.'/reverse', [
+            'reason' => 'اصلاح نرخ پایان دوره',
+        ])->assertCreated()->assertJsonPath('data.run.status', 'reversed');
+
+        $reversalId = $reversed->json('data.reversal.id');
+        $this->assertSame(3, DB::table('journal_entries')->where('business_id', $business->id)->count());
+        $this->assertSame('2026-12-31', DB::table('journal_entries')->where('id', $reversalId)->value('entry_date'));
+        $this->assertSame(150000.0, (float) DB::table('journal_entry_lines')->where('journal_entry_id', $reversalId)->sum('debit'));
+        $this->assertSame(150000.0, (float) DB::table('journal_entry_lines')->where('journal_entry_id', $reversalId)->sum('credit'));
+        $this->assertDatabaseHas('business_fx_revaluations', [
+            'id' => $runId,
+            'status' => 'reversed',
+            'active_period_key' => null,
+            'reversed_journal_entry_id' => $reversalId,
+            'reversal_reason' => 'اصلاح نرخ پایان دوره',
+        ]);
+
+        $this->withToken($token)->withHeaders($headers)->postJson('/api/v1/accounting/fx-revaluations/'.$runId.'/reverse', [
+            'reason' => 'تلاش برای برگشت مجدد',
+        ])->assertStatus(409)->assertJsonPath('error.code', 'FX_REVALUATION_ALREADY_REVERSED');
+    }
+
+    public function test_non_admin_cannot_post_or_view_fx_revaluation_history(): void
+    {
+        [$business, $ownerToken] = $this->context('09127771021');
+        $member = Customer::create(['mobile' => '09127771022', 'status' => 'active']);
+        BusinessMembership::create([
+            'business_id' => $business->id,
+            'customer_id' => $member->id,
+            'role' => 'accountant',
+            'status' => 'active',
+            'joined_at' => now(),
+        ]);
+        $headers = ['X-Business-Id' => (string) $business->id];
+        $memberToken = $member->createToken('accountant-fx-test')->plainTextToken;
+
+        $this->withToken($memberToken)->withHeaders($headers)
+            ->getJson('/api/v1/accounting/fx-revaluations')
+            ->assertForbidden()
+            ->assertJsonPath('error.code', 'FX_REVALUATION_FORBIDDEN');
+
+        $this->withToken($memberToken)->withHeaders($headers)
+            ->postJson('/api/v1/accounting/fx-revaluations', [])
+            ->assertForbidden()
+            ->assertJsonPath('error.code', 'FX_REVALUATION_FORBIDDEN');
+    }
+
     public function test_currency_registry_seeds_base_currency_and_accepts_additional_currency(): void
     {
         [$business, $token] = $this->context('09127771001');
@@ -462,4 +807,236 @@ class AccountingCurrencyTest extends TestCase
             'credit' => '0.00',
         ]);
     }
+
+    public function test_trial_balance_can_be_downloaded_as_a_native_xlsx_workbook(): void
+    {
+        [$business, $token] = $this->context('09127771009');
+        $headers = ['X-Business-Id' => (string) $business->id];
+        $this->withToken($token)->withHeaders($headers)->getJson('/api/v1/accounting/currencies')->assertOk();
+        [$debitAccount, $creditAccount] = $this->addJournalAccounts($business);
+
+        $this->withToken($token)->withHeaders($headers)->postJson('/api/v1/accounting/journal-entries', [
+            'entry_date' => '2026-12-16',
+            'description' => 'آزمون خروجی اکسل',
+            'lines' => [
+                ['account_id' => $debitAccount, 'debit' => 1250, 'credit' => 0],
+                ['account_id' => $creditAccount, 'debit' => 0, 'credit' => 1250],
+            ],
+        ])->assertCreated();
+
+        $response = $this->withToken($token)->withHeaders($headers)
+            ->get('/api/v1/accounting/trial-balance/export.xlsx?from_date=2026-12-16&to_date=2026-12-16');
+
+        $response->assertOk();
+        $this->assertStringContainsString(
+            'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            $response->headers->get('Content-Type')
+        );
+        $this->assertStringContainsString('.xlsx', $response->headers->get('Content-Disposition'));
+        $this->assertSame("PK\x03\x04", substr($response->getContent(), 0, 4));
+        $this->assertStringContainsString('xl/workbook.xml', $response->getContent());
+        $this->assertStringContainsString('حساب دریافتنی', $response->getContent());
+        $this->assertStringContainsString('1250.00', $response->getContent());
+        $temporaryFile = tempnam(sys_get_temp_dir(), 'kargozar-xlsx-');
+        try {
+            file_put_contents($temporaryFile, $response->getContent());
+            $archive = new \ZipArchive();
+            $this->assertTrue($archive->open($temporaryFile) === true, 'The response must be a valid ZIP-based XLSX archive.');
+            $sheet = $archive->getFromName('xl/worksheets/sheet1.xml');
+            $this->assertIsString($sheet);
+            $this->assertStringContainsString('حساب دریافتنی', $sheet);
+            $this->assertStringContainsString('1250.00', $sheet);
+            $archive->close();
+        } finally {
+            @unlink($temporaryFile);
+        }
+    }
+
+    public function test_general_ledger_can_be_downloaded_as_a_native_xlsx_workbook(): void
+    {
+        [$business, $token] = $this->context('09127771029');
+        $headers = ['X-Business-Id' => (string) $business->id];
+        [$debitAccount, $creditAccount] = $this->addJournalAccounts($business);
+
+        $this->withToken($token)->withHeaders($headers)->postJson('/api/v1/accounting/journal-entries', [
+            'entry_date' => '2026-12-16',
+            'description' => 'آزمون خروجی گردش حساب',
+            'lines' => [
+                ['account_id' => $debitAccount, 'debit' => 2750, 'credit' => 0],
+                ['account_id' => $creditAccount, 'debit' => 0, 'credit' => 2750],
+            ],
+        ])->assertCreated();
+
+        $response = $this->withToken($token)->withHeaders($headers)
+            ->get('/api/v1/accounting/general-ledger/export.xlsx?account_id='.$debitAccount.'&from_date=2026-12-16&to_date=2026-12-16');
+
+        $response->assertOk();
+        $this->assertSame("PK\x03\x04", substr($response->getContent(), 0, 4));
+        $this->assertStringContainsString('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', $response->headers->get('Content-Type'));
+        $temporaryFile = tempnam(sys_get_temp_dir(), 'kargozar-ledger-xlsx-');
+        try {
+            file_put_contents($temporaryFile, $response->getContent());
+            $archive = new \ZipArchive();
+            $this->assertTrue($archive->open($temporaryFile) === true);
+            $sheet = $archive->getFromName('xl/worksheets/sheet1.xml');
+            $this->assertIsString($sheet);
+            $this->assertStringContainsString('آزمون خروجی گردش حساب', $sheet);
+            $this->assertStringContainsString('2750.00', $sheet);
+            $archive->close();
+        } finally {
+            @unlink($temporaryFile);
+        }
+    }
+
+    public function test_trial_balance_merges_legacy_null_and_explicit_base_currency_lines(): void
+    {
+        [$business, $token] = $this->context('09127771008');
+        $headers = ['X-Business-Id' => (string) $business->id];
+        $this->withToken($token)->withHeaders($headers)->getJson('/api/v1/accounting/currencies')->assertOk();
+        [$debitAccount, $creditAccount] = $this->addJournalAccounts($business);
+
+        $legacy = $this->withToken($token)->withHeaders($headers)->postJson('/api/v1/accounting/journal-entries', [
+            'entry_date' => '2026-12-16',
+            'description' => 'سند قدیمی ریالی',
+            'lines' => [
+                ['account_id' => $debitAccount, 'debit' => 100, 'credit' => 0],
+                ['account_id' => $creditAccount, 'debit' => 0, 'credit' => 100],
+            ],
+        ])->assertCreated();
+        $legacyEntryId = $legacy->json('data.id');
+
+        // Simulate rows created before currency columns were populated.
+        DB::table('journal_entry_lines')->where('journal_entry_id', $legacyEntryId)->update([
+            'currency_code' => null,
+            'exchange_rate' => null,
+            'foreign_debit' => null,
+            'foreign_credit' => null,
+        ]);
+
+        $this->withToken($token)->withHeaders($headers)->postJson('/api/v1/accounting/journal-entries', [
+            'entry_date' => '2026-12-16',
+            'description' => 'سند جدید ریالی',
+            'lines' => [
+                ['account_id' => $debitAccount, 'debit' => 200, 'credit' => 0],
+                ['account_id' => $creditAccount, 'debit' => 0, 'credit' => 200],
+            ],
+        ])->assertCreated();
+
+        $trial = $this->withToken($token)->withHeaders($headers)
+            ->getJson('/api/v1/accounting/trial-balance?from_date=2026-12-16&to_date=2026-12-16')
+            ->assertOk();
+
+        $debitRow = collect($trial->json('data'))->firstWhere('id', $debitAccount);
+        $baseBalances = collect($debitRow['currency_balances'])
+            ->where('currency_code', 'IRR')
+            ->values();
+
+        $this->assertCount(1, $baseBalances, 'Legacy NULL and explicit IRR lines must be one currency balance.');
+        $this->assertSame('300.00', $baseBalances->first()['period_debit_total']);
+        $this->assertSame('300.00', $baseBalances->first()['closing_debit_balance']);
+        $this->assertSame(1, $trial->json('summary.currency_count'));
+    }
+
+    public function test_fx_preview_rejects_closed_period_missing_rate_and_restricted_account(): void
+    {
+        [$business, $ownerToken] = $this->context('09127771991');
+        $headers = ['X-Business-Id' => (string) $business->id];
+        $this->addCurrency($ownerToken, $headers, 'USD');
+
+        [$assetAccount, $equityAccount] = $this->addJournalAccounts($business);
+        DB::table('business_accounts')->where('id', $assetAccount)
+            ->update(['monetary_classification' => 'monetary']);
+
+        $periodId = DB::table('business_accounting_periods')->insertGetId([
+            'business_id' => $business->id,
+            'name' => 'دوره کنترل خطاهای تسعیر',
+            'starts_on' => '2026-01-01',
+            'ends_on' => '2026-12-31',
+            'status' => 'closed',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $entryId = DB::table('journal_entries')->insertGetId([
+            'business_id' => $business->id,
+            'number' => 9091,
+            'entry_date' => '2026-12-20',
+            'status' => 'posted',
+            'source_type' => 'manual',
+            'source_id' => 9091,
+            'description' => 'مانده ارزی برای آزمون کنترل‌ها',
+            'posted_at' => now(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        DB::table('journal_entry_lines')->insert([
+            [
+                'journal_entry_id' => $entryId,
+                'business_account_id' => $assetAccount,
+                'currency_code' => 'USD',
+                'exchange_rate' => '10000.0000000000',
+                'foreign_debit' => '25.00',
+                'foreign_credit' => '0.00',
+                'debit' => '250000.00',
+                'credit' => '0.00',
+                'created_at' => now(),
+                'updated_at' => now(),
+            ],
+            [
+                'journal_entry_id' => $entryId,
+                'business_account_id' => $equityAccount,
+                'currency_code' => 'IRR',
+                'exchange_rate' => '1.0000000000',
+                'foreign_debit' => '0.00',
+                'foreign_credit' => '250000.00',
+                'debit' => '0.00',
+                'credit' => '250000.00',
+                'created_at' => now(),
+                'updated_at' => now(),
+            ],
+        ]);
+
+        $payload = ['period_id' => $periodId, 'account_ids' => [$assetAccount]];
+
+        $this->withToken($ownerToken)->withHeaders($headers)
+            ->postJson('/api/v1/accounting/fx-revaluation/preview', $payload)
+            ->assertStatus(409)
+            ->assertJsonPath('error.code', 'ACCOUNTING_PERIOD_NOT_OPEN');
+
+        DB::table('business_accounting_periods')->where('id', $periodId)->update(['status' => 'open']);
+
+        $this->withToken($ownerToken)->withHeaders($headers)
+            ->postJson('/api/v1/accounting/fx-revaluation/preview', $payload)
+            ->assertStatus(422)
+            ->assertJsonPath('error.code', 'FX_REVALUATION_RATE_MISSING')
+            ->assertJsonPath('error.currencies.0', 'USD');
+
+        $member = Customer::create(['mobile' => '09127771992', 'status' => 'active']);
+        $membership = BusinessMembership::create([
+            'business_id' => $business->id,
+            'customer_id' => $member->id,
+            'role' => 'accountant',
+            'status' => 'active',
+            'joined_at' => now(),
+            'permissions' => [
+                'accounting' => [
+                    'accounts' => ['mode' => 'selected', 'ids' => []],
+                    'documents' => ['mode' => 'all', 'ids' => []],
+                ],
+            ],
+        ]);
+        $memberToken = $member->createToken('restricted-fx-preview')->plainTextToken;
+
+        // Ensure Sanctum resolves the member token rather than reusing the prior owner's guard.
+        \Illuminate\Support\Facades\Auth::forgetGuards();
+
+        $this->withToken($memberToken)->withHeaders($headers)
+            ->postJson('/api/v1/accounting/fx-revaluation/preview', $payload)
+            ->assertForbidden()
+            ->assertJsonPath('error.code', 'ACCOUNT_ACCESS_FORBIDDEN');
+
+        $this->assertSame(1, DB::table('journal_entries')->where('business_id', $business->id)->count());
+        $this->assertNotNull($membership->id);
+    }
+
 }
