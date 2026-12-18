@@ -6,6 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Models\PayrollAttendanceRecord;
 use App\Models\PayrollEmployee;
 use App\Models\PayrollProductionRecord;
+use App\Models\PayrollWorkSchedule;
+use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
