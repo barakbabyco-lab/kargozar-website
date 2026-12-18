@@ -90,24 +90,67 @@ class PayrollRunController extends Controller
                     continue;
                 }
 
-                $assignments = PayrollEmployeeItemAssignment::query()->with('payrollItem')
+                $assignments = PayrollEmployeeItemAssignment::query()->with(['payrollItem', 'formulaVersion'])
                     ->where('business_id', $businessId)->where('employee_id', $employee->id)->where('status', 'approved')
                     ->whereDate('effective_from', '<=', $lockedPeriod->ends_on)
                     ->where(fn ($q) => $q->whereNull('effective_until')->orWhereDate('effective_until', '>=', $lockedPeriod->starts_on))->get();
                 foreach ($assignments as $assignment) {
-                    if ($assignment->calculation_source === 'formula_reference' || $assignment->calculation_source === 'unit_rate') {
-                        $warnings[] = ['employee_id' => $employee->id, 'assignment_id' => $assignment->id, 'code' => 'CALCULATION_ENGINE_NOT_READY'];
-                        continue;
-                    }
                     if ($assignment->frequency !== 'monthly') continue;
-                    $amount = (int) ($assignment->amount ?? 0);
-                    $isDeduction = $assignment->payrollItem?->item_type === 'deduction';
-                    $type = $isDeduction ? 'deduction' : 'earning';
-                    $this->line($businessId, $run, $employee->id, $type, $assignment->payrollItem?->item_code, $assignment->payrollItem?->title ?? 'آیتم حقوقی', $amount, [
+                    $calculationSnapshot = [
                         'assignment_id' => $assignment->id, 'payroll_item_id' => $assignment->payroll_item_id,
                         'calculation_source' => $assignment->calculation_source, 'frequency' => $assignment->frequency,
-                        'amount' => $assignment->amount, 'item_type' => $assignment->payrollItem?->item_type,
-                    ]);
+                        'amount' => $assignment->amount, 'unit_rate' => $assignment->unit_rate,
+                        'default_quantity' => $assignment->default_quantity, 'item_type' => $assignment->payrollItem?->item_type,
+                    ];
+                    if ($assignment->calculation_source === 'unit_rate') {
+                        $warnings[] = ['employee_id' => $employee->id, 'assignment_id' => $assignment->id, 'code' => 'PRODUCTION_OR_ATTENDANCE_QUANTITY_REQUIRED'];
+                        continue;
+                    }
+                    if ($assignment->calculation_source === 'formula_reference') {
+                        $formula = $assignment->formulaVersion;
+                        if (!$formula || $formula->business_id !== $businessId || $formula->payroll_item_id !== $assignment->payroll_item_id || $formula->status !== 'approved'
+                            || $formula->effective_from->gt($lockedPeriod->ends_on)
+                            || ($formula->effective_until && $formula->effective_until->lt($lockedPeriod->starts_on))) {
+                            $warnings[] = ['employee_id' => $employee->id, 'assignment_id' => $assignment->id, 'code' => 'APPROVED_EFFECTIVE_FORMULA_REQUIRED'];
+                            continue;
+                        }
+                        $available = [
+                            'base_salary' => (float) ($term->base_salary ?? 0),
+                            'amount' => (float) ($assignment->amount ?? 0),
+                            'unit_rate' => (float) ($assignment->unit_rate ?? 0),
+                            'default_quantity' => (float) ($assignment->default_quantity ?? 0),
+                        ];
+                        $inputs = [];
+                        $missing = [];
+                        foreach ($formula->variables ?? [] as $variable) {
+                            if (!array_key_exists($variable, $available)) $missing[] = $variable;
+                            else $inputs[$variable] = $available[$variable];
+                        }
+                        if ($missing) {
+                            $warnings[] = ['employee_id' => $employee->id, 'assignment_id' => $assignment->id, 'code' => 'FORMULA_INPUT_NOT_AVAILABLE', 'variables' => $missing];
+                            continue;
+                        }
+                        try {
+                            $calculated = app(PayrollFormulaEvaluator::class)->evaluate($formula->expression, $formula->variables ?? [], $inputs);
+                            $amount = (int) round($calculated);
+                        } catch (InvalidArgumentException $exception) {
+                            $warnings[] = ['employee_id' => $employee->id, 'assignment_id' => $assignment->id, 'code' => 'FORMULA_EVALUATION_FAILED'];
+                            continue;
+                        }
+                        $calculationSnapshot['formula'] = [
+                            'id' => $formula->id, 'version' => $formula->version, 'expression' => $formula->expression,
+                            'variables' => $formula->variables, 'inputs' => $inputs, 'result' => $amount,
+                        ];
+                    } else {
+                        $amount = (int) ($assignment->amount ?? 0);
+                    }
+                    if ($amount < 0) {
+                        $warnings[] = ['employee_id' => $employee->id, 'assignment_id' => $assignment->id, 'code' => 'NEGATIVE_PAYROLL_ITEM_AMOUNT'];
+                        continue;
+                    }
+                    $isDeduction = $assignment->payrollItem?->item_type === 'deduction';
+                    $type = $isDeduction ? 'deduction' : 'earning';
+                    $this->line($businessId, $run, $employee->id, $type, $assignment->payrollItem?->item_code, $assignment->payrollItem?->title ?? 'آیتم حقوقی', $amount, $calculationSnapshot);
                     if ($isDeduction) $deductions += $amount; else $earnings += $amount;
                     $employeeHasLine = true;
                 }
