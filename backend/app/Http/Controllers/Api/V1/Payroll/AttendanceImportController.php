@@ -7,6 +7,7 @@ use App\Models\PayrollAttendanceImportBatch;
 use App\Models\PayrollAttendanceRecord;
 use App\Models\PayrollEmployee;
 use App\Models\PayrollWorkSchedule;
+use App\Services\Payroll\AttendanceSpreadsheetReader;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -18,9 +19,21 @@ class AttendanceImportController extends Controller
 {
     public function preview(Request $request): JsonResponse
     {
+        if ($request->hasFile('file')) {
+            try {
+                $rows = (new AttendanceSpreadsheetReader())->read($request->file('file'));
+                $request->merge(['rows' => $rows, 'source_name' => $request->file('file')->getClientOriginalName()]);
+            } catch (\Throwable $exception) {
+                return response()->json(['error' => [
+                    'code' => 'IMPORT_FILE_INVALID',
+                    'message' => $exception->getMessage(),
+                ]], 422);
+            }
+        }
         $businessId = (int) $request->attributes->get('current_business')->id;
         $validator = Validator::make($request->all(), [
             'source_name' => ['nullable', 'string', 'max:190'],
+            'file' => ['nullable', 'file', 'mimes:xlsx,csv,txt', 'max:5120'],
             'rows' => ['required', 'array', 'min:1', 'max:2000'],
             'rows.*.employee_code' => ['required', 'string', 'max:40'],
             'rows.*.work_date' => ['required', 'date'],
