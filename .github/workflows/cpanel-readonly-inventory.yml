@@ -70,5 +70,16 @@ jobs:
           call_uapi Fileman list_files --data-urlencode "dir=/home/${CPANEL_USERNAME}"
           call_uapi Fileman list_files --data-urlencode "dir=/home/${CPANEL_USERNAME}/apps"
           call_uapi Fileman list_files --data-urlencode "dir=/home/${CPANEL_USERNAME}/apps/kargozar-api-new"
+          call_uapi Fileman list_files --data-urlencode "dir=/home/${CPANEL_USERNAME}/public_html"
+          call_uapi Fileman list_files --data-urlencode "dir=/home/${CPANEL_USERNAME}/apps/kargozar-api"
+          call_uapi Fileman list_files --data-urlencode "dir=/home/${CPANEL_USERNAME}/apps/kargozar-api-new/app"
+          call_uapi Fileman list_files --data-urlencode "dir=/home/${CPANEL_USERNAME}/apps/kargozar-api-new/routes"
+          call_uapi Fileman list_files --data-urlencode "dir=/home/${CPANEL_USERNAME}/apps/kargozar-api-new/resources"
+          call_uapi Fileman list_files --data-urlencode "dir=/home/${CPANEL_USERNAME}/apps/kargozar-api-new/database"
+          call_uapi Fileman list_files --data-urlencode "dir=/home/${CPANEL_USERNAME}/apps/kargozar-api-new/public"
+          call_uapi Fileman list_files --data-urlencode "dir=/home/${CPANEL_USERNAME}/apps/kargozar-api-new/storage"
+          call_uapi Fileman list_files --data-urlencode "dir=/home/${CPANEL_USERNAME}/apps/kargozar-api-new/kargozar-api-backup"
+          call_uapi Mysql list_databases
+          call_uapi Mysql list_users
           echo
           echo "Read-only inventory complete. No files, databases, permissions, or settings were changed."
