@@ -1,0 +1,56 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Business;
+use App\Models\BusinessMembership;
+use App\Models\Customer;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class PayrollWorkInputCalculationTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_monthly_payroll_calculates_overtime_only_from_approved_attendance_and_snapshots_inputs(): void
+    {
+        $owner = Customer::create(['mobile' => '09125550178', 'status' => 'active']);
+        $business = Business::create(['owner_customer_id' => $owner->id, 'display_name' => 'Payroll Work Input Test', 'status' => 'active']);
+        BusinessMembership::create(['business_id' => $business->id, 'customer_id' => $owner->id, 'role' => 'owner', 'status' => 'active', 'joined_at' => now()]);
+        $token = $owner->createToken('payroll-work-input-test')->plainTextToken;
+        $headers = ['X-Business-Id' => (string) $business->id];
+
+        $employee = $this->withToken($token)->withHeaders($headers)->postJson('/api/v1/payroll/employees', [
+            'first_name' => 'مینا', 'last_name' => 'رضایی',
+        ])->assertCreated();
+        $employeeId = (int) $employee->json('data.id');
+
+        $term = $this->withToken($token)->withHeaders($headers)->postJson("/api/v1/payroll/employees/{$employeeId}/terms", [
+            'contract_type' => 'fixed_term', 'wage_basis' => 'monthly', 'base_salary' => 4800000,
+            'standard_minutes_monthly' => 9600, 'overtime_multiplier' => 1.4,
+            'effective_from' => '2027-01-01',
+        ])->assertCreated();
+        $termId = (int) $term->json('data.id');
+        $this->withToken($token)->withHeaders($headers)->postJson("/api/v1/payroll/employees/{$employeeId}/terms/{$termId}/approve")->assertOk();
+
+        $attendance = $this->withToken($token)->withHeaders($headers)->postJson('/api/v1/payroll/attendance', [
+            'employee_id' => $employeeId, 'work_date' => '2027-01-10',
+            'scheduled_minutes' => 480, 'worked_minutes' => 480, 'overtime_minutes' => 120,
+            'override_reason' => 'ورود اولیه کارکرد تأییدشده',
+        ])->assertCreated();
+        $attendanceId = (int) $attendance->json('data.id');
+        $this->withToken($token)->withHeaders($headers)->postJson("/api/v1/payroll/attendance/{$attendanceId}/approve")->assertOk();
+
+        $period = $this->withToken($token)->withHeaders($headers)->postJson('/api/v1/payroll/periods', [
+            'year' => 1405, 'month' => 10, 'starts_on' => '2027-01-01', 'ends_on' => '2027-01-31',
+        ])->assertCreated();
+        $periodId = (int) $period->json('data.id');
+
+        $run = $this->withToken($token)->withHeaders($headers)->postJson("/api/v1/payroll/periods/{$periodId}/calculate")
+            ->assertOk()->assertJsonPath('data.total_earnings', 4884000)
+            ->assertJsonCount(2, 'data.lines');
+        $overtimeLine = collect($run->json('data.lines'))->firstWhere('item_code', 'OVERTIME');
+        $this->assertSame(84000, (int) $overtimeLine['line_amount']);
+        $this->assertSame(120.0, (float) $overtimeLine['source_snapshot']['attendance']['overtime_minutes']);
+    }
+}
