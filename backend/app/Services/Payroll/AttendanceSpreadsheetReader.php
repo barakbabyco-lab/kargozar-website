@@ -94,6 +94,15 @@ class AttendanceSpreadsheetReader
         $zip = new ZipArchive();
         if ($zip->open($path) !== true) throw new RuntimeException('ساختار فایل XLSX معتبر نیست.');
         try {
+            if ($zip->numFiles > 1000) throw new RuntimeException('تعداد اجزای فایل XLSX غیرعادی است.');
+            $expandedBytes = 0;
+            for ($i = 0; $i < $zip->numFiles; $i++) {
+                $stat = $zip->statIndex($i);
+                $expandedBytes += (int) ($stat['size'] ?? 0);
+                if ($expandedBytes > 20 * 1024 * 1024) {
+                    throw new RuntimeException('حجم بازشده فایل XLSX از حد مجاز بیشتر است.');
+                }
+            }
             $workbook = $this->xml($zip->getFromName('xl/workbook.xml'));
             $relations = $this->xml($zip->getFromName('xl/_rels/workbook.xml.rels'));
             $relationshipId = (string) ($workbook->sheets->sheet[0]->attributes('http://schemas.openxmlformats.org/officeDocument/2006/relationships')->id ?? '');
