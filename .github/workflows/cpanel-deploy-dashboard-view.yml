@@ -8,6 +8,7 @@ on:
       - '.github/workflows/cpanel-deploy-dashboard-view.yml'
       - 'backend/resources/views/welcome.blade.php'
       - 'backend/resources/views/accounting/**'
+      - 'backend/routes/web.php'
       - 'backend/bootstrap/app.php'
       - 'backend/app/Http/Middleware/ResolveBusinessContext.php'
       - 'backend/app/Http/Controllers/Api/V1/Auth/OtpController.php'
@@ -290,14 +291,19 @@ jobs:
           download "resources/views/accounting/app.blade.php" "$work/app.blade.php"
           download "bootstrap/app.php" "$work/bootstrap-app.php"
           download "app/Http/Middleware/ResolveBusinessContext.php" "$work/ResolveBusinessContext.php"
+          download "routes/web.php" "$work/web-routes.php"
 
           grep -q "const API='/api/v1'" "$work/login.blade.php"
           grep -q "kargozar_access_token" "$work/login.blade.php"
           grep -q 'id="mainDashboard"' "$work/app.blade.php"
           grep -q "'business.context' => ResolveBusinessContext::class" "$work/bootstrap-app.php"
           grep -q 'class ResolveBusinessContext' "$work/ResolveBusinessContext.php"
+          grep -q "Route::view('/accounting', 'accounting.app')" "$work/web-routes.php"
+          grep -q "Route::view('/accounting/login', 'accounting.login')" "$work/web-routes.php"
 
-          echo "Backing up the existing bootstrap and business-context middleware."
+          echo "Backing up the existing bootstrap, middleware, and web routes."
+          read_live "${app}/routes" "web.php" "$work/current-web-routes.json"
+          backup_live "${app}/routes" "web.php" "$work/current-web-routes.json" "$work/web-routes-backup.php"
           read_live "${app}/bootstrap" "app.php" "$work/current-bootstrap.json"
           backup_live "${app}/bootstrap" "app.php" "$work/current-bootstrap.json" "$work/bootstrap-backup.php"
           read_live "${app}/app/Http/Middleware" "ResolveBusinessContext.php" "$work/current-middleware.json" || true
@@ -329,6 +335,15 @@ jobs:
           if o.get("status") != 1: raise SystemExit("Runtime file publish failed: "+str(o.get("errors")))
           PY
           done
+
+          echo "Publishing the Laravel web routes that bind /accounting to the accounting views."
+          code="$(curl --silent --show-error --connect-timeout 15 --max-time 60 --output "$work/save-web-routes.json" --write-out "%{http_code}" --request POST --header "Authorization: cpanel ${CPANEL_USERNAME}:${CPANEL_API_TOKEN}" --data-urlencode "dir=${app}/routes" --data-urlencode "file=web.php" --data-urlencode "content@$work/web-routes.php" --data-urlencode "charset=utf-8" "$base/Fileman/save_file_content")"
+          [[ "$code" == "200" ]]
+          python3 - "$work/save-web-routes.json" <<'PY'
+          import json,sys
+          o=json.load(open(sys.argv[1]))
+          if o.get("status") != 1: raise SystemExit("Web route publish failed: "+str(o.get("errors")))
+          PY
 
           echo "Checking whether the accounting views folder already exists."
           code="$(curl --silent --show-error --connect-timeout 15 --max-time 45 --get \
@@ -378,12 +393,13 @@ jobs:
           done
 
           echo "Verifying live runtime files. Blade files are checked by application markers because cPanel may normalize line endings."
-          for spec in "bootstrap:app.php:bootstrap-app.php" "middleware:ResolveBusinessContext.php:ResolveBusinessContext.php" "views:login.blade.php:login.blade.php" "views:app.blade.php:app.blade.php"; do
+          for spec in "bootstrap:app.php:bootstrap-app.php" "middleware:ResolveBusinessContext.php:ResolveBusinessContext.php" "views:login.blade.php:login.blade.php" "views:app.blade.php:app.blade.php" "routes:web.php:web-routes.php"; do
             IFS=: read -r kind file localfile <<< "$spec"
             case "$kind" in
               bootstrap) dir="${app}/bootstrap" ;;
               middleware) dir="${app}/app/Http/Middleware" ;;
               views) dir="$target" ;;
+              routes) dir="${app}/routes" ;;
             esac
             read_live "$dir" "$file" "$work/verify-$kind-$file.json"
             python3 - "$work/verify-$kind-$file.json" "$work/$localfile" "$kind" <<'PY'
@@ -402,6 +418,8 @@ jobs:
               required=["class ResolveBusinessContext","BusinessMembership::query()"]
           elif kind == "views" and sys.argv[2].endswith("login.blade.php"):
               required=["const API='/api/v1'","test_mode","location.replace('/accounting')","توکن ورود موجود است"]
+          elif kind == "routes":
+              required=["Route::view('/accounting/login', 'accounting.login')","Route::view('/accounting', 'accounting.app')"]
           elif kind == "views":
               required=['id="mainDashboard"',"function showStartupError","async function init()","loadBusinesses()","function showDocumentDialog(","async function renderInventory(","async function renderHome()",'id="invoiceTotals"',"Accounting workspace visual system","Native accounting document detail dialog","data-warehouse-default","خلاصه سود و زیان بر اساس تراز آزمایشی"]
           else:
