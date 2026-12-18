@@ -132,7 +132,7 @@ class AttendanceSpreadsheetReader
                 $sharedRoot = $this->xml($sharedXml);
                 foreach ($sharedRoot->children($mainNamespace)->si as $item) {
                     $sharedText = (string) $item->children($mainNamespace)->t;
-                    $shared[] = $sharedText !== '' ? $sharedText : $this->allText($item);
+                    $shared[] = $sharedText !== '' ? $sharedText : $this->allText($item, $mainNamespace);
                 }
             }
             $rows = [];
@@ -146,7 +146,7 @@ class AttendanceSpreadsheetReader
                     $type = (string) $cell['t'];
                     $value = (string) ($cellMain->v ?? '');
                     if ($type === 's') $value = $shared[(int) $value] ?? '';
-                    elseif ($type === 'inlineStr') $value = $this->allText($cellMain->is);
+                    elseif ($type === 'inlineStr') $value = $this->allText($cellMain->is, $mainNamespace);
                     $cells[$column] = $value;
                 }
                 if ($cells) {
@@ -169,10 +169,13 @@ class AttendanceSpreadsheetReader
         return $xml;
     }
 
-    private function allText(SimpleXMLElement $node): string
+    private function allText(SimpleXMLElement $node, string $namespace): string
     {
+        if ($node->getName() === 't') return (string) $node;
         $parts = [];
-        foreach ($node->xpath('.//*[local-name()="t"]') ?: [] as $text) $parts[] = (string) $text;
+        foreach ($node->children($namespace) as $child) {
+            $parts[] = $this->allText($child, $namespace);
+        }
         return implode('', $parts);
     }
 
