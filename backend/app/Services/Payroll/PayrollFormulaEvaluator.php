@@ -38,12 +38,12 @@ class PayrollFormulaEvaluator
 
     private function tokenize(string $expression): array
     {
-        $pattern = '/\G\s*(?:(\d+(?:\.\d+)?)|([a-zA-Z_][a-zA-Z0-9_]*)|([+\-*\/,()%]))/A';
+        $pattern = '/\G\s*(?:(\d+(?:\.\d+)?)|([a-zA-Z_][a-zA-Z0-9_]*)|([+\-*\/,()%]))/';
         $tokens = [];
         $offset = 0;
         $length = strlen($expression);
         while ($offset < $length) {
-            if (preg_match('/\G\s*$/A', $expression, $m, 0, $offset)) break;
+            if (preg_match('/\G\s*$/', $expression, $m, 0, $offset)) break;
             if (!preg_match($pattern, $expression, $m, 0, $offset)) {
                 throw new InvalidArgumentException('فرمول دارای نویسه یا عملگر پشتیبانی‌نشده است.');
             }
