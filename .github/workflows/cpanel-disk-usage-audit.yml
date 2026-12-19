@@ -1,0 +1,30 @@
+name: Read-only cPanel disk usage audit
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Read cPanel disk usage and directory entries
+        shell: bash
+        env:
+          CPANEL_HOST: wphost2.unitedhost.org
+          CPANEL_USERNAME: onnusrbl
+          CPANEL_API_TOKEN: ${{ secrets.CPANEL_API_TOKEN1 }}
+        run: |
+          set -euo pipefail
+          base="https://${CPANEL_HOST}:2083/execute"
+          auth="Authorization: cpanel ${CPANEL_USERNAME}:${CPANEL_API_TOKEN}"
+          for endpoint in "DiskUsage/get_disk_usage" "Fileman/list_files"; do
+            args=()
+            if [[ "$endpoint" == "Fileman/list_files" ]]; then
+              args+=(--data-urlencode "dir=/home/${CPANEL_USERNAME}/apps/kargozar-api-new/public/app/storage/app")
+              args+=(--data-urlencode "check_for_leaf_directories=1")
+            fi
+            curl --silent --show-error --connect-timeout 15 --max-time 45 --get \
+              --header "$auth" "$base/$endpoint" "${args[@]}" |
+              python3 -c 'import json,sys; o=json.load(sys.stdin); print(json.dumps(o,ensure_ascii=False,indent=2)[:18000])'
+          done
