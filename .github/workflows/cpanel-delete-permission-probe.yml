@@ -35,7 +35,7 @@ jobs:
           code="$(curl --silent --show-error --connect-timeout 15 --max-time 30 \
             --output "$work/create.json" --write-out "%{http_code}" \
             --request POST --header "Authorization: cpanel ${CPANEL_USERNAME}:${CPANEL_API_TOKEN}" \
-            --data-urlencode "path=$dir/$file" \
+            --data-urlencode "dir=$dir" --data-urlencode "file=$file" \
             --data-urlencode "content=temporary permission probe; safe to delete" \
             --data-urlencode "charset=utf-8" "$base/Fileman/save_file_content")"
           [[ "$code" == "200" ]] || { cat "$work/create.json"; echo "::error::cPanel file-create request failed"; exit 1; }
