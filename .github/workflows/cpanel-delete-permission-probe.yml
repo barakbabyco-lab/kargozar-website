@@ -28,14 +28,14 @@ jobs:
           cleanup() {
             curl --silent --show-error --max-time 20 --get \
               --header "Authorization: cpanel ${CPANEL_USERNAME}:${CPANEL_API_TOKEN}" \
-              "$base/Fileman/delete_file" --data-urlencode "dir=$dir" --data-urlencode "file=$file" \
+              "$base/Fileman/delete_file" --data-urlencode "path=$dir/$file" \
               --output "$work/cleanup.json" || true
           }
           trap cleanup EXIT
           code="$(curl --silent --show-error --connect-timeout 15 --max-time 30 \
             --output "$work/create.json" --write-out "%{http_code}" \
             --request POST --header "Authorization: cpanel ${CPANEL_USERNAME}:${CPANEL_API_TOKEN}" \
-            --data-urlencode "dir=$dir" --data-urlencode "file=$file" \
+            --data-urlencode "path=$dir/$file" \
             --data-urlencode "content=temporary permission probe; safe to delete" \
             --data-urlencode "charset=utf-8" "$base/Fileman/save_file_content")"
           [[ "$code" == "200" ]] || { cat "$work/create.json"; echo "::error::cPanel file-create request failed"; exit 1; }
@@ -48,7 +48,7 @@ jobs:
           code="$(curl --silent --show-error --connect-timeout 15 --max-time 30 \
             --output "$work/delete.json" --write-out "%{http_code}" --get \
             --header "Authorization: cpanel ${CPANEL_USERNAME}:${CPANEL_API_TOKEN}" \
-            "$base/Fileman/delete_file" --data-urlencode "dir=$dir" --data-urlencode "file=$file")"
+            "$base/Fileman/delete_file" --data-urlencode "path=$dir/$file")"
           [[ "$code" == "200" ]] || { cat "$work/delete.json"; echo "::error::cPanel delete request failed"; exit 1; }
           python3 - "$work/delete.json" <<'PY'
           import json,sys
