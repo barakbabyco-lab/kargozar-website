@@ -1,0 +1,36 @@
+name: Inspect remaining legacy accounting route references
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/cpanel-inspect-accounting-routes.yml"
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Read and identify route references without modifying files
+        shell: bash
+        env:
+          CPANEL_HOST: wphost2.unitedhost.org
+          CPANEL_USERNAME: onnusrbl
+          CPANEL_API_TOKEN: ${{ secrets.CPANEL_API_TOKEN1 }}
+        run: |
+          set -euo pipefail
+          app="/home/${CPANEL_USERNAME}/apps/kargozar-api-new/public/app"
+          auth="Authorization: cpanel ${CPANEL_USERNAME}:${CPANEL_API_TOKEN}"
+          for f in web.php api.php; do
+            curl --fail --silent --show-error --get --header "$auth" "https://${CPANEL_HOST}:2083/execute/Fileman/get_file_content" --data-urlencode "dir=$app/routes" --data-urlencode "file=$f" --data-urlencode "to_charset=utf-8" > "/tmp/$f.json"
+            python3 - "$f" <<'PY'
+          import json,sys,re
+          f=sys.argv[1]; o=json.load(open('/tmp/'+f+'.json'))
+          if o.get('status') != 1: print(f,'READ_ERROR',o.get('errors')); raise SystemExit(1)
+          content=o.get('data',{}).get('content','')
+          print('===== '+f+' length='+str(len(content))+' =====')
+          for n,line in enumerate(content.splitlines(),1):
+              if re.search(r'Accounting|accounting|accounting-v2',line,re.I):
+                  print(f'{n}: {line[:500]}')
+          PY
+          done
+          echo "Route inspection only; no server files changed."
