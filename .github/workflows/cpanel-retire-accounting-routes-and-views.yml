@@ -90,7 +90,7 @@ jobs:
             python3 - "$f" <<'PY'
           import json,sys
           o=json.load(open('/tmp/save-'+sys.argv[1]+'.json'))
-          if o.get('result',{}).get('status') != 1: print(o); raise SystemExit(1)
+          if o.get('status') != 1: print(o.get('errors') or o); raise SystemExit(1)
           print('Saved',sys.argv[1])
           PY
           done
