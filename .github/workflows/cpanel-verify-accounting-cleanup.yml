@@ -1,0 +1,52 @@
+name: Verify legacy accounting cleanup and Core preservation
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/cpanel-verify-accounting-cleanup.yml"
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Read back production route files and directory state
+        shell: bash
+        env:
+          CPANEL_HOST: wphost2.unitedhost.org
+          CPANEL_USERNAME: onnusrbl
+          CPANEL_API_TOKEN: ${{ secrets.CPANEL_API_TOKEN1 }}
+        run: |
+          set -euo pipefail
+          app="/home/${CPANEL_USERNAME}/apps/kargozar-api-new/public/app"
+          auth="Authorization: cpanel ${CPANEL_USERNAME}:${CPANEL_API_TOKEN}"
+          u="https://${CPANEL_HOST}:2083/execute"
+          for f in web.php api.php; do
+            curl -fsSG -H "$auth" "$u/Fileman/get_file_content" --data-urlencode "dir=$app/routes" --data-urlencode "file=$f" --data-urlencode "to_charset=utf-8" > "/tmp/$f.json"
+          done
+          for d in "$app/storage/app/legacy-accounting-quarantine-20261219" "$app/Modules" "$app/app/Services" "$app/app/Models" "$app/resources/views"; do
+            name="$(echo "$d" | tr '/' '_')"
+            curl -fsSG -H "$auth" "$u/Fileman/list_files" --data-urlencode "dir=$d" > "/tmp/$name.json"
+          done
+          python3 - <<'PY'
+          import json,sys
+          def content(f):
+              o=json.load(open('/tmp/'+f+'.json'))
+              if o.get('status')!=1: raise SystemExit('Cannot read '+f)
+              return o.get('data',{}).get('content','')
+          w=content('web.php'); a=content('api.php')
+          if '/accounting' in w.lower(): raise SystemExit('Legacy accounting web route still present')
+          if 'accounting-v2' in a.lower() or 'accountingaccesscontroller' in a.lower() or 'accountingv2' in a.lower():
+              raise SystemExit('Legacy accounting API references remain')
+          for token in ['ServiceSeoController','StaffPortalController','staff/portal']:
+              if token not in w: raise SystemExit('Core web route missing: '+token)
+          for token in ['OtpController','SupportChatController','ServiceController','BusinessWorkspaceController','StaffLoginController']:
+              if token not in a: raise SystemExit('Core API route missing: '+token)
+          print('PASS: production route files no longer register legacy accounting endpoints.')
+          print('PASS: Core SEO, staff, OTP, support, services and business workspace routes remain.')
+          for f in ['/tmp/'+x+'.json' for x in ['_home_onnusrbl_apps_kargozar-api-new_public_app_storage_app_legacy-accounting-quarantine-20261219','_home_onnusrbl_apps_kargozar-api-new_public_app_Modules']]:
+              o=json.load(open(f)); print(f, json.dumps(o.get('data',[]))[:3500])
+          PY
+          curl -fsSL -o /tmp/home.html -w "Homepage HTTP %{http_code}\n" https://kargozarr.ir/
+          test -s /tmp/home.html
+          echo "Read-back verification completed."
