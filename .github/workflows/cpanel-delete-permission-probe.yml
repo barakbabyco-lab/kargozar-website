@@ -1,0 +1,60 @@
+name: cPanel scoped delete permission probe
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/cpanel-delete-permission-probe.yml'
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Create and delete a harmless temporary file through cPanel UAPI
+        shell: bash
+        env:
+          CPANEL_HOST: wphost2.unitedhost.org
+          CPANEL_USERNAME: onnusrbl
+          CPANEL_API_TOKEN: ${{ secrets.CPANEL_API_TOKEN1 }}
+        run: |
+          set -euo pipefail
+          [[ -n "$CPANEL_API_TOKEN" ]] || { echo "::error::Missing cPanel API token"; exit 1; }
+          base="https://${CPANEL_HOST}:2083/execute"
+          dir="/home/${CPANEL_USERNAME}/apps/kargozar-api-new/storage/app"
+          file=".cpanel-delete-probe-${GITHUB_RUN_ID}.txt"
+          work="$RUNNER_TEMP/cpanel-probe"
+          mkdir -p "$work"
+          cleanup() {
+            curl --silent --show-error --max-time 20 --get \
+              --header "Authorization: cpanel ${CPANEL_USERNAME}:${CPANEL_API_TOKEN}" \
+              "$base/Fileman/delete_file" --data-urlencode "dir=$dir" --data-urlencode "file=$file" \
+              --output "$work/cleanup.json" || true
+          }
+          trap cleanup EXIT
+          code="$(curl --silent --show-error --connect-timeout 15 --max-time 30 \
+            --output "$work/create.json" --write-out "%{http_code}" \
+            --request POST --header "Authorization: cpanel ${CPANEL_USERNAME}:${CPANEL_API_TOKEN}" \
+            --data-urlencode "dir=$dir" --data-urlencode "file=$file" \
+            --data-urlencode "content=temporary permission probe; safe to delete" \
+            --data-urlencode "charset=utf-8" "$base/Fileman/save_file_content")"
+          [[ "$code" == "200" ]] || { cat "$work/create.json"; echo "::error::cPanel file-create request failed"; exit 1; }
+          python3 - "$work/create.json" <<'PY'
+          import json,sys
+          o=json.load(open(sys.argv[1]))
+          if o.get("status") != 1: raise SystemExit("CREATE_FAILED: "+str(o.get("errors")))
+          print("CREATE_OK")
+          PY
+          code="$(curl --silent --show-error --connect-timeout 15 --max-time 30 \
+            --output "$work/delete.json" --write-out "%{http_code}" --get \
+            --header "Authorization: cpanel ${CPANEL_USERNAME}:${CPANEL_API_TOKEN}" \
+            "$base/Fileman/delete_file" --data-urlencode "dir=$dir" --data-urlencode "file=$file")"
+          [[ "$code" == "200" ]] || { cat "$work/delete.json"; echo "::error::cPanel delete request failed"; exit 1; }
+          python3 - "$work/delete.json" <<'PY'
+          import json,sys
+          o=json.load(open(sys.argv[1]))
+          if o.get("status") != 1: raise SystemExit("DELETE_FAILED: "+str(o.get("errors")))
+          print("DELETE_OK")
+          PY
+          echo "RESULT: cPanel token can create and delete a scoped temporary file."
+          trap - EXIT
