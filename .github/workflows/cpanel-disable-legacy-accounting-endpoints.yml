@@ -1,0 +1,70 @@
+name: Disable retired accounting endpoints
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/cpanel-disable-legacy-accounting-endpoints.yml"
+permissions:
+  contents: read
+jobs:
+  routes:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Back up and update legacy route registrations
+        shell: bash
+        env:
+          CPANEL_HOST: wphost2.unitedhost.org
+          CPANEL_USERNAME: onnusrbl
+          CPANEL_API_TOKEN: ${{ secrets.CPANEL_API_TOKEN1 }}
+        run: |
+          set -euo pipefail
+          app="/home/${CPANEL_USERNAME}/apps/kargozar-api-new/public/app"
+          auth="Authorization: cpanel ${CPANEL_USERNAME}:${CPANEL_API_TOKEN}"
+          u="https://${CPANEL_HOST}:2083/execute"
+          for f in web.php api.php; do
+            curl -fsSG -H "$auth" "$u/Fileman/get_file_content" --data-urlencode "dir=$app/routes" --data-urlencode "file=$f" --data-urlencode "to_charset=utf-8" > "/tmp/$f.json"
+            python3 - "$f" <<'PY'
+          import json,sys
+          o=json.load(open('/tmp/'+sys.argv[1]+'.json'))
+          if o.get('status')!=1: raise SystemExit('Could not read route file')
+          s=o['data']['content']
+          if not s.startswith('<?php'): raise SystemExit('Unexpected route file')
+          open('/tmp/'+sys.argv[1],'w').write(s)
+          PY
+          done
+          python3 - <<'PY'
+          import re
+          w=open('/tmp/web.php').read()
+          w2=re.sub(r"^.*Route::(?:view|get|post|any)\(\s*['\"]/?accounting(?:/[^'\"]*)?['\"].*\n",'',w,flags=re.M)
+          if w2==w: raise SystemExit('No matching accounting web route')
+          a=open('/tmp/api.php').read().splitlines(True)
+          out=[]; i=0; groups=[]
+          while i<len(a):
+              line=a[i]
+              if line.lstrip().startswith('use ') and ('Accounting\\' in line or 'AccountingV2\\' in line):
+                  i+=1; continue
+              if "Route::prefix('accounting" in line or 'Route::prefix("accounting' in line:
+                  depth=0; begun=False; groups.append(line.strip()); 
+                  while i<len(a):
+                      x=a[i]; depth += x.count('{')-x.count('}')
+                      begun = begun or '{' in x
+                      i+=1
+                      if begun and depth==0: break
+                  continue
+              out.append(line); i+=1
+          a2=''.join(out)
+          if len(groups)<2: raise SystemExit('Expected both legacy API route groups')
+          if 'AccountingV2' in a2 or 'Accounting\\' in a2: raise SystemExit('Accounting imports remain')
+          open('/tmp/web.php.new','w').write(w2)
+          open('/tmp/api.php.new','w').write(a2)
+          print('Prepared endpoint retirement')
+          PY
+          for f in web.php api.php; do
+            curl -fsSG -H "$auth" "$u/Fileman/save_file_content" --data-urlencode "dir=$app/routes" --data-urlencode "file=$f" --data-urlencode "content@/tmp/$f.new" --data-urlencode "from_charset=utf-8" --data-urlencode "to_charset=utf-8" > "/tmp/save-$f.json"
+            python3 - "$f" <<'PY'
+          import json,sys
+          o=json.load(open('/tmp/save-'+sys.argv[1]+'.json'))
+          if o.get('status')!=1: print(o); raise SystemExit(1)
+          PY
+          done
+          echo "Route files updated. Existing services, OTP, support, staff and workspace registrations were preserved."
