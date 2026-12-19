@@ -1,0 +1,46 @@
+name: Quarantine remaining legacy accounting UI
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/cpanel-quarantine-accounting-ui.yml"
+permissions:
+  contents: read
+jobs:
+  move:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Move accounting-only views and model files to quarantine
+        shell: bash
+        env:
+          CPANEL_HOST: wphost2.unitedhost.org
+          CPANEL_USERNAME: onnusrbl
+          CPANEL_API_TOKEN: ${{ secrets.CPANEL_API_TOKEN1 }}
+        run: |
+          set -euo pipefail
+          host="https://${CPANEL_HOST}:2083/json-api/cpanel"
+          auth="Authorization: cpanel ${CPANEL_USERNAME}:${CPANEL_API_TOKEN}"
+          app="/home/${CPANEL_USERNAME}/apps/kargozar-api-new/public/app"
+          q="$app/storage/app/legacy-accounting-quarantine-20261219"
+          move() {
+            curl --fail --silent --show-error --get --header "$auth" "$host" \
+              --data-urlencode "cpanel_jsonapi_user=${CPANEL_USERNAME}" \
+              --data-urlencode "cpanel_jsonapi_apiversion=2" \
+              --data-urlencode "cpanel_jsonapi_module=Fileman" \
+              --data-urlencode "cpanel_jsonapi_func=fileop" \
+              --data-urlencode "op=move" \
+              --data-urlencode "sourcefiles=$1" \
+              --data-urlencode "destfiles=$2" \
+              --data-urlencode "doubledecode=1" > /tmp/move.json
+            python3 - <<'PY'
+          import json,sys
+          o=json.load(open('/tmp/move.json')); c=o.get('cpanelresult',{})
+          ok=c.get('event',{}).get('result')==1 or any(x.get('result')==1 for x in c.get('data',[]))
+          if not ok: print(c.get('data',o)); raise SystemExit(1)
+          print("Move accepted")
+          PY
+          }
+          move "$app/resources/views/accounting" "$q/Views-accounting"
+          move "$app/app/Models/AccountingJournalDescription.php" "$q/AccountingJournalDescription.php"
+          move "$app/app/Models/AccountingJournalTemplate.php" "$q/AccountingJournalTemplate.php"
+          echo "Accounting UI files quarantined; no shared code or database objects changed."
