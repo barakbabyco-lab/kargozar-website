@@ -25,7 +25,7 @@ jobs:
           call() {
             local parent="$1" name="$2" response="$RUNNER_TEMP/cpanel-create.json"
             local code
-            code="$(curl --silent --show-error --connect-timeout 15 --max-time 40 --get --output "$response" --write-out "%{http_code}" --header "Authorization: cpanel ${CPANEL_USERNAME}:${CPANEL_API_TOKEN}" "$base/Fileman/create_folder" --data-urlencode "path=$parent" --data-urlencode "name=$name")"
+            code="$(curl --silent --show-error --connect-timeout 15 --max-time 40 --get --output "$response" --write-out "%{http_code}" --header "Authorization: cpanel ${CPANEL_USERNAME}:${CPANEL_API_TOKEN}" "$base/Fileman/mkdir" --data-urlencode "path=$parent" --data-urlencode "name=$name")"
             [[ "$code" == "200" ]] || { echo "::error::cPanel HTTP $code creating $parent/$name"; cat "$response"; exit 1; }
             python3 - "$response" "$parent/$name" <<'PY'
           import json,sys
