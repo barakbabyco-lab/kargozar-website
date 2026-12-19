@@ -1,0 +1,123 @@
+name: cPanel retire legacy accounting routes and views
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/cpanel-retire-accounting-routes-and-views.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  retire:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Back up routes, remove old accounting endpoints, quarantine legacy views
+        shell: bash
+        env:
+          CPANEL_HOST: wphost2.unitedhost.org
+          CPANEL_USERNAME: onnusrbl
+          CPANEL_API_TOKEN: ${{ secrets.CPANEL_API_TOKEN1 }}
+        run: |
+          set -euo pipefail
+          app="/home/${CPANEL_USERNAME}/apps/kargozar-api-new/public/app"
+          api="https://${CPANEL_HOST}:2083/json-api/cpanel"
+          uapi="https://${CPANEL_HOST}:2083/execute"
+          auth="Authorization: cpanel ${CPANEL_USERNAME}:${CPANEL_API_TOKEN}"
+          quarantine="$app/storage/app/legacy-accounting-quarantine-20261219"
+          api2() {
+            local func="$1"; shift
+            curl --fail --silent --show-error --get --header "$auth" "$api" \
+              --data-urlencode "cpanel_jsonapi_user=${CPANEL_USERNAME}" \
+              --data-urlencode "cpanel_jsonapi_apiversion=2" \
+              --data-urlencode "cpanel_jsonapi_module=Fileman" \
+              --data-urlencode "cpanel_jsonapi_func=$func" "$@"
+          }
+          # Read the exact production files.
+          for f in web.php api.php; do
+            curl --fail --silent --show-error --get --header "$auth" "$uapi/Fileman/get_file_content" \
+              --data-urlencode "dir=$app/routes" --data-urlencode "file=$f" --data-urlencode "to_charset=utf-8" > "/tmp/$f.json"
+            python3 - "$f" <<'PY'
+          import json,sys
+          o=json.load(open('/tmp/'+sys.argv[1]+'.json'))
+          if o.get('status') != 1: print(o.get('errors')); raise SystemExit(1)
+          c=o.get('data',{}).get('content')
+          if not isinstance(c,str) or not c.startswith('<?php'): raise SystemExit('Unexpected route file content; refusing write.')
+          open('/tmp/'+sys.argv[1]+'.original','w').write(c)
+          PY
+          done
+          # Create byte-for-byte route backups in the quarantine directory.
+          for f in web.php api.php; do
+            resp="$(api2 fileop --data-urlencode "op=copy" --data-urlencode "sourcefiles=$app/routes/$f" --data-urlencode "destfiles=$quarantine/$f.before-retirement")"
+            python3 -c 'import json,sys;o=json.loads(sys.argv[1]);c=o.get("cpanelresult",{});ok=c.get("event",{}).get("result")==1 or any(x.get("result")==1 for x in c.get("data",[]));print("Route backup copied." if ok else c.get("data",o));sys.exit(0 if ok else 1)' "$resp"
+          done
+          # Surgical edits: remove only the legacy accounting page routes and API groups/imports.
+          python3 - <<'PY'
+          import re
+          web=open('/tmp/web.php.original').read()
+          web2=''.join(line for line in web.splitlines(True) if not re.search(r"Route::view\('/accounting(?:/|')",line))
+          if web2==web: raise SystemExit('Expected legacy web accounting routes not found; refusing change.')
+          open('/tmp/web.php.new','w').write(web2)
+          lines=open('/tmp/api.php.original').read().splitlines(True)
+          out=[]; i=0; removed=[]
+          while i<len(lines):
+              line=lines[i]
+              if re.match(r'^\s*use App\\Http\\Controllers\\Api\\V1\\Accounting(?:\\|\\w)',line):
+                  removed.append(('import',i+1)); i+=1; continue
+              m=re.match(r"^(\s*)Route::prefix\('(accounting-v2|accounting)'\).*group\(function",line)
+              if m:
+                  indent=len(m.group(1)); label=m.group(2); removed.append((label,i+1)); i+=1
+                  while i<len(lines):
+                      if len(lines[i])-len(lines[i].lstrip())==indent and lines[i].strip()=='});':
+                          i+=1; break
+                      i+=1
+                  else: raise SystemExit('Could not locate closing brace for '+label+' route group.')
+                  continue
+              out.append(line); i+=1
+          api2=''.join(out)
+          if not any(x[0]=='accounting-v2' for x in removed) or not any(x[0]=='accounting' for x in removed):
+              raise SystemExit('Expected both accounting API groups not found; refusing change.')
+          if re.search(r'App\\Http\\Controllers\\Api\\V1\\Accounting',api2) or "Route::prefix('accounting" in api2:
+              raise SystemExit('Accounting references remain in API routes; refusing change.')
+          open('/tmp/api.php.new','w').write(api2)
+          print('Removed web routes and API references:',removed)
+          PY
+          # Write only the two verified route files using UAPI.
+          for f in web.php api.php; do
+            curl --fail --silent --show-error --get --header "$auth" "$uapi/Fileman/save_file_content" \
+              --data-urlencode "dir=$app/routes" --data-urlencode "file=$f" \
+              --data-urlencode "content@/tmp/$f.new" --data-urlencode "from_charset=utf-8" --data-urlencode "to_charset=utf-8" > "/tmp/save-$f.json"
+            python3 - "$f" <<'PY'
+          import json,sys
+          o=json.load(open('/tmp/save-'+sys.argv[1]+'.json'))
+          if o.get('result',{}).get('status') != 1: print(o); raise SystemExit(1)
+          print('Saved',sys.argv[1])
+          PY
+          done
+          # Move the old accounting Blade views and two accounting-only root models.
+          move_one() {
+            local src="$1" dst="$2" resp
+            resp="$(api2 fileop --data-urlencode "op=move" --data-urlencode "sourcefiles=$src" --data-urlencode "destfiles=$dst" --data-urlencode "doubledecode=1")"
+            python3 -c 'import json,sys;o=json.loads(sys.argv[1]);c=o.get("cpanelresult",{});ok=c.get("event",{}).get("result")==1 or any(x.get("result")==1 for x in c.get("data",[]));print("Moved." if ok else c.get("data",o));sys.exit(0 if ok else 1)' "$resp"
+          }
+          move_one "$app/resources/views/accounting" "$quarantine/Views-accounting"
+          move_one "$app/app/Models/AccountingJournalDescription.php" "$quarantine/AccountingJournalDescription.php"
+          move_one "$app/app/Models/AccountingJournalTemplate.php" "$quarantine/AccountingJournalTemplate.php"
+          # Read back and verify the site/Core routes remain while accounting routes are absent.
+          for f in web.php api.php; do
+            curl --fail --silent --show-error --get --header "$auth" "$uapi/Fileman/get_file_content" \
+              --data-urlencode "dir=$app/routes" --data-urlencode "file=$f" --data-urlencode "to_charset=utf-8" > "/tmp/verify-$f.json"
+          done
+          python3 - <<'PY'
+          import json
+          w=json.load(open('/tmp/verify-web.php.json')).get('data',{}).get('content','')
+          a=json.load(open('/tmp/verify-api.php.json')).get('data',{}).get('content','')
+          assert '/accounting' not in w, 'Old web accounting routes remain'
+          assert 'accounting-v2' not in a and 'AccountingV2' not in a and 'AccountingAccessController' not in a, 'Old API routes remain'
+          for required in ['ServiceSeoController','StaffPortalController','staff/portal']:
+              assert required in w, 'Core web route missing: '+required
+          for required in ['OtpController','SupportChatController','ServiceController','BusinessWorkspaceController','StaffLoginController']:
+              assert required in a, 'Core API route missing: '+required
+          print('VERIFIED: legacy accounting web/API routes removed; SEO, staff, OTP, support, services and business workspace routes retained.')
+          PY
+          echo "Legacy accounting views and accounting-only root models are quarantined. No database or migration changes."
