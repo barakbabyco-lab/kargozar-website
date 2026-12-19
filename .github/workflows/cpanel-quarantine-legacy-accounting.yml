@@ -1,11 +1,11 @@
-name: cPanel quarantine legacy accounting code
+name: cPanel quarantine legacy accounting
 
 on:
-  workflow_dispatch:
   push:
     branches: [main]
     paths:
       - ".github/workflows/cpanel-quarantine-legacy-accounting.yml"
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -15,7 +15,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
-      - name: Verify backup and quarantine legacy accounting code
+      - name: Verify backups and quarantine legacy accounting directories
         shell: bash
         env:
           CPANEL_HOST: wphost2.unitedhost.org
@@ -24,70 +24,66 @@ jobs:
         run: |
           set -euo pipefail
           [[ -n "$CPANEL_API_TOKEN" ]] || { echo "::error::Missing cPanel API token"; exit 1; }
-          base="https://${CPANEL_HOST}:2083/json-api/cpanel"
+          api="https://${CPANEL_HOST}:2083/json-api/cpanel"
+          uapi="https://${CPANEL_HOST}:2083/execute"
           auth="Authorization: cpanel ${CPANEL_USERNAME}:${CPANEL_API_TOKEN}"
           app="/home/${CPANEL_USERNAME}/apps/kargozar-api-new/public/app"
           backup="$app/storage/app/backups"
           quarantine="$app/storage/app/legacy-accounting-quarantine-20261219"
-          call_api2() {
-            local module="$1" func="$2"; shift 2
-            curl --fail --silent --show-error --get --header "$auth" "$base" \
+          echo "Checking previously completed full source and database backups..."
+          curl --fail --silent --show-error --get --header "$auth" "$uapi/Fileman/list_files" --data-urlencode "dir=$backup" > /tmp/backup.json
+          python3 - <<'PY'
+          import json,sys
+          o=json.load(open('/tmp/backup.json'))
+          if o.get('status') != 1:
+              print("Backup directory could not be verified:",o.get('errors')); raise SystemExit(1)
+          raw=json.dumps(o.get('data',[]))
+          required=['accounting-source-before-20261218T085547Z.zip','database-before-accounting-20261218T085547Z.sql.gz']
+          missing=[x for x in required if x not in raw]
+          if missing:
+              print("Required backup files missing:",missing); raise SystemExit(1)
+          print("Both full backup files verified in cPanel.")
+          PY
+          api2() {
+            local func="$1"; shift
+            curl --fail --silent --show-error --get --header "$auth" "$api" \
               --data-urlencode "cpanel_jsonapi_user=${CPANEL_USERNAME}" \
               --data-urlencode "cpanel_jsonapi_apiversion=2" \
-              --data-urlencode "cpanel_jsonapi_module=$module" \
+              --data-urlencode "cpanel_jsonapi_module=Fileman" \
               --data-urlencode "cpanel_jsonapi_func=$func" "$@"
           }
-          echo "Checking existing full backups..."
-          call_api2 Fileman list_files --data-urlencode "dir=$backup" > /tmp/backup.json
-          python3 - <<'PY'
-          import json,sys
-          d=json.load(open('/tmp/backup.json'))
-          raw=json.dumps(d)
-          if "accounting-source-before-20261218T085547Z.zip" not in raw or "database-before-accounting-20261218T085547Z.sql.gz" not in raw:
-              print("Required full source/database backup pair not found; stopping without changes.")
-              raise SystemExit(1)
-          print("Verified backup pair from 2026-12-18 is present.")
-          PY
-          echo "Creating quarantine directory..."
-          call_api2 Fileman mkdir --data-urlencode " path=$quarantine" --data-urlencode "name=legacy-accounting-quarantine-20261219" >/tmp/mkdir.json || true
-          call_api2 Fileman mkdir --data-urlencode "path=$quarantine" --data-urlencode "name=legacy-accounting-quarantine-20261219" >/tmp/mkdir2.json || true
-          python3 - <<'PY'
-          import json
-          for p in ['/tmp/mkdir.json','/tmp/mkdir2.json']:
-              try:
-                  d=json.load(open(p))
-                  if d.get('cpanelresult',{}).get('data',[{}])[0].get('result') == 1: break
-              except Exception: pass
-          PY
+          mkdir_resp="$(api2 mkdir --data-urlencode "path=$app/storage/app" --data-urlencode "name=legacy-accounting-quarantine-20261219" --data-urlencode "permissions=0755")"
+          python3 -c 'import json,sys;o=json.loads(sys.argv[1]);c=o.get("cpanelresult",{});ok=c.get("event",{}).get("result")==1 or any(x.get("result")==1 for x in c.get("data",[]));print("Quarantine directory ready." if ok else c.get("data",o));sys.exit(0 if ok else 1)' "$mkdir_resp"
           move_dir() {
-            local src="$1" dest="$2"
-            echo "Moving $src"
-            call_api2 Fileman fileop \
-              --data-urlencode "op=move" \
-              --data-urlencode "sourcefiles=$src" \
-              --data-urlencode "destfiles=$dest" \
-              --data-urlencode "doubledecode=1" > /tmp/fileop.json
-            python3 - <<'PY'
-          import json,sys
-          d=json.load(open('/tmp/fileop.json'))
-          cr=d.get('cpanelresult',{})
-          data=cr.get('data',[])
-          ok=cr.get('event',{}).get('result') == 1 or (data and data[0].get('result') == 1)
-          if not ok:
-              print(json.dumps(d)[:3000])
-              raise SystemExit(1)
-          print("Move API accepted.")
-          PY
+            local src="$1" dest="$2" response
+            echo "Quarantining $src"
+            response="$(api2 fileop --data-urlencode "op=move" --data-urlencode "sourcefiles=$src" --data-urlencode "destfiles=$dest" --data-urlencode "doubledecode=1")"
+            python3 -c 'import json,sys;o=json.loads(sys.argv[1]);c=o.get("cpanelresult",{});ok=c.get("event",{}).get("result")==1 or any(x.get("result")==1 for x in c.get("data",[]));print("MOVE_ACCEPTED" if ok else c.get("data",o));sys.exit(0 if ok else 1)' "$response"
           }
           move_dir "$app/app/Services/Accounting" "$quarantine/Services-Accounting"
           move_dir "$app/app/Services/AccountingV2" "$quarantine/Services-AccountingV2"
           move_dir "$app/app/Models/AccountingV2" "$quarantine/Models-AccountingV2"
-          echo "Quarantine operations submitted. Listing source and quarantine..."
-          call_api2 Fileman list_files --data-urlencode "dir=$quarantine" > /tmp/quarantine.json
-          call_api2 Fileman list_files --data-urlencode "dir=$app/app/Services" > /tmp/services.json
+          echo "Verifying source directories are gone and quarantine contents exist..."
+          curl --fail --silent --show-error --get --header "$auth" "$uapi/Fileman/list_files" --data-urlencode "dir=$quarantine" > /tmp/q.json
+          curl --fail --silent --show-error --get --header "$auth" "$uapi/Fileman/list_files" --data-urlencode "dir=$app/app/Services" > /tmp/s.json
           python3 - <<'PY'
           import json
-          for label,path in [('QUARANTINE','/tmp/quarantine.json'),('SERVICES','/tmp/services.json')]:
-              d=json.load(open(path)); print(label, json.dumps(d.get('cpanelresult',{}).get('data',[]))[:5000])
+          q=json.load(open('/tmp/q.json')); s=json.load(open('/tmp/s.json'))
+          if q.get('status') != 1 or s.get('status') != 1: raise SystemExit("Final directory verification failed.")
+          def names(o):
+              d=o.get('data',[])
+              if isinstance(d,dict):
+                  for v in d.values():
+                      if isinstance(v,list):
+                          for x in v:
+                              if isinstance(x,dict): yield x.get('file')
+              elif isinstance(d,list):
+                  for x in d:
+                      if isinstance(x,dict): yield x.get('file')
+          qn=set(names(q)); sn=set(names(s))
+          expected={'Services-Accounting','Services-AccountingV2','Models-AccountingV2'}
+          if not expected.issubset(qn): print("Quarantine missing:",expected-qn); raise SystemExit(1)
+          if {'Accounting','AccountingV2'} & sn: print("Legacy services remain:",{'Accounting','AccountingV2'}&sn); raise SystemExit(1)
+          print("VERIFIED: three legacy code directories are quarantined.")
           PY
-          echo "Legacy accounting code quarantine completed; database and shared models were not touched."
+          echo "Database, migrations, users, shared business models, and Core were not changed."
