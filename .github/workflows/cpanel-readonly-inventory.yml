@@ -83,3 +83,5 @@ jobs:
           call_uapi Mysql list_users
           echo
           echo "Read-only inventory complete. No files, databases, permissions, or settings were changed."
+
+# Audit trigger: read-only host inventory refresh.
