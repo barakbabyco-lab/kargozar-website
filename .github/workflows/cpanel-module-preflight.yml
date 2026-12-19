@@ -1,0 +1,73 @@
+name: cPanel Module Preflight Inventory
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/cpanel-module-preflight.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  inventory:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Read-only inspect application roots, module directories and recent files
+        shell: bash
+        env:
+          CPANEL_HOST: wphost2.unitedhost.org
+          CPANEL_USERNAME: onnusrbl
+          CPANEL_API_TOKEN: ${{ secrets.CPANEL_API_TOKEN1 }}
+        run: |
+          set -euo pipefail
+          [[ -n "$CPANEL_API_TOKEN" ]] || { echo "::error::Missing cPanel API token"; exit 1; }
+          base="https://${CPANEL_HOST}:2083/execute"
+          tmp="$RUNNER_TEMP/cpanel-preflight"
+          mkdir -p "$tmp"
+          list_dir() {
+            local dir="$1" code
+            code="$(curl --silent --show-error --connect-timeout 15 --max-time 40 --get --output "$tmp/response.json" --write-out "%{http_code}" --header "Authorization: cpanel ${CPANEL_USERNAME}:${CPANEL_API_TOKEN}" "$base/Fileman/list_files" --data-urlencode "dir=$dir")"
+            echo
+            echo "=== DIRECTORY $dir HTTP $code ==="
+            [[ "$code" == "200" ]] || { echo "Directory unavailable"; return 0; }
+            python3 - "$tmp/response.json" <<'PY'
+          import json,sys
+          o=json.load(open(sys.argv[1]))
+          print("status:",o.get("status"),"errors:",o.get("errors"))
+          d=o.get("data",[])
+          if isinstance(d,dict):
+              for k,v in d.items():
+                  if isinstance(v,list):
+                      for x in v[:200]:
+                          if isinstance(x,dict):
+                              print("\t".join(str(x.get(z,"")) for z in ("file","type","size","mtime","fullpath","permissions")))
+                  else: print(k, str(v)[:300])
+          elif isinstance(d,list):
+              for x in d[:200]:
+                  if isinstance(x,dict):
+                      print("\t".join(str(x.get(z,"")) for z in ("file","type","size","mtime","fullpath","permissions")))
+          PY
+          }
+          for dir in \
+            "/home/${CPANEL_USERNAME}/apps" \
+            "/home/${CPANEL_USERNAME}/apps/kargozar-api-new" \
+            "/home/${CPANEL_USERNAME}/apps/kargozar-api-new/app" \
+            "/home/${CPANEL_USERNAME}/apps/kargozar-api-new/public" \
+            "/home/${CPANEL_USERNAME}/apps/kargozar-api-new/public/app" \
+            "/home/${CPANEL_USERNAME}/apps/kargozar-api-new/public/app/app" \
+            "/home/${CPANEL_USERNAME}/apps/kargozar-api-new/public/app/routes" \
+            "/home/${CPANEL_USERNAME}/apps/kargozar-api-new/public/app/resources" \
+            "/home/${CPANEL_USERNAME}/apps/kargozar-api-new/public/app/database" \
+            "/home/${CPANEL_USERNAME}/apps/kargozar-api-new/public/app/storage" \
+            "/home/${CPANEL_USERNAME}/apps/kargozar-api-new/app/Http/Controllers/Api/V1" \
+            "/home/${CPANEL_USERNAME}/apps/kargozar-api-new/app/Modules" \
+            "/home/${CPANEL_USERNAME}/apps/kargozar-api" \
+            "/home/${CPANEL_USERNAME}/apps/kargozar-api/app" \
+            "/home/${CPANEL_USERNAME}/apps/kargozar-api/app/Http/Controllers/Api/V1"; do
+            list_dir "$dir"
+          done
+          echo
+          echo "Read-only preflight completed. No files or database objects were changed."
