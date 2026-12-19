@@ -58,6 +58,16 @@ jobs:
             "/home/${CPANEL_USERNAME}/apps/kargozar-api-new/public" \
             "/home/${CPANEL_USERNAME}/apps/kargozar-api-new/public/app" \
             "/home/${CPANEL_USERNAME}/apps/kargozar-api-new/public/app/app" \
+            "/home/${CPANEL_USERNAME}/apps/kargozar-api-new/public/app/public" \
+            "/home/${CPANEL_USERNAME}/apps/kargozar-api-new/public/app/app/Http" \
+            "/home/${CPANEL_USERNAME}/apps/kargozar-api-new/public/app/app/Http/Controllers" \
+            "/home/${CPANEL_USERNAME}/apps/kargozar-api-new/public/app/app/Http/Controllers/Api" \
+            "/home/${CPANEL_USERNAME}/apps/kargozar-api-new/public/app/app/Http/Controllers/Api/V1" \
+            "/home/${CPANEL_USERNAME}/apps/kargozar-api-new/public/app/app/Models" \
+            "/home/${CPANEL_USERNAME}/apps/kargozar-api-new/public/app/app/Services" \
+            "/home/${CPANEL_USERNAME}/apps/kargozar-api-new/public/app/resources/views" \
+            "/home/${CPANEL_USERNAME}/apps/kargozar-api-new/public/app/database/migrations" \
+            "/home/${CPANEL_USERNAME}/apps/kargozar-api-new/public/app/storage/app" \
             "/home/${CPANEL_USERNAME}/apps/kargozar-api-new/public/app/routes" \
             "/home/${CPANEL_USERNAME}/apps/kargozar-api-new/public/app/resources" \
             "/home/${CPANEL_USERNAME}/apps/kargozar-api-new/public/app/database" \
