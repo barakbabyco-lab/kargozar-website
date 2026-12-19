@@ -1,0 +1,74 @@
+name: Permanently remove retired legacy accounting quarantine
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/cpanel-delete-legacy-accounting-quarantine.yml"
+permissions:
+  contents: read
+jobs:
+  delete-quarantine:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Delete only the retired accounting quarantine directory and verify
+        shell: bash
+        env:
+          CPANEL_HOST: wphost2.unitedhost.org
+          CPANEL_USERNAME: onnusrbl
+          CPANEL_API_TOKEN: ${{ secrets.CPANEL_API_TOKEN1 }}
+        run: |
+          set -euo pipefail
+          [[ -n "$CPANEL_API_TOKEN" ]] || { echo "::error::Missing cPanel API token"; exit 1; }
+          base="https://${CPANEL_HOST}:2083/execute"
+          auth="Authorization: cpanel ${CPANEL_USERNAME}:${CPANEL_API_TOKEN}"
+          target="/home/${CPANEL_USERNAME}/apps/kargozar-api-new/public/app/storage/app/legacy-accounting-quarantine-20261219"
+          parent="/home/${CPANEL_USERNAME}/apps/kargozar-api-new/public/app/storage/app"
+          work="$RUNNER_TEMP/accounting-quarantine-cleanup"
+          mkdir -p "$work"
+
+          # Confirm the target is exactly the intended child of storage/app.
+          [[ "$target" == "$parent/legacy-accounting-quarantine-20261219" ]] || {
+            echo "::error::Target path safety check failed"; exit 1;
+          }
+
+          # Delete the quarantine directory recursively; no other path is passed to this endpoint.
+          code="$(curl --silent --show-error --connect-timeout 15 --max-time 120 \
+            --output "$work/delete.json" --write-out "%{http_code}" --get \
+            --header "$auth" "$base/Fileman/delete_file" \
+            --data-urlencode "path=$target")"
+          [[ "$code" == "200" ]] || { cat "$work/delete.json"; echo "::error::cPanel delete request failed"; exit 1; }
+          python3 - "$work/delete.json" <<'PY'
+          import json,sys
+          o=json.load(open(sys.argv[1]))
+          r=o.get("result",{})
+          if r.get("status") != 1:
+              raise SystemExit("DELETE_FAILED: "+str(r.get("errors") or o))
+          print("DELETE_REQUEST_OK")
+          PY
+
+          # Read the parent directory and confirm the quarantine directory is absent.
+          code="$(curl --silent --show-error --connect-timeout 15 --max-time 45 \
+            --output "$work/list.json" --write-out "%{http_code}" --get \
+            --header "$auth" "$base/Fileman/list_files" \
+            --data-urlencode "dir=$parent" --data-urlencode "check_for_leaf_directories=1")"
+          [[ "$code" == "200" ]] || { cat "$work/list.json"; echo "::error::Verification request failed"; exit 1; }
+          python3 - "$work/list.json" <<'PY'
+          import json,sys
+          o=json.load(open(sys.argv[1]))
+          r=o.get("result",{})
+          if r.get("status") != 1:
+              raise SystemExit("VERIFY_FAILED: "+str(r.get("errors") or o))
+          target="legacy-accounting-quarantine-20261219"
+          def walk(x):
+              if isinstance(x,dict):
+                  if x.get("file")==target or x.get("name")==target:
+                      return True
+                  return any(walk(v) for v in x.values())
+              if isinstance(x,list):
+                  return any(walk(v) for v in x)
+              return False
+          if walk(r.get("data",[])):
+              raise SystemExit("VERIFY_FAILED: quarantine directory still appears in storage/app")
+          print("VERIFIED: quarantine directory no longer exists in storage/app.")
+          PY
