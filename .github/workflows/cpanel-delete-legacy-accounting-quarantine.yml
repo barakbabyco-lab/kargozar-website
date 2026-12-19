@@ -26,39 +26,30 @@ jobs:
           parent="/home/${CPANEL_USERNAME}/apps/kargozar-api-new/public/app/storage/app"
           work="$RUNNER_TEMP/accounting-quarantine-cleanup"
           mkdir -p "$work"
-
-          # Confirm the target is exactly the intended child of storage/app.
           [[ "$target" == "$parent/legacy-accounting-quarantine-20261219" ]] || {
             echo "::error::Target path safety check failed"; exit 1;
           }
 
-          # Delete the quarantine directory recursively; no other path is passed to this endpoint.
+          # This endpoint removes only the exact target directory and its contents recursively.
           code="$(curl --silent --show-error --connect-timeout 15 --max-time 120 \
             --output "$work/delete.json" --write-out "%{http_code}" --get \
             --header "$auth" "$base/Fileman/delete_file" \
             --data-urlencode "path=$target")"
           [[ "$code" == "200" ]] || { cat "$work/delete.json"; echo "::error::cPanel delete request failed"; exit 1; }
-          python3 - "$work/delete.json" <<'PY'
-          import json,sys
-          o=json.load(open(sys.argv[1]))
-          r=o.get("result",{})
-          if r.get("status") != 1:
-              raise SystemExit("DELETE_FAILED: "+str(r.get("errors") or o))
-          print("DELETE_REQUEST_OK")
-          PY
 
-          # Read the parent directory and confirm the quarantine directory is absent.
+          # Verify absence independently; this also handles an already-removed directory.
           code="$(curl --silent --show-error --connect-timeout 15 --max-time 45 \
             --output "$work/list.json" --write-out "%{http_code}" --get \
             --header "$auth" "$base/Fileman/list_files" \
             --data-urlencode "dir=$parent" --data-urlencode "check_for_leaf_directories=1")"
           [[ "$code" == "200" ]] || { cat "$work/list.json"; echo "::error::Verification request failed"; exit 1; }
-          python3 - "$work/list.json" <<'PY'
+
+          python3 - "$work/delete.json" "$work/list.json" <<'PY'
           import json,sys
-          o=json.load(open(sys.argv[1]))
-          r=o.get("result",{})
-          if r.get("status") != 1:
-              raise SystemExit("VERIFY_FAILED: "+str(r.get("errors") or o))
+          deletion=json.load(open(sys.argv[1]))
+          listing=json.load(open(sys.argv[2]))
+          if listing.get("status") != 1:
+              raise SystemExit("VERIFY_FAILED: "+str(listing.get("errors") or listing))
           target="legacy-accounting-quarantine-20261219"
           def walk(x):
               if isinstance(x,dict):
@@ -68,7 +59,10 @@ jobs:
               if isinstance(x,list):
                   return any(walk(v) for v in x)
               return False
-          if walk(r.get("data",[])):
+          if walk(listing.get("data",[])):
               raise SystemExit("VERIFY_FAILED: quarantine directory still appears in storage/app")
-          print("VERIFIED: quarantine directory no longer exists in storage/app.")
+          if deletion.get("status") not in (0,1):
+              raise SystemExit("DELETE_RESPONSE_UNEXPECTED: "+str(deletion))
+          print("VERIFIED: quarantine directory is absent from storage/app.")
+          print("cPanel delete response status:",deletion.get("status"))
           PY
