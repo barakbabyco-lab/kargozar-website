@@ -57,16 +57,22 @@ function kargozar_seed_service_tree() {
       'خدمات توسعه کسب‌وکار'=>['نرم‌افزار حسابداری و مالی','صدور فاکتور و مدیریت فروش','حقوق و دستمزد و مدیریت پرسنل','مدیریت منابع انسانی','مدیریت قراردادها','مدیریت ارتباط با مشتریان (CRM)','مدیریت انبار و موجودی کالا','مدیریت سفارش‌ها و خرید','سیستم مدیریت کسب‌وکار و گزارش‌گیری','سایر ابزارها و نرم‌افزارهای مدیریتی'],
       'سایر خدمات تخصصی'=>['مشاوره تخصصی کسب‌وکار','تدوین طرح توجیهی و امکان‌سنجی','تهیه طرح کسب‌وکار (Business Plan)','ارزش‌گذاری کسب‌وکار','خدمات تأمین سرمایه و جذب سرمایه‌گذار','خدمات صادرات و واردات تخصصی','آموزش و مشاوره تخصصی مشاغل','سایر خدمات قابل ارائه توسط کارگزار']
     ];
+    $root_order = 0;
     foreach ($tree as $root=>$children) {
-        $root_id = wp_insert_post(['post_type'=>'kg_service_node','post_status'=>'publish','post_title'=>$root,'menu_order'=>0]);
+        $root_order++;
+        $root_id = wp_insert_post(['post_type'=>'kg_service_node','post_status'=>'publish','post_title'=>$root,'menu_order'=>$root_order]);
         if (is_wp_error($root_id) || !$root_id) continue;
         if ($root === 'مجوزهای کسب‌وکار') update_post_meta($root_id,'kg_official_source_url','https://mojavez.ir');
+        $child_order = 0;
         foreach ($children as $child=>$grandchildren) {
+            $child_order++;
             if (is_int($child)) { $child=$grandchildren; $grandchildren=[]; }
-            $child_id = wp_insert_post(['post_type'=>'kg_service_node','post_status'=>'publish','post_title'=>$child,'post_parent'=>$root_id,'menu_order'=>1]);
+            $child_id = wp_insert_post(['post_type'=>'kg_service_node','post_status'=>'publish','post_title'=>$child,'post_parent'=>$root_id,'menu_order'=>$child_order]);
             if (is_wp_error($child_id) || !$child_id) continue;
+            $leaf_order = 0;
             foreach ((array)$grandchildren as $leaf) {
-                wp_insert_post(['post_type'=>'kg_service_node','post_status'=>'publish','post_title'=>$leaf,'post_parent'=>$child_id,'menu_order'=>1]);
+                $leaf_order++;
+                wp_insert_post(['post_type'=>'kg_service_node','post_status'=>'publish','post_title'=>$leaf,'post_parent'=>$child_id,'menu_order'=>$leaf_order]);
             }
         }
     }
