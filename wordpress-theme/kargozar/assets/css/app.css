@@ -87,3 +87,7 @@
  .kg-customer-list-item>div{align-items:flex-start;flex-direction:column}
  .kg-logout-form{text-align:center}
 }
+
+.kg-staff-response{margin-top:12px;padding:12px 14px;border-radius:10px;background:#f4eff8;border-right:3px solid var(--kg-purple)}
+.kg-staff-response strong{font-size:11px;color:var(--kg-purple)}
+.kg-staff-response p{white-space:pre-line}
