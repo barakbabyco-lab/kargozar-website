@@ -293,7 +293,35 @@ function kargozar_save_customer_message($post_id) {
         update_post_meta($post_id,'kg_recipient_email',$email);
     }
 }
+
 add_action('save_post_kg_customer_message','kargozar_save_customer_message');
+
+function kargozar_customer_request_box() {
+    add_meta_box('kg_customer_request_info','اطلاعات درخواست و پاسخ کارگزار',function($post){
+        wp_nonce_field('kg_customer_request_response','kg_customer_request_response_nonce');
+        $service=get_post_meta($post->ID,'kg_requested_service_title',true);
+        $response=get_post_meta($post->ID,'kg_admin_response',true);
+        $author=get_userdata((int)$post->post_author);
+        echo '<p><strong>خدمت انتخاب‌شده:</strong> '.esc_html($service?:'درخواست عمومی').'</p>';
+        if($author) {
+            echo '<p><strong>مشتری:</strong> '.esc_html($author->display_name).' · '.esc_html($author->user_email).'</p>';
+            echo '<p><strong>شماره تماس:</strong> '.esc_html(get_user_meta($author->ID,'kg_phone',true)).'</p>';
+        }
+        echo '<p><label for="kg_admin_response"><strong>پاسخ کارگزار به مشتری</strong></label></p>';
+        echo '<textarea class="widefat" rows="6" id="kg_admin_response" name="kg_admin_response">'.esc_textarea($response).'</textarea>';
+        echo '<p class="description">پس از ثبت پاسخ، وضعیت درخواست را «منتشرشده» کنید تا پاسخ در فضای اختصاصی مشتری نمایش داده شود.</p>';
+    },'kg_customer_request','normal','high');
+}
+add_action('add_meta_boxes_kg_customer_request','kargozar_customer_request_box');
+
+function kargozar_save_customer_request_response($post_id) {
+    if (!isset($_POST['kg_customer_request_response_nonce']) || !wp_verify_nonce(sanitize_text_field(wp_unslash($_POST['kg_customer_request_response_nonce'])),'kg_customer_request_response')) return;
+    if (defined('DOING_AUTOSAVE') && DOING_AUTOSAVE) return;
+    if (!current_user_can('edit_post',$post_id)) return;
+    $response=isset($_POST['kg_admin_response'])?sanitize_textarea_field(wp_unslash($_POST['kg_admin_response'])):'';
+    update_post_meta($post_id,'kg_admin_response',$response);
+}
+add_action('save_post_kg_customer_request','kargozar_save_customer_request_response');
 
 function kargozar_account_redirect($notice) {
     wp_safe_redirect(add_query_arg('kg_notice',sanitize_key($notice),kargozar_page_link('account')));
