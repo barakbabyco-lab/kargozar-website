@@ -12,6 +12,11 @@ function kargozar_render_service_options($parent_id=0,$depth=0,$selected_id=0) {
     }
 }
 $notice=isset($_GET['kg_notice'])?sanitize_key(wp_unslash($_GET['kg_notice'])):'';
+$avatar_initial='ک';
+if (is_user_logged_in()) {
+    $display_name=wp_get_current_user()->display_name;
+    if (preg_match('/^./u',$display_name,$initial_match)) $avatar_initial=$initial_match[0];
+}
 $selected_service=isset($_GET['service_id'])?absint($_GET['service_id']):0;
 $notice_messages=[
     'profile-saved'=>'اطلاعات حساب کاربری به‌روزرسانی شد.',
@@ -46,7 +51,7 @@ $requests=get_posts(['post_type'=>'kg_customer_request','post_status'=>['pending
 $messages=get_posts(['post_type'=>'kg_customer_message','post_status'=>'publish','numberposts'=>30,'orderby'=>'date','order'=>'DESC','meta_query'=>[['key'=>'kg_recipient_user_id','value'=>(string)$user->ID,'compare'=>'=']]]);
 ?>
 <section class="kg-account-profile">
-  <div class="kg-account-profile-head"><div><span class="kg-eyebrow">مشخصات مشتری</span><h2><?php echo esc_html($user->display_name); ?></h2><small><?php echo esc_html($user->user_email); ?></small></div><span class="kg-account-avatar" aria-hidden="true"><?php echo esc_html(mb_substr($user->display_name,0,1)); ?></span></div>
+  <div class="kg-account-profile-head"><div><span class="kg-eyebrow">مشخصات مشتری</span><h2><?php echo esc_html($user->display_name); ?></h2><small><?php echo esc_html($user->user_email); ?></small></div><span class="kg-account-avatar" aria-hidden="true"><?php echo esc_html($avatar_initial); ?></span></div>
   <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>" class="kg-profile-form">
     <input type="hidden" name="action" value="kg_profile_update"><?php wp_nonce_field('kg_profile_update'); ?>
     <label>نام<input type="text" name="first_name" value="<?php echo esc_attr(get_user_meta($user->ID,'first_name',true)); ?>" autocomplete="given-name" required></label>
