@@ -10,7 +10,7 @@
 <header class="kg-header">
   <a class="kg-brand" href="<?php echo esc_url(home_url('/')); ?>" aria-label="صفحه اصلی کارگزار">
     <img src="<?php echo esc_url(KARGOZAR_URI.'/assets/brand/kargozar-logo.svg'); ?>" alt="لوگوی کارگزار">
-    <span class="kg-brand-copy"><strong>کارگزار</strong><small>همراه مطمئن کسب‌وکار شما</small></span>
+    <span class="kg-brand-copy"><small>همراه مطمئن کسب‌وکار شما</small></span>
   </a>
 </header>
 <main class="kg-main">
