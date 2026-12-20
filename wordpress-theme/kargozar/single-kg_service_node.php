@@ -28,7 +28,7 @@
     <?php else: ?><p class="kg-source kg-source-pending">پیوند مرجع رسمی اختصاصی این خدمت هنوز ثبت نشده است.</p><?php endif; ?>
     <?php if($verified && $license_id): ?><p class="kg-source">شناسه رسمی مجوز: <strong><?php echo esc_html($license_id); ?></strong></p><?php endif; ?>
     <?php if($verified && $checked_at): ?><p class="kg-source">آخرین بررسی: <?php echo esc_html($checked_at); ?></p><?php endif; ?>
-    <a class="kg-button kg-button-primary kg-order-button" href="<?php echo esc_url(kargozar_page_link('account')); ?>">ثبت درخواست این خدمت</a>
+    <a class="kg-button kg-button-primary kg-order-button" href="<?php echo esc_url(add_query_arg('service_id',$id,kargozar_page_link('account'))); ?>">ثبت درخواست این خدمت</a>
   </div>
 </article>
 <?php endwhile; ?>
