@@ -1,7 +1,7 @@
 <?php
 if (!defined('ABSPATH')) exit;
 
-define('KARGOZAR_VERSION', '1.0.3');
+define('KARGOZAR_VERSION', '1.0.4');
 define('KARGOZAR_DIR', get_template_directory());
 define('KARGOZAR_URI', get_template_directory_uri());
 
@@ -353,7 +353,9 @@ function kargozar_handle_request_submit() {
     if (!$service || $service->post_type!=='kg_service_node' || $service->post_status!=='publish') kargozar_account_redirect('invalid-service');
     $subject=isset($_POST['kg_request_subject'])?sanitize_text_field(wp_unslash($_POST['kg_request_subject'])):'';
     $details=isset($_POST['kg_request_details'])?sanitize_textarea_field(wp_unslash($_POST['kg_request_details'])):'';
-    if (mb_strlen($subject)<3 || mb_strlen($details)<10) kargozar_account_redirect('incomplete-request');
+    $subject_length=preg_match_all('/./us',$subject);
+    $details_length=preg_match_all('/./us',$details);
+    if ($subject_length<3 || $details_length<10) kargozar_account_redirect('incomplete-request');
     $request_id=wp_insert_post([
         'post_type'=>'kg_customer_request','post_status'=>'pending',
         'post_title'=>$subject,'post_content'=>$details,
