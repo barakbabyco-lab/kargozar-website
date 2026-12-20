@@ -1,7 +1,7 @@
 <?php
 if (!defined('ABSPATH')) exit;
 
-define('KARGOZAR_VERSION', '1.0.2');
+define('KARGOZAR_VERSION', '1.0.3');
 define('KARGOZAR_DIR', get_template_directory());
 define('KARGOZAR_URI', get_template_directory_uri());
 
@@ -220,4 +220,114 @@ add_action('save_post_kg_service_node','kargozar_save_service_meta');
 function kargozar_page_link($slug) {
     $page=get_page_by_path($slug);
     return $page ? get_permalink($page) : home_url('/'.$slug.'/');
+}
+
+
+/* Customer workspace: requests, profile and private admin-to-customer messages. */
+function kargozar_register_customer_content() {
+    register_post_type('kg_customer_request', [
+        'labels'=>['name'=>'درخواست‌های مشتریان','singular_name'=>'درخواست مشتری','add_new_item'=>'ثبت درخواست مشتری','edit_item'=>'بررسی درخواست مشتری'],
+        'public'=>false,'show_ui'=>true,'show_in_menu'=>true,'show_in_rest'=>false,
+        'exclude_from_search'=>true,'publicly_queryable'=>false,
+        'supports'=>['title','editor','author'],
+        'capability_type'=>'post','map_meta_cap'=>true,
+        'menu_icon'=>'dashicons-clipboard'
+    ]);
+    register_post_type('kg_customer_message', [
+        'labels'=>['name'=>'پیام‌های مشتریان','singular_name'=>'پیام مشتری','add_new_item'=>'ارسال پیام به مشتری','edit_item'=>'ویرایش پیام مشتری'],
+        'public'=>false,'show_ui'=>true,'show_in_menu'=>true,'show_in_rest'=>false,
+        'exclude_from_search'=>true,'publicly_queryable'=>false,
+        'supports'=>['title','editor'],
+        'capability_type'=>'post','map_meta_cap'=>true,
+        'menu_icon'=>'dashicons-email-alt'
+    ]);
+}
+add_action('init','kargozar_register_customer_content',20);
+
+function kargozar_customer_message_box() {
+    add_meta_box('kg_customer_message_recipient','دریافت‌کننده پیام',function($post){
+        wp_nonce_field('kg_customer_message_recipient','kg_customer_message_nonce');
+        $email=get_post_meta($post->ID,'kg_recipient_email',true);
+        echo '<p><label for="kg_recipient_email">ایمیل حساب مشتری</label></p>';
+        echo '<input class="widefat" type="email" id="kg_recipient_email" name="kg_recipient_email" value="'.esc_attr($email).'" required>';
+        echo '<p class="description">پیام فقط در فضای اختصاصی همان حساب کاربری نمایش داده می‌شود. برای نمایش پیام، وضعیت نوشته را روی «منتشرشده» قرار دهید.</p>';
+    },'kg_customer_message','side','high');
+}
+add_action('add_meta_boxes_kg_customer_message','kargozar_customer_message_box');
+
+function kargozar_save_customer_message($post_id) {
+    if (!isset($_POST['kg_customer_message_nonce']) || !wp_verify_nonce(sanitize_text_field(wp_unslash($_POST['kg_customer_message_nonce'])),'kg_customer_message_recipient')) return;
+    if (defined('DOING_AUTOSAVE') && DOING_AUTOSAVE) return;
+    if (!current_user_can('edit_post',$post_id)) return;
+    $email=isset($_POST['kg_recipient_email'])?sanitize_email(wp_unslash($_POST['kg_recipient_email'])):'';
+    $user=$email?get_user_by('email',$email):false;
+    if ($user) {
+        update_post_meta($post_id,'kg_recipient_user_id',(int)$user->ID);
+        update_post_meta($post_id,'kg_recipient_email',$email);
+    } else {
+        delete_post_meta($post_id,'kg_recipient_user_id');
+        update_post_meta($post_id,'kg_recipient_email',$email);
+    }
+}
+add_action('save_post_kg_customer_message','kargozar_save_customer_message');
+
+function kargozar_account_redirect($notice) {
+    wp_safe_redirect(add_query_arg('kg_notice',sanitize_key($notice),kargozar_page_link('account')));
+    exit;
+}
+
+function kargozar_handle_profile_update() {
+    if (!is_user_logged_in()) wp_die('برای انجام این عملیات ابتدا وارد حساب شوید.',403);
+    check_admin_referer('kg_profile_update');
+    $user=wp_get_current_user();
+    $first=isset($_POST['first_name'])?sanitize_text_field(wp_unslash($_POST['first_name'])):'';
+    $last=isset($_POST['last_name'])?sanitize_text_field(wp_unslash($_POST['last_name'])):'';
+    $phone=isset($_POST['kg_phone'])?sanitize_text_field(wp_unslash($_POST['kg_phone'])):'';
+    if ($phone!=='' && !preg_match('/^[0-9۰-۹+() -]{8,20}$/u',$phone)) kargozar_account_redirect('invalid-phone');
+    update_user_meta($user->ID,'first_name',$first);
+    update_user_meta($user->ID,'last_name',$last);
+    update_user_meta($user->ID,'kg_phone',$phone);
+    $display=trim($first.' '.$last);
+    if ($display!=='') wp_update_user(['ID'=>$user->ID,'display_name'=>$display]);
+    kargozar_account_redirect('profile-saved');
+}
+add_action('admin_post_kg_profile_update','kargozar_handle_profile_update');
+
+function kargozar_handle_request_submit() {
+    if (!is_user_logged_in()) wp_die('برای ثبت درخواست ابتدا وارد حساب شوید.',403);
+    check_admin_referer('kg_customer_request');
+    $service_id=isset($_POST['kg_service_id'])?absint($_POST['kg_service_id']):0;
+    $service=$service_id?get_post($service_id):null;
+    if (!$service || $service->post_type!=='kg_service_node' || $service->post_status!=='publish') kargozar_account_redirect('invalid-service');
+    $subject=isset($_POST['kg_request_subject'])?sanitize_text_field(wp_unslash($_POST['kg_request_subject'])):'';
+    $details=isset($_POST['kg_request_details'])?sanitize_textarea_field(wp_unslash($_POST['kg_request_details'])):'';
+    if (mb_strlen($subject)<3 || mb_strlen($details)<10) kargozar_account_redirect('incomplete-request');
+    $request_id=wp_insert_post([
+        'post_type'=>'kg_customer_request','post_status'=>'pending',
+        'post_title'=>$subject,'post_content'=>$details,
+        'post_author'=>get_current_user_id()
+    ],true);
+    if (is_wp_error($request_id)) kargozar_account_redirect('request-error');
+    update_post_meta($request_id,'kg_requested_service_id',$service_id);
+    update_post_meta($request_id,'kg_requested_service_title',get_the_title($service_id));
+    update_post_meta($request_id,'kg_request_status_label','در انتظار بررسی');
+    kargozar_account_redirect('request-sent');
+}
+add_action('admin_post_kg_customer_request','kargozar_handle_request_submit');
+
+function kargozar_handle_customer_logout() {
+    if (!is_user_logged_in()) kargozar_account_redirect('logged-out');
+    check_admin_referer('kg_customer_logout');
+    wp_logout();
+    kargozar_account_redirect('logged-out');
+}
+add_action('admin_post_kg_customer_logout','kargozar_handle_customer_logout');
+
+function kargozar_is_permit_node($post_id) {
+    $ids=array_merge([(int)$post_id],get_post_ancestors($post_id));
+    foreach($ids as $id) {
+        $title=get_the_title($id);
+        if ($title==='مجوزهای کسب‌وکار') return true;
+    }
+    return false;
 }
