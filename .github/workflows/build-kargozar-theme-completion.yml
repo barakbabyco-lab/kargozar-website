@@ -1,0 +1,54 @@
+name: Build KarGozar WordPress Theme (completion)
+
+on:
+  push:
+    branches: [wordpress-theme-completion]
+    paths:
+      - 'wordpress-theme/kargozar/**'
+      - '.github/workflows/build-kargozar-theme-completion.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate theme structure
+        run: |
+          test -f wordpress-theme/kargozar/style.css
+          test -f wordpress-theme/kargozar/functions.php
+          test -f wordpress-theme/kargozar/index.php
+          test -f wordpress-theme/kargozar/assets/images/knowledge-articles.svg
+          test -f wordpress-theme/kargozar/assets/images/knowledge-academy.svg
+          test -f wordpress-theme/kargozar/assets/images/knowledge-media.svg
+          test -f wordpress-theme/kargozar/assets/images/knowledge-showcase.svg
+      - name: Set up PHP for syntax checks
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+      - name: Validate PHP and JavaScript syntax
+        run: |
+          find wordpress-theme/kargozar -name '*.php' -print0 | xargs -0 -n1 php -l
+          node --check wordpress-theme/kargozar/assets/js/app.js
+      - name: Validate SVG files
+        run: |
+          python - <<'PY'
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+          for p in Path('wordpress-theme/kargozar/assets').rglob('*.svg'):
+              ET.parse(p)
+              print('OK', p)
+          PY
+      - name: Package theme
+        run: |
+          mkdir -p dist
+          cd wordpress-theme
+          zip -r ../dist/kargozar-theme.zip kargozar
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kargozar-wordpress-theme-completion
+          path: dist/kargozar-theme.zip
+          if-no-files-found: error
