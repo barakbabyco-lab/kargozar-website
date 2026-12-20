@@ -1,0 +1,33 @@
+name: Build KarGozar WordPress Theme
+
+on:
+  push:
+    branches: [wordpress-theme-foundation]
+    paths:
+      - 'wordpress-theme/kargozar/**'
+      - '.github/workflows/build-kargozar-theme.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate theme structure
+        run: |
+          test -f wordpress-theme/kargozar/style.css
+          test -f wordpress-theme/kargozar/functions.php
+          test -f wordpress-theme/kargozar/index.php
+      - name: Package theme
+        run: |
+          mkdir -p dist
+          cd wordpress-theme
+          zip -r ../dist/kargozar-theme.zip kargozar
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kargozar-wordpress-theme
+          path: dist/kargozar-theme.zip
+          if-no-files-found: error
