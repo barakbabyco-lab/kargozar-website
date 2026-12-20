@@ -39,11 +39,10 @@ function kargozar_register_service_node() {
 add_action('init','kargozar_register_service_node');
 
 function kargozar_seed_service_tree() {
-    if (get_option('kargozar_service_tree_seeded')) return;
     $tree = [
       'مجوزهای کسب‌وکار'=>[
-        'جواز کسب‌وکار مشاغل خانگی'=>[],
-        'جواز کسب‌وکار صنفی'=>['تولیدی و کارگاهی','تولید محصولات هنری','تولید و عرضه صنایع‌دستی','خدماتی','توزیعی و پخش','فروشگاهی'],
+        'جواز کسب‌وکار مشاغل خانگی'=>['تولیدی و صنعتی','غذایی و فرآوری محصولات','هنری و صنایع دستی','فرش و بافته‌های سنتی','کشاورزی، دامپروری و شیلات','اداری، رایانه‌ای و دیجیتال','فنی و تخصصی','آموزشی و پژوهشی','خدماتی و خانگی'],
+        'جواز کسب‌وکار صنفی'=>['خوراک، مواد غذایی و پذیرایی','فروشگاهی، خرده‌فروشی و توزیع','تولیدی، کارگاهی و ساخت','فنی، تعمیراتی و خدمات تخصصی','خدمات عمومی و شخصی','حمل‌ونقل و خدمات وابسته'],
         'جواز کسب‌وکار دستگاهی'=>[],
         'کارت بازرگانی'=>['صدور کارت بازرگانی اشخاص حقیقی','صدور کارت بازرگانی اشخاص حقوقی','تمدید کارت بازرگانی','عضویت در اتاق بازرگانی']
       ],
@@ -60,23 +59,32 @@ function kargozar_seed_service_tree() {
     $root_order = 0;
     foreach ($tree as $root=>$children) {
         $root_order++;
-        $root_id = wp_insert_post(['post_type'=>'kg_service_node','post_status'=>'publish','post_title'=>$root,'menu_order'=>$root_order]);
+        $found_root=get_posts(['post_type'=>'kg_service_node','post_status'=>['publish','draft'],'post_parent'=>0,'title'=>$root,'numberposts'=>1]);
+        $root_id=$found_root?(int)$found_root[0]->ID:0;
+        if ($root_id) wp_update_post(['ID'=>$root_id,'post_status'=>'publish','menu_order'=>$root_order]);
+        else $root_id=wp_insert_post(['post_type'=>'kg_service_node','post_status'=>'publish','post_title'=>$root,'menu_order'=>$root_order]);
         if (is_wp_error($root_id) || !$root_id) continue;
         if ($root === 'مجوزهای کسب‌وکار') update_post_meta($root_id,'kg_official_source_url','https://mojavez.ir');
         $child_order = 0;
         foreach ($children as $child=>$grandchildren) {
             $child_order++;
             if (is_int($child)) { $child=$grandchildren; $grandchildren=[]; }
-            $child_id = wp_insert_post(['post_type'=>'kg_service_node','post_status'=>'publish','post_title'=>$child,'post_parent'=>$root_id,'menu_order'=>$child_order]);
+            $found_child=get_posts(['post_type'=>'kg_service_node','post_status'=>['publish','draft'],'post_parent'=>$root_id,'title'=>$child,'numberposts'=>1]);
+            $child_id=$found_child?(int)$found_child[0]->ID:0;
+            if ($child_id) wp_update_post(['ID'=>$child_id,'post_status'=>'publish','menu_order'=>$child_order]);
+            else $child_id=wp_insert_post(['post_type'=>'kg_service_node','post_status'=>'publish','post_title'=>$child,'post_parent'=>$root_id,'menu_order'=>$child_order]);
             if (is_wp_error($child_id) || !$child_id) continue;
             $leaf_order = 0;
             foreach ((array)$grandchildren as $leaf) {
                 $leaf_order++;
-                wp_insert_post(['post_type'=>'kg_service_node','post_status'=>'publish','post_title'=>$leaf,'post_parent'=>$child_id,'menu_order'=>$leaf_order]);
+                $found_leaf=get_posts(['post_type'=>'kg_service_node','post_status'=>['publish','draft'],'post_parent'=>$child_id,'title'=>$leaf,'numberposts'=>1]);
+                if ($found_leaf) wp_update_post(['ID'=>(int)$found_leaf[0]->ID,'post_status'=>'publish','menu_order'=>$leaf_order]);
+                else wp_insert_post(['post_type'=>'kg_service_node','post_status'=>'publish','post_title'=>$leaf,'post_parent'=>$child_id,'menu_order'=>$leaf_order]);
             }
         }
     }
     update_option('kargozar_service_tree_seeded',1);
+    update_option('kargozar_service_tree_version','1.0.3');
 }
 function kargozar_create_core_pages() {
     $pages = [
@@ -184,6 +192,9 @@ function kargozar_activate_theme() {
     flush_rewrite_rules();
 }
 add_action('after_switch_theme','kargozar_activate_theme');
+add_action('init',function(){
+    if (get_option('kargozar_service_tree_version')!=='1.0.3') kargozar_seed_service_tree();
+},30);
 
 function kargozar_service_meta_boxes() {
     add_meta_box('kg_service_source','منبع رسمی و اطلاعات خدمت',function($post){
