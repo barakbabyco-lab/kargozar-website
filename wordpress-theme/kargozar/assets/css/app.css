@@ -8,3 +8,28 @@
 
 .kg-footer-brand img{display:block;width:145px;height:58px;object-fit:contain;object-position:right center;margin-bottom:8px}.kg-brand-copy small{font-size:11px;color:var(--kg-muted)}.kg-breadcrumb{max-width:900px;margin:16px auto 0;font-size:11px;color:var(--kg-muted)}.kg-breadcrumb a{color:var(--kg-purple)}.kg-detail-content h1{color:var(--kg-purple);font-size:23px;margin:0 0 16px}.kg-detail-content h2{font-size:14px;color:var(--kg-purple)}
 @media(max-width:680px){.kg-footer-brand img{width:120px;height:48px}.kg-detail-content h1{font-size:19px}}
+
+/* Approved knowledge/media masonry: borderless, image-led, independently sized cards */
+.kg-knowledge-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto auto auto;grid-template-areas:"articles academy" "media academy" "media showcase";align-items:stretch;gap:26px 34px;margin-top:18px}
+.kg-knowledge-card{display:flex;flex-direction:column;min-height:0;padding:0;border:0!important;border-radius:0;background:transparent;box-shadow:none!important;overflow:visible}
+.kg-knowledge-card:hover{transform:translateY(-3px)}
+.kg-knowledge-articles{grid-area:articles;min-height:220px}
+.kg-knowledge-academy{grid-area:academy;min-height:470px}
+.kg-knowledge-media{grid-area:media;min-height:470px}
+.kg-knowledge-showcase{grid-area:showcase;min-height:220px}
+.kg-knowledge-art{display:block;width:100%;height:clamp(150px,18vw,220px);min-height:0;padding:0;border-radius:22px;overflow:hidden;background:transparent}
+.kg-knowledge-academy .kg-knowledge-art,.kg-knowledge-media .kg-knowledge-art{height:clamp(260px,34vw,390px)}
+.kg-knowledge-art img{display:block;width:100%;height:100%;object-fit:cover;border-radius:22px;transition:transform .35s ease}
+.kg-knowledge-card:hover .kg-knowledge-art img{transform:scale(1.025)}
+.kg-knowledge-card h2{font-size:16px;margin:14px 0 5px;color:var(--kg-purple)}
+.kg-knowledge-card p{font-size:12px;line-height:2;color:var(--kg-muted);margin:0}
+.kg-data-pending{margin:18px 0;padding:14px 16px;border-right:3px solid var(--kg-red);background:#faf6fc;border-radius:10px;color:#5e5268;font-size:13px;line-height:2}
+.kg-source-pending{color:#8a7f91}
+.kg-detail-symbol img{width:100%;height:100%;object-fit:contain;padding:16px}
+@media(max-width:680px){
+ .kg-knowledge-grid{grid-template-columns:minmax(0,1fr);grid-template-rows:auto;grid-template-areas:"articles" "academy" "media" "showcase";gap:22px;margin-bottom:42px}
+ .kg-knowledge-articles,.kg-knowledge-academy,.kg-knowledge-media,.kg-knowledge-showcase{min-height:0}
+ .kg-knowledge-art,.kg-knowledge-academy .kg-knowledge-art,.kg-knowledge-media .kg-knowledge-art{height:190px}
+ .kg-knowledge-card h2{font-size:14px}
+ .kg-knowledge-card p{font-size:11px}
+}
