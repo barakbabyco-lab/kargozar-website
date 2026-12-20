@@ -194,6 +194,13 @@ function kargozar_service_meta_boxes() {
         echo '<p><label>نام مرجع رسمی</label><input class="widefat" name="kg_official_source_name" value="'.esc_attr($source_name).'"></p>';
         echo '<p><label>نشانی صفحه رسمی همان خدمت</label><input class="widefat" type="url" name="kg_official_source_url" value="'.esc_attr($source).'"></p>';
         echo '<p><label>نشانی تصویر نمادین خدمت (در صورت نیاز)</label><input class="widefat" type="url" name="kg_symbol_image" value="'.esc_attr($symbol).'"></p>';
+        $license_id=get_post_meta($post->ID,'kg_official_license_id',true);
+        $checked_at=get_post_meta($post->ID,'kg_official_checked_at',true);
+        $verified=get_post_meta($post->ID,'kg_official_verified',true);
+        echo '<p><label>شناسه رسمی مجوز در درگاه</label><input class="widefat" name="kg_official_license_id" value="'.esc_attr($license_id).'"></p>';
+        echo '<p><label>تاریخ آخرین بررسی منبع رسمی</label><input class="widefat" type="date" name="kg_official_checked_at" value="'.esc_attr($checked_at).'"></p>';
+        echo '<p><label><input type="checkbox" name="kg_official_verified" value="1" '.checked($verified,'1',false).'> اطلاعات این خدمت با صفحه رسمی مرجع تطبیق داده شده است</label></p>
+        <p class="description">برای شاخه مجوزهای کسب‌وکار، فقط نشانی صفحه همان مجوز در mojavez.ir قابل تأیید است؛ لینک صفحه اصلی درگاه به‌تنهایی کافی نیست.</p>';
         foreach (['شرایط و پیش‌نیازها'=>'kg_conditions','مدارک موردنیاز'=>'kg_documents','مراحل دریافت'=>'kg_steps','هزینه و زمان'=>'kg_cost_time','مرجع صادرکننده'=>'kg_issuer','توضیحات تکمیلی'=>'kg_extra'] as $label=>$key) {
             $value=get_post_meta($post->ID,$key,true);
             echo '<p><label>'.esc_html($label).'</label><textarea class="widefat" rows="3" name="'.esc_attr($key).'">'.esc_textarea($value).'</textarea></p>';
@@ -207,7 +214,7 @@ function kargozar_save_service_meta($post_id) {
     if (!isset($_POST['kg_service_nonce']) || !wp_verify_nonce(sanitize_text_field(wp_unslash($_POST['kg_service_nonce'])),'kg_service_meta')) return;
     if (defined('DOING_AUTOSAVE') && DOING_AUTOSAVE) return;
     if (!current_user_can('edit_post',$post_id)) return;
-    $fields=['kg_official_source_name'=>'text','kg_official_source_url'=>'url','kg_symbol_image'=>'url','kg_conditions'=>'textarea','kg_documents'=>'textarea','kg_steps'=>'textarea','kg_cost_time'=>'textarea','kg_issuer'=>'textarea','kg_extra'=>'textarea'];
+    $fields=['kg_official_source_name'=>'text','kg_official_source_url'=>'url','kg_symbol_image'=>'url','kg_official_license_id'=>'text','kg_official_checked_at'=>'text','kg_conditions'=>'textarea','kg_documents'=>'textarea','kg_steps'=>'textarea','kg_cost_time'=>'textarea','kg_issuer'=>'textarea','kg_extra'=>'textarea'];
     foreach($fields as $key=>$type) {
         if (!isset($_POST[$key])) continue;
         $raw=wp_unslash($_POST[$key]);
