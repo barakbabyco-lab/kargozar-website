@@ -72,9 +72,10 @@ $messages=get_posts(['post_type'=>'kg_customer_message','post_status'=>'publish'
   <div class="kg-customer-list-panel">
     <div class="kg-account-section-heading"><h2>درخواست‌های من</h2><span><?php echo esc_html(count($requests)); ?> مورد</span></div>
     <?php if($requests): ?><div class="kg-customer-list"><?php foreach($requests as $request):
-      $status=$request->post_status==='publish'?'پاسخ ثبت شده':($request->post_status==='pending'?'در انتظار بررسی':'در حال بررسی');
+      $response=get_post_meta($request->ID,'kg_admin_response',true);
+      $status=$response?'پاسخ کارگزار ثبت شده':($request->post_status==='pending'?'در انتظار بررسی':'در حال بررسی');
       ?>
-      <article class="kg-customer-list-item"><div><strong><?php echo esc_html($request->post_title); ?></strong><small><?php echo esc_html(get_post_meta($request->ID,'kg_requested_service_title',true)); ?> · <?php echo esc_html(get_the_date('Y/m/d',$request)); ?></small></div><span class="kg-request-status"><?php echo esc_html($status); ?></span><p><?php echo esc_html(wp_trim_words(wp_strip_all_tags($request->post_content),22)); ?></p></article>
+      <article class="kg-customer-list-item"><div><strong><?php echo esc_html($request->post_title); ?></strong><small><?php echo esc_html(get_post_meta($request->ID,'kg_requested_service_title',true)); ?> · <?php echo esc_html(get_the_date('Y/m/d',$request)); ?></small></div><span class="kg-request-status"><?php echo esc_html($status); ?></span><p><?php echo esc_html(wp_trim_words(wp_strip_all_tags($request->post_content),22)); ?></p><?php if($response): ?><div class="kg-staff-response"><strong>پاسخ کارگزار</strong><p><?php echo nl2br(esc_html($response)); ?></p></div><?php endif; ?></article>
     <?php endforeach; ?></div><?php else: ?><p class="kg-empty-state">هنوز درخواستی ثبت نکرده‌اید.</p><?php endif; ?>
   </div>
   <div class="kg-customer-list-panel">
