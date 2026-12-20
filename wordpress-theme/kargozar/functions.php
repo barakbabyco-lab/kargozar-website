@@ -221,6 +221,12 @@ function kargozar_save_service_meta($post_id) {
         $value=$type==='url'?esc_url_raw($raw):($type==='textarea'?sanitize_textarea_field($raw):sanitize_text_field($raw));
         update_post_meta($post_id,$key,$value);
     }
+    $verified=isset($_POST['kg_official_verified']) && $_POST['kg_official_verified']==='1';
+    $source=get_post_meta($post_id,'kg_official_source_url',true);
+    $host=strtolower((string)parse_url($source,PHP_URL_HOST));
+    if (kargozar_is_permit_node($post_id) && !in_array($host,['mojavez.ir','www.mojavez.ir'],true)) $verified=false;
+    if ($verified && $source!=='') update_post_meta($post_id,'kg_official_verified','1');
+    else delete_post_meta($post_id,'kg_official_verified');
 }
 add_action('save_post_kg_service_node','kargozar_save_service_meta');
 
