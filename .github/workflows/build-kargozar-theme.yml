@@ -2,7 +2,7 @@ name: Build KarGozar WordPress Theme
 
 on:
   push:
-    branches: [wordpress-theme-foundation]
+    branches: [wordpress-theme-foundation, wordpress-theme-completion]
     paths:
       - 'wordpress-theme/kargozar/**'
       - '.github/workflows/build-kargozar-theme.yml'
@@ -21,6 +21,11 @@ jobs:
           test -f wordpress-theme/kargozar/style.css
           test -f wordpress-theme/kargozar/functions.php
           test -f wordpress-theme/kargozar/index.php
+          test -f wordpress-theme/kargozar/assets/images/knowledge-articles.svg
+          test -f wordpress-theme/kargozar/assets/images/knowledge-academy.svg
+          test -f wordpress-theme/kargozar/assets/images/knowledge-media.svg
+          test -f wordpress-theme/kargozar/assets/images/knowledge-showcase.svg
+          test -f wordpress-theme/kargozar/assets/images/service-symbol.svg
       - name: Set up PHP for syntax checks
         uses: shivammathur/setup-php@v2
         with:
