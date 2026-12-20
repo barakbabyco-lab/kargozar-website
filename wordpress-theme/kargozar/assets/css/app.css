@@ -33,3 +33,7 @@
  .kg-knowledge-card h2{font-size:14px}
  .kg-knowledge-card p{font-size:11px}
 }
+
+.kg-child-page-content{max-width:860px;margin:12px auto 30px;padding:24px 28px;background:#fbf9fc;border-radius:18px;line-height:2.1;color:#51465a;font-size:14px}
+.kg-child-page-actions{display:flex;justify-content:center;gap:12px;flex-wrap:wrap;margin:0 auto 60px}
+@media(max-width:680px){.kg-child-page-content{padding:18px;margin:10px auto 22px;font-size:13px}.kg-child-page-actions{margin-bottom:40px}}
