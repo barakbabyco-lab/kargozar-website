@@ -21,6 +21,14 @@ jobs:
           test -f wordpress-theme/kargozar/style.css
           test -f wordpress-theme/kargozar/functions.php
           test -f wordpress-theme/kargozar/index.php
+      - name: Set up PHP for syntax checks
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+      - name: Validate PHP and JavaScript syntax
+        run: |
+          find wordpress-theme/kargozar -name '*.php' -print0 | xargs -0 -n1 php -l
+          node --check wordpress-theme/kargozar/assets/js/app.js
       - name: Package theme
         run: |
           mkdir -p dist
