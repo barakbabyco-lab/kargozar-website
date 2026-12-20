@@ -6,8 +6,8 @@
 <div class="kg-service-tree" data-service-tree>
 <?php
 $roots=get_posts(['post_type'=>'kg_service_node','post_parent'=>0,'numberposts'=>-1,'orderby'=>'menu_order ID','order'=>'ASC']);
-foreach($roots as $root): ?>
-<button class="kg-tree-option" type="button" data-node="<?php echo esc_attr($root->ID); ?>" data-children="<?php echo esc_attr(wp_json_encode(kargozar_children_data($root->ID))); ?>"><span><?php echo esc_html($root->post_title); ?></span><b>←</b></button>
+foreach($roots as $index=>$root): ?>
+<button id="service-<?php echo esc_attr($index+1); ?>" class="kg-tree-option" type="button" data-node="<?php echo esc_attr($root->ID); ?>" data-children="<?php echo esc_attr(wp_json_encode(kargozar_children_data($root->ID))); ?>"><span><?php echo esc_html($root->post_title); ?></span><b>←</b></button>
 <?php endforeach; ?>
 <div class="kg-tree-next" aria-live="polite"></div><div class="kg-service-detail" hidden></div>
 </div></section>
