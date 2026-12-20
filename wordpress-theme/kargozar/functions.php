@@ -78,7 +78,32 @@ function kargozar_seed_service_tree() {
     }
     update_option('kargozar_service_tree_seeded',1);
 }
-add_action('after_switch_theme','kargozar_seed_service_tree');
+function kargozar_create_core_pages() {
+    $pages = [
+        'account' => 'حساب کاربری من',
+        'services' => 'خدمات',
+        'business-companion' => 'همراه کسب‌وکار',
+        'knowledge-media' => 'دانش، آموزش و رسانه کارگزار'
+    ];
+    foreach ($pages as $slug=>$title) {
+        if (!get_page_by_path($slug)) {
+            wp_insert_post([
+                'post_type'=>'page',
+                'post_status'=>'publish',
+                'post_title'=>$title,
+                'post_name'=>$slug,
+                'post_content'=>''
+            ]);
+        }
+    }
+}
+
+function kargozar_activate_theme() {
+    kargozar_seed_service_tree();
+    kargozar_create_core_pages();
+    flush_rewrite_rules();
+}
+add_action('after_switch_theme','kargozar_activate_theme');
 
 function kargozar_service_meta_boxes() {
     add_meta_box('kg_service_source','منبع رسمی و اطلاعات خدمت',function($post){
