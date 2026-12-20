@@ -1,17 +1,18 @@
 <?php
 get_header();
 
-function kargozar_render_service_options($parent_id=0,$depth=0) {
+function kargozar_render_service_options($parent_id=0,$depth=0,$selected_id=0) {
     $items=get_posts([
         'post_type'=>'kg_service_node','post_status'=>'publish','post_parent'=>$parent_id,
         'numberposts'=>-1,'orderby'=>'menu_order ID','order'=>'ASC'
     ]);
     foreach($items as $item) {
-        echo '<option value="'.esc_attr($item->ID).'">'.esc_html(str_repeat('— ',$depth).$item->post_title).'</option>';
-        kargozar_render_service_options($item->ID,$depth+1);
+        echo '<option value="'.esc_attr($item->ID).'" '.selected((int)$selected_id,(int)$item->ID,false).'>'.esc_html(str_repeat('— ',$depth).$item->post_title).'</option>';
+        kargozar_render_service_options($item->ID,$depth+1,$selected_id);
     }
 }
 $notice=isset($_GET['kg_notice'])?sanitize_key(wp_unslash($_GET['kg_notice'])):'';
+$selected_service=isset($_GET['service_id'])?absint($_GET['service_id']):0;
 $notice_messages=[
     'profile-saved'=>'اطلاعات حساب کاربری به‌روزرسانی شد.',
     'request-sent'=>'درخواست شما ثبت شد و پس از بررسی در همین صفحه قابل پیگیری است.',
@@ -59,7 +60,7 @@ $messages=get_posts(['post_type'=>'kg_customer_message','post_status'=>'publish'
   <div class="kg-account-section-heading"><div><h2>ثبت درخواست جدید</h2><p>خدمت موردنظر را انتخاب و شرح درخواست را ثبت کنید.</p></div><a href="<?php echo esc_url(kargozar_page_link('services')); ?>">مشاهده فهرست خدمات ←</a></div>
   <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>" class="kg-request-form">
     <input type="hidden" name="action" value="kg_customer_request"><?php wp_nonce_field('kg_customer_request'); ?>
-    <label>انتخاب خدمت<select name="kg_service_id" required><option value="">انتخاب کنید</option><?php kargozar_render_service_options(); ?></select></label>
+    <label>انتخاب خدمت<select name="kg_service_id" required><option value="">انتخاب کنید</option><?php kargozar_render_service_options(0,0,$selected_service); ?></select></label>
     <label>عنوان درخواست<input type="text" name="kg_request_subject" maxlength="160" required placeholder="موضوع درخواست را بنویسید"></label>
     <label>شرح درخواست<textarea name="kg_request_details" rows="5" minlength="10" required placeholder="جزئیات موردنیاز برای بررسی درخواست را توضیح دهید."></textarea></label>
     <button class="kg-button kg-button-primary" type="submit">ثبت و ارسال درخواست</button>
