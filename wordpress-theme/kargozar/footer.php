@@ -1,6 +1,6 @@
 </main>
 <footer class="kg-footer">
-  <p class="kg-footer-slogan">کارگزار؛ مجموعه خدمات اداری، تجاری و توسعه کسب‌وکار</p>
+  <div class="kg-footer-brand"><img src="<?php echo esc_url(KARGOZAR_URI . '/assets/brand/kargozar-logo.svg'); ?>" alt="لوگوی نوشتاری کارگزار"></div><p class="kg-footer-slogan">کارگزار؛ مجموعه خدمات اداری، تجاری و توسعه کسب‌وکار</p>
   <div class="kg-footer-columns">
     <section><h2>دسترسی سریع</h2><a href="<?php echo esc_url(kargozar_page_link('account')); ?>">حساب کاربری من</a><a href="<?php echo esc_url(kargozar_page_link('services')); ?>">خدمات</a><a href="<?php echo esc_url(kargozar_page_link('business-companion')); ?>">همراه کسب‌وکار</a><a href="<?php echo esc_url(kargozar_page_link('licenses-documents')); ?>">مجوزها و مدارک</a><a href="<?php echo esc_url(kargozar_page_link('account')); ?>#support">تماس و پشتیبانی</a></section>
     <section><h2>سامانه‌های مرتبط</h2><a href="https://mojavez.ir" target="_blank" rel="noopener">درگاه ملی مجوزها</a><a href="https://www.mimt.gov.ir" target="_blank" rel="noopener">وزارت صمت</a><a href="https://www.tax.gov.ir" target="_blank" rel="noopener">سازمان امور مالیاتی</a><a href="https://www.tamin.ir" target="_blank" rel="noopener">تأمین اجتماعی</a><a href="https://www.ntsw.ir" target="_blank" rel="noopener">سامانه جامع تجارت</a></section>
