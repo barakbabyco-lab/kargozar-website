@@ -141,3 +141,31 @@ body.page-id-account{background:#fff}
 .kg-account-logout-card h2{color:#a91b28}
 .kg-account-logout-card .kg-account-subcard{background:#fbeaec;border-color:#efcbd0;color:#a91b28}
 @media(max-width:680px){.kg-account-dashboard{padding:20px 12px 64px}.kg-account-card-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.kg-account-card{padding:14px 11px;border-radius:14px}.kg-account-card h2{font-size:13px;margin-bottom:10px}.kg-account-subgrid{gap:7px}.kg-account-subcard{font-size:10px;min-height:43px;padding:8px 6px}}
+
+
+/* Account dashboard: restore the original single-wide-column card layout */
+.kg-account-card-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:15px;width:min(1100px,100%);margin:0 auto;direction:rtl;align-items:stretch}
+.kg-account-card{width:100%;padding:20px 22px 21px;border:1px solid #e6e2ed;border-radius:17px;background:linear-gradient(145deg,#fff,#faf9fc);box-shadow:0 8px 24px rgba(32,25,55,.055)}
+.kg-account-card h2{display:flex;align-items:center;gap:11px;margin:0 0 15px;color:#211d39;font-size:17px;font-weight:900;line-height:1.7}
+.kg-account-card-number{display:inline-grid;place-items:center;flex:0 0 34px;width:34px;height:34px;border-radius:10px;background:#eeeaf5;color:#4b4263;font-size:12px;font-weight:900}
+.kg-account-subgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.kg-account-subcard{display:block;min-width:0;min-height:84px;padding:13px 15px;border:1px solid #dcd5e8;border-radius:12px;background:linear-gradient(145deg,#f3f0f8,#eae5f2);color:#39304f;box-shadow:0 4px 12px rgba(40,29,65,.075);text-align:right}
+.kg-account-subcard h3{margin:0 0 5px;color:#302747;font-size:13px;font-weight:900;line-height:1.7}
+.kg-account-subcard p{margin:0;color:#716981;font-size:11px;font-weight:500;line-height:1.85}
+.kg-account-logout-card{background:#fffafa;border-color:#f0dfe1}
+.kg-account-logout-card h2{color:#a91b28}
+.kg-account-logout-card .kg-account-card-number{background:#fbeaec;color:#a91b28}
+.kg-account-logout-card .kg-account-subcard{background:#fbeaec;border-color:#efcbd0}
+.kg-account-logout-card .kg-account-subcard h3,.kg-account-logout-card .kg-account-subcard p{color:#a91b28}
+@media(max-width:680px){
+ .kg-account-dashboard{padding:20px 12px 64px}
+ .kg-account-card-grid{grid-template-columns:minmax(0,1fr);gap:11px}
+ .kg-account-card{padding:15px 13px 16px;border-radius:14px}
+ .kg-account-card h2{font-size:14px;margin-bottom:11px;gap:8px}
+ .kg-account-card-number{flex-basis:30px;width:30px;height:30px;font-size:11px}
+ .kg-account-subgrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+ .kg-account-subcard{min-height:78px;padding:10px 9px}
+ .kg-account-subcard h3{font-size:11px}
+ .kg-account-subcard p{font-size:9px;line-height:1.8}
+}
+@media(max-width:360px){.kg-account-subgrid{grid-template-columns:minmax(0,1fr)}}
