@@ -41,7 +41,7 @@ jobs:
             echo
             echo "=== $module/$function : HTTP $code ==="
             [[ "$code" == "200" ]] || { echo "Request failed; response omitted."; return 1; }
-            python3 - "$body" "$optional" <<'PY'
+            python3 - "$body" "$optional" "$module" "$function" <<'PY'
           import json,sys
           try:
               obj=json.load(open(sys.argv[1]))
@@ -60,12 +60,14 @@ jobs:
           if isinstance(data,list):
               for item in data[:80]:
                   if isinstance(item,dict):
-                      safe={k:item.get(k) for k in ("name","file","type","size","mtime","fullpath","path","permissions") if k in item}
+                      safe={k:item.get(k) for k in ("name","file","type","size","mtime","fullpath","path","permissions","domain","documentroot","docroot","database","user") if k in item}
                       print(json.dumps(safe,ensure_ascii=False))
           elif isinstance(data,dict):
               for k,v in data.items():
-                  if any(w in k.lower() for w in ("domain","document","root","home","path")):
-                      print(f"{k}: {str(v)[:300]}")
+                  if sys.argv[3] == "Mysql" or any(w in k.lower() for w in ("domain","document","root","home","path","database","user")):
+                      print(f"{k}: {str(v)[:500]}")
+          elif sys.argv[3] == "Mysql":
+              print("Database/user entries:", json.dumps(data,ensure_ascii=False)[:5000])
           else:
               print(json.dumps(data,ensure_ascii=False)[:5000])
           PY
