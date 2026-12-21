@@ -200,19 +200,19 @@ jobs:
           echo "Public homepage returns HTTP 200 and Kargozar theme content."
 
           echo "Checking the four primary page URLs..."
-          for SLUG in account services business-companion knowledge-media; do
+          for SLUG in account services business-companion knowledge-media login; do
             PAGE_HTTP="$(curl --silent --show-error --location --connect-timeout 15 --max-time 60 --output /dev/null --write-out "%{http_code}" "https://${DOMAIN}/?pagename=${SLUG}")"
             echo "${SLUG}: HTTP ${PAGE_HTTP}"
             [[ "$PAGE_HTTP" == "200" ]] || { echo "::error::Primary page /${SLUG}/ returned HTTP ${PAGE_HTTP}"; exit 1; }
           done
-          echo "All four primary pages return HTTP 200."
+          echo "All primary pages, including the dedicated login route, return HTTP 200."
 
           echo "Verifying shared footer and fixed navigation markup on every page..."
           for SLUG in account services business-companion knowledge-media; do
             HTML="$TMP/footer-$SLUG.html"
             FOOTER_HTTP="$(curl --silent --show-error --location --connect-timeout 15 --max-time 60 --output "$HTML" --write-out "%{http_code}" "https://${DOMAIN}/?pagename=${SLUG}&kg_footer_check=1")"
             [[ "$FOOTER_HTTP" == "200" ]] || { echo "::error::Footer check page $SLUG returned HTTP $FOOTER_HTTP"; exit 1; }
-            for EXPECTED in "kg-site-footer" "kg-footer-grid" "دسترسی سریع" "لینک‌های مرتبط" "کسب‌وکارهای ما" "kg-footer-social" "کلیه حقوق مادی و معنوی" "kargozarr.ir" "kg-bottom-nav" "حساب کاربری" "همراه کسب‌وکار" "دانش و رسانه"; do
+            for EXPECTED in "kg-site-footer" "kg-footer-grid" "دسترسی سریع" "لینک‌های مرتبط" "کسب‌وکارهای ما" "kg-footer-social" "تمامی حقوق مادی و معنوی" "kargozarr.ir" "kg-bottom-nav" "حساب کاربری" "همراه کسب‌وکار" "دانش و رسانه"; do
               grep -Fq "$EXPECTED" "$HTML" || { echo "::error::Missing shared footer/navigation item on $SLUG: $EXPECTED"; exit 1; }
             done
             echo "$SLUG: HTTP 200; shared footer and four-item navigation markup verified."
