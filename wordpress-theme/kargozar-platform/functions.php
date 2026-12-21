@@ -16,7 +16,7 @@ function kargozar_platform_setup() {
 add_action('after_setup_theme', 'kargozar_platform_setup');
 
 function kargozar_platform_assets() {
-    wp_enqueue_style('kargozar-platform-style', get_stylesheet_uri(), array(), '1.1.3');
+    wp_enqueue_style('kargozar-platform-style', get_stylesheet_uri(), array(), '1.1.4');
     wp_enqueue_script('kargozar-platform-script', get_template_directory_uri() . '/assets/js/theme.js', array(), '1.0.7', true);
 }
 add_action('wp_enqueue_scripts', 'kargozar_platform_assets');
