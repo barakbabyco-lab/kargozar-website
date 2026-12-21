@@ -97,35 +97,28 @@ jobs:
             echo "Staging subdomain created."
           fi
 
-          echo "Checking dedicated database names..."
-          DBS="$TMP/databases.json"
-          curl --silent --show-error --connect-timeout 15 --max-time 60 --get --output "$DBS" \
+          echo "Creating a dedicated WordPress database and user..."
+          DBSET="$TMP/db-setup.json"
+          CODE="$(curl --silent --show-error --connect-timeout 15 --max-time 120 --get --output "$DBSET" --write-out "%{http_code}" \
             --header "Authorization: cpanel ${CPANEL_USERNAME}:${CPANEL_API_TOKEN}" \
-            "$HOST/execute/Mysql/list_databases"
-          if python3 - "$DBS" "$DB" <<'PY'
-          import json,sys
-          rows=json.load(open(sys.argv[1])).get("result",{}).get("data",[])
-          names=[x.get("database") for x in rows if isinstance(x,dict)]
-          raise SystemExit(0 if sys.argv[2] in names else 1)
+            "$HOST/execute/Mysql/setup_db_and_user" --data-urlencode "prefix=kgwp")"
+          [[ "$CODE" == "200" ]] || { echo "::error::Database setup request failed (HTTP $CODE)"; exit 1; }
+          python3 - "$DBSET" "$TMP/db.env" <<'PY'
+          import json,sys,shlex
+          obj=json.load(open(sys.argv[1])); result=obj.get("result",{})
+          if result.get("status") != 1:
+              print("Database setup failed:",json.dumps(obj,ensure_ascii=False)); raise SystemExit(1)
+          data=result.get("data") or {}
+          required=["database","database_user","database_user_password"]
+          if any(not data.get(k) for k in required): raise SystemExit("Database setup returned incomplete credentials.")
+          with open(sys.argv[2],"w") as f:
+              f.write("DB="+shlex.quote(data["database"])+"\n")
+              f.write("DBUSER="+shlex.quote(data["database_user"])+"\n")
+              f.write("DBPASS="+shlex.quote(data["database_user_password"])+"\n")
           PY
-          then
-            echo "::error::Dedicated database exists but its credentials are not available. Stopping safely."
-            exit 1
-          fi
-          USERS="$TMP/users.json"
-          curl --silent --show-error --connect-timeout 15 --max-time 60 --get --output "$USERS" \
-            --header "Authorization: cpanel ${CPANEL_USERNAME}:${CPANEL_API_TOKEN}" \
-            "$HOST/execute/Mysql/list_users"
-          if python3 - "$USERS" "$DBUSER" <<'PY'
-          import json,sys
-          rows=json.load(open(sys.argv[1])).get("result",{}).get("data",[])
-          names=[x.get("user") for x in rows if isinstance(x,dict)]
-          raise SystemExit(0 if sys.argv[2] in names else 1)
-          PY
-          then
-            echo "::error::Dedicated database user already exists; stopping safely."
-            exit 1
-          fi
+          source "$TMP/db.env"
+          echo "::add-mask::$DBPASS"
+          echo "Dedicated database and database user created."
 
           echo "Downloading official WordPress package..."
           if ! curl --fail --silent --show-error --location --retry 2 --connect-timeout 20 --max-time 300 \
@@ -154,16 +147,6 @@ jobs:
               raise SystemExit("WordPress extraction verification failed.")
           print("WordPress archive extracted and verified.")
           PY
-
-          DBPASS="$(openssl rand -hex 32)"
-          echo "::add-mask::$DBPASS"
-          uapi Mysql create_database --data-urlencode "name=kargozar_wp"
-          uapi Mysql create_user --data-urlencode "name=kargozarwp" --data-urlencode "password=$DBPASS"
-          uapi Mysql set_privileges_on_database \
-            --data-urlencode "user=$DBUSER" \
-            --data-urlencode "database=$DB" \
-            --data-urlencode "privileges=ALL PRIVILEGES" >/dev/null
-          echo "Dedicated WordPress database and user created."
 
           python3 - "$TMP/site/wp-config.php" "$DB" "$DBUSER" "$DBPASS" "$DOMAIN" <<'PY'
           import secrets,sys
