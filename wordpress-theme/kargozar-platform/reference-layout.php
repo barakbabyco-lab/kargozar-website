@@ -114,7 +114,7 @@ if (!isset($kg_sections[$kg_slug])) { $kg_slug = 'services'; }
 ?>
 <main class="wrap kg-reference-page kg-reference-page-<?php echo esc_attr($kg_slug); ?>" data-kargozar-page="<?php echo esc_attr($kg_slug); ?>">
 <header class="site-head">
- <a class="brand" href="https://staging.kargozarr.ir/?page_id=6#services"><img class="brand-mark" src="https://raw.githubusercontent.com/barakbabyco-lab/kargozar-website/main/backend/public/kargozar-pwa.svg" alt="لوگوی کارگزار"><span><span class="brand-name">کارگزار</span><span class="brand-tag">کارگزار؛ همراه مطمئن کسب‌وکار شما</span></span></a>
+ <a class="brand" href="<?php echo esc_url(home_url('/?page_id=6#services')); ?>"><img class="brand-mark" src="https://raw.githubusercontent.com/barakbabyco-lab/kargozar-website/main/backend/public/kargozar-pwa.svg" alt="لوگوی کارگزار"><span><span class="brand-name">کارگزار</span><span class="brand-tag">کارگزار؛ همراه مطمئن کسب‌وکار شما</span></span></a>
  <div class="head-actions"><button id="installAppBtn" class="install-action" type="button">نصب اپلیکیشن</button></div>
 </header>
 <section class="banner-box" aria-label="بنرهای کارگزار">
