@@ -129,5 +129,6 @@ if (!isset($kg_sections[$kg_slug])) { $kg_slug = 'services'; }
    <div class="brand-marquee-unit" aria-hidden="true"><img class="brand-marquee-logo" src="https://raw.githubusercontent.com/barakbabyco-lab/kargozar-website/main/backend/public/kargozar-logo-transparent.svg" alt=""><span class="brand-marquee-slogan">کارگزار؛ همراه مطمئن کسب‌وکار شما</span></div>
    <div class="brand-marquee-unit" aria-hidden="true"><img class="brand-marquee-logo" src="https://raw.githubusercontent.com/barakbabyco-lab/kargozar-website/main/backend/public/kargozar-logo-transparent.svg" alt=""><span class="brand-marquee-slogan">با کارگزار، از ایده تا توسعه</span></div>
   </div>
+</div>
 <?php echo $kg_sections[$kg_slug]; ?>
 </main>
