@@ -193,3 +193,14 @@ body.page-id-account{background:#fff}
  .kg-account-subcard h3{font-size:9px;line-height:1.6}
 }
 @media(max-width:350px){.kg-account-subgrid{grid-template-columns:repeat(3,minmax(0,1fr))}.kg-account-subcard{max-width:none}}
+
+
+/* Uniform compact square tiles: five fit in one row on mobile */
+.kg-account-subgrid{grid-template-columns:repeat(auto-fill,51px);gap:6px;justify-content:start}
+.kg-account-subcard{width:51px;min-width:51px;max-width:51px;aspect-ratio:1/1;padding:4px;border-radius:9px}
+.kg-account-subcard h3{font-size:8.5px;line-height:1.45}
+@media(max-width:680px){
+ .kg-account-subgrid{grid-template-columns:repeat(auto-fill,51px);gap:6px}
+ .kg-account-subcard{width:51px;min-width:51px;max-width:51px;padding:4px}
+ .kg-account-subcard h3{font-size:8.5px;line-height:1.45}
+}
