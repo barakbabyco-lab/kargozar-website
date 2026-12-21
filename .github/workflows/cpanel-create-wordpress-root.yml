@@ -28,9 +28,6 @@ jobs:
           DBUSER="${CPANEL_USERNAME}_kargozarwp"
           TMP="$RUNNER_TEMP/kargozar-wp"
           mkdir -p "$TMP"
-          echo "Removing any prior temporary WordPress archive from the public web root..."
-          uapi Fileman delete_file --data-urlencode "path=$ROOT/wp-core.zip" >/dev/null
-          echo "Temporary archive removed from public web root."
 
           uapi() {
             local module="$1" fn="$2"; shift 2
@@ -74,6 +71,9 @@ jobs:
             cat "$out"
           }
 
+          echo "Removing any prior temporary WordPress archive from the public web root..."
+          uapi Fileman delete_file --data-urlencode "path=$ROOT/wp-core.zip" >/dev/null
+          echo "Temporary archive removed from public web root."
           echo "Checking and creating staging subdomain..."
           SUBS="$TMP/subdomains.json"
           CODE="$(curl --silent --show-error --connect-timeout 15 --max-time 60 --get --output "$SUBS" --write-out "%{http_code}" \
