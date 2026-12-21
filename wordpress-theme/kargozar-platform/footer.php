@@ -64,7 +64,7 @@ $kg_services_url = home_url('/?pagename=services');
       <p>تمامی حقوق مادی و معنوی این وب‌سایت و محتوای منتشرشده در آن متعلق به مجموعه کارگزار است.</p>
       <p>استفاده از مطالب وب‌سایت با درج یا ذکر منبع مجاز است.</p>
     </div>
-    <div class="kg-footer-site"><a href="<?php echo esc_url(home_url('/')); ?>">kargozarr.ir</a></div>
+    <div class="kg-footer-site"><a href="<?php echo esc_url(home_url('/')); ?>">www.kargozarr.ir</a></div>
   </div>
 </footer>
 
