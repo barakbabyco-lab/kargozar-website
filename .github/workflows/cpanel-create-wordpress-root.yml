@@ -48,7 +48,7 @@ jobs:
           }
 
           api2() {
-            local fn="$1"; shift
+            local module="$1" fn="$2"; shift 2
             local out="$TMP/api2.json" code
             code="$(curl --silent --show-error --connect-timeout 15 --max-time 120 --get \
               --output "$out" --write-out "%{http_code}" \
@@ -56,7 +56,7 @@ jobs:
               "$HOST/json-api/cpanel" \
               --data-urlencode "cpanel_jsonapi_user=${CPANEL_USERNAME}" \
               --data-urlencode "cpanel_jsonapi_apiversion=2" \
-              --data-urlencode "cpanel_jsonapi_module=SubDomain" \
+              --data-urlencode "cpanel_jsonapi_module=$module" \
               --data-urlencode "cpanel_jsonapi_func=$fn" "$@")"
             [[ "$code" == "200" ]] || { echo "::error::SubDomain/$fn HTTP $code"; exit 1; }
             python3 - "$out" <<'PY'
@@ -70,29 +70,6 @@ jobs:
             cat "$out"
           }
 
-          echo "Checking the isolated website directory..."
-          LIST="$TMP/webroot.json"
-          curl --silent --show-error --connect-timeout 15 --max-time 60 --get --output "$LIST" \
-            --header "Authorization: cpanel ${CPANEL_USERNAME}:${CPANEL_API_TOKEN}" \
-            "$HOST/execute/Fileman/list_files" --data-urlencode "dir=$ROOT"
-          python3 - "$LIST" <<'PY'
-          import json,sys
-          r=json.load(open(sys.argv[1])).get("result",{})
-          if r.get("status") != 1:
-              raise SystemExit("Cannot verify the isolated WordPress web root.")
-          names={x.get("file") for x in r.get("data",[]) if isinstance(x,dict)}
-          if names and not {"index.php","wp-config.php"}.issubset(names):
-              raise SystemExit("Web root is not empty; refusing to overwrite existing files.")
-          if {"index.php","wp-config.php"}.issubset(names):
-              print("WordPress appears to be already installed; skipping file/database provisioning.")
-              raise SystemExit(10)
-          PY
-          status=$?
-          if [[ "$status" == "10" ]]; then
-            echo "Existing WordPress files detected; no overwrite performed."
-            exit 0
-          fi
-
           echo "Checking and creating staging subdomain..."
           DOMAINS="$TMP/domains.json"
           curl --silent --show-error --connect-timeout 15 --max-time 60 --get --output "$DOMAINS" \
@@ -105,7 +82,7 @@ jobs:
           raise SystemExit(0 if sys.argv[2] in all_domains else 1)
           PY
           then
-            api2 addsubdomain \
+            api2 SubDomain addsubdomain \
               --data-urlencode "domain=staging" \
               --data-urlencode "rootdomain=kargozarr.ir" \
               --data-urlencode "dir=/kargozar-wp/website" \
@@ -159,7 +136,7 @@ jobs:
           uapi Mysql set_privileges_on_database \
             --data-urlencode "user=$DBUSER" \
             --data-urlencode "database=$DB" \
-            --data-urlencode "privileges=ALL%20PRIVILEGES" >/dev/null
+            --data-urlencode "privileges=ALL PRIVILEGES" >/dev/null
           echo "Dedicated WordPress database and user created."
 
           python3 - "$TMP/site/wp-config.php" "$DB" "$DBUSER" "$DBPASS" "$DOMAIN" <<'PY'
@@ -203,7 +180,7 @@ jobs:
           PY
 
           echo "Extracting WordPress core into the web root..."
-          api2 fileop \
+          api2 Fileman fileop \
             --data-urlencode "op=extract" \
             --data-urlencode "sourcefiles=kargozar-wp/website/wp-core.zip" \
             --data-urlencode "doubledecode=1"
