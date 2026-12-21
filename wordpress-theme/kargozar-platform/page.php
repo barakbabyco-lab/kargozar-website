@@ -20,9 +20,9 @@
   </section>
   <section class="kg-account-dashboard" aria-labelledby="kg-account-dashboard-title">
     <div class="kg-account-dashboard-heading">
-      <span class="kg-account-kicker">فضای اختصاصی مشتریان</span>
+
       <h1 id="kg-account-dashboard-title">حساب کاربری من</h1>
-      <p class="kg-account-phone">شماره تلفن همراه ثبت‌شده</p>
+
     </div>
     <div class="kg-account-card-grid">
       <section class="kg-account-card"><h2><span class="kg-account-card-number">۰۱</span> اطلاعات کاربری</h2><div class="kg-account-subgrid">
