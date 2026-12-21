@@ -1,3 +1,8 @@
+<?php
+$kg_primary_blank_pages = array('account', 'services', 'business-companion', 'knowledge-media');
+$kg_is_blank_primary_page = is_page($kg_primary_blank_pages);
+if (!$kg_is_blank_primary_page) :
+?>
 <footer class="kg-site-footer">
   <div class="kg-container">
     <div class="kg-footer-grid">
@@ -21,11 +26,12 @@
     </div>
   </div>
 </footer>
+<?php endif; ?>
 <nav class="kg-bottom-nav" aria-label="صفحات اصلی سایت">
+  <a href="<?php echo esc_url(home_url('/account/')); ?>" <?php echo is_page('account') ? 'aria-current="page"' : ''; ?>>حساب کاربری</a>
   <a href="<?php echo esc_url(home_url('/services/')); ?>" <?php echo is_page('services') ? 'aria-current="page"' : ''; ?>>خدمات</a>
   <a href="<?php echo esc_url(home_url('/business-companion/')); ?>" <?php echo is_page('business-companion') ? 'aria-current="page"' : ''; ?>>همراه کسب‌وکار</a>
   <a href="<?php echo esc_url(home_url('/knowledge-media/')); ?>" <?php echo is_page('knowledge-media') ? 'aria-current="page"' : ''; ?>>دانش و رسانه</a>
-  <a href="<?php echo esc_url(home_url('/support-contact/')); ?>" <?php echo is_page('support-contact') ? 'aria-current="page"' : ''; ?>>پشتیبانی و تماس</a>
 </nav>
 <?php wp_footer(); ?>
 </body>
