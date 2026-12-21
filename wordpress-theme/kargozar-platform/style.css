@@ -403,3 +403,6 @@ body{font-family:Vazirmatn,Tahoma,sans-serif;background:#f7f7fa;color:#252333;pa
  .kg-bottom-nav a{font-size:9px!important;padding-inline:2px!important}
  .kg-site-footer-light .kg-footer-inner{padding-inline:16px}
 }
+
+/* Avoid a blank-looking first paint while switching between the WordPress reference pages */
+.kg-reference-page .page.active{animation:none!important;opacity:1!important;visibility:visible!important;transform:none!important}
