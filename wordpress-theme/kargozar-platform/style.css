@@ -52,3 +52,17 @@ Text Domain: kargozar-platform
  .kg-footer-social{gap:14px}
  .kg-footer-rights{font-size:9px;line-height:1.8}
 }
+
+/* Footer columns: equal thirds with symmetric full-width gutters */
+.kg-footer-inner{width:100%;max-width:none;margin:0;padding-inline:clamp(12px,3vw,42px)}
+.kg-footer-grid{width:100%;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;direction:rtl}
+.kg-footer-column{min-width:0;padding-inline:clamp(8px,1.5vw,20px)}
+.kg-footer-column:first-child{padding-inline-start:clamp(8px,1.5vw,20px)}
+.kg-footer-column:last-child{padding-inline-end:clamp(8px,1.5vw,20px)}
+@media(max-width:600px){
+ .kg-footer-inner{width:100%;padding-inline:8px}
+ .kg-footer-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:0}
+ .kg-footer-column{padding-inline:5px}
+ .kg-footer-column:first-child{padding-inline-start:5px}
+ .kg-footer-column:last-child{padding-inline-end:5px}
+}
