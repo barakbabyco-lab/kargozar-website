@@ -161,7 +161,7 @@ jobs:
               exit;
             }
           }
-          flush_rewrite_rules(false);
+          flush_rewrite_rules(true);
           @unlink(__FILE__);
           header('Content-Type: text/plain; charset=utf-8');
           echo 'active=' . \$active . ';pages=' . implode(',', array_keys(\$page_ids));
