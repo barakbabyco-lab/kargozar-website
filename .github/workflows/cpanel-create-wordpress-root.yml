@@ -41,7 +41,7 @@ jobs:
           import json,sys
           r=json.load(open(sys.argv[1])).get("result",{})
           if r.get("status") != 1:
-              print("cPanel operation failed:",r.get("errors") or r.get("messages") or "unspecified")
+              print("cPanel operation failed:",json.dumps(r,ensure_ascii=False))
               raise SystemExit(1)
           PY
             cat "$out"
