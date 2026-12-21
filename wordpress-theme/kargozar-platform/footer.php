@@ -5,7 +5,7 @@ $kg_services_url = home_url('/?pagename=services');
   <div class="kg-footer-inner">
     <div class="kg-footer-grid">
       <section class="kg-footer-column">
-        <h2 class="kg-footer-title">خدمات و ماژول‌های کارگزار</h2>
+        <h2 class="kg-footer-title">دسترسی سریع</h2>
         <ul class="kg-footer-links">
           <li><a href="<?php echo esc_url($kg_services_url . '#business-license'); ?>">اخذ جواز کسب صنفی</a></li>
           <li><a href="<?php echo esc_url($kg_services_url . '#company-registration'); ?>">ثبت شرکت با مسئولیت محدود</a></li>
@@ -31,7 +31,7 @@ $kg_services_url = home_url('/?pagename=services');
       </section>
 
       <section class="kg-footer-column">
-        <h2 class="kg-footer-title">کسب‌وکارها و مجموعه‌های ما</h2>
+        <h2 class="kg-footer-title">کسب‌وکارهای ما</h2>
         <ul class="kg-footer-links">
           <li><a href="https://barakmod.ir/" target="_blank" rel="noopener noreferrer">باراک مد</a></li>
           <li><a href="https://kohanexir.ct.ws/" target="_blank" rel="noopener noreferrer">یگانه اکسیر کهن</a></li>
