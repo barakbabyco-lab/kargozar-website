@@ -308,3 +308,7 @@ body.page-id-account{background:#fff}
   .kg-account-card h2{color:#f1d79e}
   .kg-account-subcard{filter:drop-shadow(0 4px 4px rgba(0,0,0,.78))}
 }
+
+/* Let the stitched textile remain visible between account panels */
+.kg-account-hero{background:linear-gradient(180deg,rgba(0,0,0,.16),rgba(0,0,0,.08) 72%,rgba(0,0,0,.22))}
+.kg-account-dashboard{background:rgba(0,0,0,.20)}
