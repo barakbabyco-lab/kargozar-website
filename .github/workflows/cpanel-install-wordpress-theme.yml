@@ -161,7 +161,7 @@ jobs:
               exit;
             }
           }
-          update_option('permalink_structure', '/%postname%/');
+          update_option('permalink_structure', '');
           flush_rewrite_rules(true);
           @unlink(__FILE__);
           \$htaccess_path = ABSPATH . '.htaccess';
@@ -197,7 +197,7 @@ jobs:
 
           echo "Checking the four primary page URLs..."
           for SLUG in account services business-companion knowledge-media; do
-            PAGE_HTTP="$(curl --silent --show-error --location --connect-timeout 15 --max-time 60 --output /dev/null --write-out "%{http_code}" "https://${DOMAIN}/${SLUG}/")"
+            PAGE_HTTP="$(curl --silent --show-error --location --connect-timeout 15 --max-time 60 --output /dev/null --write-out "%{http_code}" "https://${DOMAIN}/?pagename=${SLUG}")"
             echo "${SLUG}: HTTP ${PAGE_HTTP}"
             [[ "$PAGE_HTTP" == "200" ]] || { echo "::error::Primary page /${SLUG}/ returned HTTP ${PAGE_HTTP}"; exit 1; }
           done
