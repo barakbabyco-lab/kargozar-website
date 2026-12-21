@@ -7,7 +7,7 @@
 </head>
 <body <?php body_class(); ?>>
 <?php wp_body_open(); ?>
-<?php if (!is_page(array('account', 'services', 'business-companion', 'knowledge-media'))) : ?>
+<?php if (!is_front_page() && !is_page(array('account', 'services', 'business-companion', 'knowledge-media'))) : ?>
 <a class="kg-screen-reader" href="#kg-main">پرش به محتوای اصلی</a>
 <header class="kg-site-header">
   <div class="kg-container kg-header-inner">
