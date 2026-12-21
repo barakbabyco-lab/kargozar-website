@@ -1,4 +1,4 @@
-name: Create isolated WordPress root for Kargozar
+name: Provision isolated Kargozar WordPress staging
 on:
   push:
     branches: [main]
@@ -7,11 +7,11 @@ on:
 permissions:
   contents: read
 jobs:
-  create-wordpress-root:
+  provision:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 15
     steps:
-      - name: Create and verify separate WordPress directory
+      - name: Provision staging domain, database and WordPress core
         shell: bash
         env:
           CPANEL_HOST: wphost2.unitedhost.org
@@ -19,38 +19,211 @@ jobs:
           CPANEL_API_TOKEN: ${{ secrets.CPANEL_API_TOKEN1 }}
         run: |
           set -euo pipefail
+          set +x
           [[ -n "$CPANEL_API_TOKEN" ]] || { echo "::error::Missing cPanel API token"; exit 1; }
-          base="https://${CPANEL_HOST}:2083/json-api/cpanel"
-          parent="/home/${CPANEL_USERNAME}"
-          name="kargozar-wp"
-          target="${parent}/${name}"
-          response="$RUNNER_TEMP/cpanel-wordpress-root.json"
-          code="$(curl --silent --show-error --connect-timeout 15 --max-time 40 --get --output "$response" --write-out "%{http_code}" --header "Authorization: cpanel ${CPANEL_USERNAME}:${CPANEL_API_TOKEN}" "$base" --data-urlencode "cpanel_jsonapi_user=${CPANEL_USERNAME}" --data-urlencode "cpanel_jsonapi_apiversion=2" --data-urlencode "cpanel_jsonapi_module=Fileman" --data-urlencode "cpanel_jsonapi_func=listfiles" --data-urlencode "dir=$parent")"
-          [[ "$code" == "200" ]] || { echo "::error::cPanel listing failed (HTTP $code)"; cat "$response"; exit 1; }
-          if python3 - "$response" "$name" <<'PY'
+          HOST="https://${CPANEL_HOST}:2083"
+          ROOT="/home/${CPANEL_USERNAME}/kargozar-wp/website"
+          DOMAIN="staging.kargozarr.ir"
+          DB="${CPANEL_USERNAME}_kargozar_wp"
+          DBUSER="${CPANEL_USERNAME}_kargozarwp"
+          TMP="$RUNNER_TEMP/kargozar-wp"
+          mkdir -p "$TMP"
+
+          uapi() {
+            local module="$1" fn="$2"; shift 2
+            local out="$TMP/response.json" code
+            code="$(curl --silent --show-error --connect-timeout 15 --max-time 120 --get \
+              --output "$out" --write-out "%{http_code}" \
+              --header "Authorization: cpanel ${CPANEL_USERNAME}:${CPANEL_API_TOKEN}" \
+              "$HOST/execute/$module/$fn" "$@")"
+            [[ "$code" == "200" ]] || { echo "::error::$module/$fn HTTP $code"; exit 1; }
+            python3 - "$out" <<'PY'
           import json,sys
-          obj=json.load(open(sys.argv[1]))
-          data=obj.get("cpanelresult",{}).get("data",[])
-          if isinstance(data,dict): data=[data]
-          for item in data:
-              if item.get("file") == sys.argv[2] and item.get("type") == "dir":
-                  print("DIRECTORY_ALREADY_EXISTS")
-                  raise SystemExit(0)
-          raise SystemExit(1)
-          PY
-          then
-            echo "Directory already exists; no files were changed."
-          else
-            code="$(curl --silent --show-error --connect-timeout 15 --max-time 40 --get --output "$response" --write-out "%{http_code}" --header "Authorization: cpanel ${CPANEL_USERNAME}:${CPANEL_API_TOKEN}" "$base" --data-urlencode "cpanel_jsonapi_user=${CPANEL_USERNAME}" --data-urlencode "cpanel_jsonapi_apiversion=2" --data-urlencode "cpanel_jsonapi_module=Fileman" --data-urlencode "cpanel_jsonapi_func=mkdir" --data-urlencode "path=$parent" --data-urlencode "name=$name" --data-urlencode "permissions=0755")"
-            [[ "$code" == "200" ]] || { echo "::error::cPanel mkdir failed (HTTP $code)"; cat "$response"; exit 1; }
-            python3 - "$response" <<'PY'
-          import json,sys
-          obj=json.load(open(sys.argv[1]))
-          result=obj.get("cpanelresult",{}).get("event",{}).get("result")
-          if result != 1 and not any(x.get("result")==1 for x in obj.get("cpanelresult",{}).get("data",[]) if isinstance(x,dict)):
-              print(obj.get("cpanelresult",{}).get("data") or obj)
+          r=json.load(open(sys.argv[1])).get("result",{})
+          if r.get("status") != 1:
+              print("cPanel operation failed:",r.get("errors") or r.get("messages") or "unspecified")
               raise SystemExit(1)
           PY
-            echo "Created $target"
+            cat "$out"
+          }
+
+          api2() {
+            local fn="$1"; shift
+            local out="$TMP/api2.json" code
+            code="$(curl --silent --show-error --connect-timeout 15 --max-time 120 --get \
+              --output "$out" --write-out "%{http_code}" \
+              --header "Authorization: cpanel ${CPANEL_USERNAME}:${CPANEL_API_TOKEN}" \
+              "$HOST/json-api/cpanel" \
+              --data-urlencode "cpanel_jsonapi_user=${CPANEL_USERNAME}" \
+              --data-urlencode "cpanel_jsonapi_apiversion=2" \
+              --data-urlencode "cpanel_jsonapi_module=SubDomain" \
+              --data-urlencode "cpanel_jsonapi_func=$fn" "$@")"
+            [[ "$code" == "200" ]] || { echo "::error::SubDomain/$fn HTTP $code"; exit 1; }
+            python3 - "$out" <<'PY'
+          import json,sys
+          o=json.load(open(sys.argv[1])).get("cpanelresult",{})
+          ok=o.get("event",{}).get("result")==1 or any(isinstance(x,dict) and x.get("result")==1 for x in o.get("data",[]))
+          if not ok:
+              print("cPanel subdomain operation failed:",o.get("data") or "unspecified")
+              raise SystemExit(1)
+          PY
+            cat "$out"
+          }
+
+          echo "Checking the isolated website directory..."
+          LIST="$TMP/webroot.json"
+          curl --silent --show-error --connect-timeout 15 --max-time 60 --get --output "$LIST" \
+            --header "Authorization: cpanel ${CPANEL_USERNAME}:${CPANEL_API_TOKEN}" \
+            "$HOST/execute/Fileman/list_files" --data-urlencode "dir=$ROOT"
+          python3 - "$LIST" <<'PY'
+          import json,sys
+          r=json.load(open(sys.argv[1])).get("result",{})
+          if r.get("status") != 1:
+              raise SystemExit("Cannot verify the isolated WordPress web root.")
+          names={x.get("file") for x in r.get("data",[]) if isinstance(x,dict)}
+          if names and not {"index.php","wp-config.php"}.issubset(names):
+              raise SystemExit("Web root is not empty; refusing to overwrite existing files.")
+          if {"index.php","wp-config.php"}.issubset(names):
+              print("WordPress appears to be already installed; skipping file/database provisioning.")
+              raise SystemExit(10)
+          PY
+          status=$?
+          if [[ "$status" == "10" ]]; then
+            echo "Existing WordPress files detected; no overwrite performed."
+            exit 0
           fi
-          echo "WORDPRESS_ROOT=$target"
+
+          echo "Checking and creating staging subdomain..."
+          DOMAINS="$TMP/domains.json"
+          curl --silent --show-error --connect-timeout 15 --max-time 60 --get --output "$DOMAINS" \
+            --header "Authorization: cpanel ${CPANEL_USERNAME}:${CPANEL_API_TOKEN}" \
+            "$HOST/execute/DomainInfo/list_domains"
+          if ! python3 - "$DOMAINS" "$DOMAIN" <<'PY'
+          import json,sys
+          d=json.load(open(sys.argv[1])).get("result",{}).get("data",{})
+          all_domains=d.get("sub_domains",[])+d.get("addon_domains",[])+d.get("parked_domains",[])
+          raise SystemExit(0 if sys.argv[2] in all_domains else 1)
+          PY
+          then
+            api2 addsubdomain \
+              --data-urlencode "domain=staging" \
+              --data-urlencode "rootdomain=kargozarr.ir" \
+              --data-urlencode "dir=/kargozar-wp/website" \
+              --data-urlencode "disallowdot=1"
+            echo "Staging subdomain created."
+          else
+            echo "Staging subdomain already exists; preserving its current configuration."
+          fi
+
+          echo "Checking dedicated database names..."
+          DBS="$TMP/databases.json"
+          curl --silent --show-error --connect-timeout 15 --max-time 60 --get --output "$DBS" \
+            --header "Authorization: cpanel ${CPANEL_USERNAME}:${CPANEL_API_TOKEN}" \
+            "$HOST/execute/Mysql/list_databases"
+          if python3 - "$DBS" "$DB" <<'PY'
+          import json,sys
+          rows=json.load(open(sys.argv[1])).get("result",{}).get("data",[])
+          names=[x.get("database") for x in rows if isinstance(x,dict)]
+          raise SystemExit(0 if sys.argv[2] in names else 1)
+          PY
+          then
+            echo "::error::Dedicated database exists but its credentials are not available. Stopping safely."
+            exit 1
+          fi
+          USERS="$TMP/users.json"
+          curl --silent --show-error --connect-timeout 15 --max-time 60 --get --output "$USERS" \
+            --header "Authorization: cpanel ${CPANEL_USERNAME}:${CPANEL_API_TOKEN}" \
+            "$HOST/execute/Mysql/list_users"
+          if python3 - "$USERS" "$DBUSER" <<'PY'
+          import json,sys
+          rows=json.load(open(sys.argv[1])).get("result",{}).get("data",[])
+          names=[x.get("user") for x in rows if isinstance(x,dict)]
+          raise SystemExit(0 if sys.argv[2] in names else 1)
+          PY
+          then
+            echo "::error::Dedicated database user already exists; stopping safely."
+            exit 1
+          fi
+
+          echo "Downloading official WordPress package..."
+          curl --fail --silent --show-error --location --connect-timeout 20 --max-time 240 \
+            https://wordpress.org/latest.tar.gz -o "$TMP/wordpress.tar.gz"
+          mkdir -p "$TMP/site"
+          tar -xzf "$TMP/wordpress.tar.gz" -C "$TMP"
+          cp -a "$TMP/wordpress/." "$TMP/site/"
+
+          DBPASS="$(openssl rand -hex 32)"
+          echo "::add-mask::$DBPASS"
+          uapi Mysql create_database --data-urlencode "name=kargozar_wp" >/dev/null
+          uapi Mysql create_user --data-urlencode "name=kargozarwp" --data-urlencode "password=$DBPASS" >/dev/null
+          uapi Mysql set_privileges_on_database \
+            --data-urlencode "user=$DBUSER" \
+            --data-urlencode "database=$DB" \
+            --data-urlencode "privileges=ALL%20PRIVILEGES" >/dev/null
+          echo "Dedicated WordPress database and user created."
+
+          python3 - "$TMP/site/wp-config.php" "$DB" "$DBUSER" "$DBPASS" "$DOMAIN" <<'PY'
+          import secrets,sys
+          path,db,user,pw,domain=sys.argv[1:]
+          keys=["AUTH_KEY","SECURE_AUTH_KEY","LOGGED_IN_KEY","NONCE_KEY","AUTH_SALT","SECURE_AUTH_SALT","LOGGED_IN_SALT","NONCE_SALT"]
+          salts="\\n".join("define('%s', '%s');"%(k,secrets.token_urlsafe(64)) for k in keys)
+          cfg="""<?php
+          define('DB_NAME', '%s');
+          define('DB_USER', '%s');
+          define('DB_PASSWORD', '%s');
+          define('DB_HOST', 'localhost');
+          define('DB_CHARSET', 'utf8mb4');
+          define('DB_COLLATE', '');
+          %s
+          $table_prefix = 'kg_';
+          define('WP_HOME', 'https://%s');
+          define('WP_SITEURL', 'https://%s');
+          define('WP_DEBUG', false);
+          if (!defined('ABSPATH')) define('ABSPATH', __DIR__ . '/');
+          require_once ABSPATH . 'wp-settings.php';
+          """%(db,user,pw,salts,domain,domain)
+          open(path,"w").write(cfg)
+          PY
+          chmod 600 "$TMP/site/wp-config.php"
+          (cd "$TMP/site" && zip -qr "$TMP/wp-core.zip" .)
+
+          echo "Uploading WordPress files..."
+          UP="$TMP/upload.json"
+          CODE="$(curl --silent --show-error --connect-timeout 20 --max-time 300 \
+            --output "$UP" --write-out "%{http_code}" \
+            --header "Authorization: cpanel ${CPANEL_USERNAME}:${CPANEL_API_TOKEN}" \
+            -F "dir=$ROOT" -F "overwrite=0" -F "file-0=@$TMP/wp-core.zip;filename=wp-core.zip" \
+            "$HOST/execute/Fileman/upload_files")"
+          [[ "$CODE" == "200" ]] || { echo "::error::WordPress archive upload failed (HTTP $CODE)"; exit 1; }
+          python3 - "$UP" <<'PY'
+          import json,sys
+          r=json.load(open(sys.argv[1])).get("result",{})
+          if r.get("status") != 1:
+              print("Upload failed:",r.get("errors") or "unspecified"); raise SystemExit(1)
+          PY
+
+          echo "Extracting WordPress core into the web root..."
+          api2 fileop \
+            --data-urlencode "op=extract" \
+            --data-urlencode "sourcefiles=kargozar-wp/website/wp-core.zip" \
+            --data-urlencode "doubledecode=1"
+
+          echo "Requesting AutoSSL check..."
+          uapi SSL start_autossl_check >/dev/null || echo "AutoSSL request did not complete; certificate status must be checked separately."
+
+          echo "Verifying the WordPress installation files..."
+          FILES="$TMP/verify.json"
+          curl --silent --show-error --connect-timeout 15 --max-time 60 --get --output "$FILES" \
+            --header "Authorization: cpanel ${CPANEL_USERNAME}:${CPANEL_API_TOKEN}" \
+            "$HOST/execute/Fileman/list_files" --data-urlencode "dir=$ROOT"
+          python3 - "$FILES" <<'PY'
+          import json,sys
+          r=json.load(open(sys.argv[1])).get("result",{})
+          if r.get("status") != 1: raise SystemExit("Cannot verify web root.")
+          names={x.get("file") for x in r.get("data",[]) if isinstance(x,dict)}
+          missing={"index.php","wp-admin","wp-includes","wp-content","wp-config.php"}-names
+          if missing:
+              print("Missing paths:",", ".join(sorted(missing))); raise SystemExit(1)
+          print("WordPress core and wp-config.php are present.")
+          PY
+          echo "Staging files installed. No files or databases under /home/${CPANEL_USERNAME}/apps were modified."
