@@ -8,21 +8,10 @@
         <p>مجموعه خدمات اداری، تجاری و توسعه کسب‌وکار؛ بستری یکپارچه برای ساده‌سازی فرایندها و مدیریت هوشمند فعالیت‌های شما.</p>
       </div>
       <div>
-        <h3 class="kg-footer-title">دسترسی سریع</h3>
-        <?php
-        if (has_nav_menu('footer')) {
-            wp_nav_menu(array('theme_location' => 'footer', 'container' => false, 'menu_class' => 'kg-footer-links', 'fallback_cb' => false));
-        } else {
-            echo '<ul class="kg-footer-links"><li><a href="' . esc_url(home_url('/#services')) . '">خدمات</a></li><li><a href="' . esc_url(home_url('/#modules')) . '">ماژول‌ها</a></li><li><a href="' . esc_url(home_url('/#growth')) . '">توسعه کسب‌وکار</a></li><li><a href="' . esc_url(home_url('/#contact')) . '">پشتیبانی و تماس</a></li></ul>';
-        }
-        ?>
-      </div>
-      <div>
         <h3 class="kg-footer-title">ارتباط با کارگزار</h3>
         <ul class="kg-footer-links">
           <li><a href="mailto:info@kargozarr.ir">info@kargozarr.ir</a></li>
-          <li><a href="<?php echo esc_url(home_url('/#contact')); ?>">ثبت درخواست پشتیبانی</a></li>
-          <li><a href="<?php echo esc_url(home_url('/#modules')); ?>">آشنایی با ماژول‌ها</a></li>
+          <li><a href="<?php echo esc_url(home_url('/support-contact/')); ?>">ثبت درخواست پشتیبانی</a></li>
         </ul>
       </div>
     </div>
@@ -32,6 +21,12 @@
     </div>
   </div>
 </footer>
+<nav class="kg-bottom-nav" aria-label="صفحات اصلی سایت">
+  <a href="<?php echo esc_url(home_url('/services/')); ?>" <?php echo is_page('services') ? 'aria-current="page"' : ''; ?>>خدمات</a>
+  <a href="<?php echo esc_url(home_url('/business-companion/')); ?>" <?php echo is_page('business-companion') ? 'aria-current="page"' : ''; ?>>همراه کسب‌وکار</a>
+  <a href="<?php echo esc_url(home_url('/knowledge-media/')); ?>" <?php echo is_page('knowledge-media') ? 'aria-current="page"' : ''; ?>>دانش و رسانه</a>
+  <a href="<?php echo esc_url(home_url('/support-contact/')); ?>" <?php echo is_page('support-contact') ? 'aria-current="page"' : ''; ?>>پشتیبانی و تماس</a>
+</nav>
 <?php wp_footer(); ?>
 </body>
 </html>
