@@ -40,15 +40,30 @@ $kg_services_url = home_url('/?pagename=services');
     </div>
 
     <div class="kg-footer-social" aria-label="شبکه‌های اجتماعی کارگزار">
-      <a href="https://www.instagram.com/kargozarr.ir/" target="_blank" rel="noopener noreferrer" aria-label="اینستاگرام کارگزار">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="17.5" cy="6.8" r="1.2" fill="currentColor"/></svg>
-      </a>
-      <a href="https://ble.ir/kargozarr" target="_blank" rel="noopener noreferrer" aria-label="بله کارگزار">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4.5h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-6l-4.5 3v-3H5a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M7.5 9h9M7.5 12.5h6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
-      </a>
+      <span class="kg-social-icon" role="img" aria-label="اینستاگرام" title="اینستاگرام">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="1.9"/><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="1.9"/><circle cx="17.5" cy="6.8" r="1.2" fill="currentColor"/></svg>
+      </span>
+      <span class="kg-social-icon" role="img" aria-label="پینترست" title="پینترست">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-3.64 19.31c-.02-.83 0-1.83.2-2.7l1.45-6.15s-.36-.72-.36-1.78c0-1.67.97-2.91 2.18-2.91 1.03 0 1.53.77 1.53 1.7 0 1.04-.66 2.6-1 4.04-.28 1.2.6 2.18 1.78 2.18 2.14 0 3.58-2.75 3.58-6.01 0-2.48-1.67-4.34-4.7-4.34-3.43 0-5.57 2.56-5.57 5.42 0 .99.29 1.69.74 2.23.21.25.24.35.16.64l-.23.93c-.08.3-.32.4-.59.29-1.64-.67-2.4-2.46-2.4-4.48 0-3.33 2.8-7.32 8.36-7.32 4.47 0 7.41 3.24 7.41 6.72 0 4.6-2.55 8.03-6.31 8.03-1.26 0-2.45-.68-2.86-1.45l-.82 3.28c-.25.95-.73 1.9-1.17 2.64A10 10 0 1 0 12 2Z"/></svg>
+      </span>
+      <span class="kg-social-icon" role="img" aria-label="بله" title="بله">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2.5a9.5 9.5 0 0 0-8.1 14.46L2.7 21l4.2-1.12A9.5 9.5 0 1 0 12 2.5Zm-4.1 6.2h8.2v1.8H7.9zm0 3.5h6.1V14H7.9z"/></svg>
+      </span>
+      <span class="kg-social-icon" role="img" aria-label="تلگرام" title="تلگرام">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M21.7 4.3 18.5 20c-.24 1.1-.88 1.37-1.78.86l-4.9-3.61-2.36 2.27c-.26.26-.48.48-.98.48l.35-4.98 9.07-8.2c.4-.35-.09-.55-.62-.2L6.07 13.8l-4.83-1.5c-1.05-.33-1.07-1.05.22-1.56L20.35 3.6c.87-.32 1.63.21 1.35.7Z"/></svg>
+      </span>
+      <span class="kg-social-icon" role="img" aria-label="یوتیوب" title="یوتیوب">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M23.5 6.2a3 3 0 0 0-2.1-2.12C19.55 3.56 12 3.56 12 3.56s-7.55 0-9.4.52A3 3 0 0 0 .5 6.2 31.3 31.3 0 0 0 0 12a31.3 31.3 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.12c1.85.52 9.4.52 9.4.52s7.55 0 9.4-.52a3 3 0 0 0 2.1-2.12A31.3 31.3 0 0 0 24 12a31.3 31.3 0 0 0-.5-5.8ZM9.55 15.6V8.4L15.8 12z"/></svg>
+      </span>
+      <span class="kg-social-icon kg-social-aparat" role="img" aria-label="آپارات" title="آپارات">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2.2a9.8 9.8 0 1 0 9.8 9.8A9.81 9.81 0 0 0 12 2.2Zm-2.1 5.2 7.1 4.1-7.1 4.1z"/><circle cx="5" cy="5" r="1.2" fill="currentColor"/><circle cx="19" cy="5" r="1.2" fill="currentColor"/></svg>
+      </span>
     </div>
 
-    <p class="kg-footer-rights">کلیه حقوق مادی و معنوی این وب‌سایت و مطالب آن متعلق به مجموعه کارگزار است. استفاده از مطالب وب‌سایت با درج یا ذکر منبع مجاز است.</p>
+    <div class="kg-footer-rights">
+      <p>تمامی حقوق مادی و معنوی این وب‌سایت و محتوای منتشرشده در آن متعلق به مجموعه کارگزار است.</p>
+      <p>استفاده از مطالب وب‌سایت با درج یا ذکر منبع مجاز است.</p>
+    </div>
     <div class="kg-footer-site"><a href="<?php echo esc_url(home_url('/')); ?>">kargozarr.ir</a></div>
   </div>
 </footer>
