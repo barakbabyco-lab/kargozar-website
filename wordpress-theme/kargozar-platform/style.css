@@ -77,3 +77,24 @@ Text Domain: kargozar-platform
  .kg-footer-grid{grid-template-columns:repeat(3,minmax(0,1fr));column-gap:0;gap:0}
  .kg-footer-column{padding-inline:4px}
 }
+
+
+/* Footer final alignment: equal page-edge spacing and evenly divided columns */
+.kg-footer-inner{box-sizing:border-box;width:100%;max-width:none;margin:0;padding-inline:24px}
+.kg-footer-grid{box-sizing:border-box;width:100%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;padding-inline:0;direction:rtl}
+.kg-footer-column{box-sizing:border-box;width:100%;min-width:0;margin:0;padding-inline:12px;text-align:right}
+.kg-footer-social{display:flex;align-items:center;justify-content:center;gap:16px;padding:14px 0 10px;border-top:1px solid rgba(255,255,255,.13)}
+.kg-social-icon{display:grid;place-items:center;box-sizing:border-box;width:36px;height:36px;border:1px solid rgba(255,255,255,.24);border-radius:50%;color:#fff}
+.kg-social-icon svg{display:block;width:19px;height:19px;fill:currentColor}
+.kg-footer-rights{max-width:none;margin:5px auto 10px;text-align:center;color:#bcb5c8;font-size:10px;line-height:1.9}
+.kg-footer-rights p{margin:0;display:block}
+.kg-footer-rights p+p{margin-top:2px}
+@media(max-width:600px){
+ .kg-footer-inner{width:100%;padding-inline:16px}
+ .kg-footer-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:0}
+ .kg-footer-column{padding-inline:8px}
+ .kg-footer-social{gap:12px}
+ .kg-social-icon{width:32px;height:32px}
+ .kg-social-icon svg{width:17px;height:17px}
+ .kg-footer-rights{font-size:9px;line-height:1.9}
+}
