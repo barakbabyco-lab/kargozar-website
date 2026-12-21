@@ -1,7 +1,9 @@
 <?php
 $kg_services_url = home_url('/?pagename=services');
+$kg_is_reference_page = is_front_page() || is_page(array('account', 'services', 'business-companion', 'knowledge-media'));
+$kg_footer_class = $kg_is_reference_page ? 'kg-site-footer kg-site-footer-light' : 'kg-site-footer';
 ?>
-<footer class="kg-site-footer">
+<footer class="<?php echo esc_attr($kg_footer_class); ?>">
   <div class="kg-footer-inner">
     <div class="kg-footer-grid">
       <section class="kg-footer-column">
@@ -72,7 +74,7 @@ $kg_services_url = home_url('/?pagename=services');
   <a href="<?php echo esc_url(home_url('/?pagename=account')); ?>" <?php echo is_page('account') ? 'aria-current="page"' : ''; ?>>حساب کاربری</a>
   <a href="<?php echo esc_url(home_url('/?pagename=services')); ?>" <?php echo is_page('services') ? 'aria-current="page"' : ''; ?>>خدمات</a>
   <a href="<?php echo esc_url(home_url('/?pagename=business-companion')); ?>" <?php echo is_page('business-companion') ? 'aria-current="page"' : ''; ?>>همراه کسب‌وکار</a>
-  <a href="<?php echo esc_url(home_url('/?pagename=knowledge-media')); ?>" <?php echo is_page('knowledge-media') ? 'aria-current="page"' : ''; ?>>دانش و رسانه</a>
+  <a href="<?php echo esc_url(home_url('/?pagename=knowledge-media')); ?>" <?php echo is_page('knowledge-media') ? 'aria-current="page"' : ''; ?>>تماس و پشتیبانی</a>
 </nav>
 <?php wp_footer(); ?>
 </body>
