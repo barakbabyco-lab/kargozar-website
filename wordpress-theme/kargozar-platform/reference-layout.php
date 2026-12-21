@@ -1,6 +1,6 @@
 <?php
 if (!defined('ABSPATH')) { exit; }
-$kg_requested_slug = get_query_var('pagename');
+$kg_requested_slug = (isset($_GET['pagename']) && is_string($_GET['pagename'])) ? sanitize_title(wp_unslash($_GET['pagename'])) : get_query_var('pagename');
 $kg_current_slug = get_post_field('post_name', get_queried_object_id());
 $kg_slug = is_front_page() ? 'services' : sanitize_title($kg_requested_slug ?: $kg_current_slug);
 if (!$kg_slug || !isset($kg_sections[$kg_slug])) { $kg_slug = 'services'; }
