@@ -112,7 +112,7 @@ $kg_sections = array(
 );
 if (!isset($kg_sections[$kg_slug])) { $kg_slug = 'services'; }
 ?>
-<main class="wrap kg-reference-page kg-reference-page-<?php echo esc_attr($kg_slug); ?>" data-kargozar-page="<?php echo esc_attr($kg_slug); ?>">
+<main class="wrap kg-reference-page kg-reference-page-<?php echo esc_attr($kg_slug); ?>" data-kargozar-page="<?php echo esc_attr($kg_slug); ?>" style="display:block!important;visibility:visible!important;opacity:1!important;min-height:320px!important;background:#f7f7fa!important;color:#252333!important;">
 <header class="site-head">
  <a class="brand" href="<?php echo esc_url(home_url('/?page_id=6#services')); ?>"><img class="brand-mark" src="https://raw.githubusercontent.com/barakbabyco-lab/kargozar-website/main/backend/public/kargozar-pwa.svg" alt="لوگوی کارگزار"><span><span class="brand-name">کارگزار</span><span class="brand-tag">کارگزار؛ همراه مطمئن کسب‌وکار شما</span></span></a>
  <div class="head-actions"><button id="installAppBtn" class="install-action" type="button">نصب اپلیکیشن</button></div>
@@ -133,5 +133,5 @@ if (!isset($kg_sections[$kg_slug])) { $kg_slug = 'services'; }
    <div class="brand-marquee-unit" aria-hidden="true"><img class="brand-marquee-logo" src="https://raw.githubusercontent.com/barakbabyco-lab/kargozar-website/main/backend/public/kargozar-logo-transparent.svg" alt=""><span class="brand-marquee-slogan">با کارگزار، از ایده تا توسعه</span></div>
   </div>
 </div>
-<?php echo $kg_sections[$kg_slug]; ?>
+<?php echo str_replace('class="page active"', 'class="page active" style="display:block!important;visibility:visible!important;opacity:1!important;min-height:280px!important;background:#f7f7fa!important;color:#252333!important;"', $kg_sections[$kg_slug]); ?>
 </main>
