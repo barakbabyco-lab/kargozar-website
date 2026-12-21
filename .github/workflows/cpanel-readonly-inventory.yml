@@ -30,6 +30,8 @@ jobs:
 
           call_uapi() {
             local module="$1" function="$2"
+            local optional="required"
+            if [[ "$module/$function" == "Fileman/list_files" ]]; then optional="optional"; fi
             shift 2
             local code
             code="$(curl --silent --show-error --connect-timeout 15 --max-time 45 \
@@ -39,7 +41,7 @@ jobs:
             echo
             echo "=== $module/$function : HTTP $code ==="
             [[ "$code" == "200" ]] || { echo "Request failed; response omitted."; return 1; }
-            python3 - "$body" <<'PY'
+            python3 - "$body" "$optional" <<'PY'
           import json,sys
           try:
               obj=json.load(open(sys.argv[1]))
@@ -50,6 +52,9 @@ jobs:
           print("UAPI status:",status)
           if status != 1:
               print("UAPI returned an error; response details withheld.")
+              if sys.argv[2] == "optional":
+                  print("Directory or resource unavailable; continuing inventory.")
+                  raise SystemExit(0)
               raise SystemExit(1)
           data=result.get("data",obj.get("data"))
           if isinstance(data,list):
