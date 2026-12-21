@@ -1,6 +1,9 @@
 <?php
 if (!defined('ABSPATH')) { exit; }
-$kg_slug = is_front_page() ? 'services' : get_post_field('post_name', get_queried_object_id());
+$kg_requested_slug = get_query_var('pagename');
+$kg_current_slug = get_post_field('post_name', get_queried_object_id());
+$kg_slug = is_front_page() ? 'services' : sanitize_title($kg_requested_slug ?: $kg_current_slug);
+if (!$kg_slug || !isset($kg_sections[$kg_slug])) { $kg_slug = 'services'; }
 $kg_sections = array(
   'services' => '<section class="page active" id="page-services"><span id="services"></span>
   <div class="page-intro"><div><div class="eyebrow">خدمات اداری و تجاری</div><h1>خدمات ما</h1><p>خدمت موردنیازتان را انتخاب کنید؛ هر خدمت به‌صورت مستقل قابل سفارش است.</p><p><a href="/service-categories/licenses" style="color:#4B0082;text-decoration:underline;font-weight:700">راهنمای کامل مجوزهای کسب‌وکار</a></p></div><span class="intro-note">انتخاب آزادانه خدمات</span></div>
@@ -109,7 +112,7 @@ $kg_sections = array(
 );
 if (!isset($kg_sections[$kg_slug])) { $kg_slug = 'services'; }
 ?>
-<main class="wrap kg-reference-page">
+<main class="wrap kg-reference-page kg-reference-page-<?php echo esc_attr($kg_slug); ?>" data-kargozar-page="<?php echo esc_attr($kg_slug); ?>">
 <header class="site-head">
  <a class="brand" href="#" onclick="showPage('services');return false"><img class="brand-mark" src="https://raw.githubusercontent.com/barakbabyco-lab/kargozar-website/main/backend/public/kargozar-pwa.svg" alt="لوگوی کارگزار"><span><span class="brand-name">کارگزار</span><span class="brand-tag">کارگزار؛ همراه مطمئن کسب‌وکار شما</span></span></a>
  <div class="head-actions"><button id="installAppBtn" class="install-action" type="button">نصب اپلیکیشن</button></div>
