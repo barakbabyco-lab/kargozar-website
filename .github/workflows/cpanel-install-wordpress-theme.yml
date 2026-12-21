@@ -161,6 +161,7 @@ jobs:
               exit;
             }
           }
+          update_option('permalink_structure', '/%postname%/');
           flush_rewrite_rules(true);
           @unlink(__FILE__);
           header('Content-Type: text/plain; charset=utf-8');
