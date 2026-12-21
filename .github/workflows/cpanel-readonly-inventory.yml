@@ -68,6 +68,7 @@ jobs:
 
           call_uapi DomainInfo list_domains
           call_uapi Fileman list_files --data-urlencode "dir=/home/${CPANEL_USERNAME}"
+          call_uapi Fileman list_files --data-urlencode "dir=/home/${CPANEL_USERNAME}/kargozar"
           call_uapi Fileman list_files --data-urlencode "dir=/home/${CPANEL_USERNAME}/apps"
           call_uapi Fileman list_files --data-urlencode "dir=/home/${CPANEL_USERNAME}/apps/kargozar-api-new"
           call_uapi Fileman list_files --data-urlencode "dir=/home/${CPANEL_USERNAME}/public_html"
