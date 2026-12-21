@@ -71,9 +71,24 @@ jobs:
             cat "$out"
           }
 
-          echo "Removing any prior temporary WordPress archive from the public web root..."
-          uapi Fileman delete_file --data-urlencode "path=$ROOT/wp-core.zip" >/dev/null
-          echo "Temporary archive removed from public web root."
+          echo "Checking for a leftover temporary archive in the public web root..."
+          PUB="$TMP/public-files.json"
+          curl --silent --show-error --connect-timeout 15 --max-time 60 --get --output "$PUB" \
+            --header "Authorization: cpanel ${CPANEL_USERNAME}:${CPANEL_API_TOKEN}" \
+            "$HOST/execute/Fileman/list_files" --data-urlencode "dir=$ROOT"
+          if python3 - "$PUB" <<'PY'
+          import json,sys
+          obj=json.load(open(sys.argv[1])); r=obj.get("result",obj)
+          rows=r.get("data",[])
+          raise SystemExit(0 if any(isinstance(x,dict) and x.get("file")=="wp-core.zip" for x in rows) else 1)
+          PY
+          then
+            uapi Fileman delete_file --data-urlencode "path=$ROOT/wp-core.zip" >/dev/null
+            echo "Leftover public archive removed."
+          else
+            echo "No temporary archive is present in the public web root."
+          fi
+
           echo "Checking and creating staging subdomain..."
           SUBS="$TMP/subdomains.json"
           CODE="$(curl --silent --show-error --connect-timeout 15 --max-time 60 --get --output "$SUBS" --write-out "%{http_code}" \
