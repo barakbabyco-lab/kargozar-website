@@ -204,3 +204,107 @@ body.page-id-account{background:#fff}
  .kg-account-subcard{width:51px;min-width:51px;max-width:51px;padding:4px}
  .kg-account-subcard h3{font-size:8.5px;line-height:1.45}
 }
+
+
+/* Account page visual refresh: black quilted fabric, raised black panels and champagne-gold hex tiles */
+.kg-account-page{
+  color:#f3e5c1;
+  background-color:#050505;
+  background-image:
+    radial-gradient(circle at 1px 1px,rgba(225,190,117,.82) 1.35px,transparent 2.2px),
+    repeating-linear-gradient(45deg,transparent 0 47px,rgba(210,178,111,.42) 47.5px,rgba(244,220,165,.55) 48px,transparent 49px 96px),
+    repeating-linear-gradient(-45deg,transparent 0 47px,rgba(210,178,111,.38) 47.5px,rgba(244,220,165,.48) 48px,transparent 49px 96px),
+    radial-gradient(ellipse at 50% 12%,#242424 0%,#101010 48%,#030303 100%);
+  background-size:96px 96px,96px 96px,96px 96px,100% 100%;
+  background-attachment:scroll;
+}
+.kg-account-hero{
+  min-height:clamp(300px,48vh,480px);
+  padding:24px 18px 30px;
+  background:linear-gradient(180deg,rgba(0,0,0,.68),rgba(0,0,0,.30) 72%,rgba(0,0,0,.72));
+}
+.kg-account-hero:before{display:none}
+.kg-account-art{filter:drop-shadow(0 18px 24px rgba(0,0,0,.65))}
+.kg-account-intro{color:#f2e4c4;text-shadow:0 2px 8px #000}
+.kg-account-intro strong{color:#e5bd72}
+.kg-account-dashboard{
+  position:relative;
+  background:linear-gradient(180deg,rgba(0,0,0,.78),rgba(5,5,5,.88));
+  color:#f4e7ca;
+}
+.kg-account-dashboard-heading h1{
+  color:#f2d89e;
+  text-shadow:0 3px 12px rgba(0,0,0,.9);
+}
+.kg-account-card{
+  position:relative;
+  overflow:visible;
+  background:linear-gradient(145deg,#202020 0%,#090909 48%,#171717 100%);
+  border:1px solid rgba(218,184,117,.68);
+  border-radius:15px;
+  box-shadow:
+    0 13px 22px rgba(0,0,0,.72),
+    0 3px 0 rgba(255,255,255,.07) inset,
+    0 -4px 0 rgba(0,0,0,.65) inset,
+    0 0 0 1px rgba(255,255,255,.035);
+}
+.kg-account-card h2{
+  color:#f1d79e;
+  text-shadow:0 2px 5px #000;
+}
+.kg-account-card-number{
+  color:#17120a;
+  background:linear-gradient(145deg,#fff0c4 0%,#d7b36e 55%,#a77b39 100%);
+  border:1px solid #f4d99e;
+  box-shadow:0 4px 9px rgba(0,0,0,.55),inset 0 2px 2px rgba(255,255,255,.72),inset 0 -2px 3px rgba(91,58,14,.32);
+}
+.kg-account-subcard{
+  position:relative;
+  clip-path:polygon(25% 4%,75% 4%,100% 50%,75% 96%,25% 96%,0 50%);
+  border:0;
+  border-radius:0;
+  color:#21190d;
+  background:linear-gradient(145deg,#fff4d4 0%,#e8cc91 38%,#c9a35f 72%,#f6e3b4 100%);
+  box-shadow:none;
+  filter:drop-shadow(0 5px 5px rgba(0,0,0,.72));
+  transition:transform .18s ease,filter .18s ease;
+}
+.kg-account-subcard:before{
+  content:"";
+  position:absolute;
+  inset:3px;
+  z-index:0;
+  clip-path:inherit;
+  background:linear-gradient(145deg,rgba(255,255,255,.52),rgba(255,255,255,0) 38%,rgba(102,68,25,.15));
+  pointer-events:none;
+}
+.kg-account-subcard h3{
+  position:relative;
+  z-index:1;
+  color:#241b0e;
+  font-weight:900;
+  text-shadow:0 1px rgba(255,255,255,.55);
+}
+.kg-account-subcard:hover{
+  transform:translateY(-2px);
+  filter:drop-shadow(0 8px 7px rgba(0,0,0,.82));
+}
+.kg-account-logout-card{
+  background:linear-gradient(145deg,#241a17 0%,#090707 52%,#21100f 100%);
+  border-color:rgba(195,126,91,.8);
+}
+.kg-account-logout-card h2{color:#efc6a2}
+.kg-account-logout-card .kg-account-card-number{
+  background:linear-gradient(145deg,#f8dfc7,#c78e6a);
+  border-color:#f0c4a4;
+}
+.kg-account-logout-card .kg-account-subcard{
+  background:linear-gradient(145deg,#f7dfd0,#d6a58b 55%,#f0c9b2);
+}
+.kg-account-logout-card .kg-account-subcard h3{color:#3a1c12}
+@media(max-width:680px){
+  .kg-account-hero{min-height:360px;padding:12px 12px 25px}
+  .kg-account-card{border-radius:12px}
+  .kg-account-card h2{color:#f1d79e}
+  .kg-account-subcard{filter:drop-shadow(0 4px 4px rgba(0,0,0,.78))}
+}
