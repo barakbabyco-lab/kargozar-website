@@ -364,3 +364,42 @@ body{font-family:Vazirmatn,Tahoma,sans-serif;background:#f7f7fa;color:#252333;pa
 .kg-reference-page .panel{background:#fff;border:1px solid #ececf1;border-radius:15px;box-shadow:0 12px 35px rgba(30,25,60,.08)}
 .kg-reference-page button,.kg-reference-page input,.kg-reference-page textarea,.kg-reference-page select{font-family:Vazirmatn,Tahoma,sans-serif}
 @media(max-width:600px){.kg-reference-page{padding:11px 11px 22px}.kg-reference-page .site-head{height:58px;margin:0 -11px;padding:0 13px}}
+
+
+/* Kargozar four-page WordPress shell: stable single navigation and white shared footer */
+.kg-bottom-nav{
+  z-index:90!important;display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;
+  align-items:stretch!important;height:46px!important;padding:0!important;background:#fff!important;color:#252333!important;
+  border-top:1px solid #e9e6ef!important;box-shadow:0 -5px 20px rgba(35,25,55,.08)!important;-webkit-tap-highlight-color:transparent;
+}
+.kg-bottom-nav a,.kg-bottom-nav a:link,.kg-bottom-nav a:visited{
+  display:flex!important;align-items:center!important;justify-content:center!important;min-width:0!important;height:100%!important;
+  padding:0 4px!important;margin:0!important;border:0!important;border-radius:0!important;outline:0!important;background:transparent!important;
+  color:#34313f!important;font-family:Vazirmatn,Tahoma,sans-serif!important;font-size:11px!important;font-weight:600!important;
+  text-decoration:none!important;box-shadow:none!important;transition:color .15s ease,background-color .15s ease!important;
+  -webkit-tap-highlight-color:transparent!important;
+}
+.kg-bottom-nav a:hover,.kg-bottom-nav a:focus,.kg-bottom-nav a:focus-visible,.kg-bottom-nav a:active{
+  background:#f7f4fa!important;color:#34313f!important;outline:none!important;box-shadow:none!important;
+}
+.kg-bottom-nav a[aria-current="page"],.kg-bottom-nav a[aria-current="page"]:hover,
+.kg-bottom-nav a[aria-current="page"]:focus,.kg-bottom-nav a[aria-current="page"]:active{
+  background:#fff!important;color:#e30613!important;font-weight:900!important;box-shadow:inset 0 -3px 0 #e30613!important;
+}
+.kg-site-footer-light{background:#fff!important;color:#34313f!important;border-top:1px solid #ece9f1!important;box-shadow:none!important}
+.kg-site-footer-light .kg-footer-title{color:#252333!important}
+.kg-site-footer-light .kg-footer-links a{color:#5d5868!important}
+.kg-site-footer-light .kg-footer-links a:hover{color:#e30613!important}
+.kg-site-footer-light .kg-social-icon{color:#4b0082!important;border-color:#d9d3e2!important;background:#fff!important}
+.kg-site-footer-light .kg-footer-rights{color:#777181!important}
+.kg-site-footer-light .kg-footer-site a{color:#4b0082!important}
+.kg-reference-page{min-height:45vh}
+.kg-reference-page .page{display:block!important;visibility:visible!important;opacity:1!important}
+.kg-reference-page .page-intro{display:flex}
+.kg-reference-page .icon-list,.kg-reference-page .contact-grid,.kg-reference-page .account-grid{display:grid}
+@media(max-width:600px){
+ body{padding-bottom:50px!important}
+ .kg-bottom-nav{height:42px!important;min-height:42px!important}
+ .kg-bottom-nav a{font-size:9px!important;padding-inline:2px!important}
+ .kg-site-footer-light .kg-footer-inner{padding-inline:16px}
+}
