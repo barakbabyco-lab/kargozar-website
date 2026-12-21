@@ -47,6 +47,7 @@ function kargozar_platform_ensure_primary_pages() {
         'services' => 'خدمات',
         'business-companion' => 'همراه کسب‌وکار',
         'knowledge-media' => 'دانش و رسانه',
+        'login' => 'ورود به حساب کاربری',
     );
 
     foreach ($pages as $slug => $title) {
