@@ -18,13 +18,21 @@
       <p>در <strong>کارگزار</strong>، با راهکارهای تخصصی و ابزارهای هوشمند، مسیر پیشرفت کسب‌وکار شما را هموار می‌کنیم.</p>
     </div>
   </section>
-  <section class="kg-account-entry">
-    <div class="kg-account-entry-card">
+  <section class="kg-account-dashboard" aria-labelledby="kg-account-dashboard-title">
+    <div class="kg-account-dashboard-heading">
       <span class="kg-account-kicker">فضای اختصاصی مشتریان</span>
-      <h1>صفحه کاربری</h1>
-      <p>برای دسترسی به خدمات و فضای اختصاصی خود وارد حساب کاربری شوید.</p>
-      <a class="kg-account-login-button" href="<?php echo esc_url(home_url('/?pagename=login')); ?>">ورود به حساب کاربری <span aria-hidden="true">←</span></a>
+      <h1 id="kg-account-dashboard-title">حساب کاربری من</h1>
+      <p class="kg-account-phone">شماره تلفن همراه ثبت‌شده</p>
     </div>
+    <div class="kg-account-card-grid">
+      <section class="kg-account-card"><h2><span class="kg-account-card-number">۰۱</span> اطلاعات کاربری</h2><div class="kg-account-subgrid"><div class="kg-account-subcard">مشخصات فردی</div><div class="kg-account-subcard">اطلاعات تماس و نشانی</div></div></section>
+      <section class="kg-account-card"><h2><span class="kg-account-card-number">۰۲</span> مدارک و مستندات</h2><div class="kg-account-subgrid"><div class="kg-account-subcard">کارت ملی</div><div class="kg-account-subcard">شناسنامه</div><div class="kg-account-subcard">رسید کارت ملی</div><div class="kg-account-subcard">مدارک مالکیت</div><div class="kg-account-subcard">سایر مدارک</div></div></section>
+      <section class="kg-account-card"><h2><span class="kg-account-card-number">۰۳</span> سطح کاربری و احراز هویت</h2><div class="kg-account-subgrid"><div class="kg-account-subcard">تأیید شماره موبایل</div><div class="kg-account-subcard">احراز کد ملی</div><div class="kg-account-subcard">احراز کدپستی</div><div class="kg-account-subcard">احراز هویت تصویری</div></div></section>
+      <section class="kg-account-card"><h2><span class="kg-account-card-number">۰۴</span> سرویس‌ها و خدمات من</h2><div class="kg-account-subgrid"><div class="kg-account-subcard">مجوزهای دریافتی</div><div class="kg-account-subcard">مدارک ثبتی</div><div class="kg-account-subcard">سرویس‌های فعال</div><div class="kg-account-subcard">درخواست‌های من</div></div></section>
+      <section class="kg-account-card"><h2><span class="kg-account-card-number">۰۵</span> ارسال پیام</h2><div class="kg-account-subgrid"><div class="kg-account-subcard">ایمیل</div><div class="kg-account-subcard">بازوی رسمی بله</div><div class="kg-account-subcard">ثبت تیکت</div></div></section>
+      <section class="kg-account-card"><h2><span class="kg-account-card-number">۰۶</span> صندوق پیام‌های من</h2><div class="kg-account-subgrid"><div class="kg-account-subcard">پیام‌های خصوصی</div><div class="kg-account-subcard">اطلاعیه‌ها</div><div class="kg-account-subcard">پیام‌های سیستمی</div></div></section>
+    </div>
+    <div class="kg-account-logout-wrap"><div class="kg-account-logout-card"><span>خروج از حساب کاربری</span><small>خروج امن از حساب</small></div></div>
   </section>
 </main>
 <?php elseif (!is_page(array('services', 'business-companion', 'knowledge-media', 'login'))) : ?>
