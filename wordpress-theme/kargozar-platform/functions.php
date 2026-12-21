@@ -16,8 +16,8 @@ function kargozar_platform_setup() {
 add_action('after_setup_theme', 'kargozar_platform_setup');
 
 function kargozar_platform_assets() {
-    wp_enqueue_style('kargozar-platform-style', get_stylesheet_uri(), array(), '1.0.1');
-    wp_enqueue_script('kargozar-platform-script', get_template_directory_uri() . '/assets/js/theme.js', array(), '1.0.1', true);
+    wp_enqueue_style('kargozar-platform-style', get_stylesheet_uri(), array(), '1.0.2');
+    wp_enqueue_script('kargozar-platform-script', get_template_directory_uri() . '/assets/js/theme.js', array(), '1.0.2', true);
 }
 add_action('wp_enqueue_scripts', 'kargozar_platform_assets');
 
@@ -36,3 +36,32 @@ function kargozar_platform_body_classes($classes) {
     return $classes;
 }
 add_filter('body_class', 'kargozar_platform_body_classes');
+
+/**
+ * Ensure the four primary navigation destinations exist as clean, published pages.
+ * Existing pages are preserved; only missing slugs are created.
+ */
+function kargozar_platform_ensure_primary_pages() {
+    $pages = array(
+        'account' => 'حساب کاربری',
+        'services' => 'خدمات',
+        'business-companion' => 'همراه کسب‌وکار',
+        'knowledge-media' => 'دانش و رسانه',
+    );
+
+    foreach ($pages as $slug => $title) {
+        $existing = get_page_by_path($slug, OBJECT, 'page');
+        if (!$existing) {
+            wp_insert_post(array(
+                'post_type' => 'page',
+                'post_status' => 'publish',
+                'post_title' => $title,
+                'post_name' => $slug,
+                'post_content' => '',
+                'comment_status' => 'closed',
+                'ping_status' => 'closed',
+            ));
+        }
+    }
+}
+add_action('init', 'kargozar_platform_ensure_primary_pages', 20);
