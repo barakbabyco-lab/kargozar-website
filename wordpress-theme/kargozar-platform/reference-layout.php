@@ -1,8 +1,9 @@
 <?php
 if (!defined('ABSPATH')) { exit; }
 $kg_requested_slug = (isset($_GET['pagename']) && is_string($_GET['pagename'])) ? sanitize_title(wp_unslash($_GET['pagename'])) : get_query_var('pagename');
+$kg_page_id_slug = (isset($_GET['page_id']) && is_scalar($_GET['page_id'])) ? get_post_field('post_name', absint($_GET['page_id'])) : '';
 $kg_current_slug = get_post_field('post_name', get_queried_object_id());
-$kg_slug = sanitize_title($kg_requested_slug ?: $kg_current_slug);
+$kg_slug = sanitize_title($kg_requested_slug ?: ($kg_page_id_slug ?: $kg_current_slug));
 if (!$kg_slug) { $kg_slug = 'services'; }
 $kg_sections = array(
   'services' => '<section class="page active" id="page-services"><span id="services"></span>
@@ -114,7 +115,7 @@ if (!isset($kg_sections[$kg_slug])) { $kg_slug = 'services'; }
 ?>
 <main class="wrap kg-reference-page kg-reference-page-<?php echo esc_attr($kg_slug); ?>" data-kargozar-page="<?php echo esc_attr($kg_slug); ?>" style="display:block!important;visibility:visible!important;opacity:1!important;min-height:320px!important;background:#f7f7fa!important;color:#252333!important;">
 <header class="site-head">
- <a class="brand" href="<?php echo esc_url(home_url('/?page_id=6#services')); ?>"><img class="brand-mark" src="https://raw.githubusercontent.com/barakbabyco-lab/kargozar-website/main/backend/public/kargozar-pwa.svg" alt="لوگوی کارگزار"><span><span class="brand-name">کارگزار</span><span class="brand-tag">کارگزار؛ همراه مطمئن کسب‌وکار شما</span></span></a>
+ <a class="brand" href="<?php echo esc_url(home_url('/?pagename=services#services')); ?>"><img class="brand-mark" src="https://raw.githubusercontent.com/barakbabyco-lab/kargozar-website/main/backend/public/kargozar-pwa.svg" alt="لوگوی کارگزار"><span><span class="brand-name">کارگزار</span><span class="brand-tag">کارگزار؛ همراه مطمئن کسب‌وکار شما</span></span></a>
  <div class="head-actions"><button id="installAppBtn" class="install-action" type="button">نصب اپلیکیشن</button></div>
 </header>
 <section class="banner-box" aria-label="بنرهای کارگزار">
