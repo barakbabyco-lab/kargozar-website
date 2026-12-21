@@ -63,7 +63,7 @@ jobs:
           import json,sys
           o=json.load(open(sys.argv[1])).get("cpanelresult",{})
           rows=[x for x in o.get("data",[]) if isinstance(x,dict)]
-ok=bool(rows) and all(x.get("result")==1 for x in rows)
+          ok=bool(rows) and all(x.get("result")==1 for x in rows)
           if not ok:
               print("cPanel subdomain operation failed:",o.get("data") or "unspecified")
               raise SystemExit(1)
