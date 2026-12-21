@@ -25,17 +25,17 @@
       <p class="kg-account-phone">شماره تلفن همراه ثبت‌شده</p>
     </div>
     <div class="kg-account-card-grid">
-      <div class="kg-account-card">اطلاعات کاربری</div>
-      <div class="kg-account-card">مدارک و مستندات</div>
-      <div class="kg-account-card">مستندات</div>
-      <div class="kg-account-card">سطح کاربری</div>
-      <div class="kg-account-card">درخواست‌ها</div>
-      <div class="kg-account-card">تماس و پشتیبانی</div>
-      <div class="kg-account-card">ثبت تیکت</div>
-      <div class="kg-account-card">صندوق پیام</div>
-      <div class="kg-account-card">قوانین کارگزار</div>
-      <div class="kg-account-card">حریم خصوصی</div>
-      <div class="kg-account-card kg-account-logout-card">خروج از حساب کاربری</div>
+      <section class="kg-account-card"><h2>اطلاعات کاربری</h2><div class="kg-account-subgrid"><div class="kg-account-subcard">مشخصات فردی</div><div class="kg-account-subcard">اطلاعات تماس و نشانی</div></div></section>
+      <section class="kg-account-card"><h2>مدارک و مستندات</h2><div class="kg-account-subgrid"><div class="kg-account-subcard">کارت ملی</div><div class="kg-account-subcard">شناسنامه</div><div class="kg-account-subcard">رسید کارت ملی</div><div class="kg-account-subcard">مدارک مالکیت</div><div class="kg-account-subcard">سایر مدارک</div></div></section>
+      <section class="kg-account-card"><h2>مستندات</h2><div class="kg-account-subgrid"><div class="kg-account-subcard">مدارک ثبتی</div><div class="kg-account-subcard">مجوزهای دریافتی</div><div class="kg-account-subcard">گواهی‌ها و مستندات</div><div class="kg-account-subcard">فایل‌های من</div></div></section>
+      <section class="kg-account-card"><h2>سطح کاربری</h2><div class="kg-account-subgrid"><div class="kg-account-subcard">تأیید شماره موبایل</div><div class="kg-account-subcard">احراز کد ملی</div><div class="kg-account-subcard">احراز کدپستی</div><div class="kg-account-subcard">احراز هویت تصویری</div></div></section>
+      <section class="kg-account-card"><h2>درخواست‌ها</h2><div class="kg-account-subgrid"><div class="kg-account-subcard">درخواست‌های من</div><div class="kg-account-subcard">سرویس‌های فعال</div><div class="kg-account-subcard">پیگیری درخواست</div></div></section>
+      <section class="kg-account-card"><h2>تماس و پشتیبانی</h2><div class="kg-account-subgrid"><div class="kg-account-subcard">تماس با کارگزار</div><div class="kg-account-subcard">ایمیل</div><div class="kg-account-subcard">ارتباط در بله</div></div></section>
+      <section class="kg-account-card"><h2>ثبت تیکت</h2><div class="kg-account-subgrid"><div class="kg-account-subcard">ثبت درخواست پشتیبانی</div><div class="kg-account-subcard">پیگیری تیکت</div></div></section>
+      <section class="kg-account-card"><h2>صندوق پیام</h2><div class="kg-account-subgrid"><div class="kg-account-subcard">پیام‌های خصوصی</div><div class="kg-account-subcard">اطلاعیه‌ها</div><div class="kg-account-subcard">پیام‌های سیستمی</div></div></section>
+      <section class="kg-account-card"><h2>قوانین کارگزار</h2><div class="kg-account-subgrid"><div class="kg-account-subcard">شرایط و ضوابط استفاده</div><div class="kg-account-subcard">تعهدات کاربران</div></div></section>
+      <section class="kg-account-card"><h2>حریم خصوصی</h2><div class="kg-account-subgrid"><div class="kg-account-subcard">سیاست حفظ حریم خصوصی</div></div></section>
+      <section class="kg-account-card kg-account-logout-card"><h2>خروج از حساب کاربری</h2><div class="kg-account-subgrid"><div class="kg-account-subcard">خروج امن از حساب</div></div></section>
     </div>
   </section>
 </main>
