@@ -97,7 +97,11 @@ jobs:
           import json,sys
           obj=json.load(open(sys.argv[1])); r=obj.get("result",obj)
           if r.get("status") != 1:
-              print("Archive cleanup failed:",json.dumps(obj,ensure_ascii=False)); raise SystemExit(1)
+              errors = " ".join(str(x) for x in (r.get("errors") or []))
+              if "cannot find the file" in errors.lower():
+                  print("Temporary archive was already removed during extraction; cleanup verified.")
+              else:
+                  print("Archive cleanup failed:",json.dumps(obj,ensure_ascii=False)); raise SystemExit(1)
           PY
 
           echo "Verifying installed theme files..."
