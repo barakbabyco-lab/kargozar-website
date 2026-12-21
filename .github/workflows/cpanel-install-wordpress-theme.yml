@@ -1,0 +1,161 @@
+name: Deploy Kargozar WordPress theme
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'wordpress-theme/kargozar-platform/**'
+      - '.github/workflows/cpanel-install-wordpress-theme.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      CPANEL_HOST: wphost2.unitedhost.org
+      CPANEL_USERNAME: onnusrbl
+      DOMAIN: staging.kargozarr.ir
+      ROOT: /home/onnusrbl/kargozar-wp/website
+      CPANEL_API_TOKEN: ${{ secrets.CPANEL_API_TOKEN1 }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Package theme
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -f wordpress-theme/kargozar-platform/style.css
+          test -f wordpress-theme/kargozar-platform/functions.php
+          test -f wordpress-theme/kargozar-platform/front-page.php
+          mkdir -p "$RUNNER_TEMP/kg-theme"
+          cp -a wordpress-theme/kargozar-platform "$RUNNER_TEMP/kg-theme/"
+          (cd "$RUNNER_TEMP/kg-theme" && zip -qr "$RUNNER_TEMP/kargozar-theme.zip" kargozar-platform)
+          echo "Theme package created and required files checked."
+
+      - name: Upload, extract, activate and verify theme
+        shell: bash
+        run: |
+          set -euo pipefail
+          HOST="https://${CPANEL_HOST}:2083"
+          TMP="$RUNNER_TEMP/kg-deploy"
+          mkdir -p "$TMP"
+
+          echo "Uploading theme package outside the public web root..."
+          UP="$TMP/upload.json"
+          CODE="$(curl --silent --show-error --connect-timeout 20 --max-time 180 \
+            --output "$UP" --write-out "%{http_code}" \
+            --header "Authorization: cpanel ${CPANEL_USERNAME}:${CPANEL_API_TOKEN}" \
+            -F "dir=/home/${CPANEL_USERNAME}/kargozar-wp" -F "overwrite=1" \
+            -F "file-0=@$RUNNER_TEMP/kg-kargozar-theme.zip;filename=kargozar-theme.zip" \
+            "$HOST/execute/Fileman/upload_files")"
+          [[ "$CODE" == "200" ]] || { echo "::error::Theme upload failed (HTTP $CODE)"; exit 1; }
+          python3 - "$UP" <<'PY'
+          import json,sys
+          obj=json.load(open(sys.argv[1])); r=obj.get("result",obj)
+          if r.get("status") != 1:
+              print("Theme upload failed:",json.dumps(obj,ensure_ascii=False)); raise SystemExit(1)
+          uploads=(r.get("data") or {}).get("uploads",[])
+          if uploads and any(x.get("status") != 1 for x in uploads if isinstance(x,dict)):
+              print("Theme upload item failed:",json.dumps(uploads,ensure_ascii=False)); raise SystemExit(1)
+          PY
+
+          echo "Extracting theme into WordPress themes directory..."
+          OUT="$TMP/extract.json"
+          CODE="$(curl --silent --show-error --connect-timeout 20 --max-time 180 --get \
+            --output "$OUT" --write-out "%{http_code}" \
+            --header "Authorization: cpanel ${CPANEL_USERNAME}:${CPANEL_API_TOKEN}" \
+            "$HOST/json-api/cpanel" \
+            --data-urlencode "cpanel_jsonapi_user=${CPANEL_USERNAME}" \
+            --data-urlencode "cpanel_jsonapi_apiversion=2" \
+            --data-urlencode "cpanel_jsonapi_module=Fileman" \
+            --data-urlencode "cpanel_jsonapi_func=fileop" \
+            --data-urlencode "op=extract" \
+            --data-urlencode "sourcefiles=/home/${CPANEL_USERNAME}/kargozar-wp/kargozar-theme.zip" \
+            --data-urlencode "destfiles=$ROOT/wp-content/themes")"
+          [[ "$CODE" == "200" ]] || { echo "::error::Theme extraction failed (HTTP $CODE)"; exit 1; }
+          python3 - "$OUT" <<'PY'
+          import json,sys
+          obj=json.load(open(sys.argv[1])); cr=obj.get("cpanelresult",{})
+          rows=[x for x in cr.get("data",[]) if isinstance(x,dict)]
+          if not rows or any(x.get("result") != 1 for x in rows):
+              print("Theme extraction failed:",json.dumps(obj,ensure_ascii=False)); raise SystemExit(1)
+          PY
+
+          echo "Removing private theme archive..."
+          DEL="$TMP/delete.json"
+          CODE="$(curl --silent --show-error --connect-timeout 15 --max-time 60 --get \
+            --output "$DEL" --write-out "%{http_code}" \
+            --header "Authorization: cpanel ${CPANEL_USERNAME}:${CPANEL_API_TOKEN}" \
+            "$HOST/execute/Fileman/delete_file" \
+            --data-urlencode "path=/home/${CPANEL_USERNAME}/kargozar-wp/kargozar-theme.zip")"
+          [[ "$CODE" == "200" ]] || { echo "::error::Cannot remove temporary theme archive (HTTP $CODE)"; exit 1; }
+          python3 - "$DEL" <<'PY'
+          import json,sys
+          obj=json.load(open(sys.argv[1])); r=obj.get("result",obj)
+          if r.get("status") != 1:
+              print("Archive cleanup failed:",json.dumps(obj,ensure_ascii=False)); raise SystemExit(1)
+          PY
+
+          echo "Verifying installed theme files..."
+          VERIFY="$TMP/theme-files.json"
+          CODE="$(curl --silent --show-error --connect-timeout 15 --max-time 60 --get \
+            --output "$VERIFY" --write-out "%{http_code}" \
+            --header "Authorization: cpanel ${CPANEL_USERNAME}:${CPANEL_API_TOKEN}" \
+            "$HOST/execute/Fileman/list_files" \
+            --data-urlencode "dir=$ROOT/wp-content/themes/kargozar-platform")"
+          [[ "$CODE" == "200" ]] || { echo "::error::Cannot inspect installed theme (HTTP $CODE)"; exit 1; }
+          python3 - "$VERIFY" <<'PY'
+          import json,sys
+          obj=json.load(open(sys.argv[1])); r=obj.get("result",obj)
+          if r.get("status") != 1: raise SystemExit("Cannot verify installed theme directory.")
+          names={x.get("file") for x in r.get("data",[]) if isinstance(x,dict)}
+          missing={"style.css","functions.php","front-page.php","header.php","footer.php"}-names
+          if missing: raise SystemExit("Theme files missing: "+", ".join(sorted(missing)))
+          print("Theme directory and required files verified.")
+          PY
+
+          echo "Activating theme through a short-lived, token-protected installer..."
+          TOKEN="$(openssl rand -hex 24)"
+          echo "::add-mask::$TOKEN"
+          ACTFILE="kg-activate-$(openssl rand -hex 16).php"
+          cat > "$TMP/activate.php" <<PHP
+          <?php
+          $expected = '$TOKEN';
+          if (!isset($_GET['k']) || !hash_equals($expected, (string) $_GET['k'])) { http_response_code(404); exit; }
+          require_once __DIR__ . '/wp-load.php';
+          switch_theme('kargozar-platform');
+          $active = get_option('stylesheet');
+          if ($active !== 'kargozar-platform') { http_response_code(500); echo 'activation_failed'; exit; }
+          @unlink(__FILE__);
+          header('Content-Type: text/plain; charset=utf-8');
+          echo 'active=' . $active;
+          PHP
+          ACTUP="$TMP/activate-upload.json"
+          CODE="$(curl --silent --show-error --connect-timeout 15 --max-time 90 \
+            --output "$ACTUP" --write-out "%{http_code}" \
+            --header "Authorization: cpanel ${CPANEL_USERNAME}:${CPANEL_API_TOKEN}" \
+            -F "dir=$ROOT" -F "overwrite=1" \
+            -F "file-0=@$TMP/activate.php;filename=$ACTFILE" \
+            "$HOST/execute/Fileman/upload_files")"
+          [[ "$CODE" == "200" ]] || { echo "::error::Cannot upload temporary activator (HTTP $CODE)"; exit 1; }
+          python3 - "$ACTUP" <<'PY'
+          import json,sys
+          obj=json.load(open(sys.argv[1])); r=obj.get("result",obj)
+          if r.get("status") != 1: print(json.dumps(obj)); raise SystemExit(1)
+          PY
+          RESULT="$(curl --fail --silent --show-error --location --connect-timeout 15 --max-time 90 \
+            "https://${DOMAIN}/${ACTFILE}?k=${TOKEN}")"
+          [[ "$RESULT" == "active=kargozar-platform" ]] || { echo "::error::Theme activation was not confirmed."; exit 1; }
+          echo "Theme activation confirmed."
+
+          echo "Checking public homepage response..."
+          PAGE="$TMP/home.html"
+          HTTP="$(curl --silent --show-error --location --connect-timeout 15 --max-time 60 \
+            --output "$PAGE" --write-out "%{http_code}" "https://${DOMAIN}/")"
+          [[ "$HTTP" == "200" ]] || { echo "::error::Homepage returned HTTP $HTTP"; exit 1; }
+          grep -q "مدیریت کسب‌وکار" "$PAGE" || { echo "::error::Expected Kargozar theme homepage content was not found."; exit 1; }
+          echo "Public homepage returns HTTP 200 and Kargozar theme content."
