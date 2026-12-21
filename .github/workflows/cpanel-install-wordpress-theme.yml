@@ -50,7 +50,7 @@ jobs:
             --output "$UP" --write-out "%{http_code}" \
             --header "Authorization: cpanel ${CPANEL_USERNAME}:${CPANEL_API_TOKEN}" \
             -F "dir=/home/${CPANEL_USERNAME}/kargozar-wp" -F "overwrite=1" \
-            -F "file-0=@$RUNNER_TEMP/kg-kargozar-theme.zip;filename=kargozar-theme.zip" \
+            -F "file-0=@$RUNNER_TEMP/kargozar-theme.zip;filename=kargozar-theme.zip" \
             "$HOST/execute/Fileman/upload_files")"
           [[ "$CODE" == "200" ]] || { echo "::error::Theme upload failed (HTTP $CODE)"; exit 1; }
           python3 - "$UP" <<'PY'
