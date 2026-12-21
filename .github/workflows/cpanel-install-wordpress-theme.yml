@@ -164,8 +164,10 @@ jobs:
           update_option('permalink_structure', '/%postname%/');
           flush_rewrite_rules(true);
           @unlink(__FILE__);
+          \$htaccess_path = ABSPATH . '.htaccess';
+          \$htaccess_content = file_exists(\$htaccess_path) ? (string) file_get_contents(\$htaccess_path) : '';
           header('Content-Type: text/plain; charset=utf-8');
-          echo 'active=' . \$active . ';pages=' . implode(',', array_keys(\$page_ids));
+          echo 'active=' . \$active . ';pages=' . implode(',', array_keys(\$page_ids)) . ';permalink=' . get_option('permalink_structure') . ';htaccess_exists=' . (file_exists(\$htaccess_path) ? '1' : '0') . ';htaccess_writable=' . (is_writable(\$htaccess_path) || is_writable(ABSPATH) ? '1' : '0') . ';htaccess_b64=' . base64_encode(\$htaccess_content);
           PHP
           ACTUP="$TMP/activate-upload.json"
           CODE="$(curl --silent --show-error --connect-timeout 15 --max-time 90 \
@@ -182,8 +184,8 @@ jobs:
           PY
           RESULT="$(curl --fail --silent --show-error --location --connect-timeout 15 --max-time 90 \
             "https://${DOMAIN}/${ACTFILE}?k=${TOKEN}")"
-          [[ "$RESULT" == "active=kargozar-platform;pages=account,services,business-companion,knowledge-media" ]] || { echo "::error::Theme/page provisioning was not confirmed."; echo "$RESULT"; exit 1; }
-          echo "Theme activation and all four page writes confirmed."
+          [[ "$RESULT" == active=kargozar-platform\;pages=account,services,business-companion,knowledge-media\;* ]] || { echo "::error::Theme/page provisioning was not confirmed."; echo "$RESULT"; exit 1; }
+          echo "Theme activation and page writes confirmed; rewrite diagnostics: $RESULT"
 
           echo "Checking public homepage response..."
           PAGE="$TMP/home.html"
