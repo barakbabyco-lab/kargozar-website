@@ -28,6 +28,9 @@ jobs:
           DBUSER="${CPANEL_USERNAME}_kargozarwp"
           TMP="$RUNNER_TEMP/kargozar-wp"
           mkdir -p "$TMP"
+          echo "Removing any prior temporary WordPress archive from the public web root..."
+          uapi Fileman delete_file --data-urlencode "path=$ROOT/wp-core.zip" >/dev/null
+          echo "Temporary archive removed from public web root."
 
           uapi() {
             local module="$1" fn="$2"; shift 2
@@ -164,7 +167,7 @@ jobs:
           CODE="$(curl --silent --show-error --connect-timeout 20 --max-time 300 \
             --output "$UP" --write-out "%{http_code}" \
             --header "Authorization: cpanel ${CPANEL_USERNAME}:${CPANEL_API_TOKEN}" \
-            -F "dir=$ROOT" -F "overwrite=0" -F "file-0=@$TMP/wp-core.zip;filename=wp-core.zip" \
+            -F "dir=/home/${CPANEL_USERNAME}/kargozar-wp" -F "overwrite=1" -F "file-0=@$TMP/wp-core.zip;filename=wp-core.zip" \
             "$HOST/execute/Fileman/upload_files")"
           [[ "$CODE" == "200" ]] || { echo "::error::WordPress archive upload failed (HTTP $CODE)"; exit 1; }
           python3 - "$UP" <<'PY'
@@ -177,9 +180,11 @@ jobs:
           echo "Extracting WordPress core into the web root..."
           api2 Fileman fileop \
             --data-urlencode "op=extract" \
-            --data-urlencode "sourcefiles=/home/${CPANEL_USERNAME}/kargozar-wp/website/wp-core.zip" \
+            --data-urlencode "sourcefiles=/home/${CPANEL_USERNAME}/kargozar-wp/wp-core.zip" \
             --data-urlencode "destfiles=$ROOT" \
             --data-urlencode "doubledecode=1"
+          uapi Fileman delete_file --data-urlencode "path=/home/${CPANEL_USERNAME}/kargozar-wp/wp-core.zip" >/dev/null
+          echo "Temporary archive removed from outside the public web root."
 
           echo "Requesting AutoSSL check..."
           uapi SSL start_autossl_check >/dev/null || echo "AutoSSL request did not complete; certificate status must be checked separately."
