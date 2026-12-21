@@ -67,7 +67,7 @@ jobs:
                   if any(w in k.lower() for w in ("domain","document","root","home","path")):
                       print(f"{k}: {str(v)[:300]}")
           else:
-              print("UAPI call succeeded; no directory data returned.")
+              print(json.dumps(data,ensure_ascii=False)[:5000])
           PY
           }
 
@@ -75,6 +75,8 @@ jobs:
           call_uapi Fileman list_files --data-urlencode "dir=/home/${CPANEL_USERNAME}"
           call_uapi Fileman list_files --data-urlencode "dir=/home/${CPANEL_USERNAME}/kargozar"
           call_uapi Fileman list_files --data-urlencode "dir=/home/${CPANEL_USERNAME}/kargozar-wp"
+          call_uapi Fileman list_files --data-urlencode "dir=/home/${CPANEL_USERNAME}/kargozar-wp/website"
+          call_uapi Fileman list_files --data-urlencode "dir=/home/${CPANEL_USERNAME}/kargozar-wp/modules"
           call_uapi Fileman list_files --data-urlencode "dir=/home/${CPANEL_USERNAME}/apps"
           call_uapi Fileman list_files --data-urlencode "dir=/home/${CPANEL_USERNAME}/apps/kargozar-api-new"
           call_uapi Fileman list_files --data-urlencode "dir=/home/${CPANEL_USERNAME}/public_html"
