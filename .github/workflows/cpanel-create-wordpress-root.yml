@@ -157,8 +157,8 @@ jobs:
 
           DBPASS="$(openssl rand -hex 32)"
           echo "::add-mask::$DBPASS"
-          uapi Mysql create_database --data-urlencode "name=kargozar_wp" >/dev/null
-          uapi Mysql create_user --data-urlencode "name=kargozarwp" --data-urlencode "password=$DBPASS" >/dev/null
+          uapi Mysql create_database --data-urlencode "name=kargozar_wp"
+          uapi Mysql create_user --data-urlencode "name=kargozarwp" --data-urlencode "password=$DBPASS"
           uapi Mysql set_privileges_on_database \
             --data-urlencode "user=$DBUSER" \
             --data-urlencode "database=$DB" \
