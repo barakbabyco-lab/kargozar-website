@@ -196,7 +196,7 @@ jobs:
             "$HOST/execute/Fileman/list_files" --data-urlencode "dir=$ROOT"
           python3 - "$FILES" <<'PY'
           import json,sys
-          r=json.load(open(sys.argv[1])).get("result",{})
+          obj=json.load(open(sys.argv[1])); r=obj.get("result",obj)
           if r.get("status") != 1: raise SystemExit("Cannot verify web root.")
           names={x.get("file") for x in r.get("data",[]) if isinstance(x,dict)}
           missing={"index.php","wp-admin","wp-includes","wp-content","wp-config.php"}-names
