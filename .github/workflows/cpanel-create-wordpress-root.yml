@@ -39,7 +39,7 @@ jobs:
             [[ "$code" == "200" ]] || { echo "::error::$module/$fn HTTP $code"; exit 1; }
             python3 - "$out" <<'PY'
           import json,sys
-          r=json.load(open(sys.argv[1])).get("result",{})
+          obj=json.load(open(sys.argv[1])); r=obj.get("result",obj)
           if r.get("status") != 1:
               print("cPanel operation failed:",json.dumps(r,ensure_ascii=False))
               raise SystemExit(1)
@@ -97,28 +97,14 @@ jobs:
             echo "Staging subdomain created."
           fi
 
-          echo "Creating a dedicated WordPress database and user..."
-          DBSET="$TMP/db-setup.json"
-          CODE="$(curl --silent --show-error --connect-timeout 15 --max-time 120 --get --output "$DBSET" --write-out "%{http_code}" \
-            --header "Authorization: cpanel ${CPANEL_USERNAME}:${CPANEL_API_TOKEN}" \
-            "$HOST/execute/Mysql/setup_db_and_user" --data-urlencode "prefix=kgwp")"
-          [[ "$CODE" == "200" ]] || { echo "::error::Database setup request failed (HTTP $CODE)"; exit 1; }
-          python3 - "$DBSET" "$TMP/db.env" <<'PY'
-          import json,sys,shlex
-          obj=json.load(open(sys.argv[1])); result=obj.get("result",{})
-          if result.get("status") != 1:
-              print("Database setup failed:",json.dumps(obj,ensure_ascii=False)); raise SystemExit(1)
-          data=result.get("data") or {}
-          required=["database","database_user","database_user_password"]
-          if any(not data.get(k) for k in required): raise SystemExit("Database setup returned incomplete credentials.")
-          with open(sys.argv[2],"w") as f:
-              f.write("DB="+shlex.quote(data["database"])+"\n")
-              f.write("DBUSER="+shlex.quote(data["database_user"])+"\n")
-              f.write("DBPASS="+shlex.quote(data["database_user_password"])+"\n")
-          PY
-          source "$TMP/db.env"
+          echo "Securing the dedicated staging database credentials..."
+          DB="onnusrbl_kgwp_ssnanykvbhvb4s1vd6medlsvawfrzm3b57si8y442zdxak"
+          DBUSER="onnusrbl_kgwp_tmdhu221sufrrsx075w6rjy96ptlk"
+          DBPASS="$(openssl rand -hex 32)"
           echo "::add-mask::$DBPASS"
-          echo "Dedicated database and database user created."
+          uapi Mysql set_password --data-urlencode "user=$DBUSER" --data-urlencode "password=$DBPASS" >/dev/null
+          uapi Mysql set_privileges_on_database --data-urlencode "user=$DBUSER" --data-urlencode "database=$DB" --data-urlencode "privileges=ALL PRIVILEGES" >/dev/null
+          echo "Dedicated staging database credentials rotated and privileges assigned."
 
           echo "Downloading official WordPress package..."
           if ! curl --fail --silent --show-error --location --retry 2 --connect-timeout 20 --max-time 300 \
