@@ -124,15 +124,15 @@ jobs:
           ACTFILE="kg-activate-$(openssl rand -hex 16).php"
           cat > "$TMP/activate.php" <<PHP
           <?php
-          $expected = '$TOKEN';
-          if (!isset($_GET['k']) || !hash_equals($expected, (string) $_GET['k'])) { http_response_code(404); exit; }
+          \$expected = '$TOKEN';
+          if (!isset(\$_GET['k']) || !hash_equals(\$expected, (string) \$_GET['k'])) { http_response_code(404); exit; }
           require_once __DIR__ . '/wp-load.php';
           switch_theme('kargozar-platform');
-          $active = get_option('stylesheet');
-          if ($active !== 'kargozar-platform') { http_response_code(500); echo 'activation_failed'; exit; }
+          \$active = get_option('stylesheet');
+          if (\$active !== 'kargozar-platform') { http_response_code(500); echo 'activation_failed'; exit; }
           @unlink(__FILE__);
           header('Content-Type: text/plain; charset=utf-8');
-          echo 'active=' . $active;
+          echo 'active=' . \$active;
           PHP
           ACTUP="$TMP/activate-upload.json"
           CODE="$(curl --silent --show-error --connect-timeout 15 --max-time 90 \
