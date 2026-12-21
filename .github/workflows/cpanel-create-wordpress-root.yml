@@ -62,7 +62,8 @@ jobs:
             python3 - "$out" <<'PY'
           import json,sys
           o=json.load(open(sys.argv[1])).get("cpanelresult",{})
-          ok=o.get("event",{}).get("result")==1 or any(isinstance(x,dict) and x.get("result")==1 for x in o.get("data",[]))
+          rows=[x for x in o.get("data",[]) if isinstance(x,dict)]
+ok=bool(rows) and all(x.get("result")==1 for x in rows)
           if not ok:
               print("cPanel subdomain operation failed:",o.get("data") or "unspecified")
               raise SystemExit(1)
@@ -71,25 +72,29 @@ jobs:
           }
 
           echo "Checking and creating staging subdomain..."
-          DOMAINS="$TMP/domains.json"
-          curl --silent --show-error --connect-timeout 15 --max-time 60 --get --output "$DOMAINS" \
+          SUBS="$TMP/subdomains.json"
+          CODE="$(curl --silent --show-error --connect-timeout 15 --max-time 60 --get --output "$SUBS" --write-out "%{http_code}" \
             --header "Authorization: cpanel ${CPANEL_USERNAME}:${CPANEL_API_TOKEN}" \
-            "$HOST/execute/DomainInfo/list_domains"
-          if ! python3 - "$DOMAINS" "$DOMAIN" <<'PY'
+            "$HOST/json-api/cpanel" \
+            --data-urlencode "cpanel_jsonapi_user=${CPANEL_USERNAME}" \
+            --data-urlencode "cpanel_jsonapi_apiversion=2" \
+            --data-urlencode "cpanel_jsonapi_module=SubDomain" \
+            --data-urlencode "cpanel_jsonapi_func=listsubdomains")"
+          [[ "$CODE" == "200" ]] || { echo "::error::Cannot inspect cPanel subdomains (HTTP $CODE)"; exit 1; }
+          if python3 - "$SUBS" "$DOMAIN" <<'PY'
           import json,sys
-          d=json.load(open(sys.argv[1])).get("result",{}).get("data",{})
-          all_domains=d.get("sub_domains",[])+d.get("addon_domains",[])+d.get("parked_domains",[])
-          raise SystemExit(0 if sys.argv[2] in all_domains else 1)
+          rows=json.load(open(sys.argv[1])).get("cpanelresult",{}).get("data",[])
+          raise SystemExit(0 if any(isinstance(x,dict) and x.get("domain")==sys.argv[2] for x in rows) else 1)
           PY
           then
+            echo "Staging subdomain already exists in cPanel; preserving its current configuration."
+          else
             api2 SubDomain addsubdomain \
               --data-urlencode "domain=staging" \
               --data-urlencode "rootdomain=kargozarr.ir" \
               --data-urlencode "dir=/kargozar-wp/website" \
               --data-urlencode "disallowdot=1"
             echo "Staging subdomain created."
-          else
-            echo "Staging subdomain already exists; preserving its current configuration."
           fi
 
           echo "Checking dedicated database names..."
@@ -123,21 +128,32 @@ jobs:
           fi
 
           echo "Downloading official WordPress package..."
-          if curl --fail --silent --show-error --location --retry 2 --connect-timeout 20 --max-time 300 \
+          if ! curl --fail --silent --show-error --location --retry 2 --connect-timeout 20 --max-time 300 \
             https://wordpress.org/latest.zip -o "$TMP/wordpress.zip"; then
-            echo "Official WordPress package downloaded."
-            mkdir -p "$TMP/unpacked" "$TMP/site"
-            unzip -q "$TMP/wordpress.zip" -d "$TMP/unpacked"
-            cp -a "$TMP/unpacked/wordpress/." "$TMP/site/"
-          else
             echo "Primary download unavailable; using the official WordPress GitHub mirror."
             curl --fail --silent --show-error --location --retry 2 --connect-timeout 20 --max-time 300 \
               https://github.com/WordPress/WordPress/archive/refs/heads/master.zip -o "$TMP/wordpress.zip"
-            mkdir -p "$TMP/unpacked" "$TMP/site"
-            unzip -q "$TMP/wordpress.zip" -d "$TMP/unpacked"
-            cp -a "$TMP/unpacked/WordPress-master/." "$TMP/site/"
           fi
-          test -f "$TMP/site/wp-settings.php"
+          mkdir -p "$TMP/site"
+          python3 - "$TMP/wordpress.zip" "$TMP/site" <<'PY'
+          import sys,zipfile,os
+          archive,target=sys.argv[1:]
+          with zipfile.ZipFile(archive) as z:
+              members=z.namelist()
+              marker=next((m for m in members if m.endswith("/wp-settings.php")),None)
+              if not marker: raise SystemExit("Downloaded archive does not contain WordPress core.")
+              prefix=marker.rsplit("/",1)[0]+"/"
+              for name in members:
+                  if name.startswith(prefix) and not name.endswith("/"):
+                      rel=name[len(prefix):]
+                      if rel:
+                          out=os.path.join(target,rel)
+                          os.makedirs(os.path.dirname(out),exist_ok=True)
+                          with z.open(name) as src,open(out,"wb") as dst: dst.write(src.read())
+          if not os.path.isfile(os.path.join(target,"wp-settings.php")):
+              raise SystemExit("WordPress extraction verification failed.")
+          print("WordPress archive extracted and verified.")
+          PY
 
           DBPASS="$(openssl rand -hex 32)"
           echo "::add-mask::$DBPASS"
@@ -192,7 +208,8 @@ jobs:
           echo "Extracting WordPress core into the web root..."
           api2 Fileman fileop \
             --data-urlencode "op=extract" \
-            --data-urlencode "sourcefiles=kargozar-wp/website/wp-core.zip" \
+            --data-urlencode "sourcefiles=/home/${CPANEL_USERNAME}/kargozar-wp/website/wp-core.zip" \
+            --data-urlencode "destfiles=$ROOT" \
             --data-urlencode "doubledecode=1"
 
           echo "Requesting AutoSSL check..."
