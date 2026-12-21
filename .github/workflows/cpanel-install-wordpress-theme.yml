@@ -130,9 +130,41 @@ jobs:
           switch_theme('kargozar-platform');
           \$active = get_option('stylesheet');
           if (\$active !== 'kargozar-platform') { http_response_code(500); echo 'activation_failed'; exit; }
+
+          \$primary_pages = array(
+            'account' => 'حساب کاربری',
+            'services' => 'خدمات',
+            'business-companion' => 'همراه کسب‌وکار',
+            'knowledge-media' => 'دانش و رسانه',
+          );
+          \$page_ids = array();
+          foreach (\$primary_pages as \$slug => \$title) {
+            \$page = get_page_by_path(\$slug, OBJECT, 'page');
+            \$payload = array(
+              'post_type' => 'page',
+              'post_status' => 'publish',
+              'post_title' => \$title,
+              'post_name' => \$slug,
+              'post_content' => '',
+              'comment_status' => 'closed',
+              'ping_status' => 'closed',
+            );
+            if (\$page) {
+              \$payload['ID'] = \$page->ID;
+              \$page_ids[\$slug] = wp_update_post(\$payload, true);
+            } else {
+              \$page_ids[\$slug] = wp_insert_post(\$payload, true);
+            }
+            if (is_wp_error(\$page_ids[\$slug]) || !\$page_ids[\$slug]) {
+              http_response_code(500);
+              echo 'page_setup_failed=' . \$slug;
+              exit;
+            }
+          }
+          flush_rewrite_rules(false);
           @unlink(__FILE__);
           header('Content-Type: text/plain; charset=utf-8');
-          echo 'active=' . \$active;
+          echo 'active=' . \$active . ';pages=' . implode(',', array_keys(\$page_ids));
           PHP
           ACTUP="$TMP/activate-upload.json"
           CODE="$(curl --silent --show-error --connect-timeout 15 --max-time 90 \
