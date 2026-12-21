@@ -28,10 +28,10 @@ if (!$kg_is_blank_primary_page) :
 </footer>
 <?php endif; ?>
 <nav class="kg-bottom-nav" aria-label="صفحات اصلی سایت">
-  <a href="<?php echo esc_url(home_url('/account/')); ?>" <?php echo is_page('account') ? 'aria-current="page"' : ''; ?>>حساب کاربری</a>
-  <a href="<?php echo esc_url(home_url('/services/')); ?>" <?php echo is_page('services') ? 'aria-current="page"' : ''; ?>>خدمات</a>
-  <a href="<?php echo esc_url(home_url('/business-companion/')); ?>" <?php echo is_page('business-companion') ? 'aria-current="page"' : ''; ?>>همراه کسب‌وکار</a>
-  <a href="<?php echo esc_url(home_url('/knowledge-media/')); ?>" <?php echo is_page('knowledge-media') ? 'aria-current="page"' : ''; ?>>دانش و رسانه</a>
+  <a href="<?php echo esc_url(home_url('/?pagename=account')); ?>" <?php echo is_page('account') ? 'aria-current="page"' : ''; ?>>حساب کاربری</a>
+  <a href="<?php echo esc_url(home_url('/?pagename=services')); ?>" <?php echo is_page('services') ? 'aria-current="page"' : ''; ?>>خدمات</a>
+  <a href="<?php echo esc_url(home_url('/?pagename=business-companion')); ?>" <?php echo is_page('business-companion') ? 'aria-current="page"' : ''; ?>>همراه کسب‌وکار</a>
+  <a href="<?php echo esc_url(home_url('/?pagename=knowledge-media')); ?>" <?php echo is_page('knowledge-media') ? 'aria-current="page"' : ''; ?>>دانش و رسانه</a>
 </nav>
 <?php wp_footer(); ?>
 </body>
