@@ -123,11 +123,21 @@ jobs:
           fi
 
           echo "Downloading official WordPress package..."
-          curl --fail --silent --show-error --location --connect-timeout 20 --max-time 240 \
-            https://wordpress.org/latest.tar.gz -o "$TMP/wordpress.tar.gz"
-          mkdir -p "$TMP/site"
-          tar -xzf "$TMP/wordpress.tar.gz" -C "$TMP"
-          cp -a "$TMP/wordpress/." "$TMP/site/"
+          if curl --fail --silent --show-error --location --retry 2 --connect-timeout 20 --max-time 300 \
+            https://wordpress.org/latest.zip -o "$TMP/wordpress.zip"; then
+            echo "Official WordPress package downloaded."
+            mkdir -p "$TMP/unpacked" "$TMP/site"
+            unzip -q "$TMP/wordpress.zip" -d "$TMP/unpacked"
+            cp -a "$TMP/unpacked/wordpress/." "$TMP/site/"
+          else
+            echo "Primary download unavailable; using the official WordPress GitHub mirror."
+            curl --fail --silent --show-error --location --retry 2 --connect-timeout 20 --max-time 300 \
+              https://github.com/WordPress/WordPress/archive/refs/heads/master.zip -o "$TMP/wordpress.zip"
+            mkdir -p "$TMP/unpacked" "$TMP/site"
+            unzip -q "$TMP/wordpress.zip" -d "$TMP/unpacked"
+            cp -a "$TMP/unpacked/WordPress-master/." "$TMP/site/"
+          fi
+          test -f "$TMP/site/wp-settings.php"
 
           DBPASS="$(openssl rand -hex 32)"
           echo "::add-mask::$DBPASS"
