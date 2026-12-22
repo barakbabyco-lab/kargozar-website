@@ -27,10 +27,10 @@ jobs:
           api2="${base}/json-api/cpanel"
           auth="Authorization: cpanel ${CPANEL_USERNAME}:${CPANEL_API_TOKEN}"
           call_api2() {
-            local fn="$1"; shift
+            local fn="$1" module="$2"; shift 2
             curl --fail --silent --show-error --connect-timeout 20 --max-time 60 --get \
               --header "$auth" --data-urlencode "cpanel_jsonapi_apiversion=2" \
-              --data-urlencode "cpanel_jsonapi_module=$2" \
+              --data-urlencode "cpanel_jsonapi_module=$module" \
               --data-urlencode "cpanel_jsonapi_func=$fn" "$@" "$api2"
           }
           echo "Reading exact existing API A record before changing it."
@@ -67,6 +67,7 @@ jobs:
             --data-urlencode "rootdomain=barakmod.ir" \
             --data-urlencode "dir=/apps/kargozar-api-new/public" \
             --data-urlencode "disallowdot=1" > "$RUNNER_TEMP/subdomain.json"
+          set +e
           python3 - "$RUNNER_TEMP/subdomain.json" "$RUNNER_TEMP/restore.json" <<'PY'
           import json,sys,subprocess
           obj=json.load(open(sys.argv[1])).get("cpanelresult",{})
@@ -79,6 +80,7 @@ jobs:
               raise SystemExit(2)
           PY
           create_status=$?
+          set -e
           if [[ "$create_status" != "0" ]]; then
             call_api2 add_zone_record ZoneEdit \
               --data-urlencode "domain=barakmod.ir" --data-urlencode "name=api" \
