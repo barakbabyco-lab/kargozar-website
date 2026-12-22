@@ -98,4 +98,19 @@ jobs:
           call_file "$app/storage/logs" "customer-account-migration-47519297629.log"
           call_file "$app/storage/logs" "customer-account-migration-47520320187.log"
           list_dir "$app/storage/framework/views"
+          echo "=== PUBLIC API CONNECTIVITY PROBE ==="
+          probe_api() {
+            local label="$1" method="$2" url="$3" payload="${4:-}" code
+            if [[ "$method" == "POST" ]]; then
+              code="$(curl --silent --show-error --connect-timeout 10 --max-time 25 --output "$body" --write-out "%{http_code}" -X POST -H "Accept: application/json" -H "Content-Type: application/json" --data "$payload" "$url" || true)"
+            else
+              code="$(curl --silent --show-error --connect-timeout 10 --max-time 25 --output "$body" --write-out "%{http_code}" "$url" || true)"
+            fi
+            echo "--- $label HTTP=${code:-curl-error} ---"
+            head -c 2000 "$body" || true
+            echo
+          }
+          probe_api "Laravel health" GET "https://api.barakmod.ir/up"
+          probe_api "Public services endpoint" GET "https://api.barakmod.ir/api/v1/services"
+          probe_api "OTP request route validation (invalid test mobile; must not send SMS)" POST "https://api.barakmod.ir/api/v1/auth/otp/request" '{"mobile":"000"}'
           echo "Read-only runtime audit complete."
