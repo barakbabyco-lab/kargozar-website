@@ -141,7 +141,7 @@
   function digits(value) {
     return String(value || '').replace(/[۰-۹٠-٩]/g, function (digit) {
       const persian = '۰۱۲۳۴۵۶۷۸۹'.indexOf(digit);
-      return String(persian >= 0 ? persian : '٠١٢٣٤٥٦٧٨٩'.indexOf(digit) - 10);
+      return String(persian >= 0 ? persian : '٠١٢٣٤٥٦٧٨٩'.indexOf(digit));
     });
   }
 
