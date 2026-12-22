@@ -19,7 +19,17 @@ function kargozar_platform_assets() {
     $style_file = get_stylesheet_directory() . '/style.css';
     $style_version = file_exists($style_file) ? (string) filemtime($style_file) : (string) wp_get_theme()->get('Version');
     wp_enqueue_style('kargozar-platform-style', get_stylesheet_uri(), array(), $style_version);
-    wp_enqueue_script('kargozar-platform-script', get_template_directory_uri() . '/assets/js/theme.js', array(), '1.0.9', true);
+    $kg_page_slug = isset($_GET['pagename']) && is_string($_GET['pagename']) ? sanitize_title(wp_unslash($_GET['pagename'])) : '';
+    $kg_is_documents_page = is_page('documents') || $kg_page_slug === 'documents';
+    $kg_script_dependencies = array();
+    if ($kg_is_documents_page) {
+        wp_enqueue_style('kg-cropperjs', 'https://cdn.jsdelivr.net/npm/cropperjs@1.6.2/dist/cropper.min.css', array(), '1.6.2');
+        wp_enqueue_script('kg-cropperjs', 'https://cdn.jsdelivr.net/npm/cropperjs@1.6.2/dist/cropper.min.js', array(), '1.6.2', true);
+        $kg_script_dependencies[] = 'kg-cropperjs';
+    }
+    $kg_script_file = get_template_directory() . '/assets/js/theme.js';
+    $kg_script_version = file_exists($kg_script_file) ? (string) filemtime($kg_script_file) : (string) wp_get_theme()->get('Version');
+    wp_enqueue_script('kargozar-platform-script', get_template_directory_uri() . '/assets/js/theme.js', $kg_script_dependencies, $kg_script_version, true);
 }
 add_action('wp_enqueue_scripts', 'kargozar_platform_assets');
 
@@ -46,6 +56,7 @@ add_filter('body_class', 'kargozar_platform_body_classes');
 function kargozar_platform_ensure_primary_pages() {
     $pages = array(
         'account' => 'حساب کاربری',
+        'documents' => 'مدارک و مستندات',
         'services' => 'خدمات',
         'business-companion' => 'همراه کسب‌وکار',
         'knowledge-media' => 'دانش و رسانه',
