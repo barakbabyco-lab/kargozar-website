@@ -1243,3 +1243,21 @@ body:has(.kg-reference-service-blank) .kg-site-footer,body:has(.kg-reference-ser
 #serviceCards a.icon-main,#serviceCards a.icon-expand{ text-decoration:none!important; cursor:pointer!important; }
 #serviceCards a.icon-expand{ display:flex;align-items:center;justify-content:center;flex:0 0 43px; }
 #serviceCards a.icon-main:focus-visible,#serviceCards a.icon-expand:focus-visible{ outline:2px solid #E30613;outline-offset:-2px; }
+
+
+/* Official permit catalogue search page */
+.kg-permit-search-page{max-width:980px!important;padding-top:14px!important}
+.kg-permit-search{margin:14px 0 10px;display:grid;gap:7px}
+.kg-permit-search label{font-size:12px;font-weight:800;color:#30283a}
+.kg-permit-search input{width:100%;height:46px;box-sizing:border-box;border:1px solid #dcd4e3;border-radius:10px;background:#fff;padding:0 13px;color:#252333;font:inherit;font-size:13px;outline:none}
+.kg-permit-search input:focus{border-color:#4B0082;box-shadow:0 0 0 3px #4B008218}
+.kg-permit-search-status{min-height:22px;margin:6px 1px 12px;color:#716979;font-size:11px}
+.kg-permit-result-group{margin:14px 0 20px}
+.kg-permit-result-group h2{margin:0 0 9px;padding-bottom:7px;border-bottom:1px solid #e8e2ec;color:#4B0082;font-size:13px;font-weight:900}
+.kg-permit-result-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.kg-permit-result-card{display:flex;align-items:center;justify-content:center;min-height:68px;padding:10px;border:1px solid #e7e0eb;border-radius:10px;background:#fff;color:#302b3a;font:inherit;font-size:12px;font-weight:750;text-align:center;cursor:pointer}
+.kg-permit-result-card.is-selected{border-color:#E30613;background:#fff6f6;box-shadow:0 0 0 1px #E3061320}
+.kg-doc-cert-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:16px}
+.kg-doc-cert-card{position:relative;display:flex;flex-direction:column;justify-content:center;gap:6px;min-height:68px;padding:10px 34px 10px 10px;border:1px solid #e7e0eb;border-radius:10px;background:#fff;color:#302b3a;text-decoration:none}
+.kg-doc-cert-card strong{font-size:12px}.kg-doc-cert-card span{font-size:10px;color:#746d7c;line-height:1.6}.kg-doc-cert-card b{position:absolute;left:12px;top:50%;transform:translateY(-50%);font-size:22px;color:#E30613}
+@media(max-width:600px){.kg-permit-search-page{padding:12px 12px 28px!important}.kg-permit-search input{height:44px;font-size:12px}.kg-permit-result-grid,.kg-doc-cert-cards{gap:7px}.kg-permit-result-card,.kg-doc-cert-card{min-height:64px;padding:8px;font-size:10px}}
