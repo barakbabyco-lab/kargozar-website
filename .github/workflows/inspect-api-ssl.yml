@@ -1,4 +1,5 @@
 name: Inspect API Nginx and SSL readiness
+# Read-only diagnostic re-run for customer OTP API routing and CORS verification.
 
 on:
   push:
