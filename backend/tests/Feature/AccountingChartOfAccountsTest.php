@@ -15,7 +15,7 @@ class AccountingChartOfAccountsTest extends TestCase
 
     private function setupBusiness(): array
     {
-        $owner = Customer::create(['mobile' => '09128880001', 'status' => 'active']);
+        $owner = Customer::create(['mobile' => '09128880001', 'username' => 'test-' . md5((string) ('09128880001')), 'status' => 'active']);
         $business = Business::create(['owner_customer_id' => $owner->id, 'display_name' => 'کسب‌وکار کدینگ', 'status' => 'active']);
         BusinessMembership::create(['business_id' => $business->id, 'customer_id' => $owner->id, 'role' => 'owner', 'status' => 'active', 'joined_at' => now()]);
         DB::table('business_sequences')->insert(['business_id' => $business->id, 'sequence_key' => 'journal', 'next_value' => 1, 'created_at' => now(), 'updated_at' => now()]);
@@ -75,7 +75,7 @@ class AccountingChartOfAccountsTest extends TestCase
     public function test_account_endpoints_are_tenant_scoped(): void
     {
         [$business, $token] = $this->setupBusiness();
-        $outsider = Customer::create(['mobile' => '09128880002', 'status' => 'active']);
+        $outsider = Customer::create(['mobile' => '09128880002', 'username' => 'test-' . md5((string) ('09128880002')), 'status' => 'active']);
         $this->actingAs($outsider);
         $this->withHeader('X-Business-Id', (string) $business->id)->getJson('/api/v1/accounting/accounts')->assertNotFound();
     }
