@@ -442,3 +442,5 @@ body{font-family:Vazirmatn,Tahoma,sans-serif;background:#f7f7fa;color:#252333;pa
 
 /* Reveal the account greeting only when the authenticated dashboard controller enables it. */
 .kg-reference-page .account-welcome:not(.hidden){display:block}
+
+/* Deployment synchronization: keep the latest account dashboard presentation on staging. */
