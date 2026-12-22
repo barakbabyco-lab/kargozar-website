@@ -175,7 +175,26 @@
     const headers = Object.assign({ Accept: 'application/json' }, (options && options.headers) || {});
     if (token) headers.Authorization = 'Bearer ' + token;
     if (options && options.body && !(options.body instanceof FormData)) headers['Content-Type'] = 'application/json';
-    const response = await fetch(apiBase + path, Object.assign({ method: 'GET', headers: headers, credentials: 'omit' }, options || {}, { headers: headers }));
+    const controller = new AbortController();
+    const timeout = window.setTimeout(function () { controller.abort(); }, 20000);
+    let response;
+    try {
+      response = await fetch(apiBase + path, Object.assign(
+        { method: 'GET', headers: headers, credentials: 'omit', signal: controller.signal },
+        options || {},
+        { headers: headers, signal: controller.signal }
+      ));
+    } catch (error) {
+      if (error && error.name === 'AbortError') {
+        throw new Error('پاسخ سرویس حساب کاربری بیش از ۲۰ ثانیه طول کشید. اتصال API را بررسی کنید.');
+      }
+      if (error instanceof TypeError) {
+        throw new Error('ارتباط مرورگر با سرویس حساب کاربری برقرار نشد؛ احتمال اختلال شبکه یا تنظیم نبودن CORS در سرور وجود دارد.');
+      }
+      throw error;
+    } finally {
+      window.clearTimeout(timeout);
+    }
     let data = {};
     try { data = await response.json(); } catch (_) {}
     if (!response.ok) {
@@ -255,13 +274,14 @@
       return;
     }
     loginButton.disabled = true;
+    loginButton.textContent = otpRequested ? 'در حال بررسی کد…' : 'در حال ارسال کد…';
+    setMessage(loginMessage, otpRequested ? 'در حال بررسی کد ورود…' : 'در حال اتصال به سرویس و ارسال درخواست کد…', false);
     try {
       if (!otpRequested) {
         const result = await request('/auth/otp/request', { method: 'POST', body: JSON.stringify({ mobile: mobile }) });
         otpRequested = true;
         otpField.classList.remove('hidden');
         otpInput.focus();
-        loginButton.textContent = 'تأیید و ورود';
         setMessage(loginMessage, (result && result.message) || 'کد ورود ارسال شد.', false);
       } else {
         const code = digits(otpInput.value).replace(/[^0-9]/g, '');
@@ -274,9 +294,10 @@
         await loadProfile();
       }
     } catch (error) {
-      setMessage(loginMessage, error.message, true);
+      setMessage(loginMessage, error.message || 'خطای نامشخص در ارتباط با سرویس حساب کاربری.', true);
     } finally {
       loginButton.disabled = false;
+      loginButton.textContent = otpRequested ? 'تأیید و ورود' : 'دریافت کد ورود';
     }
   });
 
