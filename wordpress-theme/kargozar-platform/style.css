@@ -1336,3 +1336,18 @@ body:has(.kg-reference-service-blank) .kg-site-footer,body:has(.kg-reference-ser
 /* Direct entry from legal-contract page to the existing AI contract module. */
 .kg-contract-ai-link{box-sizing:border-box;text-decoration:none;color:inherit}
 .kg-contract-ai-link:hover,.kg-contract-ai-link:focus-visible{border-color:#E30613;background:#fff6f6}
+
+/* Internet & commercial services: two-level catalog and featured design studio entry. */
+.kg-internet-commercial-page .kg-internet-back{display:inline-block;margin:0 0 10px;color:#4B0082;text-decoration:none;font-size:11px;font-weight:800}
+.kg-internet-commercial-page .kg-internet-back[hidden]{display:none}
+.kg-internet-commercial-page .kg-internet-description{margin:5px 2px 12px;color:#716979;font-size:11px;line-height:1.9}
+.kg-internet-commercial-page .kg-internet-shared-title{margin:22px 2px 8px;padding-top:12px;border-top:1px solid #e8e2ec;color:#4B0082;font-size:13px;font-weight:900}
+.kg-internet-commercial-page .kg-internet-leaf-card{cursor:default}
+.kg-internet-commercial-page .kg-internet-leaf-card:hover{border-color:#e6deeb;background:#fff}
+.kg-studio-feature-card{box-sizing:border-box;display:flex;align-items:center;gap:12px;width:100%;margin:18px 0 4px;padding:14px 15px;border:1px solid #4B0082;border-radius:12px;background:linear-gradient(110deg,#4B0082 0%,#32105e 100%);color:#fff;text-decoration:none;box-shadow:0 6px 18px rgba(75,0,130,.16)}
+.kg-studio-feature-card>span:nth-child(2){display:grid;gap:5px;flex:1;min-width:0}
+.kg-studio-feature-card strong{font-size:13px;font-weight:900}
+.kg-studio-feature-card small{font-size:10px;line-height:1.7;color:#f0e8f7}
+.kg-studio-feature-card b{font-size:25px;font-weight:500}
+.kg-studio-feature-mark{display:grid;place-items:center;flex:0 0 38px;width:38px;height:38px;border-radius:10px;background:#fff;color:#4B0082;font-size:21px}
+@media(max-width:600px){.kg-studio-feature-card{gap:9px;padding:12px}.kg-studio-feature-card strong{font-size:11px}.kg-studio-feature-card small{font-size:9px}.kg-studio-feature-mark{flex-basis:34px;width:34px;height:34px}}
