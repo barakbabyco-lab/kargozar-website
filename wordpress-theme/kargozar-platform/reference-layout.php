@@ -56,9 +56,31 @@ $kg_sections = array(
    <p>به سامانه کارگزار خوش آمدید.</p>
   </div>
   <div class="account-sections hidden" id="customerAccountSections">
-   <section class="account-menu-card icon-row account-section" id="accountUserInfo">
-    <div class="icon-main account-card-main"><span class="simple-ico" aria-hidden="true">▣</span><span class="copy"><strong>اطلاعات کاربری</strong></span></div><span class="icon-expand account-card-arrow" aria-hidden="true">‹</span>
-    <div class="account-card-details"><p>اطلاعات حساب کاربری.</p></div>
+   <section class="account-menu-card account-section" id="accountUserInfo">
+    <button class="account-card-toggle" id="accountUserInfoToggle" type="button" aria-expanded="false" aria-controls="accountUserInfoDetails">
+     <span class="icon-main account-card-main"><span class="simple-ico" aria-hidden="true">▣</span><span class="copy"><strong>اطلاعات کاربری</strong></span></span><span class="icon-expand account-card-arrow" aria-hidden="true">‹</span>
+    </button>
+    <div class="account-card-details" id="accountUserInfoDetails">
+     <div class="kg-profile-intro"><strong>اطلاعات هویتی و تماس</strong><p>اطلاعات این فرم در حساب مرکزی شما ذخیره می‌شود و در بخش‌های مختلف کارگزار قابل استفاده خواهد بود.</p></div>
+     <form id="kgCustomerProfileForm" novalidate>
+      <div class="kg-profile-grid">
+       <label>نام<input name="first_name" type="text" autocomplete="given-name" maxlength="80" required></label>
+       <label>نام خانوادگی<input name="last_name" type="text" autocomplete="family-name" maxlength="80" required></label>
+       <label>نام پدر<input name="father_name" type="text" maxlength="100"></label>
+       <label>تاریخ تولد (شمسی)<input name="birth_date" type="text" inputmode="numeric" placeholder="۱۳۶۲/۱۱/۲۰" maxlength="10"></label>
+       <label>محل صدور شناسنامه<input name="place_of_issue" type="text" maxlength="100"></label>
+       <label>شماره شناسنامه<input name="identity_number" type="text" maxlength="20"></label>
+       <label>کد ملی<input name="national_code" type="text" inputmode="numeric" autocomplete="off" maxlength="10"></label>
+       <label>پست الکترونیکی<input name="email" type="email" autocomplete="email" maxlength="190"></label>
+       <label>شماره موبایل اصلی<input name="mobile" type="text" readonly aria-readonly="true" class="kg-profile-readonly"></label>
+       <label>کد پستی<input name="postal_code" type="text" inputmode="numeric" autocomplete="postal-code" maxlength="10"></label>
+       <label class="kg-profile-wide">نشانی کامل پستی<textarea name="postal_address" rows="3" maxlength="2000" autocomplete="street-address"></textarea></label>
+       <label>شماره تماس دوم<input name="secondary_phone_1" type="tel" inputmode="tel" maxlength="15"></label>
+       <label>شماره تماس سوم<input name="secondary_phone_2" type="tel" inputmode="tel" maxlength="15"></label>
+      </div>
+      <div class="kg-profile-form-footer"><button type="submit" class="kg-profile-save" id="kgProfileSave">ذخیره اطلاعات</button><span id="kgProfileMessage" role="status" aria-live="polite"></span></div>
+     </form>
+    </div>
    </section>
    <a class="account-menu-card icon-row account-section" id="accountDocuments" href="/?pagename=documents" aria-label="ورود به صفحه مدارک و مستندات">
     <div class="icon-main account-card-main"><span class="simple-ico" aria-hidden="true">▤</span><span class="copy"><strong>مدارک و مستندات</strong></span></div><span class="icon-expand account-card-arrow" aria-hidden="true">‹</span>
