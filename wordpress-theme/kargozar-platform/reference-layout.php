@@ -9,7 +9,15 @@ $kg_sections = array(
   'services' => '<section class="page active" id="page-services"><span id="services"></span>
   <div class="page-intro kg-services-page-heading"><h1>خدمات</h1></div>
   <div class="icon-list" id="serviceCards">
-   <div class="icon-row"><button class="icon-main" type="button"><span class="simple-ico" aria-hidden="true">▣</span><span class="copy"><strong>مجوزهای کسب‌وکار</strong><small>جواز کسب، مجوزهای صنفی و کارت بازرگانی</small></span></button><button class="icon-expand" type="button" aria-label="نمایش زیرشاخه‌های مجوزهای کسب‌وکار">‹</button></div>
+   <div class="kg-service-group" data-service-group="business-permits">
+    <div class="icon-row"><button class="icon-main" type="button" aria-expanded="false" aria-controls="businessPermitSubcards"><span class="simple-ico" aria-hidden="true">▣</span><span class="copy"><strong>مجوزهای کسب‌وکار</strong><small>جواز کسب، مجوزهای صنفی و کارت بازرگانی</small></span></button><button class="icon-expand" type="button" aria-label="نمایش زیرشاخه‌های مجوزهای کسب‌وکار" aria-expanded="false" aria-controls="businessPermitSubcards">‹</button></div>
+    <div class="kg-service-subcards" id="businessPermitSubcards" hidden>
+     <button class="kg-service-subcard" type="button" data-service-subcategory="trade-license" aria-pressed="false"><span class="kg-subcard-number">۰۱</span><span>جواز کسب‌وکار صنفی</span></button>
+     <button class="kg-service-subcard" type="button" data-service-subcategory="home-business-license" aria-pressed="false"><span class="kg-subcard-number">۰۲</span><span>جواز کسب‌وکار خانگی</span></button>
+     <button class="kg-service-subcard" type="button" data-service-subcategory="commercial-card" aria-pressed="false"><span class="kg-subcard-number">۰۳</span><span>کارت بازرگانی</span></button>
+     <button class="kg-service-subcard" type="button" data-service-subcategory="establishment-license" aria-pressed="false"><span class="kg-subcard-number">۰۴</span><span>جوازهای تأسیس</span></button>
+    </div>
+   </div>
    <div class="icon-row"><button class="icon-main" type="button"><span class="simple-ico" aria-hidden="true">✓</span><span class="copy"><strong>ثبت برند و مالکیت فکری</strong><small>ثبت علامت تجاری، طرح صنعتی و اختراع</small></span></button><button class="icon-expand" type="button" aria-label="نمایش زیرشاخه‌های ثبت برند و مالکیت فکری">‹</button></div>
    <div class="icon-row"><button class="icon-main" type="button"><span class="simple-ico" aria-hidden="true">▤</span><span class="copy"><strong>ثبت شرکت</strong><small>تأسیس، تغییرات، شعبه و امور ثبتی</small></span></button><button class="icon-expand" type="button" aria-label="نمایش زیرشاخه‌های ثبت شرکت">‹</button></div>
    <div class="icon-row"><button class="icon-main" type="button"><span class="simple-ico" aria-hidden="true">▧</span><span class="copy"><strong>مدارک و تأییدیه‌ها</strong><small>بهداشت، استاندارد و تأییدیه‌های تخصصی</small></span></button><button class="icon-expand" type="button" aria-label="نمایش زیرشاخه‌های مدارک و تأییدیه‌ها">‹</button></div>
