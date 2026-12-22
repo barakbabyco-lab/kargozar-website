@@ -16,7 +16,7 @@ class BusinessSequenceTest extends TestCase
 
     public function test_sequence_numbers_are_independent_for_each_business(): void
     {
-        $owner = Customer::create(['mobile' => '09121110006', 'status' => 'active']);
+        $owner = Customer::create(['mobile' => '09121110006', 'username' => 'test-' . md5((string) ('09121110006')), 'status' => 'active']);
         $first = Business::create([
             'owner_customer_id' => $owner->id,
             'display_name' => 'شرکت اول',
@@ -47,7 +47,7 @@ class BusinessSequenceTest extends TestCase
 
     public function test_sequence_service_rejects_an_uninitialized_sequence(): void
     {
-        $owner = Customer::create(['mobile' => '09121110007', 'status' => 'active']);
+        $owner = Customer::create(['mobile' => '09121110007', 'username' => 'test-' . md5((string) ('09121110007')), 'status' => 'active']);
         $business = Business::create([
             'owner_customer_id' => $owner->id,
             'display_name' => 'شرکت سوم',
