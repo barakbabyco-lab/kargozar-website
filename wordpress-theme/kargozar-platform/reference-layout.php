@@ -269,7 +269,10 @@ $kg_sections = array(
    </div>
   </div>
  </section>';
-  $kg_sections['trade-license'] = '<section class="page active kg-trade-license-page" id="page-trade-license" aria-label="جواز کسب‌وکار صنفی"></section>';
+  $kg_sections['trade-license'] = '<section class="page active kg-service-detail-page kg-trade-license-page" id="page-trade-license" aria-label="جواز کسب‌وکار صنفی"></section>';
+  $kg_sections['home-business-license'] = '<section class="page active kg-service-detail-page kg-home-business-license-page" id="page-home-business-license" aria-label="جواز کسب‌وکار خانگی"></section>';
+  $kg_sections['commercial-card'] = '<section class="page active kg-service-detail-page kg-commercial-card-page" id="page-commercial-card" aria-label="کارت بازرگانی"></section>';
+  $kg_sections['establishment-license'] = '<section class="page active kg-service-detail-page kg-establishment-license-page" id="page-establishment-license" aria-label="جوازهای تأسیس"></section>';
 
 $kg_sections['customer-info'] = '<section class="kg-profile-page" id="page-customer-info">
   <div class="kg-profile-page-heading">
@@ -303,8 +306,8 @@ if (!isset($kg_sections[$kg_slug])) { $kg_slug = 'services'; }
  <a class="brand" href="<?php echo esc_url(home_url('/?pagename=services#services')); ?>" aria-label="صفحه اصلی کارگزار"><img class="brand-mark" src="https://raw.githubusercontent.com/barakbabyco-lab/kargozar-website/main/backend/public/kargozar-logo-transparent.svg" alt="لوگوی کارگزار"></a>
  <span class="header-brand-tagline">همراه مطمئن کسب‌وکار</span>
 </header>
-<?php if ($kg_slug === 'documents' || $kg_slug === 'customer-info' || $kg_slug === 'trade-license') : ?>
-<header class="kg-documents-topbar"><a href="<?php echo esc_url(home_url('/?pagename=account')); ?>" class="kg-documents-back">‹ <span>بازگشت</span></a><h1><?php echo $kg_slug === 'documents' ? 'مدارک و مستندات' : 'اطلاعات کاربری'; ?></h1><span class="kg-documents-topbar-spacer"></span></header>
+<?php if (in_array($kg_slug, array('documents','customer-info','trade-license','home-business-license','commercial-card','establishment-license'), true)) : ?>
+<header class="kg-documents-topbar"><a href="<?php echo esc_url(home_url('/?pagename=account')); ?>" class="kg-documents-back">‹ <span>بازگشت</span></a><h1><?php echo esc_html(array('documents'=>'مدارک و مستندات','customer-info'=>'اطلاعات کاربری','trade-license'=>'جواز کسب‌وکار صنفی','home-business-license'=>'جواز کسب‌وکار خانگی','commercial-card'=>'کارت بازرگانی','establishment-license'=>'جوازهای تأسیس')[$kg_slug] ?? ''); ?></h1><span class="kg-documents-topbar-spacer"></span></header>
 <?php else : ?>
 <?php kg_slider_render_shared_banner(); ?>
 <?php do_action('kg_kargozar_marquee_render'); ?>
