@@ -84,7 +84,7 @@ class CustomerAccountController extends Controller
     {
         $validator = Validator::make($request->all(), [
             'document' => ['required', 'file', 'max:10240', 'mimes:pdf,jpg,jpeg,png,webp'],
-            'document_type' => ['nullable', 'string', 'in:national_id_front,national_id_back,birth_certificate,ownership,other_1,other_2'],
+            'document_type' => ['nullable', 'string', 'in:national_id_front,national_id_back,national_id_receipt,birth_certificate,ownership,other_1,other_2,other_3'],
         ]);
 
         if ($validator->fails()) {
@@ -97,6 +97,7 @@ class CustomerAccountController extends Controller
             ], 422);
         }
 
+        $data = $validator->validated();
         $file = $request->file('document');
         $customerId = $request->user()->getAuthIdentifier();
         $path = $file->store('customer-documents/'.$customerId, 'local');
