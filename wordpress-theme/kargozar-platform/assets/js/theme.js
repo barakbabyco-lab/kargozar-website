@@ -150,7 +150,9 @@
   const saveButton = document.getElementById('kgProfileSave');
   if (!loginButton || !mobileInput) return;
 
-  const forceLoginView = new URLSearchParams(window.location.search).get('mode') === 'login';
+  const accountParams = new URLSearchParams(window.location.search);
+  const accountPreview = accountParams.get('account_preview') === '1';
+  const forceLoginView = accountParams.get('mode') === 'login';
   if (forceLoginView) tokenStore.removeItem(tokenKey);
   let token = tokenStore.getItem(tokenKey) || '';
   if (forceLoginView) {
@@ -378,10 +380,26 @@
   }
 
   setProfileEnabled(false);
-  if (sections) sections.classList.add('hidden');
-  if (!token && loginPanel) loginPanel.classList.remove('hidden');
   if (nameSetupPanel) nameSetupPanel.classList.add('hidden');
-  if (token) loadProfile();
+  if (accountPreview && !token) {
+    if (loginPanel) loginPanel.classList.add('hidden');
+    if (sections) sections.classList.remove('hidden');
+    if (welcome) {
+      welcome.classList.remove('hidden');
+      if (!welcome.querySelector('.kg-account-preview-note')) {
+        const note = document.createElement('p');
+        note.className = 'kg-account-preview-note';
+        note.textContent = 'حالت پیش‌نمایش حساب کاربری؛ برای ثبت یا مشاهده اطلاعات خصوصی، ورود واقعی لازم است.';
+        welcome.appendChild(note);
+      }
+    }
+    if (accountHeading) accountHeading.textContent = 'حساب کاربری من';
+    setProfileEnabled(false);
+  } else {
+    if (sections) sections.classList.add('hidden');
+    if (!token && loginPanel) loginPanel.classList.remove('hidden');
+    if (token) loadProfile();
+  }
 })();
 
 
