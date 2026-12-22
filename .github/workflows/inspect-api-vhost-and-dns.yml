@@ -36,6 +36,22 @@ jobs:
           print("=== DEPLOYED LARAVEL PUBLIC INDEX ===")
           print((obj.get("data") or {}).get("content","")[:5000])
           PY
+          echo "=== PUBLIC DNS ==="
+          if command -v dig >/dev/null 2>&1; then
+            echo "NS:"; dig +short NS barakmod.ir
+            echo "A api:"; dig +short A api.barakmod.ir
+            echo "A root:"; dig +short A barakmod.ir
+            echo "A api via Cloudflare:"; dig +short A api.barakmod.ir @1.1.1.1
+          fi
+          curl --fail --silent --show-error --get --header "$auth" "${uapi}/Fileman/get_file_content" \
+            --data-urlencode "dir=/home/${CPANEL_USERNAME}/apps/kargozar-api-new/public" --data-urlencode "file=index.php" --data-urlencode "to_charset=utf-8" > "$RUNNER_TEMP/wrapper.json"
+          python3 - "$RUNNER_TEMP/wrapper.json" <<'PY'
+          import json,sys
+          obj=json.load(open(sys.argv[1]))
+          if obj.get("status") != 1: raise SystemExit("Public wrapper index unavailable.")
+          print("=== DEPLOYED PUBLIC WRAPPER INDEX ===")
+          print((obj.get("data") or {}).get("content","")[:3000])
+          PY
           curl --fail --silent --show-error --get --header "$auth" "${api2}" \
             --data-urlencode "cpanel_jsonapi_apiversion=2" \
             --data-urlencode "cpanel_jsonapi_module=ZoneEdit" \
