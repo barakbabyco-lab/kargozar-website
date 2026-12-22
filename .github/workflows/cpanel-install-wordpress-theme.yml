@@ -141,6 +141,7 @@ jobs:
             'services' => 'خدمات',
             'business-companion' => 'همراه کسب‌وکار',
             'knowledge-media' => 'دانش و رسانه',
+            'trade-license' => 'جواز کسب‌وکار صنفی',
           );
           \$page_ids = array();
           foreach (\$primary_pages as \$slug => \$title) {
