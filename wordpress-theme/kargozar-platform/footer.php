@@ -5,6 +5,19 @@ $kg_footer_class = $kg_is_reference_page ? 'kg-site-footer kg-site-footer-light'
 ?>
 <?php if (!is_page(array('business-permits','trade-license','home-business-license','commercial-card','establishment-license','business-permits','brand-ip','company-registration','documents-certifications','banking-services','legal-contractual','internet-commercial','property-contracts','business-development','other-specialized-services'))) : ?>
 <footer class="<?php echo esc_attr($kg_footer_class); ?>">
+<?php if ($kg_is_reference_page) : ?>
+  <section class="kg-trust-strip" aria-label="نمادها و درگاه‌های پرداخت">
+    <div class="kg-trust-strip-inner">
+      <div class="kg-trust-badge kg-trust-enamad">
+        <a referrerpolicy='origin' target='_blank' href='https://trustseal.enamad.ir/?id=9229128&Code=lDJ9AFNIlD0mBAhU1tj6opsCgwAA4eZa'><img referrerpolicy='origin' src='https://trustseal.enamad.ir/logo.aspx?id=9229128&Code=lDJ9AFNIlD0mBAhU1tj6opsCgwAA4eZa' alt='' style='cursor:pointer' code='lDJ9AFNIlD0mBAhU1tj6opsCgwAA4eZa'></a>
+      </div>
+      <div class="kg-trust-badge kg-trust-placeholder" aria-label="جایگاه نماد درگاه پرداخت"></div>
+      <div class="kg-trust-badge kg-trust-placeholder" aria-label="جایگاه نماد خدمات پرداخت"></div>
+      <div class="kg-trust-badge kg-trust-placeholder" aria-label="جایگاه نمادهای رسمی و اداری"></div>
+    </div>
+  </section>
+<?php endif; ?>
+
   <div class="kg-footer-inner">
     <div class="kg-footer-grid">
       <section class="kg-footer-column">
