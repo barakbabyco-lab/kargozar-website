@@ -98,4 +98,63 @@ class CustomerAccountTest extends TestCase
         ])->assertUnprocessable()
             ->assertJsonPath('error.code', 'VALIDATION_ERROR');
     }
+
+    public function test_customer_can_save_and_read_all_profile_fields_with_mobile_read_only(): void
+    {
+        $customer = Customer::create(['mobile' => '09120000016', 'status' => 'active']);
+        $token = $customer->createToken('test')->plainTextToken;
+
+        $this->withToken($token)->patchJson('/api/v1/me/profile', [
+            'first_name' => 'حسین',
+            'last_name' => 'کشوری',
+            'father_name' => 'علی',
+            'birth_date' => '1362/11/20',
+            'place_of_issue' => 'تهران',
+            'identity_number' => '۱۲۳۴۵۶',
+            'national_code' => '۰۰۰۰۰۰۰۰۰۰',
+            'email' => 'customer@example.com',
+            'postal_address' => 'تهران، خیابان نمونه، پلاک ۱',
+            'postal_code' => '۱۲۳۴۵۶۷۸۹۰',
+            'secondary_phone_1' => '02112345678',
+            'secondary_phone_2' => '09121112233',
+            'mobile' => '09129999999',
+        ])->assertUnprocessable();
+
+        $this->withToken($token)->patchJson('/api/v1/me/profile', [
+            'first_name' => 'حسین',
+            'last_name' => 'کشوری',
+            'father_name' => 'علی',
+            'birth_date' => '1362/11/20',
+            'place_of_issue' => 'تهران',
+            'identity_number' => '123456',
+            'email' => 'customer@example.com',
+            'postal_address' => 'تهران، خیابان نمونه، پلاک ۱',
+            'postal_code' => '1234567890',
+            'secondary_phone_1' => '02112345678',
+            'secondary_phone_2' => '09121112233',
+        ])->assertOk()->assertJsonPath('data.full_name', 'حسین کشوری');
+
+        $this->withToken($token)->getJson('/api/v1/me')
+            ->assertOk()
+            ->assertJsonPath('data.father_name', 'علی')
+            ->assertJsonPath('data.birth_date', '1362/11/20')
+            ->assertJsonPath('data.mobile', '09120000016')
+            ->assertJsonPath('data.postal_code', '1234567890');
+    }
+
+    public function test_customer_profile_rejects_invalid_national_code_and_postal_code(): void
+    {
+        $customer = Customer::create(['mobile' => '09120000017', 'status' => 'active']);
+        $token = $customer->createToken('test')->plainTextToken;
+
+        $this->withToken($token)->patchJson('/api/v1/me/profile', [
+            'first_name' => 'حسین',
+            'last_name' => 'کشوری',
+            'national_code' => '1234567890',
+            'postal_code' => '12345',
+        ])->assertUnprocessable()
+            ->assertJsonPath('error.code', 'VALIDATION_ERROR');
+    }
+
+
 }
