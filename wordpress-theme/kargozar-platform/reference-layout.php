@@ -33,55 +33,55 @@ $kg_sections = array(
    <div class="icon-row"><button class="icon-main" type="button"><span class="simple-ico" aria-hidden="true">▦</span><span class="copy"><strong>پکیج‌های کارگزار</strong><small>بسته های متنوع توسعه کسب و کار-ایده های تخصصی مختص کسب و کار شما</small></span></button><button class="icon-expand" type="button" aria-label="توضیحات پکیج‌های کارگزار">‹</button></div>
   </div>
  </section>',
-  'account' => '<section class=\"page active\" id=\"page-account\">
-  <div class=\"page-intro\"><div><h1 id=\"accountHeading\">حساب کاربری من</h1></div></div>
-  <div class=\"account-grid\">
-   <div class=\"panel\" id=\"accountPanel\">
-    <h2 id=\"accountTitle\">ورود به حساب کاربری</h2><p id=\"accountDescription\">شماره موبایل خود را وارد کنید تا کد یک‌بارمصرف برای ورود ارسال شود.</p>
-    <div class=\"field\"><label for=\"accountMobile\">شماره موبایل</label><input id=\"accountMobile\" inputmode=\"numeric\" autocomplete=\"tel\" placeholder=\"09xxxxxxxxx\" maxlength=\"11\"></div>
-    <div class=\"field hidden\" id=\"otpField\"><label for=\"accountOtp\">کد یک‌بارمصرف</label><input id=\"accountOtp\" inputmode=\"numeric\" autocomplete=\"one-time-code\" placeholder=\"کد پیامک‌شده\"></div>
-    <button class=\"primary\" id=\"accountSubmit\">دریافت کد ورود</button><div id=\"accountMessage\" class=\"muted\" style=\"font-size:11px;margin-top:12px\"></div>
+  'account' => '<section class="page active" id="page-account">
+  <div class="page-intro"><div><h1 id="accountHeading">حساب کاربری من</h1></div></div>
+  <div class="account-grid">
+   <div class="panel" id="accountPanel">
+    <h2 id="accountTitle">ورود به حساب کاربری</h2><p id="accountDescription">شماره موبایل خود را وارد کنید تا کد یک‌بارمصرف برای ورود ارسال شود.</p>
+    <div class="field"><label for="accountMobile">شماره موبایل</label><input id="accountMobile" inputmode="numeric" autocomplete="tel" placeholder="09xxxxxxxxx" maxlength="11"></div>
+    <div class="field hidden" id="otpField"><label for="accountOtp">کد یک‌بارمصرف</label><input id="accountOtp" inputmode="numeric" autocomplete="one-time-code" placeholder="کد پیامک‌شده"></div>
+    <button class="primary" id="accountSubmit">دریافت کد ورود</button><div id="accountMessage" class="muted" style="font-size:11px;margin-top:12px"></div>
    </div>
-   <div class=\"panel hidden\" id=\"nameSetupPanel\">
+   <div class="panel hidden" id="nameSetupPanel">
     <h2>تکمیل نام مشتری</h2><p>برای نمایش نام شما در حساب کاربری، نام و نام خانوادگی را وارد کنید. تکمیل این بخش اختیاری است.</p>
-    <div class=\"field\"><label for=\"customerFirstName\">نام</label><input id=\"customerFirstName\" autocomplete=\"given-name\" maxlength=\"80\"></div>
-    <div class=\"field\"><label for=\"customerLastName\">نام خانوادگی</label><input id=\"customerLastName\" autocomplete=\"family-name\" maxlength=\"80\"></div>
-    <button class=\"primary\" type=\"button\">ثبت نام</button>
-    <button class=\"secondary\" type=\"button\">بعداً</button>
-    <div id=\"nameSetupMessage\" class=\"muted\" style=\"font-size:11px;margin-top:12px\"></div>
+    <div class="field"><label for="customerFirstName">نام</label><input id="customerFirstName" autocomplete="given-name" maxlength="80"></div>
+    <div class="field"><label for="customerLastName">نام خانوادگی</label><input id="customerLastName" autocomplete="family-name" maxlength="80"></div>
+    <button class="primary" type="button">ثبت نام</button>
+    <button class="secondary" type="button">بعداً</button>
+    <div id="nameSetupMessage" class="muted" style="font-size:11px;margin-top:12px"></div>
    </div>
   </div>
-  <div class=\"account-welcome hidden\" id=\"accountWelcome\">
-   <div class=\"account-welcome-user\"><span>نام کاربری:</span> <strong id=\"accountUsername\"></strong></div>
+  <div class="account-welcome hidden" id="accountWelcome">
+   <div class="account-welcome-user"><span>نام کاربری:</span> <strong id="accountUsername"></strong></div>
    <p>به سامانه کارگزار خوش آمدید.</p>
   </div>
-  <div class=\"account-sections hidden\" id=\"customerAccountSections\">
-   <section class=\"account-menu-card icon-row account-section\" id=\"accountUserInfo\">
-    <div class=\"icon-main account-card-main\"><span class=\"simple-ico\" aria-hidden=\"true\">▣</span><span class=\"copy\"><strong>اطلاعات کاربری</strong></span></div><span class=\"icon-expand account-card-arrow\" aria-hidden=\"true\">‹</span>
-    <div class=\"account-card-details\"><p>اطلاعات حساب کاربری.</p></div>
+  <div class="account-sections hidden" id="customerAccountSections">
+   <section class="account-menu-card icon-row account-section" id="accountUserInfo">
+    <div class="icon-main account-card-main"><span class="simple-ico" aria-hidden="true">▣</span><span class="copy"><strong>اطلاعات کاربری</strong></span></div><span class="icon-expand account-card-arrow" aria-hidden="true">‹</span>
+    <div class="account-card-details"><p>اطلاعات حساب کاربری.</p></div>
    </section>
-   <section class=\"account-menu-card icon-row account-section\" id=\"accountDocuments\">
-    <div class=\"icon-main account-card-main\"><span class=\"simple-ico\" aria-hidden=\"true\">▤</span><span class=\"copy\"><strong>مدارک و مستندات</strong></span></div><span class=\"icon-expand account-card-arrow\" aria-hidden=\"true\">‹</span>
-    <div class=\"account-card-details\"><div id=\"myDocumentsList\" class=\"request-list\"><div class=\"muted\">هنوز مدرکی بارگذاری نشده است.</div></div><div class=\"document-upload\"><input id=\"customerDocumentInput\" type=\"file\" accept=\".pdf,.jpg,.jpeg,.png,.webp,.doc,.docx\" multiple><button class=\"primary\" type=\"button\">بارگذاری مدارک انتخاب‌شده</button><div id=\"documentUploadMessage\" class=\"muted\"></div></div></div>
+   <section class="account-menu-card icon-row account-section" id="accountDocuments">
+    <div class="icon-main account-card-main"><span class="simple-ico" aria-hidden="true">▤</span><span class="copy"><strong>مدارک و مستندات</strong></span></div><span class="icon-expand account-card-arrow" aria-hidden="true">‹</span>
+    <div class="account-card-details"><div id="myDocumentsList" class="request-list"><div class="muted">هنوز مدرکی بارگذاری نشده است.</div></div><div class="document-upload"><input id="customerDocumentInput" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,.doc,.docx" multiple><button class="primary" type="button">بارگذاری مدارک انتخاب‌شده</button><div id="documentUploadMessage" class="muted"></div></div></div>
    </section>
-   <section class=\"account-menu-card icon-row account-section\" id=\"accountVerification\">
-    <div class=\"icon-main account-card-main\"><span class=\"simple-ico\" aria-hidden=\"true\">✓</span><span class=\"copy\"><strong>سطح کاربری و احراز هویت</strong></span></div><span class=\"icon-expand account-card-arrow\" aria-hidden=\"true\">‹</span>
-    <div class=\"account-card-details\"><p>وضعیت احراز هویت شما و سطح دسترسی حساب در این بخش نمایش داده می‌شود.</p><div class=\"verification-list\"><div class=\"verification-item\"><strong>احراز کد ملی با شماره موبایل</strong><span class=\"verification-status\">در انتظار اتصال سرویس زحل</span></div><div class=\"verification-item\"><strong>احراز کد پستی و نشانی</strong><span class=\"verification-status\">در انتظار اتصال سرویس زحل</span></div><div class=\"verification-item\"><strong>سطح کاربری</strong><span id=\"customerLevel\" class=\"verification-status\">پایه – شماره موبایل تأییدشده</span></div></div></div>
+   <section class="account-menu-card icon-row account-section" id="accountVerification">
+    <div class="icon-main account-card-main"><span class="simple-ico" aria-hidden="true">✓</span><span class="copy"><strong>سطح کاربری و احراز هویت</strong></span></div><span class="icon-expand account-card-arrow" aria-hidden="true">‹</span>
+    <div class="account-card-details"><p>وضعیت احراز هویت شما و سطح دسترسی حساب در این بخش نمایش داده می‌شود.</p><div class="verification-list"><div class="verification-item"><strong>احراز کد ملی با شماره موبایل</strong><span class="verification-status">در انتظار اتصال سرویس زحل</span></div><div class="verification-item"><strong>احراز کد پستی و نشانی</strong><span class="verification-status">در انتظار اتصال سرویس زحل</span></div><div class="verification-item"><strong>سطح کاربری</strong><span id="customerLevel" class="verification-status">پایه – شماره موبایل تأییدشده</span></div></div></div>
    </section>
-   <section class=\"account-menu-card icon-row account-section\" id=\"accountRequests\">
-    <div class=\"icon-main account-card-main\"><span class=\"simple-ico\" aria-hidden=\"true\">▧</span><span class=\"copy\"><strong>درخواست‌های کاربر</strong></span></div><span class=\"icon-expand account-card-arrow\" aria-hidden=\"true\">‹</span><div class=\"account-card-details\"><div id=\"myServicesList\" class=\"request-list\"><div class=\"muted\">هنوز خدمتی برای این حساب ثبت نشده است.</div></div></div>
+   <section class="account-menu-card icon-row account-section" id="accountRequests">
+    <div class="icon-main account-card-main"><span class="simple-ico" aria-hidden="true">▧</span><span class="copy"><strong>درخواست‌های کاربر</strong></span></div><span class="icon-expand account-card-arrow" aria-hidden="true">‹</span><div class="account-card-details"><div id="myServicesList" class="request-list"><div class="muted">هنوز خدمتی برای این حساب ثبت نشده است.</div></div></div>
    </section>
-   <section class=\"account-menu-card icon-row account-section\" id=\"accountSupport\">
-    <div class=\"icon-main account-card-main\"><span class=\"simple-ico\" aria-hidden=\"true\">☎</span><span class=\"copy\"><strong>تماس با پشتیبانی</strong></span></div><span class=\"icon-expand account-card-arrow\" aria-hidden=\"true\">‹</span>
+   <section class="account-menu-card icon-row account-section" id="accountSupport">
+    <div class="icon-main account-card-main"><span class="simple-ico" aria-hidden="true">☎</span><span class="copy"><strong>تماس با پشتیبانی</strong></span></div><span class="icon-expand account-card-arrow" aria-hidden="true">‹</span>
    </section>
-   <section class=\"account-menu-card icon-row account-section\" id=\"accountTicket\">
-    <div class=\"icon-main account-card-main\"><span class=\"simple-ico\" aria-hidden=\"true\">✉</span><span class=\"copy\"><strong>ثبت تیکت</strong></span></div><span class=\"icon-expand account-card-arrow\" aria-hidden=\"true\">‹</span>
+   <section class="account-menu-card icon-row account-section" id="accountTicket">
+    <div class="icon-main account-card-main"><span class="simple-ico" aria-hidden="true">✉</span><span class="copy"><strong>ثبت تیکت</strong></span></div><span class="icon-expand account-card-arrow" aria-hidden="true">‹</span>
    </section>
-   <section class=\"account-menu-card icon-row account-section\" id=\"accountInbox\">
-    <div class=\"icon-main account-card-main\"><span class=\"simple-ico\" aria-hidden=\"true\">▥</span><span class=\"copy\"><strong>صندوق پیام‌ها</strong></span></div><span class=\"icon-expand account-card-arrow\" aria-hidden=\"true\">‹</span>
+   <section class="account-menu-card icon-row account-section" id="accountInbox">
+    <div class="icon-main account-card-main"><span class="simple-ico" aria-hidden="true">▥</span><span class="copy"><strong>صندوق پیام‌ها</strong></span></div><span class="icon-expand account-card-arrow" aria-hidden="true">‹</span>
    </section>
-   <section class=\"account-menu-card icon-row account-section account-logout-card\" id=\"accountLogout\">
-    <div class=\"icon-main account-card-main\"><span class=\"simple-ico\" aria-hidden=\"true\">↪</span><span class=\"copy\"><strong>خروج از حساب کاربری</strong></span></div><span class=\"icon-expand account-card-arrow\" aria-hidden=\"true\">‹</span>
+   <section class="account-menu-card icon-row account-section account-logout-card" id="accountLogout">
+    <div class="icon-main account-card-main"><span class="simple-ico" aria-hidden="true">↪</span><span class="copy"><strong>خروج از حساب کاربری</strong></span></div><span class="icon-expand account-card-arrow" aria-hidden="true">‹</span>
    </section>
   </div>
  </section>',
