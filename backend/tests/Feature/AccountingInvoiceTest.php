@@ -54,7 +54,7 @@ class AccountingInvoiceTest extends TestCase
 
     public function test_sales_invoice_number_and_totals_are_generated_by_server(): void
     {
-        $owner = Customer::create(['mobile' => '09121112001', 'status' => 'active']);
+        $owner = Customer::create(['mobile' => '09121112001', 'username' => 'test-' . md5((string) ('09121112001')), 'status' => 'active']);
         $business = Business::create(['owner_customer_id'=>$owner->id,'display_name'=>'فروشگاه آزمایشی','status'=>'active']);
         BusinessMembership::create(['business_id'=>$business->id,'customer_id'=>$owner->id,'role'=>'owner','status'=>'active','joined_at'=>now()]);
         DB::table('business_sequences')->insert([
@@ -96,7 +96,7 @@ class AccountingInvoiceTest extends TestCase
 
     public function test_invoice_rejects_discount_larger_than_line_amount_without_consuming_number(): void
     {
-        $owner = Customer::create(['mobile' => '09121112002', 'status' => 'active']);
+        $owner = Customer::create(['mobile' => '09121112002', 'username' => 'test-' . md5((string) ('09121112002')), 'status' => 'active']);
         $business = Business::create(['owner_customer_id'=>$owner->id,'display_name'=>'کسب‌وکار تست','status'=>'active']);
         BusinessMembership::create(['business_id'=>$business->id,'customer_id'=>$owner->id,'role'=>'owner','status'=>'active','joined_at'=>now()]);
         DB::table('business_sequences')->insert(['business_id'=>$business->id,'sequence_key'=>'sales_invoice','next_value'=>1,'created_at'=>now(),'updated_at'=>now()]);
@@ -114,7 +114,7 @@ class AccountingInvoiceTest extends TestCase
     }
     public function test_draft_invoice_can_be_edited_without_changing_its_number(): void
     {
-        $owner = Customer::create(['mobile' => '09121112003', 'status' => 'active']);
+        $owner = Customer::create(['mobile' => '09121112003', 'username' => 'test-' . md5((string) ('09121112003')), 'status' => 'active']);
         $business = Business::create(['owner_customer_id'=>$owner->id,'display_name'=>'فروشگاه ویرایش','status'=>'active']);
         BusinessMembership::create(['business_id'=>$business->id,'customer_id'=>$owner->id,'role'=>'owner','status'=>'active','joined_at'=>now()]);
         DB::table('business_sequences')->insert(['business_id'=>$business->id,'sequence_key'=>'sales_invoice','next_value'=>1,'created_at'=>now(),'updated_at'=>now()]);
@@ -149,7 +149,7 @@ class AccountingInvoiceTest extends TestCase
 
     public function test_non_draft_invoice_cannot_be_edited(): void
     {
-        $owner = Customer::create(['mobile' => '09121112004', 'status' => 'active']);
+        $owner = Customer::create(['mobile' => '09121112004', 'username' => 'test-' . md5((string) ('09121112004')), 'status' => 'active']);
         $business = Business::create(['owner_customer_id'=>$owner->id,'display_name'=>'فروشگاه قفل','status'=>'active']);
         BusinessMembership::create(['business_id'=>$business->id,'customer_id'=>$owner->id,'role'=>'owner','status'=>'active','joined_at'=>now()]);
         DB::table('business_sequences')->insert(['business_id'=>$business->id,'sequence_key'=>'sales_invoice','next_value'=>1,'created_at'=>now(),'updated_at'=>now()]);
@@ -173,7 +173,7 @@ class AccountingInvoiceTest extends TestCase
 
     public function test_posting_sales_invoice_reduces_stock_once_and_creates_linked_issue_document(): void
     {
-        $owner = Customer::create(['mobile' => '09121112005', 'status' => 'active']);
+        $owner = Customer::create(['mobile' => '09121112005', 'username' => 'test-' . md5((string) ('09121112005')), 'status' => 'active']);
         $business = Business::create(['owner_customer_id'=>$owner->id,'display_name'=>'فروشگاه فروش نهایی','status'=>'active']);
         $this->seedDefaultAccounts($business);
         BusinessMembership::create(['business_id'=>$business->id,'customer_id'=>$owner->id,'role'=>'owner','status'=>'active','joined_at'=>now()]);
@@ -243,7 +243,7 @@ class AccountingInvoiceTest extends TestCase
 
     public function test_posting_purchase_invoice_increases_stock_and_service_lines_do_not_affect_inventory(): void
     {
-        $owner = Customer::create(['mobile' => '09121112006', 'status' => 'active']);
+        $owner = Customer::create(['mobile' => '09121112006', 'username' => 'test-' . md5((string) ('09121112006')), 'status' => 'active']);
         $business = Business::create(['owner_customer_id'=>$owner->id,'display_name'=>'فروشگاه خرید نهایی','status'=>'active']);
         $this->seedDefaultAccounts($business);
         BusinessMembership::create(['business_id'=>$business->id,'customer_id'=>$owner->id,'role'=>'owner','status'=>'active','joined_at'=>now()]);
@@ -311,7 +311,7 @@ class AccountingInvoiceTest extends TestCase
  
     public function test_moving_weighted_average_cost_posts_cogs_and_reduces_inventory_value(): void
     {
-        $owner = Customer::create(['mobile' => '09121112007', 'status' => 'active']);
+        $owner = Customer::create(['mobile' => '09121112007', 'username' => 'test-' . md5((string) ('09121112007')), 'status' => 'active']);
         $business = Business::create(['owner_customer_id'=>$owner->id,'display_name'=>'آزمون میانگین موزون','status'=>'active']);
         $this->seedDefaultAccounts($business);
         BusinessMembership::create(['business_id'=>$business->id,'customer_id'=>$owner->id,'role'=>'owner','status'=>'active','joined_at'=>now()]);
@@ -369,7 +369,7 @@ class AccountingInvoiceTest extends TestCase
 
     public function test_draft_invoice_update_rejects_group_party_and_keeps_original_party(): void
     {
-        $owner = Customer::create(['mobile' => '09121112008', 'status' => 'active']);
+        $owner = Customer::create(['mobile' => '09121112008', 'username' => 'test-' . md5((string) ('09121112008')), 'status' => 'active']);
         $business = Business::create(['owner_customer_id'=>$owner->id,'display_name'=>'آزمون گروه تفصیلی فاکتور','status'=>'active']);
         BusinessMembership::create(['business_id'=>$business->id,'customer_id'=>$owner->id,'role'=>'owner','status'=>'active','joined_at'=>now()]);
         DB::table('business_sequences')->insert(['business_id'=>$business->id,'sequence_key'=>'sales_invoice','next_value'=>1,'created_at'=>now(),'updated_at'=>now()]);
@@ -399,7 +399,7 @@ class AccountingInvoiceTest extends TestCase
 
     public function test_sales_invoice_reversal_restores_stock_and_posts_exact_mirror_journal_once(): void
     {
-        $owner = Customer::create(['mobile' => '09121112009', 'status' => 'active']);
+        $owner = Customer::create(['mobile' => '09121112009', 'username' => 'test-' . md5((string) ('09121112009')), 'status' => 'active']);
         $business = Business::create(['owner_customer_id'=>$owner->id,'display_name'=>'آزمون برگشت فروش','status'=>'active']);
         $this->seedDefaultAccounts($business);
         BusinessMembership::create(['business_id'=>$business->id,'customer_id'=>$owner->id,'role'=>'owner','status'=>'active','joined_at'=>now()]);
@@ -456,7 +456,7 @@ class AccountingInvoiceTest extends TestCase
 
     public function test_purchase_invoice_reversal_uses_current_weighted_cost_and_books_variance(): void
     {
-        $owner = Customer::create(['mobile' => '09121112010', 'status' => 'active']);
+        $owner = Customer::create(['mobile' => '09121112010', 'username' => 'test-' . md5((string) ('09121112010')), 'status' => 'active']);
         $business = Business::create(['owner_customer_id'=>$owner->id,'display_name'=>'آزمون برگشت خرید','status'=>'active']);
         $this->seedDefaultAccounts($business);
         BusinessMembership::create(['business_id'=>$business->id,'customer_id'=>$owner->id,'role'=>'owner','status'=>'active','joined_at'=>now()]);
@@ -520,7 +520,7 @@ class AccountingInvoiceTest extends TestCase
 
     public function test_purchase_invoice_rounding_adjustment_matches_stock_ledger_value(): void
     {
-        $owner = Customer::create(['mobile' => '09121112011', 'status' => 'active']);
+        $owner = Customer::create(['mobile' => '09121112011', 'username' => 'test-' . md5((string) ('09121112011')), 'status' => 'active']);
         $business = Business::create(['owner_customer_id'=>$owner->id,'display_name'=>'آزمون گرد کردن بهای خرید','status'=>'active']);
         $this->seedDefaultAccounts($business);
         BusinessMembership::create(['business_id'=>$business->id,'customer_id'=>$owner->id,'role'=>'owner','status'=>'active','joined_at'=>now()]);
