@@ -133,7 +133,7 @@
   const profileForm = document.getElementById('kgCustomerProfileForm');
   const profileMessage = document.getElementById('kgProfileMessage');
   const saveButton = document.getElementById('kgProfileSave');
-  if (!loginButton || !mobileInput || !profileForm || !profileCard) return;
+  if (!loginButton || !mobileInput) return;
 
   let token = tokenStore.getItem(tokenKey) || '';
   let otpRequested = false;
@@ -171,10 +171,11 @@
   }
 
   function profileField(name) {
-    return profileForm.elements.namedItem(name);
+    return profileForm ? profileForm.elements.namedItem(name) : null;
   }
 
   function setProfileEnabled(enabled) {
+    if (!profileForm || !saveButton) return;
     Array.from(profileForm.elements).forEach(function (field) {
       if (field.name !== 'mobile' && field.type !== 'submit') field.disabled = !enabled;
     });
@@ -184,6 +185,7 @@
   }
 
   function renderCustomer(customer) {
+    if (profileForm) {
     const fields = ['first_name','last_name','father_name','birth_date','place_of_issue','identity_number','national_code','email','postal_address','postal_code','secondary_phone_1','secondary_phone_2'];
     fields.forEach(function (name) {
       const field = profileField(name);
@@ -193,7 +195,8 @@
     username.textContent = customer.full_name || customer.mobile || '';
     if (welcome) welcome.classList.remove('hidden');
     if (loginPanel) loginPanel.classList.add('hidden');
-    if (Number(customer.profile_schema_version) !== 1) {
+    }
+    if (profileForm && Number(customer.profile_schema_version) !== 1) {
       setProfileEnabled(false);
       setMessage(profileMessage, 'سرویس ذخیره اطلاعات هنوز روی محیط آزمایشی فعال نشده است؛ تا تکمیل اتصال، امکان ثبت تغییرات وجود ندارد.', true);
       return;
@@ -218,7 +221,7 @@
     }
   }
 
-  profileToggle.addEventListener('click', function () {
+  if (profileToggle && profileCard) profileToggle.addEventListener('click', function () {
     const expanded = profileCard.classList.toggle('is-expanded');
     profileToggle.setAttribute('aria-expanded', expanded ? 'true' : 'false');
   });
@@ -256,7 +259,7 @@
     }
   });
 
-  profileForm.addEventListener('submit', async function (event) {
+  if (profileForm) profileForm.addEventListener('submit', async function (event) {
     event.preventDefault();
     if (!token) {
       setMessage(profileMessage, 'ابتدا وارد حساب کاربری شوید.', true);
