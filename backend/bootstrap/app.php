@@ -3,6 +3,7 @@
 use App\Console\Commands\CleanupExpiredRecords;
 use App\Console\Commands\CreateStaffUser;
 use App\Http\Middleware\EnsureStaffRole;
+use App\Http\Middleware\EnsureCustomerUsername;
 use App\Http\Middleware\ResolveBusinessContext;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
