@@ -73,12 +73,15 @@ add_action('init', 'kargozar_platform_ensure_primary_pages', 20);
  */
 function kg_slider_default_slides() {
     $base = 'https://raw.githubusercontent.com/barakbabyco-lab/kargozar-website/main/mobile/assets/kargozar/';
+    $support = home_url('/?pagename=knowledge-media');
+    $companion = home_url('/?pagename=business-companion');
+    $services = home_url('/?pagename=services');
     return array(
-        array('image_id'=>0,'image_url'=>$base.'banner-01-support.webp','url'=>'#support','alt'=>'پشتیبانی کارگزار','new_tab'=>0),
-        array('image_id'=>0,'image_url'=>$base.'banner-02-business-solutions.webp','url'=>'#companion','alt'=>'راهکارهای کسب‌وکار','new_tab'=>0),
-        array('image_id'=>0,'image_url'=>$base.'banner-03-packages.webp','url'=>'#packages','alt'=>'خدمات و راهکارهای کارگزار','new_tab'=>0),
-        array('image_id'=>0,'image_url'=>$base.'banner-04-free-consultation.webp','url'=>'#support','alt'=>'مشاوره رایگان','new_tab'=>0),
-        array('image_id'=>0,'image_url'=>$base.'banner-05-services.webp','url'=>'#services','alt'=>'خدمات کارگزار','new_tab'=>0),
+        array('image_id'=>0,'image_url'=>$base.'banner-01-support.webp','url'=>$support,'alt'=>'پشتیبانی کارگزار','new_tab'=>0),
+        array('image_id'=>0,'image_url'=>$base.'banner-02-business-solutions.webp','url'=>$companion,'alt'=>'راهکارهای کسب‌وکار','new_tab'=>0),
+        array('image_id'=>0,'image_url'=>$base.'banner-03-packages.webp','url'=>$companion.'#packages','alt'=>'خدمات و راهکارهای کارگزار','new_tab'=>0),
+        array('image_id'=>0,'image_url'=>$base.'banner-04-free-consultation.webp','url'=>$support,'alt'=>'مشاوره رایگان','new_tab'=>0),
+        array('image_id'=>0,'image_url'=>$base.'banner-05-services.webp','url'=>$services,'alt'=>'خدمات کارگزار','new_tab'=>0),
     );
 }
 
@@ -242,8 +245,9 @@ function kg_slider_render_shared_banner() {
         $alt = isset($slide['alt']) ? $slide['alt'] : '';
         $url = isset($slide['url']) ? trim($slide['url']) : '';
         $target = !empty($slide['new_tab']) ? ' target="_blank" rel="noopener noreferrer"' : '';
+        $safe_href = preg_match('/^#[A-Za-z0-9_-]+$/', $url) ? $url : esc_url($url);
         echo '<div class="banner-slide'.($index===0?' active':'').'">';
-        if ($url) { echo '<a class="banner-slide-link" href="'.esc_url($url).'"'.$target.'>'; }
+        if ($url) { echo '<a class="banner-slide-link" href="'.esc_attr($safe_href).'"'.$target.'>'; }
         echo '<img src="'.esc_url($image_url).'" alt="'.esc_attr($alt).'" loading="'.($index===0?'eager':'lazy').'"'.($index===0?' fetchpriority="high"':'').'>';
         if ($url) { echo '</a>'; }
         echo '</div>';
