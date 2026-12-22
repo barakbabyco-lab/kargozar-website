@@ -378,7 +378,7 @@ $kg_internet_categories = array(
   'messaging' => array('title' => 'پیامک و اطلاع‌رسانی هوشمند', 'description' => 'ارسال پیام‌های تراکنشی و ارتباطی', 'items' => array('پنل پیامک تبلیغاتی و خدماتی', 'پیامک OTP و رمز یک‌بارمصرف', 'پیامک ثبت‌نام و ورود', 'پیامک وضعیت سفارش و پرداخت', 'پیامک یادآوری و سررسید', 'ارسال پیامک گروهی و زمان‌بندی‌شده', 'اتصال پیامک به سایت و اپلیکیشن', 'پیام‌رسانی خودکار و اعلان‌ها')),
   'seo' => array('title' => 'سئو و بهینه‌سازی وب‌سایت', 'description' => 'بهبود ساختار فنی و دیده‌شدن در جست‌وجو', 'items' => array('سئوی فنی', 'تحقیق کلمات کلیدی', 'بهینه‌سازی صفحات و محتوا', 'ساختار لینک‌سازی داخلی', 'سئوی محلی و کسب‌وکار', 'بهینه‌سازی سرعت و Core Web Vitals', 'رفع خطاهای ایندکس و سرچ کنسول', 'سئوی فروشگاه و صفحات محصول')),
   'marketing' => array('title' => 'بازاریابی و تبلیغات دیجیتال', 'description' => 'جذب مخاطب و افزایش فروش آنلاین', 'items' => array('برنامه‌ریزی بازاریابی دیجیتال', 'مدیریت شبکه‌های اجتماعی', 'طراحی و اجرای کمپین تبلیغاتی', 'تبلیغات کلیکی و نمایشی', 'بازاریابی محتوایی', 'ایمیل مارکتینگ و پیامک مارکتینگ', 'قیف فروش و بهینه‌سازی نرخ تبدیل', 'تحلیل عملکرد کمپین‌ها')),
-  'graphic' => array('title' => 'طراحی گرافیک و محتوای تبلیغاتی', 'description' => 'تولید اقلام بصری برند و تبلیغات', 'items' => array('طراحی لوگو و هویت بصری', 'طراحی بنر و پوستر', 'طراحی کاتالوگ و بروشور', 'طراحی پست و استوری شبکه‌های اجتماعی', 'طراحی بسته‌بندی و لیبل', 'طراحی رابط کاربری UI', 'طراحی قالب و اجزای گرافیکی')),
+  'graphic' => array('title' => 'طراحی گرافیک و محتوای تبلیغاتی', 'description' => 'طراحی هویت بصری، اقلام چاپی و محتوای تبلیغاتی', 'items' => array('طراحی رابط کاربری UI', 'طراحی بنر و پوستر', 'طراحی کاتالوگ و بروشور', 'طراحی پست و استوری شبکه‌های اجتماعی', 'طراحی بسته‌بندی و لیبل', 'طراحی قالب و اجزای گرافیکی'), 'subcategories' => array('branding' => array('title' => 'هویت بصری و برندینگ', 'description' => 'طراحی پایه‌های دیداری و یکپارچه برند', 'items' => array('طراحی لوگو و نشانه تجاری', 'طراحی لوگوتایپ و لوگوی نوشتاری', 'تدوین رنگ‌بندی و پالت رنگ سازمانی', 'انتخاب و تدوین تایپوگرافی سازمانی', 'طراحی راهنمای هویت بصری و کتابچه برند', 'طراحی پک کامل برندینگ')), 'stationery' => array('title' => 'ست اداری و اقلام سازمانی', 'description' => 'طراحی اقلام رسمی و مکاتبات سازمانی', 'items' => array('طراحی سربرگ اداری', 'طراحی کارت ویزیت', 'طراحی پاکت نامه در ابعاد مختلف', 'طراحی فاکتور و فرم‌های اداری', 'طراحی پوشه و فولدر سازمانی', 'طراحی مهر و اقلام هویتی', 'طراحی ست اداری کامل')), 'print' => array('title' => 'طراحی اقلام چاپی و تبلیغاتی', 'description' => 'آماده‌سازی طرح‌های چاپی و تبلیغاتی', 'items' => array('طراحی تراکت و فلایر', 'طراحی بروشور و کاتالوگ', 'طراحی پوستر و استند', 'طراحی بنر محیطی و نمایشگاهی', 'طراحی لیبل و بسته‌بندی محصول', 'آماده‌سازی فایل چاپ و خروجی استاندارد')), 'social' => array('title' => 'محتوای بصری و شبکه‌های اجتماعی', 'description' => 'طراحی قالب‌های منسجم برای انتشار دیجیتال', 'items' => array('طراحی پست شبکه‌های اجتماعی', 'طراحی استوری و کاور', 'طراحی کاور ویدیو و هایلایت', 'طراحی قالب ثابت محتوایی', 'طراحی بنر تبلیغات دیجیتال')), 'gifts' => array('title' => 'هدایای تبلیغاتی', 'description' => 'طراحی و آماده‌سازی اقلام هدیه با هویت برند', 'items' => array('طراحی سررسید و دفتر یادداشت تبلیغاتی', 'طراحی خودکار و نوشت‌افزار تبلیغاتی', 'طراحی لیوان و ماگ تبلیغاتی', 'طراحی ساک دستی و بگ تبلیغاتی', 'طراحی پوشاک و هدایای پوشیدنی تبلیغاتی', 'طراحی بسته و پک هدیه سازمانی', 'طراحی اقلام نمایشگاهی و هدایای مناسبتی')))),
   'video' => array('title' => 'تولید و تدوین محتوای ویدیویی', 'description' => 'ساخت محتوای ویدیویی معرفی و تبلیغات', 'items' => array('تیزر تبلیغاتی', 'ویدیوی معرفی محصول', 'ویدیوی معرفی شرکت و خدمات', 'موشن‌گرافیک و انیمیشن', 'تدوین و اصلاح ویدیو', 'زیرنویس و آماده‌سازی نسخه شبکه اجتماعی', 'فیلم‌برداری و عکاسی محصول')),
   'store' => array('title' => 'مدیریت و پشتیبانی فروشگاه اینترنتی', 'description' => 'خدمات اجرایی برای فروشگاه‌های راه‌اندازی‌شده', 'items' => array('ثبت و ورود محصولات و تنوع کالا', 'مدیریت دسته‌بندی و ویژگی محصولات', 'مدیریت سفارش‌ها و وضعیت ارسال', 'مدیریت موجودی و قیمت‌ها', 'تنظیم تخفیف و جشنواره فروش', 'اتصال پست، پیک و شرکت‌های حمل‌ونقل', 'پشتیبانی مشتریان و پیگیری سفارش', 'نگهداری فنی و رفع خطاهای فروشگاه', 'مدیریت مرجوعی و درخواست‌های مشتری', 'آموزش مدیریت فروشگاه')),
   'analytics' => array('title' => 'تحلیل داده و گزارش‌گیری تجاری', 'description' => 'تبدیل داده‌های فروش و مشتری به گزارش مدیریتی', 'items' => array('داشبورد مدیریتی و KPI', 'تحلیل فروش و سودآوری', 'تحلیل رفتار مشتری', 'تحلیل قیف خرید و نرخ تبدیل', 'گزارش موجودی و عملکرد محصولات', 'اتصال منابع داده و یکپارچه‌سازی', 'گزارش‌های دوره‌ای و سفارشی')),
@@ -386,17 +386,36 @@ $kg_internet_categories = array(
 );
 $kg_internet_category = isset($_GET['kg_category']) && is_string($_GET['kg_category']) ? sanitize_key(wp_unslash($_GET['kg_category'])) : '';
 $kg_internet_selected = isset($kg_internet_categories[$kg_internet_category]) ? $kg_internet_categories[$kg_internet_category] : null;
+$kg_internet_subcategory = isset($_GET['kg_subcategory']) && is_string($_GET['kg_subcategory']) ? sanitize_key(wp_unslash($_GET['kg_subcategory'])) : '';
+$kg_internet_nested = ($kg_internet_category === 'graphic' && $kg_internet_selected && isset($kg_internet_selected['subcategories'][$kg_internet_subcategory])) ? $kg_internet_selected['subcategories'][$kg_internet_subcategory] : null;
 ?>
 <section class="kg-reference-service-blank kg-service-catalog-page kg-internet-commercial-page" aria-labelledby="kg-service-page-title">
  <a class="kg-internet-back" href="/?pagename=internet-commercial" <?php echo $kg_internet_selected ? '' : 'hidden'; ?>>‹ بازگشت به دسته‌بندی‌ها</a>
- <h1 id="kg-service-page-title"><?php echo $kg_internet_selected ? esc_html($kg_internet_selected['title']) : 'خدمات اینترنتی و تجاری'; ?></h1>
+ <h1 id="kg-service-page-title"><?php echo $kg_internet_nested ? esc_html($kg_internet_nested['title']) : ($kg_internet_selected ? esc_html($kg_internet_selected['title']) : 'خدمات اینترنتی و تجاری'); ?></h1>
  <?php if ($kg_internet_selected) : ?>
+ <?php if ($kg_internet_nested) : ?>
+ <a class="kg-internet-back" href="/?pagename=internet-commercial&amp;kg_category=graphic">‹ بازگشت به طراحی گرافیک و محتوای تبلیغاتی</a>
+ <p class="kg-internet-description"><?php echo esc_html($kg_internet_nested['description']); ?></p>
+ <div class="kg-service-catalog-grid" aria-label="<?php echo esc_attr($kg_internet_nested['title']); ?>">
+ <?php foreach ($kg_internet_nested['items'] as $kg_item) : ?><div class="kg-service-catalog-card kg-internet-leaf-card"><strong><?php echo esc_html($kg_item); ?></strong></div><?php endforeach; ?>
+ </div>
+ <?php elseif (!empty($kg_internet_selected['subcategories'])) : ?>
+ <p class="kg-internet-description"><?php echo esc_html($kg_internet_selected['description']); ?></p>
+ <div class="kg-service-catalog-grid" aria-label="زیرشاخه‌های طراحی گرافیک">
+ <?php foreach ($kg_internet_selected['subcategories'] as $kg_sub_key => $kg_sub) : ?>
+ <a class="kg-service-catalog-card" href="/?pagename=internet-commercial&amp;kg_category=graphic&amp;kg_subcategory=<?php echo esc_attr($kg_sub_key); ?>"><strong><?php echo esc_html($kg_sub['title']); ?></strong><small><?php echo esc_html($kg_sub['description']); ?></small></a>
+ <?php endforeach; ?>
+ </div>
+ <h2 class="kg-internet-shared-title">سایر خدمات گرافیکی</h2>
+ <div class="kg-service-catalog-grid"><?php foreach ($kg_internet_selected['items'] as $kg_item) : ?><div class="kg-service-catalog-card kg-internet-leaf-card"><strong><?php echo esc_html($kg_item); ?></strong></div><?php endforeach; ?></div>
+ <?php else : ?>
  <p class="kg-internet-description"><?php echo esc_html($kg_internet_selected['description']); ?></p>
  <div class="kg-service-catalog-grid" aria-label="<?php echo esc_attr($kg_internet_selected['title']); ?>">
  <?php foreach ($kg_internet_selected['items'] as $kg_item) : ?>
   <div class="kg-service-catalog-card kg-internet-leaf-card"><strong><?php echo esc_html($kg_item); ?></strong></div>
  <?php endforeach; ?>
  </div>
+ <?php endif; ?>
  <?php if (in_array($kg_internet_category, array('website','app'), true)) : ?>
  <h2 class="kg-internet-shared-title">امکانات و خدمات قابل اتصال</h2>
  <div class="kg-service-catalog-grid">
