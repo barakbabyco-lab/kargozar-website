@@ -328,18 +328,38 @@ $kg_is_service_blank_page = isset($kg_service_blank_pages[$kg_slug]);
  <div id="kgPermitSearchResults" class="kg-permit-search-results"></div>
 </section>
 <?php elseif (in_array($kg_slug, array('brand-ip','company-registration'), true)) : ?>
-<section class="kg-reference-service-blank kg-service-explorer-page" aria-labelledby="kg-service-page-title" data-kg-explorer="<?php echo esc_attr($kg_slug); ?>">
+<section class="kg-reference-service-blank kg-service-catalog-page" aria-labelledby="kg-service-page-title" data-kg-catalog="<?php echo esc_attr($kg_slug); ?>">
  <h1 id="kg-service-page-title"><?php echo $kg_slug === 'brand-ip' ? 'ثبت برند و مالکیت فکری' : 'ثبت شرکت'; ?></h1>
- <div class="kg-service-explorer" id="kgServiceExplorer" aria-live="polite">
-  <div class="kg-explorer-breadcrumb" id="kgExplorerBreadcrumb"></div>
-  <h2 class="kg-explorer-stage-title" id="kgExplorerStageTitle"></h2>
-  <div class="kg-explorer-options" id="kgExplorerOptions"></div>
-  <div class="kg-explorer-selection" id="kgExplorerSelection" hidden></div>
-  <div class="kg-explorer-footer">
-   <button type="button" id="kgExplorerBack" disabled>مرحله قبل</button>
-   <button type="button" id="kgExplorerReset">شروع مجدد</button>
-  </div>
+ <?php if ($kg_slug === 'company-registration') : ?>
+ <div class="kg-service-catalog-grid" aria-label="خدمات ثبت شرکت">
+  <button type="button" class="kg-service-catalog-card"><strong>ثبت شرکت با مسئولیت محدود</strong><small>تأسیس شرکت با مسئولیت محدود</small></button>
+  <button type="button" class="kg-service-catalog-card"><strong>ثبت شرکت سهامی خاص</strong><small>تأسیس شرکت سهامی خاص</small></button>
+  <button type="button" class="kg-service-catalog-card"><strong>ثبت شرکت سهامی عام</strong><small>تأسیس شرکت سهامی عام</small></button>
+  <button type="button" class="kg-service-catalog-card"><strong>ثبت شرکت تضامنی</strong><small>تأسیس شرکت تضامنی</small></button>
+  <button type="button" class="kg-service-catalog-card"><strong>ثبت شرکت نسبی</strong><small>تأسیس شرکت نسبی</small></button>
+  <button type="button" class="kg-service-catalog-card"><strong>ثبت شرکت مختلط</strong><small>سهامی یا غیرسهامی</small></button>
+  <button type="button" class="kg-service-catalog-card"><strong>ثبت شرکت تعاونی</strong><small>تأسیس شرکت تعاونی</small></button>
+  <button type="button" class="kg-service-catalog-card"><strong>ثبت مؤسسه غیرتجاری</strong><small>انتفاعی یا غیرانتفاعی</small></button>
+  <button type="button" class="kg-service-catalog-card"><strong>ثبت تغییرات شرکت</strong><small>تغییر نام، موضوع، نشانی، سرمایه، مدیران، شرکا و اساسنامه</small></button>
+  <button type="button" class="kg-service-catalog-card"><strong>انحلال شرکت</strong><small>انحلال و ثبت صورت‌جلسات مربوط</small></button>
+  <button type="button" class="kg-service-catalog-card"><strong>ثبت شعبه یا نمایندگی شرکت خارجی</strong><small>ثبت شعبه و نمایندگی در ایران</small></button>
  </div>
+ <?php else : ?>
+ <div class="kg-service-catalog-grid" aria-label="خدمات ثبت برند و مالکیت فکری">
+  <button type="button" class="kg-service-catalog-card"><strong>ثبت نام و علامت تجاری فارسی</strong><small>ثبت علامت نوشتاری فارسی</small></button>
+  <button type="button" class="kg-service-catalog-card"><strong>ثبت نام و علامت تجاری لاتین</strong><small>ثبت علامت نوشتاری لاتین</small></button>
+  <button type="button" class="kg-service-catalog-card"><strong>ثبت لوگو و علامت تصویری</strong><small>ثبت نشان و نماد تصویری</small></button>
+  <button type="button" class="kg-service-catalog-card"><strong>ثبت علامت ترکیبی</strong><small>ترکیب نوشته و تصویر؛ فارسی، لاتین یا هر دو</small></button>
+  <button type="button" class="kg-service-catalog-card"><strong>تمدید علامت تجاری</strong><small>تمدید اعتبار علامت ثبت‌شده</small></button>
+  <button type="button" class="kg-service-catalog-card"><strong>انتقال مالکیت علامت تجاری</strong><small>انتقال تمام یا بخشی از حقوق مالکیت</small></button>
+  <button type="button" class="kg-service-catalog-card"><strong>اصلاح و ثبت تغییرات علامت</strong><small>اصلاح مشخصات و تغییرات پرونده</small></button>
+  <button type="button" class="kg-service-catalog-card"><strong>اعتراض و پیگیری پرونده علامت</strong><small>اعتراض، پاسخ به اخطار و پیگیری</small></button>
+  <button type="button" class="kg-service-catalog-card"><strong>ثبت اختراع</strong><small>ثبت و پیگیری اظهارنامه اختراع</small></button>
+  <button type="button" class="kg-service-catalog-card"><strong>ثبت طرح صنعتی</strong><small>ثبت شکل و ظاهر جدید محصول</small></button>
+  <button type="button" class="kg-service-catalog-card"><strong>حقوق مؤلف و آثار ادبی و هنری</strong><small>ثبت و پیگیری حقوق آثار و پدیدآورندگان</small></button>
+ </div>
+ <?php endif; ?>
+ <div class="kg-service-catalog-status" role="status" aria-live="polite">خدمت موردنظر را انتخاب کنید.</div>
 </section>
 <?php elseif ($kg_slug === 'documents-certifications') : ?>
 <section class="kg-reference-service-blank kg-doc-cert-page" aria-labelledby="kg-service-page-title">
