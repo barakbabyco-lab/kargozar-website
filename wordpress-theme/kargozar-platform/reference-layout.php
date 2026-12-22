@@ -100,7 +100,7 @@ $kg_sections = array(
   </div>
  </section>',
   'knowledge-media' => '<section class="page active" id="page-support">
-  <div class="page-intro"><div><div class="eyebrow">پاسخ‌گویی و راهنمایی</div><h1>تماس و پشتیبانی</h1><p>برای دریافت راهنمایی درباره خدمات، سفارش‌ها و محصولات کارگزار با ما در ارتباط باشید.</p></div></div>
+  <div class="page-intro"><div><div class="eyebrow">پاسخ‌گویی و راهنمایی</div><h1>دانش و رسانه</h1><p>برای دریافت راهنمایی درباره خدمات، سفارش‌ها و محصولات کارگزار با ما در ارتباط باشید.</p></div></div>
   <div class="contact-grid">
    <div class="panel"><h2>راه‌های ارتباطی</h2><p>برای پیگیری سریع‌تر، موضوع درخواست خود را در گفت‌وگوی آنلاین بنویسید.</p>
     <a class="contact-link" href="tel:09360952800"><span class="contact-icon">☎</span><span><strong>تماس تلفنی</strong><small>۰۹۳۶۰۹۵۲۸۰۰</small></span></a>
