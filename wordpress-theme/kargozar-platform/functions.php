@@ -496,7 +496,7 @@ add_action('rest_api_init', 'kg_permit_catalog_install', 1);
 function kg_permit_normalize_query($value) {
     $value = (string) $value;
     $value = str_replace(array('ي','ى','ك','ۀ','ة','ؤ','إ','أ'), array('ی','ی','ک','ه','ه','و','ا','ا'), $value);
-    $value = str_replace(array("\\u{200c}", "\\u{200f}", "\\u{200e}", "\\u{0640}"), ' ', $value);
+    $value = str_replace(array("‌", "‏", "‎", "ـ"), ' ', $value);
     $value = preg_replace('/[\\x{200B}-\\x{200F}\\x{FEFF}]/u', ' ', $value);
     $value = preg_replace('/[\\s\\p{P}]+/u', ' ', $value);
     return trim(mb_strtolower($value, 'UTF-8'));
