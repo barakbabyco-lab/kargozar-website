@@ -705,3 +705,46 @@ body:has(.kg-reference-page-documents) .kg-site-footer,body:has(.kg-reference-pa
  .kg-document-upload svg{width:17px!important;height:17px!important}
  .kg-document-guidance,.kg-document-card small{font-size:7px!important;line-height:1.4!important}
 }
+
+
+/* Document-specific preview proportions and neutral upload controls */
+body:has(.kg-reference-page-documents) .kg-document-preview{
+ height:auto!important;
+ min-height:0!important;
+ width:100%!important;
+ aspect-ratio:1.586 / 1!important;
+ flex:0 0 auto!important;
+}
+body:has(.kg-reference-page-documents) .kg-document-card[data-doc-type="national_id_front"] .kg-document-preview,
+body:has(.kg-reference-page-documents) .kg-document-card[data-doc-type="national_id_back"] .kg-document-preview{
+ aspect-ratio:1.586 / 1!important;
+}
+body:has(.kg-reference-page-documents) .kg-document-card[data-doc-type="birth_certificate"] .kg-document-preview{
+ aspect-ratio:1 / 1.414!important;
+}
+body:has(.kg-reference-page-documents) .kg-document-card[data-doc-type="national_id_receipt"] .kg-document-preview{
+ aspect-ratio:2.6 / 1!important;
+}
+body:has(.kg-reference-page-documents) .kg-document-card[data-doc-type="ownership"] .kg-document-preview,
+body:has(.kg-reference-page-documents) .kg-document-card[data-doc-type^="other_"] .kg-document-preview{
+ aspect-ratio:1 / 1.414!important;
+}
+body:has(.kg-reference-page-documents) .kg-document-preview img{
+ width:100%!important;height:100%!important;object-fit:contain!important;
+}
+body:has(.kg-reference-page-documents) .kg-document-upload{
+ background:#fff!important;color:#171717!important;
+ border:1px solid #222!important;border-radius:7px!important;
+ box-shadow:none!important;
+}
+body:has(.kg-reference-page-documents) .kg-document-upload:hover{
+ background:#f3f3f3!important;color:#111!important;
+}
+body:has(.kg-reference-page-documents) .kg-document-upload svg{
+ stroke:currentColor!important;
+}
+@media(max-width:600px){
+ body:has(.kg-reference-page-documents) .kg-document-preview{
+  height:auto!important;min-height:0!important;
+ }
+}
