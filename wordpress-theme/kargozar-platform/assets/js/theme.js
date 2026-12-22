@@ -140,6 +140,10 @@
   const welcome = document.getElementById('accountWelcome');
   const accountHeading = document.getElementById('accountHeading');
   const profileCard = document.getElementById('accountUserInfo');
+  const nameSetupPanel = document.getElementById('nameSetupPanel');
+  const usernameInput = document.getElementById('customerUsername');
+  const usernameButton = document.getElementById('usernameSubmit');
+  const usernameMessage = document.getElementById('usernameSetupMessage');
   const profileToggle = document.getElementById('accountUserInfoToggle');
   const profileForm = document.getElementById('kgCustomerProfileForm');
   const profileMessage = document.getElementById('kgProfileMessage');
@@ -222,11 +226,20 @@
   }
 
   function renderCustomer(customer) {
-    if (sections) sections.classList.remove('hidden');
     const username = String(customer.username || '').trim();
-    if (accountHeading) accountHeading.textContent = username ? username + ' (برنزی)' : 'حساب کاربری من';
-    if (welcome) welcome.classList.toggle('hidden', !username);
     if (loginPanel) loginPanel.classList.add('hidden');
+    if (!username) {
+      if (sections) sections.classList.add('hidden');
+      if (welcome) welcome.classList.add('hidden');
+      if (nameSetupPanel) nameSetupPanel.classList.remove('hidden');
+      if (accountHeading) accountHeading.textContent = 'تعیین نام کاربری';
+      if (usernameInput) usernameInput.focus();
+      return;
+    }
+    if (nameSetupPanel) nameSetupPanel.classList.add('hidden');
+    if (sections) sections.classList.remove('hidden');
+    if (accountHeading) accountHeading.textContent = username;
+    if (welcome) welcome.classList.remove('hidden');
     if (profileForm) {
     const fields = ['first_name','last_name','father_name','birth_date','place_of_issue','identity_number','national_code','email','postal_address','postal_code','secondary_phone_1','secondary_phone_2'];
     fields.forEach(function (name) {
@@ -301,6 +314,28 @@
     }
   });
 
+  if (usernameButton) usernameButton.addEventListener('click', async function () {
+    const username = String(usernameInput ? usernameInput.value : '').trim();
+    if (!/^[\\p{L}\\p{N}][\\p{L}\\p{N}_.-]{2,29}$/u.test(username)) {
+      setMessage(usernameMessage, 'نام کاربری باید ۳ تا ۳۰ نویسه و شامل حروف یا اعداد باشد؛ نقطه، خط تیره و زیرخط نیز مجاز است.', true);
+      if (usernameInput) usernameInput.focus();
+      return;
+    }
+    usernameButton.disabled = true;
+    setMessage(usernameMessage, 'در حال ثبت نام کاربری…', false);
+    try {
+      await request('/me/username', { method: 'POST', body: JSON.stringify({ username: username }) });
+      setMessage(usernameMessage, 'نام کاربری ثبت شد.', false);
+      await loadProfile();
+    } catch (error) {
+      const fields = error.data && error.data.error && error.data.error.fields;
+      const firstFieldError = fields ? Object.values(fields).flat()[0] : '';
+      setMessage(usernameMessage, firstFieldError || error.message, true);
+    } finally {
+      usernameButton.disabled = false;
+    }
+  });
+
   if (profileForm) profileForm.addEventListener('submit', async function (event) {
     event.preventDefault();
     if (!token) {
@@ -345,6 +380,7 @@
   setProfileEnabled(false);
   if (sections) sections.classList.add('hidden');
   if (!token && loginPanel) loginPanel.classList.remove('hidden');
+  if (nameSetupPanel) nameSetupPanel.classList.add('hidden');
   if (token) loadProfile();
 })();
 
