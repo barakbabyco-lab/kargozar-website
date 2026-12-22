@@ -97,7 +97,7 @@ Route::prefix('v1')->group(function (): void {
                 ->middleware('staff.manager:admin,supervisor');
         });
 
-    Route::middleware('auth:sanctum')->group(function (): void {
+    Route::middleware(['auth:sanctum', 'customer.username'])->group(function (): void {
         Route::get('businesses', [BusinessWorkspaceController::class, 'index']);
         Route::post('businesses', [BusinessWorkspaceController::class, 'store']);
         Route::get('businesses/{business}', [BusinessWorkspaceController::class, 'show'])
@@ -281,6 +281,7 @@ Route::prefix('v1')->group(function (): void {
 
         Route::post('auth/logout', LogoutController::class);
         Route::get('me', [CustomerAccountController::class, 'show']);
+        Route::post('me/username', [CustomerAccountController::class, 'updateUsername']);
         Route::patch('me/profile', [CustomerAccountController::class, 'update']);
         Route::get('me/documents', [CustomerAccountController::class, 'documents']);
         Route::post('me/documents', [CustomerAccountController::class, 'uploadDocument'])->middleware('throttle:20,1');
