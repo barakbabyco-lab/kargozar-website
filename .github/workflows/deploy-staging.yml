@@ -232,6 +232,12 @@ jobs:
           # before generating Laravel cache files so PHP-FPM (www-data) can read
           # bootstrap/cache/config.php while the .env itself stays restrictive.
           umask 022
+          # Allow the staging WordPress origin to call the staging customer API.
+          if grep -q '^CORS_ALLOWED_ORIGINS=' "$deploy_root/shared/.env"; then
+            sed -i 's#^CORS_ALLOWED_ORIGINS=.*#CORS_ALLOWED_ORIGINS=https://staging.kargozarr.ir#' "$deploy_root/shared/.env"
+          else
+            printf '\nCORS_ALLOWED_ORIGINS=https://staging.kargozarr.ir\n' >> "$deploy_root/shared/.env"
+          fi
           php artisan config:clear
           php artisan view:clear
           test -d "$deploy_root/shared/storage/framework/views"
