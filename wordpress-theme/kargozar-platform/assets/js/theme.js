@@ -404,7 +404,8 @@
       section.className = 'kg-permit-result-group';
       section.innerHTML = '<h2>' + labels[key] + '</h2><div class="kg-permit-result-grid">' +
         items.map(function (item) {
-          return '<button type="button" class="kg-permit-result-card" data-permit-id="' + escapeHtml(item.id) + '" data-permit-title="' + escapeHtml(item.title) + '"><span>' + escapeHtml(item.title) + '</span></button>';
+          const details = [item.activity_type, item.issuing_authority].filter(Boolean).join(' · ');
+          return '<button type="button" class="kg-permit-result-card" data-permit-id="' + escapeHtml(item.id) + '" data-permit-title="' + escapeHtml(item.title) + '"><span class="kg-permit-result-title">' + escapeHtml(item.title) + '</span>' + (details ? '<small class="kg-permit-result-meta">' + escapeHtml(details) + '</small>' : '') + '</button>';
         }).join('') + '</div>';
       results.appendChild(section);
     });
