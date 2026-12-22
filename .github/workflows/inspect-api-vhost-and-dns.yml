@@ -1,0 +1,56 @@
+name: Inspect API vhost target and DNS record
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/inspect-api-vhost-and-dns.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Inspect deployed Laravel public entrypoint and cPanel DNS zone
+        shell: bash
+        env:
+          CPANEL_HOST: wphost2.unitedhost.org
+          CPANEL_USERNAME: onnusrbl
+          CPANEL_API_TOKEN: ${{ secrets.CPANEL_API_TOKEN1 }}
+        run: |
+          set -euo pipefail
+          base="https://${CPANEL_HOST}:2083"
+          uapi="${base}/execute"
+          api2="${base}/json-api/cpanel"
+          auth="Authorization: cpanel ${CPANEL_USERNAME}:${CPANEL_API_TOKEN}"
+          app="/home/${CPANEL_USERNAME}/apps/kargozar-api-new/public/app"
+          curl --fail --silent --show-error --get --header "$auth" "${uapi}/Fileman/get_file_content" \
+            --data-urlencode "dir=${app}/public" --data-urlencode "file=index.php" --data-urlencode "to_charset=utf-8" > "$RUNNER_TEMP/index.json"
+          python3 - "$RUNNER_TEMP/index.json" <<'PY'
+          import json,sys
+          obj=json.load(open(sys.argv[1]))
+          if obj.get("status") != 1: raise SystemExit("Laravel public/index.php unavailable.")
+          print("=== DEPLOYED LARAVEL PUBLIC INDEX ===")
+          print((obj.get("data") or {}).get("content","")[:5000])
+          PY
+          curl --fail --silent --show-error --get --header "$auth" "${api2}" \
+            --data-urlencode "cpanel_jsonapi_apiversion=2" \
+            --data-urlencode "cpanel_jsonapi_module=ZoneEdit" \
+            --data-urlencode "cpanel_jsonapi_func=fetchzone_records" \
+            --data-urlencode "domain=barakmod.ir" > "$RUNNER_TEMP/zone.json"
+          python3 - "$RUNNER_TEMP/zone.json" <<'PY'
+          import json,sys
+          obj=json.load(open(sys.argv[1])).get("cpanelresult",{})
+          print("=== DNS ZONE RECORDS FOR API HOST ===")
+          print("event:",obj.get("event"))
+          data=obj.get("data",[])
+          if isinstance(data,dict): data=data.get("records",[]) or data.get("record",[])
+          for x in data if isinstance(data,list) else []:
+              if not isinstance(x,dict): continue
+              name=str(x.get("name",x.get("dname","")))
+              if "api.barakmod.ir" in name:
+                  print({k:x.get(k) for k in ["name","type","address","record","ttl","class","line"] if k in x})
+          PY
