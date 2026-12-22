@@ -335,7 +335,7 @@ body.page-id-account{background:#fff}
 .account-sections{display:grid;gap:15px;margin-top:15px}.account-section{min-width:0}.document-upload{display:grid;gap:10px;padding:12px;border:1px dashed #d9d3e2;border-radius:12px;margin-bottom:12px}.document-upload input{max-width:100%;font-size:11px}.verification-list{display:grid;gap:10px}.verification-item{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px;border:1px solid var(--line);border-radius:10px;font-size:12px}.verification-status{font-size:11px;color:#76558b;background:#f7f1fa;padding:5px 9px;border-radius:20px;white-space:nowrap}@media(max-width:700px){.account-grid{grid-template-columns:1fr}.verification-item{align-items:flex-start;flex-direction:column}.account-sections{margin-top:12px}}
 /* Animated brand strip below the hero banner */
 .brand-marquee{height:56px;min-height:56px;width:100%;margin:12px 0 0;border-radius:12px;overflow:hidden;display:flex;align-items:center;background:linear-gradient(100deg,#e4f8e9,#d4f2dc 50%,#e9faed);border:1px solid #c5e8ce;position:relative}
-.brand-marquee-track{display:flex;align-items:center;gap:42px;width:max-content;white-space:nowrap;animation:brand-marquee-scroll 23s linear infinite;padding:0 24px}
+.brand-marquee-track{display:flex;align-items:center;gap:42px;width:max-content;white-space:nowrap;animation:brand-marquee-scroll var(--kg-marquee-duration,23s) linear infinite;padding:0 24px}
 .brand-marquee-unit{display:flex;align-items:center;gap:13px;flex:none;color:#245b35;font-weight:800;font-size:14px;letter-spacing:-.2px}
 .brand-marquee-logo{width:48px;height:40px;object-fit:contain;animation:brand-logo-float 3.6s ease-in-out infinite}
 .brand-marquee-unit:nth-child(2n) .brand-marquee-logo{animation-name:brand-logo-float-reverse;animation-delay:-1.8s}
@@ -346,7 +346,7 @@ body.page-id-account{background:#fff}
 @keyframes brand-logo-float-reverse{0%,100%{transform:translate(9px,2px) rotate(5deg) scale(.96);opacity:.78}50%{transform:translate(-9px,-3px) rotate(-5deg) scale(1.05);opacity:1}}
 @keyframes brand-slogan-glow{0%,100%{opacity:.68;transform:translate(13px,3px)}50%{opacity:1;transform:translate(-13px,-2px)}}
 @keyframes brand-slogan-glow-reverse{0%,100%{opacity:.68;transform:translate(-13px,3px)}50%{opacity:1;transform:translate(13px,-2px)}}
-@media(max-width:600px){.brand-marquee{height:52px;min-height:52px;margin-top:9px;border-radius:10px}.brand-marquee-track{gap:26px;animation-duration:19s;padding:0 16px}.brand-marquee-unit{font-size:12px;gap:9px}.brand-marquee-logo{width:42px;height:35px}}
+@media(max-width:600px){.brand-marquee{height:52px;min-height:52px;margin-top:9px;border-radius:10px}.brand-marquee-track{gap:26px;padding:0 16px}.brand-marquee-unit{font-size:12px;gap:9px}.brand-marquee-logo{width:42px;height:35px}}
 @media(prefers-reduced-motion:reduce){.brand-marquee-track,.brand-marquee-logo,.brand-marquee-slogan{animation:none!important}.brand-marquee-track{width:100%;justify-content:center;flex-wrap:wrap;white-space:normal;gap:12px}.brand-marquee-unit:nth-child(n+3){display:none}}
 
 
