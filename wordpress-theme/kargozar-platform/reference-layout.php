@@ -269,7 +269,9 @@ $kg_sections = array(
    </div>
   </div>
  </section>';
-  $kg_sections['customer-info'] = '<section class="kg-profile-page" id="page-customer-info">
+  $kg_sections['trade-license'] = '<section class="page active kg-trade-license-page" id="page-trade-license" aria-label="جواز کسب‌وکار صنفی"></section>';
+
+$kg_sections['customer-info'] = '<section class="kg-profile-page" id="page-customer-info">
   <div class="kg-profile-page-heading">
    <div class="kg-customer-identity" id="kgCustomerIdentity"><strong id="kgCustomerGreeting">نام کاربری عزیز:</strong></div>
    <p>اطلاعات هویتی و تماس خود را در این بخش تکمیل و به‌روزرسانی کنید. اطلاعات ثبت‌شده در حساب مرکزی شما نگهداری می‌شود و در بخش‌های مختلف سامانه کارگزار، از جمله قراردادها و خدمات، قابل استفاده خواهد بود.</p>
@@ -301,7 +303,7 @@ if (!isset($kg_sections[$kg_slug])) { $kg_slug = 'services'; }
  <a class="brand" href="<?php echo esc_url(home_url('/?pagename=services#services')); ?>" aria-label="صفحه اصلی کارگزار"><img class="brand-mark" src="https://raw.githubusercontent.com/barakbabyco-lab/kargozar-website/main/backend/public/kargozar-logo-transparent.svg" alt="لوگوی کارگزار"></a>
  <span class="header-brand-tagline">همراه مطمئن کسب‌وکار</span>
 </header>
-<?php if ($kg_slug === 'documents' || $kg_slug === 'customer-info') : ?>
+<?php if ($kg_slug === 'documents' || $kg_slug === 'customer-info' || $kg_slug === 'trade-license') : ?>
 <header class="kg-documents-topbar"><a href="<?php echo esc_url(home_url('/?pagename=account')); ?>" class="kg-documents-back">‹ <span>بازگشت</span></a><h1><?php echo $kg_slug === 'documents' ? 'مدارک و مستندات' : 'اطلاعات کاربری'; ?></h1><span class="kg-documents-topbar-spacer"></span></header>
 <?php else : ?>
 <?php kg_slider_render_shared_banner(); ?>
