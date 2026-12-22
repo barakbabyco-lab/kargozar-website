@@ -9,15 +9,7 @@ $kg_sections = array(
   'services' => '<section class="page active" id="page-services"><span id="services"></span>
   <div class="page-intro kg-services-page-heading"><h1>خدمات</h1></div>
   <div class="icon-list" id="serviceCards">
-   <div class="kg-service-group" data-service-group="business-permits">
-    <div class="icon-row"><button class="icon-main" type="button" aria-expanded="false" aria-controls="businessPermitSubcards"><span class="simple-ico" aria-hidden="true">▣</span><span class="copy"><strong>مجوزهای کسب‌وکار</strong><small>جواز کسب، مجوزهای صنفی و کارت بازرگانی</small></span></button><button class="icon-expand" type="button" aria-label="نمایش زیرشاخه‌های مجوزهای کسب‌وکار" aria-expanded="false" aria-controls="businessPermitSubcards">‹</button></div>
-    <div class="kg-service-subcards" id="businessPermitSubcards" hidden>
-     <button class="kg-service-subcard" type="button" data-service-subcategory="trade-license" aria-pressed="false"><span class="kg-subcard-number">۰۱</span><span>جواز کسب‌وکار صنفی</span></button>
-     <button class="kg-service-subcard" type="button" data-service-subcategory="home-business-license" aria-pressed="false"><span class="kg-subcard-number">۰۲</span><span>جواز کسب‌وکار خانگی</span></button>
-     <button class="kg-service-subcard" type="button" data-service-subcategory="commercial-card" aria-pressed="false"><span class="kg-subcard-number">۰۳</span><span>کارت بازرگانی</span></button>
-     <button class="kg-service-subcard" type="button" data-service-subcategory="establishment-license" aria-pressed="false"><span class="kg-subcard-number">۰۴</span><span>جوازهای تأسیس</span></button>
-    </div>
-   </div>
+   <div class="icon-row kg-service-entry" data-service-entry="business-permits"><button class="icon-main" type="button" data-service-open="business-permits"><span class="simple-ico" aria-hidden="true">▣</span><span class="copy"><strong>مجوزهای کسب‌وکار</strong><small>جوازهای صنفی، خانگی، کارت بازرگانی و تأسیس</small></span></button><button class="icon-expand" type="button" aria-label="ورود به مجوزهای کسب‌وکار" data-service-open="business-permits">‹</button></div>
    <div class="icon-row"><button class="icon-main" type="button"><span class="simple-ico" aria-hidden="true">✓</span><span class="copy"><strong>ثبت برند و مالکیت فکری</strong><small>ثبت علامت تجاری، طرح صنعتی و اختراع</small></span></button><button class="icon-expand" type="button" aria-label="نمایش زیرشاخه‌های ثبت برند و مالکیت فکری">‹</button></div>
    <div class="icon-row"><button class="icon-main" type="button"><span class="simple-ico" aria-hidden="true">▤</span><span class="copy"><strong>ثبت شرکت</strong><small>تأسیس، تغییرات، شعبه و امور ثبتی</small></span></button><button class="icon-expand" type="button" aria-label="نمایش زیرشاخه‌های ثبت شرکت">‹</button></div>
    <div class="icon-row"><button class="icon-main" type="button"><span class="simple-ico" aria-hidden="true">▧</span><span class="copy"><strong>مدارک و تأییدیه‌ها</strong><small>بهداشت، استاندارد و تأییدیه‌های تخصصی</small></span></button><button class="icon-expand" type="button" aria-label="نمایش زیرشاخه‌های مدارک و تأییدیه‌ها">‹</button></div>
@@ -29,6 +21,12 @@ $kg_sections = array(
    <div class="icon-row"><button class="icon-main" type="button"><span class="simple-ico" aria-hidden="true">✧</span><span class="copy"><strong>سایر خدمات تخصصی</strong><small>مشاوره، طرح توجیهی و خدمات تخصصی</small></span></button><button class="icon-expand" type="button" aria-label="نمایش زیرشاخه‌های سایر خدمات تخصصی">‹</button></div>
   </div>
  </section>',
+  'business-permits' => '<section class="page active kg-service-explorer" id="page-business-permits" data-service-explorer="business-permits" aria-label="مجوزهای کسب‌وکار">
+   <div class="kg-explorer-heading"><p>انتخاب مسیر دریافت مجوز</p><h2>نوع مجوز موردنیاز را انتخاب کنید</h2><span>با انتخاب هر گزینه، مرحله بعد در همین صفحه نمایش داده می‌شود.</span></div>
+   <nav class="kg-explorer-breadcrumb" id="kgExplorerBreadcrumb" aria-label="مسیر انتخاب" hidden></nav>
+   <div class="kg-explorer-stage" id="kgExplorerStage" aria-live="polite"></div>
+   <div class="kg-explorer-footer"><button type="button" id="kgExplorerBack" disabled>مرحله قبل</button><button type="button" id="kgExplorerReset" hidden>شروع مجدد</button></div>
+  </section>',
   'business-companion' => '<section class="page active" id="page-companion">
   <div class="page-intro"><div><div class="eyebrow">راهکارهای رشد و مدیریت</div><h1>همراه کسب‌وکار</h1><p>ابزارها و راهکارهایی که در مسیر راه‌اندازی، مدیریت و توسعه کسب‌وکار کنار شما هستند.</p></div><span class="intro-note">همراه مسیر رشد شما</span></div>
   <div class="icon-list" id="companionCards">
@@ -306,8 +304,8 @@ if (!isset($kg_sections[$kg_slug])) { $kg_slug = 'services'; }
  <a class="brand" href="<?php echo esc_url(home_url('/?pagename=services#services')); ?>" aria-label="صفحه اصلی کارگزار"><img class="brand-mark" src="https://raw.githubusercontent.com/barakbabyco-lab/kargozar-website/main/backend/public/kargozar-logo-transparent.svg" alt="لوگوی کارگزار"></a>
  <span class="header-brand-tagline">همراه مطمئن کسب‌وکار</span>
 </header>
-<?php if (in_array($kg_slug, array('documents','customer-info','trade-license','home-business-license','commercial-card','establishment-license'), true)) : ?>
-<header class="kg-documents-topbar"><a href="<?php echo esc_url(home_url('/?pagename=account')); ?>" class="kg-documents-back">‹ <span>بازگشت</span></a><h1><?php echo esc_html(array('documents'=>'مدارک و مستندات','customer-info'=>'اطلاعات کاربری','trade-license'=>'جواز کسب‌وکار صنفی','home-business-license'=>'جواز کسب‌وکار خانگی','commercial-card'=>'کارت بازرگانی','establishment-license'=>'جوازهای تأسیس')[$kg_slug] ?? ''); ?></h1><span class="kg-documents-topbar-spacer"></span></header>
+<?php if (in_array($kg_slug, array('documents','customer-info','business-permits','trade-license','home-business-license','commercial-card','establishment-license'), true)) : ?>
+<header class="kg-documents-topbar"><a href="<?php echo esc_url(home_url('/?pagename=account')); ?>" class="kg-documents-back">‹ <span>بازگشت</span></a><h1><?php echo esc_html(array('documents'=>'مدارک و مستندات','customer-info'=>'اطلاعات کاربری','business-permits'=>'مجوزهای کسب‌وکار','trade-license'=>'جواز کسب‌وکار صنفی','home-business-license'=>'جواز کسب‌وکار خانگی','commercial-card'=>'کارت بازرگانی','establishment-license'=>'جوازهای تأسیس')[$kg_slug] ?? ''); ?></h1><span class="kg-documents-topbar-spacer"></span></header>
 <?php else : ?>
 <?php kg_slider_render_shared_banner(); ?>
 <?php do_action('kg_kargozar_marquee_render'); ?>
