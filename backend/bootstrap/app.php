@@ -27,6 +27,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'staff.manager' => EnsureStaffRole::class,
             'staff.editor' => EnsureStaffRole::class,
             'business.context' => ResolveBusinessContext::class,
+            'customer.username' => EnsureCustomerUsername::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
