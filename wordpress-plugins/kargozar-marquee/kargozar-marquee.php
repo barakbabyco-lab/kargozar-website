@@ -44,6 +44,7 @@ add_action('admin_enqueue_scripts',function($hook){
  wp_enqueue_media();
  wp_enqueue_style('wp-color-picker');
  wp_enqueue_script('wp-color-picker');
+ wp_enqueue_script('jquery-ui-sortable');
 });
 function kgm_admin() {
  if (!current_user_can('manage_options')) return;
@@ -60,7 +61,7 @@ function kgm_admin() {
  <h2>پیام‌ها و رسانه</h2><p>هر پیام می‌تواند متن، تصویر/لوگو یا آیکون و لینک مستقل داشته باشد. برای افزودن ایموجی، آن را مستقیماً در متن وارد کنید.</p>
  <div id="kgm-messages">
  <?php foreach($s['messages'] as $i=>$m): ?>
- <div class="kgm-message"><div class="kgm-message-head"><strong>پیام</strong><button type="button" class="button-link-delete kgm-remove">حذف</button></div>
+ <div class="kgm-message"><div class="kgm-message-head"><span class="kgm-drag">↕ جابه‌جایی</span><strong>پیام</strong><button type="button" class="button-link-delete kgm-remove">حذف</button></div>
  <label>متن پیام<textarea name="messages[<?php echo (int)$i; ?>][text]" rows="2"><?php echo esc_textarea($m['text']??''); ?></textarea></label>
  <label>نشانی تصویر یا لوگو<input class="regular-text kgm-media-url" name="messages[<?php echo (int)$i; ?>][media]" value="<?php echo esc_attr($m['media']??''); ?>" placeholder="https://..."></label><button type="button" class="button kgm-pick">انتخاب از کتابخانه رسانه</button>
  <label>لینک پیام<input class="regular-text" name="messages[<?php echo (int)$i; ?>][url]" value="<?php echo esc_attr($m['url']??''); ?>" placeholder="https://..."></label></div>
@@ -93,14 +94,16 @@ function kgm_admin() {
  <p class="submit"><button class="button button-primary button-large">ذخیره تنظیمات نوار</button></p>
  </form></div>
  <style>
- .kgm-admin{max-width:1050px}.kgm-tabs{display:flex;gap:7px;flex-wrap:wrap;margin:22px 0}.kgm-tabs button{border:1px solid #d0c8da;background:#fff;border-radius:8px;padding:11px 17px;cursor:pointer}.kgm-tabs button.active{background:#4b0082;color:#fff;border-color:#4b0082}.kgm-panel{display:none;background:#fff;border:1px solid #ddd;border-radius:12px;padding:20px;margin-bottom:15px}.kgm-panel.active{display:block}.kgm-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px}.kgm-grid label,.kgm-message label{display:grid;gap:6px;font-weight:600}.kgm-grid input,.kgm-grid select,.kgm-message input,.kgm-message textarea{max-width:100%;width:100%}.kgm-message{border:1px solid #ddd;border-radius:10px;padding:14px;margin:12px 0}.kgm-message-head{display:flex;justify-content:space-between;margin-bottom:10px}.kgm-message label{margin:10px 0}.kgm-preview{display:flex;align-items:center;justify-content:center;min-height:48px;border-radius:8px;margin-top:16px;font-weight:700}.kgm-panel h2{margin-top:0}
+ .kgm-admin{max-width:1050px}.kgm-tabs{display:flex;gap:7px;flex-wrap:wrap;margin:22px 0}.kgm-tabs button{border:1px solid #d0c8da;background:#fff;border-radius:8px;padding:11px 17px;cursor:pointer}.kgm-tabs button.active{background:#4b0082;color:#fff;border-color:#4b0082}.kgm-panel{display:none;background:#fff;border:1px solid #ddd;border-radius:12px;padding:20px;margin-bottom:15px}.kgm-panel.active{display:block}.kgm-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px}.kgm-grid label,.kgm-message label{display:grid;gap:6px;font-weight:600}.kgm-grid input,.kgm-grid select,.kgm-message input,.kgm-message textarea{max-width:100%;width:100%}.kgm-message{border:1px solid #ddd;border-radius:10px;padding:14px;margin:12px 0}.kgm-message-head{display:flex;justify-content:space-between;margin-bottom:10px}.kgm-drag{cursor:move;color:#6b5b7c;font-size:12px}.kgm-message label{margin:10px 0}.kgm-preview{display:flex;align-items:center;justify-content:center;min-height:48px;border-radius:8px;margin-top:16px;font-weight:700}.kgm-panel h2{margin-top:0}
  </style>
  <script>
  jQuery(function($){
  $('.kgm-tabs button').on('click',function(){$('.kgm-tabs button,.kgm-panel').removeClass('active');$(this).addClass('active');$('.kgm-panel[data-panel="'+$(this).data('tab')+'"]').addClass('active');});
  function bind(card){card.find('.kgm-remove').on('click',()=>card.remove());card.find('.kgm-pick').on('click',function(){let input=card.find('.kgm-media-url');let frame=wp.media({title:'انتخاب تصویر یا لوگو',button:{text:'استفاده'},multiple:false});frame.on('select',()=>input.val(frame.state().get('selection').first().toJSON().url));frame.open();});}
  $('#kgm-messages .kgm-message').each(function(){bind($(this));});
- $('#kgm-add').on('click',function(){let i=$('#kgm-messages .kgm-message').length;let c=$('<div class="kgm-message"><div class="kgm-message-head"><strong>پیام جدید</strong><button type="button" class="button-link-delete kgm-remove">حذف</button></div><label>متن پیام<textarea rows="2" name="messages['+i+'][text]"></textarea></label><label>نشانی تصویر یا لوگو<input class="regular-text kgm-media-url" name="messages['+i+'][media]"></label><button type="button" class="button kgm-pick">انتخاب از کتابخانه رسانه</button><label>لینک پیام<input class="regular-text" name="messages['+i+'][url]"></label></div>');$('#kgm-messages').append(c);bind(c);});
+ $('#kgm-messages').sortable({handle:'.kgm-drag',placeholder:'kgm-message-placeholder'});
+ $('#kgm-form').on('submit',function(){ $('#kgm-messages .kgm-message').each(function(i){ $(this).find('textarea').attr('name','messages['+i+'][text]'); $(this).find('.kgm-media-url').attr('name','messages['+i+'][media]'); $(this).find('input[name$=\"[url]\"]').attr('name','messages['+i+'][url]'); }); });
+ $('#kgm-add').on('click',function(){let i=$('#kgm-messages .kgm-message').length;let c=$('<div class="kgm-message"><div class="kgm-message-head"><span class="kgm-drag">↕ جابه‌جایی</span><strong>پیام جدید</strong><button type="button" class="button-link-delete kgm-remove">حذف</button></div><label>متن پیام<textarea rows="2" name="messages['+i+'][text]"></textarea></label><label>نشانی تصویر یا لوگو<input class="regular-text kgm-media-url" name="messages['+i+'][media]"></label><button type="button" class="button kgm-pick">انتخاب از کتابخانه رسانه</button><label>لینک پیام<input class="regular-text" name="messages['+i+'][url]"></label></div>');$('#kgm-messages').append(c);bind(c);});
  $('#kgm-form').on('input change','input,select,textarea',function(){let f=$('#kgm-form'),p=$('#kgm-preview');p.css({background:f.find('[name=bg]').val(),color:f.find('[name=color]').val(),height:f.find('[name=height]').val()+'px',fontFamily:f.find('[name=font]').val(),fontSize:f.find('[name=size]').val()+'px',fontWeight:f.find('[name=weight]').val(),borderRadius:f.find('[name=radius]').val()+'px'});let t=f.find('textarea[name$="[text]"]').first().val();if(t)p.text(t);});
  $('#kgm-form').trigger('change');
  });
