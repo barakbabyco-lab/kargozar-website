@@ -748,3 +748,10 @@ body:has(.kg-reference-page-documents) .kg-document-upload svg{
   height:auto!important;min-height:0!important;
  }
 }
+
+
+/* Keep ID, birth-certificate and receipt preview cards at one compact height */
+body:has(.kg-reference-page-documents) .kg-document-card[data-doc-type="birth_certificate"] .kg-document-preview,
+body:has(.kg-reference-page-documents) .kg-document-card[data-doc-type="national_id_receipt"] .kg-document-preview{
+ aspect-ratio:1.586 / 1!important;
+}
