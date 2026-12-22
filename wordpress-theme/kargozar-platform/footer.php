@@ -71,10 +71,10 @@ $kg_footer_class = $kg_is_reference_page ? 'kg-site-footer kg-site-footer-light'
 </footer>
 
 <nav class="kg-bottom-nav" aria-label="صفحات اصلی سایت">
-  <a href="<?php echo esc_url(home_url('/?page_id=5')); ?>" <?php echo (is_page('account') || (isset($_GET['pagename']) && $_GET['pagename'] === 'account')) ? 'aria-current="page"' : ''; ?>>حساب کاربری</a>
-  <a href="<?php echo esc_url(home_url('/?pagename=services')); ?>" <?php echo (is_page('services') || (isset($_GET['pagename']) && $_GET['pagename'] === 'services')) ? 'aria-current="page"' : ''; ?>>خدمات</a>
-  <a href="<?php echo esc_url(home_url('/?page_id=7')); ?>" <?php echo (is_page('business-companion') || (isset($_GET['pagename']) && $_GET['pagename'] === 'business-companion')) ? 'aria-current="page"' : ''; ?>>همراه کسب‌وکار</a>
-  <a href="<?php echo esc_url(home_url('/?page_id=8')); ?>" <?php echo (is_page('knowledge-media') || (isset($_GET['pagename']) && $_GET['pagename'] === 'knowledge-media')) ? 'aria-current="page"' : ''; ?>>تماس و پشتیبانی</a>
+  <a href="<?php echo esc_url(home_url('/?page_id=5')); ?>" <?php echo (is_page(5) || (isset($_GET['page_id']) && (int) $_GET['page_id'] === 5)) ? 'aria-current="page"' : ''; ?>>حساب کاربری</a>
+  <a href="<?php echo esc_url(home_url('/?page_id=6')); ?>" <?php echo (is_page(6) || (isset($_GET['page_id']) && (int) $_GET['page_id'] === 6)) ? 'aria-current="page"' : ''; ?>>خدمات</a>
+  <a href="<?php echo esc_url(home_url('/?page_id=7')); ?>" <?php echo (is_page(7) || (isset($_GET['page_id']) && (int) $_GET['page_id'] === 7)) ? 'aria-current="page"' : ''; ?>>همراه کسب‌وکار</a>
+  <a href="<?php echo esc_url(home_url('/?page_id=8')); ?>" <?php echo (is_page(8) || (isset($_GET['page_id']) && (int) $_GET['page_id'] === 8)) ? 'aria-current="page"' : ''; ?>>تماس و پشتیبانی</a>
 </nav>
 <?php wp_footer(); ?>
 </body>
