@@ -371,15 +371,15 @@ $kg_is_service_blank_page = isset($kg_service_blank_pages[$kg_slug]);
     <button type="button" aria-pressed="false">کارت بازرگانی اشخاص حقوقی</button>
    </div>
   </div>
-  <button type="button" class="kg-service-catalog-card" aria-pressed="false"><strong>گواهی احکام تجارت و کسب‌وکار</strong></button>
-  <button type="button" class="kg-service-catalog-card" aria-pressed="false"><strong>گواهینامه‌های فنی و حرفه‌ای</strong></button>
-  <button type="button" class="kg-service-catalog-card" aria-pressed="false"><strong>علامت استاندارد</strong></button>
-  <button type="button" class="kg-service-catalog-card" aria-pressed="false"><strong>سیب سلامت</strong></button>
   <button type="button" class="kg-service-catalog-card" aria-pressed="false"><strong>کارت بهداشت</strong></button>
-  <button type="button" class="kg-service-catalog-card" aria-pressed="false"><strong>تأییدیه بهداشت محیط</strong></button>
-  <button type="button" class="kg-service-catalog-card" aria-pressed="false"><strong>تأییدیه پلیس اماکن عمومی</strong></button>
+  <button type="button" class="kg-service-catalog-card" aria-pressed="false"><strong>گواهینامه فنی و حرفه‌ای</strong><small>انواع گواهینامه‌های فنی و حرفه‌ای کشور</small></button>
+  <button type="button" class="kg-service-catalog-card" aria-pressed="false"><strong>گواهی احکام تجارت و کسب‌وکار</strong></button>
   <button type="button" class="kg-service-catalog-card" aria-pressed="false"><strong>گواهی عدم سوءپیشینه</strong></button>
   <button type="button" class="kg-service-catalog-card" aria-pressed="false"><strong>گواهی عدم اعتیاد</strong></button>
+  <button type="button" class="kg-service-catalog-card" aria-pressed="false"><strong>تأییدیه پلیس اماکن عمومی</strong></button>
+  <button type="button" class="kg-service-catalog-card" aria-pressed="false"><strong>تأییدیه بهداشت محیط</strong></button>
+  <button type="button" class="kg-service-catalog-card" aria-pressed="false"><strong>علامت استاندارد</strong></button>
+  <button type="button" class="kg-service-catalog-card" aria-pressed="false"><strong>سیب سلامت</strong></button>
   <button type="button" class="kg-service-catalog-card" aria-pressed="false"><strong>کد رهگیری پرونده مالیاتی</strong></button>
   <button type="button" class="kg-service-catalog-card" aria-pressed="false"><strong>ثبت کد پستی در سامانه سهیم</strong></button>
   <button type="button" class="kg-service-catalog-card" aria-pressed="false"><strong>ثبت کد پستی در سامانه املاک و اسکان</strong></button>
