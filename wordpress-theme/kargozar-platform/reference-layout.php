@@ -173,6 +173,14 @@ $kg_sections = array(
    </div>
   </div>
   <div class="kg-document-viewer" id="kgDocumentViewer" hidden role="dialog" aria-modal="true" aria-label="نمایش مدرک"><div class="kg-document-viewer-panel"><button type="button" id="kgCloseViewer" aria-label="بستن">×</button><div id="kgDocumentViewerContent"></div></div></div>
+  <div class="kg-documents-login" id="kgDocumentsLogin" hidden role="dialog" aria-modal="true" aria-labelledby="kgDocumentsLoginTitle">
+   <div class="kg-documents-login-panel"><button type="button" class="kg-documents-login-close" data-login-close aria-label="بستن">×</button><h2 id="kgDocumentsLoginTitle">ورود برای بارگذاری مدرک</h2><p>برای ثبت و مشاهده امن مدارک، ابتدا شماره همراه حساب کاربری خود را تأیید کنید.</p>
+    <label for="kgDocsMobile">شماره تلفن همراه</label><input id="kgDocsMobile" inputmode="numeric" autocomplete="tel" maxlength="11" placeholder="09xxxxxxxxx">
+    <button type="button" id="kgDocsRequestOtp">دریافت کد تأیید</button>
+    <div id="kgDocsOtpWrap" hidden><label for="kgDocsOtp">کد یک‌بارمصرف</label><input id="kgDocsOtp" inputmode="numeric" autocomplete="one-time-code" maxlength="5" placeholder="کد پیامک‌شده"><button type="button" id="kgDocsVerifyOtp">تأیید و ادامه</button></div>
+    <div id="kgDocsLoginMessage" role="status"></div>
+   </div>
+  </div>
  </section>';
 
 if (!isset($kg_sections[$kg_slug])) { $kg_slug = 'services'; }
