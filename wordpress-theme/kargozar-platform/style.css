@@ -1520,3 +1520,9 @@ body:has(.kg-reference-service-blank) .kg-site-footer,body:has(.kg-reference-ser
 }
 
 
+
+/* Visually suppress the dark navy scan background while retaining the light SSAA emblem and caption. */
+.kg-trust-ssaa-company img{
+  mix-blend-mode:lighten;
+  background:transparent!important;
+}
