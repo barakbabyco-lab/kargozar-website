@@ -70,6 +70,7 @@ $kg_footer_class = $kg_is_reference_page ? 'kg-site-footer kg-site-footer-light'
   </div>
 </footer>
 
+<!-- Primary destinations are pinned to the verified WordPress page IDs 5–8. -->
 <nav class="kg-bottom-nav" aria-label="صفحات اصلی سایت">
   <a href="<?php echo esc_url(home_url('/?page_id=5')); ?>" <?php echo (is_page(5) || (isset($_GET['page_id']) && (int) $_GET['page_id'] === 5)) ? 'aria-current="page"' : ''; ?>>حساب کاربری</a>
   <a href="<?php echo esc_url(home_url('/?page_id=6')); ?>" <?php echo (is_page(6) || (isset($_GET['page_id']) && (int) $_GET['page_id'] === 6)) ? 'aria-current="page"' : ''; ?>>خدمات</a>
