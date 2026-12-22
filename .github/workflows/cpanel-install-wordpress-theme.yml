@@ -214,7 +214,7 @@ jobs:
             HTML="$TMP/footer-$SLUG.html"
             FOOTER_HTTP="$(curl --silent --show-error --location --connect-timeout 15 --max-time 60 --output "$HTML" --write-out "%{http_code}" "https://${DOMAIN}/?pagename=${SLUG}&kg_footer_check=1")"
             [[ "$FOOTER_HTTP" == "200" ]] || { echo "::error::Footer check page $SLUG returned HTTP $FOOTER_HTTP"; exit 1; }
-            for EXPECTED in "kg-site-footer" "kg-footer-grid" "دسترسی سریع" "لینک‌های مرتبط" "کسب‌وکارهای ما" "kg-footer-social" "تمامی حقوق مادی و معنوی" "kargozarr.ir" "kg-bottom-nav" "حساب کاربری" "همراه کسب‌وکار" "تماس و پشتیبانی" "pagename=account" "pagename=services" "pagename=business-companion" "pagename=knowledge-media"; do
+            for EXPECTED in "kg-site-footer" "kg-footer-grid" "دسترسی سریع" "لینک‌های مرتبط" "کسب‌وکارهای ما" "kg-footer-social" "تمامی حقوق مادی و معنوی" "kargozarr.ir" "kg-bottom-nav" "حساب کاربری" "همراه کسب‌وکار" "تماس و پشتیبانی" "page_id=5" "page_id=6" "page_id=7" "page_id=8"; do
               grep -Fq "$EXPECTED" "$HTML" || { echo "::error::Missing shared footer/navigation item on $SLUG: $EXPECTED"; exit 1; }
             done
             echo "$SLUG: HTTP 200; shared footer and four-item navigation markup verified."
