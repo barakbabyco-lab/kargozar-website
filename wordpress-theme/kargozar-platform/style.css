@@ -755,3 +755,46 @@ body:has(.kg-reference-page-documents) .kg-document-card[data-doc-type="birth_ce
 body:has(.kg-reference-page-documents) .kg-document-card[data-doc-type="national_id_receipt"] .kg-document-preview{
  aspect-ratio:1.586 / 1!important;
 }
+
+
+/* Customer profile card: compact service-style header with an expandable responsive form */
+.kg-reference-page-account #accountUserInfo{
+ height:87px!important;min-height:87px!important;display:block!important;overflow:hidden;
+}
+.kg-reference-page-account #accountUserInfo.is-expanded{
+ height:auto!important;min-height:0!important;overflow:visible!important;
+}
+.kg-reference-page-account .account-card-toggle{
+ width:100%;height:87px;min-height:87px;display:flex;align-items:center;justify-content:space-between;
+ padding:0;border:0;background:#fff;color:inherit;text-align:right;cursor:pointer;
+}
+.kg-reference-page-account #accountUserInfo.is-expanded .account-card-toggle{border-bottom:1px solid #eee}
+.kg-reference-page-account #accountUserInfo.is-expanded .account-card-arrow{transform:rotate(-90deg)}
+.kg-reference-page-account #accountUserInfo .account-card-details{display:none!important}
+.kg-reference-page-account #accountUserInfo.is-expanded .account-card-details{
+ display:block!important;padding:16px 18px 18px;background:#fff;
+}
+.kg-profile-intro strong{display:block;color:#29233b;font-size:14px;font-weight:900}
+.kg-profile-intro p{margin:5px 0 14px;color:#777181;font-size:11px;line-height:1.9}
+.kg-profile-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.kg-profile-grid label{display:flex;flex-direction:column;gap:6px;min-width:0;color:#383244;font-size:12px;font-weight:700}
+.kg-profile-grid input,.kg-profile-grid textarea{
+ width:100%;min-width:0;box-sizing:border-box;padding:10px 11px;border:1px solid #ded9e5;border-radius:8px;
+ background:#fff;color:#262233;font:inherit;font-size:13px;outline:none;
+}
+.kg-profile-grid input:focus,.kg-profile-grid textarea:focus{border-color:#4B0082;box-shadow:0 0 0 2px rgba(75,0,130,.08)}
+.kg-profile-grid .kg-profile-readonly{background:#f1eff4;color:#696373;cursor:not-allowed}
+.kg-profile-grid textarea{resize:vertical;min-height:76px}
+.kg-profile-wide{grid-column:1/-1}
+.kg-profile-form-footer{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:15px}
+.kg-profile-save{padding:10px 24px;border:0;border-radius:8px;background:#E30613;color:#fff;font-size:13px;font-weight:800;cursor:pointer}
+.kg-profile-save:disabled{opacity:.45;cursor:not-allowed}
+#kgProfileMessage,#accountMessage{font-size:11px;line-height:1.8;color:#5c5667}
+#kgProfileMessage.is-error,#accountMessage.is-error{color:#b42332}
+#kgProfileMessage.is-success,#accountMessage.is-success{color:#18794e}
+@media(max-width:600px){
+ .kg-reference-page-account #accountUserInfo.is-expanded .account-card-details{padding:13px 12px}
+ .kg-profile-grid{grid-template-columns:minmax(0,1fr);gap:10px}
+ .kg-profile-wide{grid-column:auto}
+ .kg-profile-grid input,.kg-profile-grid textarea{font-size:16px}
+}
