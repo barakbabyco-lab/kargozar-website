@@ -196,6 +196,7 @@
   }
 
   function renderCustomer(customer) {
+    if (sections) sections.classList.remove('hidden');
     const username = String(customer.username || '').trim();
     if (accountHeading) accountHeading.textContent = username ? username + ' (برنزی)' : 'حساب کاربری من';
     if (welcome) welcome.classList.toggle('hidden', !username);
@@ -314,7 +315,8 @@
   }
 
   setProfileEnabled(false);
-  if (sections) sections.classList.remove('hidden');
+  if (sections) sections.classList.add('hidden');
+  if (!token && loginPanel) loginPanel.classList.remove('hidden');
   if (token) loadProfile();
 })();
 
