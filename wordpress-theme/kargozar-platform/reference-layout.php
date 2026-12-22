@@ -118,14 +118,7 @@ if (!isset($kg_sections[$kg_slug])) { $kg_slug = 'services'; }
  <a class="brand" href="<?php echo esc_url(home_url('/?pagename=services#services')); ?>"><img class="brand-mark" src="https://raw.githubusercontent.com/barakbabyco-lab/kargozar-website/main/backend/public/kargozar-pwa.svg" alt="لوگوی کارگزار"><span><span class="brand-name">کارگزار</span><span class="brand-tag">کارگزار؛ همراه مطمئن کسب‌وکار شما</span></span></a>
  <div class="head-actions"><button id="installAppBtn" class="install-action" type="button">نصب اپلیکیشن</button></div>
 </header>
-<section class="banner-box" aria-label="بنرهای کارگزار">
-  <a class="banner-slide active" href="#support" data-go="support"><img src="https://raw.githubusercontent.com/barakbabyco-lab/kargozar-website/main/mobile/assets/kargozar/banner-01-support.webp" alt="پشتیبانی کارگزار"></a>
-  <a class="banner-slide" href="#companion" data-go="companion"><img src="https://raw.githubusercontent.com/barakbabyco-lab/kargozar-website/main/mobile/assets/kargozar/banner-02-business-solutions.webp" alt="راهکارهای کسب‌وکار"></a>
-  <a class="banner-slide" href="#packages" data-go="companion"><img src="https://raw.githubusercontent.com/barakbabyco-lab/kargozar-website/main/mobile/assets/kargozar/banner-03-packages.webp" alt="خدمات و راهکارهای کارگزار"></a>
-  <a class="banner-slide" href="#support" data-go="support"><img src="https://raw.githubusercontent.com/barakbabyco-lab/kargozar-website/main/mobile/assets/kargozar/banner-04-free-consultation.webp" alt="مشاوره رایگان"></a>
-  <a class="banner-slide" href="#services" data-go="services"><img src="https://raw.githubusercontent.com/barakbabyco-lab/kargozar-website/main/mobile/assets/kargozar/banner-05-services.webp" alt="خدمات کارگزار"></a>
-  <div class="banner-dots" id="bannerDots"><button class="active" aria-label="بنر ۱"></button><button aria-label="بنر ۲"></button><button aria-label="بنر ۳"></button><button aria-label="بنر ۴"></button><button aria-label="بنر ۵"></button></div>
- </section>
+<?php kg_slider_render_shared_banner(); ?>
 <div class="brand-marquee" role="region" aria-label="شعارهای کارگزار">
   <div class="brand-marquee-track">
    <div class="brand-marquee-unit"><img class="brand-marquee-logo" src="https://raw.githubusercontent.com/barakbabyco-lab/kargozar-website/main/backend/public/kargozar-logo-transparent.svg" alt=""><span class="brand-marquee-slogan">کارگزار؛ همراه مطمئن کسب‌وکار شما</span></div>
