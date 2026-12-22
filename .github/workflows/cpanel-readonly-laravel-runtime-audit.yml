@@ -97,6 +97,13 @@ jobs:
           call_file "$app/storage/logs" "laravel.log"
           call_file "$app/storage/logs" "customer-account-migration-47519297629.log"
           call_file "$app/storage/logs" "customer-account-migration-47520320187.log"
+          call_file "$app/storage/logs" "customer-account-migration-51165678628.log"
+          call_file "$app/storage/logs" "otp-network-probe-51152019301.log"
+          call_file "$app/storage/logs" "otp-network-probe-51152323401.log"
+          call_file "$app/app/Http/Controllers/Api/V1" "CustomerAccountController.php"
+          call_file "$app/app/Models" "Customer.php"
+          call_file "$app/app/Http/Middleware" "EnsureCustomerUsername.php"
+          call_file "$app/database/migrations" "2026_12_23_000001_add_username_to_customers_table.php"
           list_dir "$app/storage/framework/views"
           echo "=== PUBLIC API CONNECTIVITY PROBE ==="
           probe_api() {
