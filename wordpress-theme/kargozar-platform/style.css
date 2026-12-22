@@ -1355,3 +1355,22 @@ body:has(.kg-reference-service-blank) .kg-site-footer,body:has(.kg-reference-ser
 /* Business companion page: compact title directly below the moving notice bar. */
 .kg-reference-page #page-companion .kg-companion-page-intro{margin:8px 2px 14px;align-items:center;justify-content:flex-start;gap:0}
 .kg-reference-page #page-companion .kg-companion-page-intro h1{margin:0;font-size:22px;font-weight:900}
+
+
+/* Unified spacing below the moving notice bar: match Services and Account to Business Companion. */
+.kg-reference-page #page-services .kg-services-page-heading,
+.kg-reference-page #page-account .page-intro{
+  margin:8px 2px 14px!important;
+  min-height:0!important;
+  align-items:center!important;
+}
+.kg-reference-page #page-services .kg-services-page-heading h1,
+.kg-reference-page #page-account .page-intro h1{
+  margin:0!important;
+}
+@media(max-width:600px){
+  .kg-reference-page #page-services .kg-services-page-heading,
+  .kg-reference-page #page-account .page-intro{
+    margin:8px 2px 14px!important;
+  }
+}
