@@ -928,3 +928,44 @@ body:has(.kg-reference-page-customer-info) .kg-site-footer,body:has(.kg-referenc
  .kg-reference-page .site-head .header-brand-tagline{font-size:8px!important;white-space:normal!important;max-width:100%;line-height:1.2!important}
  .kg-reference-page .site-head .brand-name{font-size:13px!important}
 }
+
+
+/* Header alignment correction: preserve the existing logo placement and center the tagline independently. */
+.kg-reference-page .site-head{
+  position:relative!important;
+}
+.kg-reference-page .site-head .header-brand-tagline{
+  position:absolute!important;
+  left:50%!important;right:auto!important;top:50%!important;
+  transform:translate(-50%,-50%)!important;
+  display:block!important;visibility:visible!important;opacity:1!important;
+  margin:0!important;padding:0!important;
+  text-align:center!important;
+  font-size:11px!important;line-height:1.25!important;
+  color:var(--muted)!important;white-space:nowrap!important;
+  z-index:2!important;pointer-events:none!important;
+}
+.kg-reference-page .site-head .header-brand-copy{
+  position:absolute!important;
+  right:18px!important;left:auto!important;top:50%!important;
+  transform:translateY(-50%)!important;
+  grid-column:auto!important;grid-row:auto!important;
+  display:flex!important;align-items:center!important;justify-content:flex-end!important;
+  width:max-content!important;max-width:34%!important;
+  margin:0!important;padding:0!important;
+  text-align:right!important;white-space:nowrap!important;
+  z-index:3!important;
+}
+.kg-reference-page .site-head .brand-name{
+  display:block!important;font-size:18px!important;line-height:1.2!important;
+}
+@media(max-width:600px){
+  .kg-reference-page .site-head .header-brand-tagline{
+    font-size:8px!important;max-width:34%;white-space:normal!important;
+    line-height:1.2!important;
+  }
+  .kg-reference-page .site-head .header-brand-copy{
+    right:10px!important;max-width:31%!important;
+  }
+  .kg-reference-page .site-head .brand-name{font-size:13px!important}
+}
