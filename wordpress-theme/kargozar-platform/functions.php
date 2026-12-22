@@ -16,8 +16,8 @@ function kargozar_platform_setup() {
 add_action('after_setup_theme', 'kargozar_platform_setup');
 
 function kargozar_platform_assets() {
-    wp_enqueue_style('kargozar-platform-style', get_stylesheet_uri(), array(), '1.2.5');
-    wp_enqueue_script('kargozar-platform-script', get_template_directory_uri() . '/assets/js/theme.js', array(), '1.0.7', true);
+    wp_enqueue_style('kargozar-platform-style', get_stylesheet_uri(), array(), '1.2.6');
+    wp_enqueue_script('kargozar-platform-script', get_template_directory_uri() . '/assets/js/theme.js', array(), '1.0.8', true);
 }
 add_action('wp_enqueue_scripts', 'kargozar_platform_assets');
 
@@ -66,3 +66,190 @@ function kargozar_platform_ensure_primary_pages() {
     }
 }
 add_action('init', 'kargozar_platform_ensure_primary_pages', 20);
+
+
+/**
+ * Shared site-wide banner slider management.
+ */
+function kg_slider_default_slides() {
+    $base = 'https://raw.githubusercontent.com/barakbabyco-lab/kargozar-website/main/mobile/assets/kargozar/';
+    return array(
+        array('image_id'=>0,'image_url'=>$base.'banner-01-support.webp','url'=>'#support','alt'=>'پشتیبانی کارگزار','new_tab'=>0),
+        array('image_id'=>0,'image_url'=>$base.'banner-02-business-solutions.webp','url'=>'#companion','alt'=>'راهکارهای کسب‌وکار','new_tab'=>0),
+        array('image_id'=>0,'image_url'=>$base.'banner-03-packages.webp','url'=>'#packages','alt'=>'خدمات و راهکارهای کارگزار','new_tab'=>0),
+        array('image_id'=>0,'image_url'=>$base.'banner-04-free-consultation.webp','url'=>'#support','alt'=>'مشاوره رایگان','new_tab'=>0),
+        array('image_id'=>0,'image_url'=>$base.'banner-05-services.webp','url'=>'#services','alt'=>'خدمات کارگزار','new_tab'=>0),
+    );
+}
+
+function kg_slider_get_settings() {
+    $saved = get_option('kg_shared_banner_slider', array());
+    if (!is_array($saved) || empty($saved['slides']) || !is_array($saved['slides'])) {
+        return array('slides'=>kg_slider_default_slides(),'autoplay'=>1,'interval'=>5);
+    }
+    return array(
+        'slides'=>$saved['slides'],
+        'autoplay'=>!empty($saved['autoplay']) ? 1 : 0,
+        'interval'=>isset($saved['interval']) ? max(2,min(20,absint($saved['interval']))) : 5,
+    );
+}
+
+function kg_slider_admin_menu() {
+    add_menu_page('مدیریت اسلایدر تصاویر','اسلایدر تصاویر','manage_options','kg-shared-slider','kg_slider_admin_page','dashicons-images-alt2',58);
+}
+add_action('admin_menu','kg_slider_admin_menu');
+
+function kg_slider_admin_assets($hook) {
+    if ($hook !== 'toplevel_page_kg-shared-slider') { return; }
+    wp_enqueue_media();
+    wp_enqueue_script('jquery-ui-sortable');
+}
+add_action('admin_enqueue_scripts','kg_slider_admin_assets');
+
+function kg_slider_admin_page() {
+    if (!current_user_can('manage_options')) { return; }
+    $settings = kg_slider_get_settings();
+    ?>
+    <div class="wrap kg-slider-admin" dir="rtl">
+      <h1>مدیریت اسلایدر تصاویر</h1>
+      <p>این اسلایدر در بالای تمام صفحات اصلی سایت نمایش داده می‌شود. ترتیب کارت‌ها را با کشیدن و رهاکردن تغییر دهید.</p>
+      <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
+        <?php wp_nonce_field('kg_save_shared_slider','kg_slider_nonce'); ?>
+        <input type="hidden" name="action" value="kg_save_shared_slider">
+        <div class="kg-slider-toolbar">
+          <label><input type="checkbox" name="autoplay" value="1" <?php checked($settings['autoplay'],1); ?>> پخش خودکار اسلایدها</label>
+          <label>مدت نمایش هر تصویر (ثانیه)
+            <input type="number" name="interval" min="2" max="20" value="<?php echo esc_attr($settings['interval']); ?>" style="width:78px">
+          </label>
+          <button type="button" class="button button-secondary" id="kg-add-slide">افزودن تصویر</button>
+        </div>
+        <div id="kg-slide-list">
+          <?php foreach ($settings['slides'] as $slide) :
+            $image_id = isset($slide['image_id']) ? absint($slide['image_id']) : 0;
+            $image_url = $image_id ? wp_get_attachment_image_url($image_id,'large') : (isset($slide['image_url']) ? esc_url($slide['image_url']) : '');
+            if (!$image_url && $image_id) { $image_url = wp_get_attachment_url($image_id); }
+            $link = isset($slide['url']) ? $slide['url'] : '';
+            $alt = isset($slide['alt']) ? $slide['alt'] : '';
+            $new_tab = !empty($slide['new_tab']);
+          ?>
+          <div class="kg-slide-card">
+            <div class="kg-slide-top"><strong class="kg-slide-drag">⠿ جابه‌جایی</strong><button type="button" class="button-link-delete kg-remove-slide">حذف تصویر</button></div>
+            <div class="kg-slide-fields">
+              <div class="kg-slide-image">
+                <img class="kg-slide-preview" src="<?php echo esc_url($image_url); ?>" alt="">
+                <input type="hidden" class="kg-image-id" name="slides[][image_id]" value="<?php echo esc_attr($image_id); ?>">
+                <input type="hidden" class="kg-image-url" name="slides[][image_url]" value="<?php echo esc_attr(!$image_id ? $image_url : ''); ?>">
+                <button type="button" class="button kg-select-image">انتخاب یا تغییر تصویر</button>
+              </div>
+              <div class="kg-slide-meta">
+                <label>لینک مقصد تصویر
+                  <input type="url" name="slides[][url]" class="large-text kg-slide-url" value="<?php echo esc_attr($link); ?>" placeholder="https://example.com یا #services">
+                </label>
+                <label>متن جایگزین تصویر (برای دسترس‌پذیری و سئو)
+                  <input type="text" name="slides[][alt]" class="large-text" value="<?php echo esc_attr($alt); ?>">
+                </label>
+                <label><input type="checkbox" name="slides[][new_tab]" value="1" <?php checked($new_tab); ?>> باز شدن لینک در زبانه جدید</label>
+              </div>
+            </div>
+          </div>
+          <?php endforeach; ?>
+        </div>
+        <p class="submit"><button type="submit" class="button button-primary button-large">ذخیره تغییرات اسلایدر</button></p>
+      </form>
+      <p class="description">تصویر بدون لینک نیز قابل نمایش است. برای لینک داخلی می‌توانید از نشانی‌هایی مانند #services یا #support استفاده کنید.</p>
+    </div>
+    <style>
+      .kg-slider-admin{max-width:1050px}.kg-slider-admin>p{font-size:13px}.kg-slider-toolbar{display:flex;align-items:center;gap:22px;flex-wrap:wrap;background:#fff;border:1px solid #ddd;border-radius:10px;padding:15px;margin:20px 0}.kg-slider-toolbar label{display:flex;align-items:center;gap:8px}.kg-slide-card{background:#fff;border:1px solid #dcdcde;border-radius:12px;padding:14px;margin:12px 0}.kg-slide-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}.kg-slide-drag{cursor:move;color:#655b70}.kg-slide-fields{display:grid;grid-template-columns:220px 1fr;gap:18px}.kg-slide-image{display:grid;gap:9px;align-content:start}.kg-slide-preview{width:100%;height:105px;object-fit:cover;border-radius:8px;background:#f1eef4}.kg-slide-meta{display:grid;gap:12px}.kg-slide-meta label{display:grid;gap:5px;font-weight:600}.kg-slide-meta label:last-child{display:block;font-weight:400}.kg-slide-meta input[type=text],.kg-slide-meta input[type=url]{width:100%;max-width:100%}#kg-slide-list .ui-sortable-placeholder{height:160px;border:2px dashed #8c72a8;background:#f7f2fa;visibility:visible!important;border-radius:12px}@media(max-width:650px){.kg-slide-fields{grid-template-columns:1fr}.kg-slide-image{max-width:100%}.kg-slide-preview{height:150px}}
+    </style>
+    <script>
+    jQuery(function($){
+      var frame;
+      function bindCard(card){
+        card.find('.kg-select-image').on('click',function(e){
+          e.preventDefault();
+          var current=card;
+          frame=wp.media({title:'انتخاب تصویر اسلایدر',button:{text:'استفاده از این تصویر'},multiple:false,library:{type:'image'}});
+          frame.on('select',function(){
+            var item=frame.state().get('selection').first().toJSON();
+            var src=(item.sizes&&item.sizes.large)?item.sizes.large.url:item.url;
+            current.find('.kg-image-id').val(item.id);
+            current.find('.kg-image-url').val('');
+            current.find('.kg-slide-preview').attr('src',src);
+            if(!current.find('input[name="slides[][alt]"]').val()){current.find('input[name="slides[][alt]"]').val(item.alt||item.title||'');}
+          });
+          frame.open();
+        });
+        card.find('.kg-remove-slide').on('click',function(){card.remove();});
+      }
+      $('#kg-slide-list .kg-slide-card').each(function(){bindCard($(this));});
+      $('#kg-slide-list').sortable({handle:'.kg-slide-drag',placeholder:'ui-sortable-placeholder',forcePlaceholderSize:true});
+      $('#kg-add-slide').on('click',function(){
+        var card=$('<div class="kg-slide-card"><div class="kg-slide-top"><strong class="kg-slide-drag">⠿ جابه‌جایی</strong><button type="button" class="button-link-delete kg-remove-slide">حذف تصویر</button></div><div class="kg-slide-fields"><div class="kg-slide-image"><img class="kg-slide-preview" src="" alt=""><input type="hidden" class="kg-image-id" name="slides[][image_id]" value="0"><input type="hidden" class="kg-image-url" name="slides[][image_url]" value=""><button type="button" class="button kg-select-image">انتخاب تصویر</button></div><div class="kg-slide-meta"><label>لینک مقصد تصویر<input type="url" name="slides[][url]" class="large-text kg-slide-url" placeholder="https://example.com یا #services"></label><label>متن جایگزین تصویر<input type="text" name="slides[][alt]" class="large-text"></label><label><input type="checkbox" name="slides[][new_tab]" value="1"> باز شدن لینک در زبانه جدید</label></div></div></div>');
+        $('#kg-slide-list').append(card);bindCard(card);card.find('.kg-select-image').trigger('click');
+      });
+    });
+    </script>
+    <?php
+}
+
+function kg_slider_save() {
+    if (!current_user_can('manage_options')) { wp_die('دسترسی غیرمجاز'); }
+    check_admin_referer('kg_save_shared_slider','kg_slider_nonce');
+    $slides = array();
+    $incoming = isset($_POST['slides']) && is_array($_POST['slides']) ? wp_unslash($_POST['slides']) : array();
+    foreach ($incoming as $slide) {
+        if (!is_array($slide)) { continue; }
+        $image_id = isset($slide['image_id']) ? absint($slide['image_id']) : 0;
+        $image_url = isset($slide['image_url']) ? esc_url_raw($slide['image_url']) : '';
+        if ($image_id && get_post_mime_type($image_id) && strpos((string)get_post_mime_type($image_id),'image/') !== 0) { $image_id = 0; }
+        if (!$image_id && !$image_url) { continue; }
+        $slides[] = array(
+            'image_id'=>$image_id,
+            'image_url'=>$image_id ? '' : $image_url,
+            'url'=>isset($slide['url']) ? esc_url_raw($slide['url']) : '',
+            'alt'=>isset($slide['alt']) ? sanitize_text_field($slide['alt']) : '',
+            'new_tab'=>!empty($slide['new_tab']) ? 1 : 0,
+        );
+    }
+    $interval = isset($_POST['interval']) ? max(2,min(20,absint($_POST['interval']))) : 5;
+    update_option('kg_shared_banner_slider',array(
+        'slides'=>$slides,
+        'autoplay'=>!empty($_POST['autoplay']) ? 1 : 0,
+        'interval'=>$interval,
+    ),false);
+    wp_safe_redirect(add_query_arg(array('page'=>'kg-shared-slider','updated'=>'1'),admin_url('admin.php')));
+    exit;
+}
+add_action('admin_post_kg_save_shared_slider','kg_slider_save');
+
+function kg_slider_render_shared_banner() {
+    $settings = kg_slider_get_settings();
+    $slides = is_array($settings['slides']) ? $settings['slides'] : array();
+    $slides = array_values(array_filter($slides,function($slide){
+        if (!is_array($slide)) { return false; }
+        $id = isset($slide['image_id']) ? absint($slide['image_id']) : 0;
+        return ($id && wp_get_attachment_url($id)) || !empty($slide['image_url']);
+    }));
+    if (!$slides) { return; }
+    echo '<section class="banner-box" aria-label="بنرهای کارگزار" data-autoplay="'.esc_attr($settings['autoplay']).'" data-interval="'.esc_attr($settings['interval']).'">';
+    foreach ($slides as $index=>$slide) {
+        $image_id = isset($slide['image_id']) ? absint($slide['image_id']) : 0;
+        $image_url = $image_id ? wp_get_attachment_image_url($image_id,'full') : (isset($slide['image_url']) ? $slide['image_url'] : '');
+        if (!$image_url && $image_id) { $image_url = wp_get_attachment_url($image_id); }
+        if (!$image_url) { continue; }
+        $alt = isset($slide['alt']) ? $slide['alt'] : '';
+        $url = isset($slide['url']) ? trim($slide['url']) : '';
+        $target = !empty($slide['new_tab']) ? ' target="_blank" rel="noopener noreferrer"' : '';
+        echo '<div class="banner-slide'.($index===0?' active':'').'">';
+        if ($url) { echo '<a class="banner-slide-link" href="'.esc_url($url).'"'.$target.'>'; }
+        echo '<img src="'.esc_url($image_url).'" alt="'.esc_attr($alt).'" loading="'.($index===0?'eager':'lazy').'"'.($index===0?' fetchpriority="high"':'').'>';
+        if ($url) { echo '</a>'; }
+        echo '</div>';
+    }
+    if (count($slides)>1) {
+        echo '<div class="banner-dots" aria-label="انتخاب اسلاید">';
+        foreach ($slides as $index=>$slide) { echo '<button type="button" class="'.($index===0?'active':'').'" aria-label="نمایش اسلاید '.esc_attr($index+1).'"></button>'; }
+        echo '</div>';
+    }
+    echo '</section>';
+}
