@@ -415,3 +415,27 @@ body{font-family:Vazirmatn,Tahoma,sans-serif;background:#f7f7fa;color:#252333;pa
 .banner-box .banner-dots button{cursor:pointer;transition:width .2s ease,background-color .2s ease}
 .banner-box .banner-dots button:focus-visible{outline:2px solid #4b0082;outline-offset:3px}
 @media(prefers-reduced-motion:reduce){.banner-box .banner-slide{transition:none}}
+
+
+/* Logged-in account dashboard: wide service-style cards, approximately 3x service-row height */
+.kg-reference-page .account-welcome{display:none;margin:18px 2px 14px;padding:13px 15px;background:#fff;border:1px solid #ececf1;border-radius:12px;color:var(--ink);text-align:right}
+.kg-reference-page .account-welcome-user{font-size:12px;font-weight:700;color:var(--muted)}
+.kg-reference-page .account-welcome-user strong{color:var(--purple);font-size:13px}
+.kg-reference-page .account-welcome p{margin:4px 0 0;color:var(--ink);font-size:12px;font-weight:800}
+.kg-reference-page .account-sections{display:grid;grid-template-columns:minmax(0,1fr);gap:7px;margin-top:15px}
+.kg-reference-page .account-menu-card{position:relative;width:100%;height:174px;min-height:174px;display:flex;align-items:center;overflow:hidden;background:#fff;border:1px solid #f0b9b9;border-radius:12px;box-shadow:none}
+.kg-reference-page .account-card-main{height:100%;display:flex;align-items:center;gap:12px;padding:0 18px}
+.kg-reference-page .account-card-main .simple-ico{width:34px;flex:0 0 34px;font-size:25px;color:#C62828}
+.kg-reference-page .account-card-main .copy{display:flex;flex-direction:column;gap:2px}
+.kg-reference-page .account-card-main strong{font-size:14px;font-weight:800;color:var(--ink)}
+.kg-reference-page .account-card-arrow{height:100%;width:50px;display:flex;align-items:center;justify-content:center;font-size:27px;color:#64748b}
+.kg-reference-page .account-card-details{display:none!important}
+.kg-reference-page .account-logout-card{border-color:#efcbd0;background:#fffafa}
+.kg-reference-page .account-logout-card .account-card-main strong,.kg-reference-page .account-logout-card .simple-ico{color:#a91b28}
+@media(max-width:600px){
+ .kg-reference-page .account-welcome{margin:15px 2px 12px;padding:11px 13px}
+ .kg-reference-page .account-menu-card{height:174px;min-height:174px;border-radius:12px}
+ .kg-reference-page .account-card-main{padding:0 13px;gap:10px}
+ .kg-reference-page .account-card-main strong{font-size:12px}
+ .kg-reference-page .account-card-arrow{width:42px}
+}
