@@ -146,7 +146,14 @@
   const saveButton = document.getElementById('kgProfileSave');
   if (!loginButton || !mobileInput) return;
 
+  const forceLoginView = new URLSearchParams(window.location.search).get('mode') === 'login';
+  if (forceLoginView) tokenStore.removeItem(tokenKey);
   let token = tokenStore.getItem(tokenKey) || '';
+  if (forceLoginView) {
+    const cleanUrl = new URL(window.location.href);
+    cleanUrl.searchParams.delete('mode');
+    window.history.replaceState({}, '', cleanUrl.toString());
+  }
   let otpRequested = false;
 
   function digits(value) {
