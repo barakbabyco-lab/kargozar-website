@@ -18,7 +18,7 @@ class AccountingTreasuryTest extends TestCase
 
     private function setupTreasuryBusiness(): array
     {
-        $owner = Customer::create(['mobile' => '09121115001', 'status' => 'active']);
+        $owner = Customer::create(['mobile' => '09121115001', 'username' => 'test-' . md5((string) ('09121115001')), 'status' => 'active']);
         $business = Business::create(['owner_customer_id'=>$owner->id,'display_name'=>'کسب‌وکار خزانه‌داری','status'=>'active']);
         BusinessMembership::create(['business_id'=>$business->id,'customer_id'=>$owner->id,'role'=>'owner','status'=>'active','joined_at'=>now()]);
 
