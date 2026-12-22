@@ -377,3 +377,41 @@
   });
   enabled(false);load();
 })();
+
+
+/* Services: expand the first category inline and allow one subcategory selection. */
+(function () {
+  const list = document.getElementById('serviceCards');
+  if (!list) return;
+  const group = list.querySelector('[data-service-group="business-permits"]');
+  if (!group) return;
+  const mainButton = group.querySelector('.icon-main');
+  const expandButton = group.querySelector('.icon-expand');
+  const subcards = group.querySelector('.kg-service-subcards');
+  if (!mainButton || !expandButton || !subcards) return;
+
+  function setExpanded(expanded) {
+    subcards.hidden = !expanded;
+    group.classList.toggle('is-expanded', expanded);
+    mainButton.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+    expandButton.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+    expandButton.setAttribute('aria-label', expanded ? 'بستن زیرشاخه‌های مجوزهای کسب‌وکار' : 'نمایش زیرشاخه‌های مجوزهای کسب‌وکار');
+  }
+
+  mainButton.addEventListener('click', function () {
+    setExpanded(subcards.hidden);
+  });
+  expandButton.addEventListener('click', function () {
+    setExpanded(subcards.hidden);
+  });
+
+  subcards.querySelectorAll('[data-service-subcategory]').forEach(function (button) {
+    button.addEventListener('click', function () {
+      subcards.querySelectorAll('[data-service-subcategory]').forEach(function (item) {
+        const selected = item === button;
+        item.classList.toggle('is-selected', selected);
+        item.setAttribute('aria-pressed', selected ? 'true' : 'false');
+      });
+    });
+  });
+})();
