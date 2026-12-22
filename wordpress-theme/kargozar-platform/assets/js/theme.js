@@ -412,6 +412,9 @@
         item.classList.toggle('is-selected', selected);
         item.setAttribute('aria-pressed', selected ? 'true' : 'false');
       });
+      if (button.getAttribute('data-service-subcategory') === 'trade-license') {
+        window.location.assign('/?pagename=trade-license');
+      }
     });
   });
 })();
