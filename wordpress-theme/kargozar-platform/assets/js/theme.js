@@ -412,9 +412,14 @@
         item.classList.toggle('is-selected', selected);
         item.setAttribute('aria-pressed', selected ? 'true' : 'false');
       });
-      if (button.getAttribute('data-service-subcategory') === 'trade-license') {
-        window.location.assign('/?pagename=trade-license');
-      }
+      const destinations = {
+        'trade-license': '/?pagename=trade-license',
+        'home-business-license': '/?pagename=home-business-license',
+        'commercial-card': '/?pagename=commercial-card',
+        'establishment-license': '/?pagename=establishment-license'
+      };
+      const destination = destinations[button.getAttribute('data-service-subcategory')];
+      if (destination) window.location.assign(destination);
     });
   });
 })();
