@@ -56,32 +56,9 @@ $kg_sections = array(
    <p>به سامانه کارگزار خوش آمدید.</p>
   </div>
   <div class="account-sections" id="customerAccountSections">
-   <section class="account-menu-card account-section" id="accountUserInfo">
-    <button class="account-card-toggle" id="accountUserInfoToggle" type="button" aria-expanded="false" aria-controls="accountUserInfoDetails">
-     <span class="icon-main account-card-main"><span class="simple-ico" aria-hidden="true">▣</span><span class="copy"><strong>اطلاعات کاربری</strong></span></span><span class="icon-expand account-card-arrow" aria-hidden="true">‹</span>
-    </button>
-    <div class="account-card-details" id="accountUserInfoDetails">
-     <div class="kg-profile-intro"><strong>اطلاعات هویتی و تماس</strong><p>اطلاعات این فرم در حساب مرکزی شما ذخیره می‌شود و در بخش‌های مختلف کارگزار قابل استفاده خواهد بود.</p></div>
-     <form id="kgCustomerProfileForm" novalidate>
-      <div class="kg-profile-grid">
-       <label>نام<input name="first_name" type="text" autocomplete="given-name" maxlength="80" required></label>
-       <label>نام خانوادگی<input name="last_name" type="text" autocomplete="family-name" maxlength="80" required></label>
-       <label>نام پدر<input name="father_name" type="text" maxlength="100"></label>
-       <label>تاریخ تولد (شمسی)<input name="birth_date" type="text" inputmode="numeric" placeholder="۱۳۶۲/۱۱/۲۰" maxlength="10"></label>
-       <label>محل صدور شناسنامه<input name="place_of_issue" type="text" maxlength="100"></label>
-       <label>شماره شناسنامه<input name="identity_number" type="text" maxlength="20"></label>
-       <label>کد ملی<input name="national_code" type="text" inputmode="numeric" autocomplete="off" maxlength="10"></label>
-       <label>پست الکترونیکی<input name="email" type="email" autocomplete="email" maxlength="190"></label>
-       <label>شماره موبایل اصلی<input name="mobile" type="text" readonly aria-readonly="true" class="kg-profile-readonly"></label>
-       <label>کد پستی<input name="postal_code" type="text" inputmode="numeric" autocomplete="postal-code" maxlength="10"></label>
-       <label class="kg-profile-wide">نشانی کامل پستی<textarea name="postal_address" rows="3" maxlength="2000" autocomplete="street-address"></textarea></label>
-       <label>شماره تماس دوم<input name="secondary_phone_1" type="tel" inputmode="tel" maxlength="15"></label>
-       <label>شماره تماس سوم<input name="secondary_phone_2" type="tel" inputmode="tel" maxlength="15"></label>
-      </div>
-      <div class="kg-profile-form-footer"><button type="submit" class="kg-profile-save" id="kgProfileSave">ذخیره اطلاعات</button><span id="kgProfileMessage" role="status" aria-live="polite"></span></div>
-     </form>
-    </div>
-   </section>
+   <a class="account-menu-card icon-row account-section" id="accountUserInfo" href="/?pagename=customer-info" aria-label="ورود به صفحه اطلاعات کاربری">
+    <div class="icon-main account-card-main"><span class="simple-ico" aria-hidden="true">▣</span><span class="copy"><strong>اطلاعات کاربری</strong></span></div><span class="icon-expand account-card-arrow" aria-hidden="true">‹</span>
+   </a>
    <a class="account-menu-card icon-row account-section" id="accountDocuments" href="/?pagename=documents" aria-label="ورود به صفحه مدارک و مستندات">
     <div class="icon-main account-card-main"><span class="simple-ico" aria-hidden="true">▤</span><span class="copy"><strong>مدارک و مستندات</strong></span></div><span class="icon-expand account-card-arrow" aria-hidden="true">‹</span>
    </a>
@@ -289,12 +266,36 @@ $kg_sections = array(
    </div>
   </div>
  </section>';
+  $kg_sections['customer-info'] = '<section class="kg-profile-page" id="page-customer-info">
+  <div class="kg-profile-page-heading">
+   <div class="kg-customer-identity" id="kgCustomerIdentity"><strong id="kgCustomerGreeting">نام کاربری عزیز:</strong></div>
+   <p>اطلاعات هویتی و تماس خود را در این بخش تکمیل و به‌روزرسانی کنید. اطلاعات ثبت‌شده در حساب مرکزی شما نگهداری می‌شود و در بخش‌های مختلف سامانه کارگزار، از جمله قراردادها و خدمات، قابل استفاده خواهد بود.</p>
+  </div>
+  <form id="kgCustomerProfileForm" class="kg-customer-profile-form" novalidate>
+   <div class="kg-profile-grid">
+    <label>نام<input name="first_name" type="text" autocomplete="given-name" maxlength="80" required></label>
+    <label>نام خانوادگی<input name="last_name" type="text" autocomplete="family-name" maxlength="80" required></label>
+    <label>نام پدر<input name="father_name" type="text" maxlength="100"></label>
+    <label>تاریخ تولد (شمسی)<input name="birth_date" type="text" inputmode="numeric" placeholder="۱۳۶۲/۱۱/۲۰" maxlength="10"></label>
+    <label>محل صدور شناسنامه<input name="place_of_issue" type="text" maxlength="100"></label>
+    <label>شماره شناسنامه<input name="identity_number" type="text" maxlength="20"></label>
+    <label>کد ملی<input name="national_code" type="text" inputmode="numeric" autocomplete="off" maxlength="10"></label>
+    <label>پست الکترونیکی<input name="email" type="email" autocomplete="email" maxlength="190"></label>
+    <label>شماره موبایل اصلی<input name="mobile" type="text" readonly aria-readonly="true" class="kg-profile-readonly"></label>
+    <label>کد پستی<input name="postal_code" type="text" inputmode="numeric" autocomplete="postal-code" maxlength="10"></label>
+    <label class="kg-profile-wide">نشانی کامل پستی<textarea name="postal_address" rows="3" maxlength="2000" autocomplete="street-address"></textarea></label>
+    <label>شماره تماس دوم<input name="secondary_phone_1" type="tel" inputmode="tel" maxlength="15"></label>
+    <label>شماره تماس سوم<input name="secondary_phone_2" type="tel" inputmode="tel" maxlength="15"></label>
+   </div>
+   <div class="kg-profile-form-footer"><button type="submit" class="kg-profile-save" id="kgProfileSave">ذخیره اطلاعات</button><span id="kgProfileMessage" role="status" aria-live="polite">برای مشاهده اطلاعات، ابتدا از صفحه حساب کاربری وارد شوید.</span></div>
+  </form>
+ </section>',
 
 if (!isset($kg_sections[$kg_slug])) { $kg_slug = 'services'; }
 ?>
 <main class="wrap kg-reference-page kg-reference-page-<?php echo esc_attr($kg_slug); ?>" data-kargozar-page="<?php echo esc_attr($kg_slug); ?>" style="display:block!important;visibility:visible!important;opacity:1!important;min-height:320px!important;background:#f7f7fa!important;color:#252333!important;">
-<?php if ($kg_slug === 'documents') : ?>
-<header class="kg-documents-topbar"><a href="<?php echo esc_url(home_url('/?pagename=account')); ?>" class="kg-documents-back">‹ <span>بازگشت</span></a><h1>مدارک و مستندات</h1><span class="kg-documents-topbar-spacer"></span></header>
+<?php if ($kg_slug === 'documents' || $kg_slug === 'customer-info') : ?>
+<header class="kg-documents-topbar"><a href="<?php echo esc_url(home_url('/?pagename=account')); ?>" class="kg-documents-back">‹ <span>بازگشت</span></a><h1><?php echo $kg_slug === 'documents' ? 'مدارک و مستندات' : 'اطلاعات کاربری'; ?></h1><span class="kg-documents-topbar-spacer"></span></header>
 <?php else : ?>
 <header class="site-head">
  <div class="header-brand-copy"><span class="brand-name">سامانه کارگزار</span></div>
