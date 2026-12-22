@@ -22,7 +22,6 @@ $kg_sections = array(
   </div>
  </section>',
   'business-permits' => '<section class="page active kg-service-explorer" id="page-business-permits" data-service-explorer="business-permits" aria-label="مجوزهای کسب‌وکار">
-   <div class="kg-explorer-root-label">شاخه‌های اصلی مجوزهای کسب‌وکار</div>
    <nav class="kg-explorer-breadcrumb" id="kgExplorerBreadcrumb" aria-label="مسیر انتخاب" hidden></nav>
    <div class="kg-explorer-stage" id="kgExplorerStage" aria-live="polite"></div>
    <div class="kg-explorer-footer"><button type="button" id="kgExplorerBack" disabled>مرحله قبل</button><button type="button" id="kgExplorerReset" hidden>شروع مجدد</button></div>
