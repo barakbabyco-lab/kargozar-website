@@ -1485,6 +1485,8 @@ body:has(.kg-reference-service-blank) .kg-site-footer,body:has(.kg-reference-ser
 .kg-trust-strip-inner{width:100%;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-items:center;gap:12px}
 .kg-trust-badge{min-width:0;min-height:112px;display:flex;align-items:center;justify-content:center}
 .kg-trust-enamad img{display:block;width:auto;max-width:100%;max-height:112px;object-fit:contain}
+.kg-trust-mojavez a{display:flex;align-items:center;justify-content:center;max-width:100%}
+.kg-trust-mojavez img{display:block;width:auto;max-width:100%;max-height:112px;object-fit:contain}
 .kg-trust-placeholder{border:1px dashed rgba(227,6,19,.10);border-radius:8px;background:rgba(255,255,255,.32)}
 @media(max-width:600px){
  .kg-site-footer-light .kg-footer-title{font-size:12px!important;line-height:1.7}
@@ -1496,5 +1498,5 @@ body:has(.kg-reference-service-blank) .kg-site-footer,body:has(.kg-reference-ser
  .kg-trust-strip{min-height:116px;margin:17px 0 16px;padding:9px 10px}
  .kg-trust-strip-inner{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
  .kg-trust-badge{min-height:88px}
- .kg-trust-enamad img{max-height:82px}
+ .kg-trust-enamad img,.kg-trust-mojavez img{max-height:82px}
 }
