@@ -12,7 +12,7 @@ class Customer extends Authenticatable
 {
     use HasApiTokens, HasFactory, Notifiable;
 
-    protected $fillable = ['mobile', 'full_name', 'status'];
+    protected $fillable = ['mobile', 'full_name', 'status', 'first_name', 'last_name', 'father_name', 'birth_date', 'place_of_issue', 'identity_number', 'national_code', 'email', 'postal_address', 'postal_code', 'secondary_phone_1', 'secondary_phone_2'];
 
     protected $hidden = ['remember_token'];
 
