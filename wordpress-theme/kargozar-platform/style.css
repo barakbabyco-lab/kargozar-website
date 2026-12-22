@@ -1112,3 +1112,30 @@ body:has(.kg-reference-page-customer-info) .kg-site-footer,body:has(.kg-referenc
     text-align:left!important;
   }
 }
+
+
+/* Keep the navigation chevron visible on the customer information card. */
+.kg-reference-page-account #accountUserInfo{
+  position:relative!important;
+  padding-left:50px!important;
+}
+.kg-reference-page-account #accountUserInfo > .account-card-arrow{
+  position:absolute!important;
+  left:0!important;
+  top:0!important;
+  bottom:0!important;
+  width:50px!important;
+  height:100%!important;
+  display:flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  visibility:visible!important;
+  opacity:1!important;
+  z-index:2!important;
+  color:#64748b!important;
+  font-size:27px!important;
+}
+@media(max-width:600px){
+  .kg-reference-page-account #accountUserInfo{padding-left:42px!important}
+  .kg-reference-page-account #accountUserInfo > .account-card-arrow{width:42px!important}
+}
