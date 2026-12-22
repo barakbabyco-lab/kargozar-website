@@ -1,5 +1,10 @@
 <?php
 $kg_services_url = home_url('/?page_id=6');
+$kg_permits_url = home_url('/?pagename=business-permits');
+$kg_company_url = home_url('/?pagename=company-registration');
+$kg_brand_url = home_url('/?pagename=brand-ip');
+$kg_companion_url = home_url('/?pagename=business-companion');
+$kg_accounting_url = home_url('/accounting/');
 $kg_is_reference_page = is_front_page() || is_page(array('account', 'services', 'business-companion', 'knowledge-media'));
 $kg_footer_class = $kg_is_reference_page ? 'kg-site-footer kg-site-footer-light' : 'kg-site-footer';
 ?>
@@ -31,13 +36,13 @@ $kg_footer_class = $kg_is_reference_page ? 'kg-site-footer kg-site-footer-light'
       <section class="kg-footer-column">
         <h2 class="kg-footer-title">دسترسی سریع</h2>
         <ul class="kg-footer-links">
-          <li><a href="<?php echo esc_url($kg_services_url . '#business-license'); ?>">اخذ جواز کسب صنفی</a></li>
-          <li><a href="<?php echo esc_url($kg_services_url . '#company-registration'); ?>">ثبت شرکت با مسئولیت محدود</a></li>
-          <li><a href="<?php echo esc_url($kg_services_url . '#logo-registration'); ?>">ثبت لوگو</a></li>
-          <li><a href="<?php echo esc_url($kg_services_url . '#accounting'); ?>">حسابداری جامع</a></li>
-          <li><a href="<?php echo esc_url($kg_services_url . '#payroll'); ?>">حقوق و دستمزد</a></li>
-          <li><a href="<?php echo esc_url($kg_services_url . '#design-studio'); ?>">استودیو طراحی</a></li>
-          <li><a href="<?php echo esc_url($kg_services_url . '#contracts'); ?>">مدیریت قراردادها</a></li>
+          <li><a href="<?php echo esc_url($kg_permits_url); ?>">اخذ جواز کسب</a></li>
+          <li><a href="<?php echo esc_url($kg_company_url); ?>">ثبت شرکت</a></li>
+          <li><a href="<?php echo esc_url($kg_brand_url); ?>">ثبت لوگو</a></li>
+          <li><a href="<?php echo esc_url($kg_accounting_url); ?>">حسابداری جامع</a></li>
+          <li><a href="<?php echo esc_url($kg_companion_url . '#kg-payroll'); ?>">حقوق و دستمزد</a></li>
+          <li><a href="<?php echo esc_url($kg_companion_url . '#kg-design-studio'); ?>">استودیو طراحی</a></li>
+          <li><a href="<?php echo esc_url($kg_companion_url . '#kg-contract-management'); ?>">مدیریت قراردادها</a></li>
         </ul>
       </section>
 
