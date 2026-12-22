@@ -55,7 +55,7 @@ $kg_sections = array(
    <div class="account-welcome-user"><span>نام کاربری:</span> <strong id="accountUsername"></strong></div>
    <p>به سامانه کارگزار خوش آمدید.</p>
   </div>
-  <div class="account-sections hidden" id="customerAccountSections">
+  <div class="account-sections" id="customerAccountSections">
    <section class="account-menu-card account-section" id="accountUserInfo">
     <button class="account-card-toggle" id="accountUserInfoToggle" type="button" aria-expanded="false" aria-controls="accountUserInfoDetails">
      <span class="icon-main account-card-main"><span class="simple-ico" aria-hidden="true">▣</span><span class="copy"><strong>اطلاعات کاربری</strong></span></span><span class="icon-expand account-card-arrow" aria-hidden="true">‹</span>
