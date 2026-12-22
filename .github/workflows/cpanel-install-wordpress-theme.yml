@@ -142,6 +142,9 @@ jobs:
             'business-companion' => 'همراه کسب‌وکار',
             'knowledge-media' => 'دانش و رسانه',
             'trade-license' => 'جواز کسب‌وکار صنفی',
+            'home-business-license' => 'جواز کسب‌وکار خانگی',
+            'commercial-card' => 'کارت بازرگانی',
+            'establishment-license' => 'جوازهای تأسیس',
           );
           \$page_ids = array();
           foreach (\$primary_pages as \$slug => \$title) {
@@ -192,7 +195,7 @@ jobs:
           PY
           RESULT="$(curl --fail --silent --show-error --location --connect-timeout 15 --max-time 90 \
             "https://${DOMAIN}/${ACTFILE}?k=${TOKEN}")"
-          [[ "$RESULT" == active=kargozar-platform\;pages=account,customer-info,services,business-companion,knowledge-media,trade-license\;* ]] || { echo "::error::Theme/page provisioning was not confirmed."; echo "$RESULT"; exit 1; }
+          [[ "$RESULT" == active=kargozar-platform\;pages=account,customer-info,services,business-companion,knowledge-media,trade-license,home-business-license,commercial-card,establishment-license\;* ]] || { echo "::error::Theme/page provisioning was not confirmed."; echo "$RESULT"; exit 1; }
           echo "Theme activation and page writes confirmed; rewrite diagnostics: $RESULT"
 
           echo "Checking public homepage and services page responses..."
