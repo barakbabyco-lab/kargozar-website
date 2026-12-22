@@ -51,12 +51,11 @@ $kg_sections = array(
     <button class="primary" id="accountSubmit">دریافت کد ورود</button><div id="accountMessage" class="muted" style="font-size:11px;margin-top:12px"></div>
    </div>
    <div class="panel hidden" id="nameSetupPanel">
-    <h2>تکمیل نام مشتری</h2><p>برای نمایش نام شما در حساب کاربری، نام و نام خانوادگی را وارد کنید. تکمیل این بخش اختیاری است.</p>
-    <div class="field"><label for="customerFirstName">نام</label><input id="customerFirstName" autocomplete="given-name" maxlength="80"></div>
-    <div class="field"><label for="customerLastName">نام خانوادگی</label><input id="customerLastName" autocomplete="family-name" maxlength="80"></div>
-    <button class="primary" type="button">ثبت نام</button>
-    <button class="secondary" type="button">بعداً</button>
-    <div id="nameSetupMessage" class="muted" style="font-size:11px;margin-top:12px"></div>
+    <h2>تعیین نام کاربری</h2>
+    <p>برای تکمیل ورود و ساخت فضای اختصاصی خود، یک نام کاربری یکتا انتخاب کنید. ثبت نام کاربری الزامی است.</p>
+    <div class="field"><label for="customerUsername">نام کاربری</label><input id="customerUsername" autocomplete="username" maxlength="30" dir="ltr" placeholder="نام کاربری دلخواه"></div>
+    <button class="primary" id="usernameSubmit" type="button">ثبت نام کاربری و ورود</button>
+    <div id="usernameSetupMessage" class="muted" style="font-size:11px;margin-top:12px"></div>
    </div>
   </div>
   <div class="account-welcome hidden" id="accountWelcome">
