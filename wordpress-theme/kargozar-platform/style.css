@@ -439,3 +439,6 @@ body{font-family:Vazirmatn,Tahoma,sans-serif;background:#f7f7fa;color:#252333;pa
  .kg-reference-page .account-card-main strong{font-size:12px}
  .kg-reference-page .account-card-arrow{width:42px}
 }
+
+/* Reveal the account greeting only when the authenticated dashboard controller enables it. */
+.kg-reference-page .account-welcome:not(.hidden){display:block}
