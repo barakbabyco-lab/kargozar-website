@@ -9,7 +9,11 @@ $kg_footer_class = $kg_is_reference_page ? 'kg-site-footer kg-site-footer-light'
       <div class="kg-trust-badge kg-trust-enamad">
         <a referrerpolicy='origin' target='_blank' href='https://trustseal.enamad.ir/?id=9229128&Code=lDJ9AFNIlD0mBAhU1tj6opsCgwAA4eZa'><img referrerpolicy='origin' src='https://trustseal.enamad.ir/logo.aspx?id=9229128&Code=lDJ9AFNIlD0mBAhU1tj6opsCgwAA4eZa' alt='' style='cursor:pointer' code='lDJ9AFNIlD0mBAhU1tj6opsCgwAA4eZa'></a>
       </div>
-      <div class="kg-trust-badge kg-trust-placeholder" aria-label="جایگاه نماد درگاه پرداخت"></div>
+      <div class="kg-trust-badge kg-trust-mojavez">
+        <a href="https://mojavez.ir/" target="_blank" rel="noopener noreferrer" aria-label="درگاه ملی مجوزهای کشور">
+          <img src="https://upload.wikimedia.org/wikipedia/commons/1/18/%D8%AF%D8%B1%DA%AF%D8%A7%D9%87_%D9%85%D9%84%DB%8C_%D9%85%D8%AC%D9%88%D8%B2%D9%87%D8%A7%DB%8C_%DA%A9%D8%B4%D9%88%D8%B1.jpg" alt="درگاه ملی مجوزهای کشور">
+        </a>
+      </div>
       <div class="kg-trust-badge kg-trust-placeholder" aria-label="جایگاه نماد خدمات پرداخت"></div>
       <div class="kg-trust-badge kg-trust-placeholder" aria-label="جایگاه نمادهای رسمی و اداری"></div>
     </div>
