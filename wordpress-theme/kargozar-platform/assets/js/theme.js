@@ -449,22 +449,20 @@
 })();
 
 
-/* Selectable options inside the commercial-card tile. */
+/* Commercial-card person types are independently selectable. */
 (function () {
   const page = document.querySelector('.kg-doc-cert-page');
   if (!page) return;
-  const status = page.querySelector('.kg-service-catalog-status');
   page.querySelectorAll('.kg-commercial-card-options button').forEach(function (button) {
     button.addEventListener('click', function () {
-      page.querySelectorAll('.kg-commercial-card-options button').forEach(function (item) {
-        item.classList.remove('is-selected');
-        item.setAttribute('aria-pressed', 'false');
-      });
-      button.classList.add('is-selected');
-      button.setAttribute('aria-pressed', 'true');
-      if (status) status.textContent = 'گزینه «' + button.textContent.trim() + '» انتخاب شد.';
+      const selected = button.classList.toggle('is-selected');
+      button.setAttribute('aria-pressed', selected ? 'true' : 'false');
       page.dispatchEvent(new CustomEvent('kg:service-selected', {
-        detail: {service: 'commercial-card', title: button.textContent.trim()}
+        detail: {
+          service: 'commercial-card',
+          title: button.textContent.trim(),
+          selected: selected
+        }
       }));
     });
   });
