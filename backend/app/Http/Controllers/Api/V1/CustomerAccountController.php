@@ -21,7 +21,6 @@ class CustomerAccountController extends Controller
             'profile_schema_version' => 1,
             'mobile' => $customer->mobile,
             'full_name' => $customer->full_name,
-            'account_level' => 'bronze',
             'first_name' => $customer->first_name,
             'last_name' => $customer->last_name,
             'father_name' => $customer->father_name,
