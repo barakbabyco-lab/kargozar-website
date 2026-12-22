@@ -1149,3 +1149,22 @@ body:has(.kg-reference-page-customer-info) .kg-site-footer,body:has(.kg-referenc
     white-space:normal!important;text-align:left!important;
   }
 }
+
+
+/* Services page: tighten the gap below the marquee and above the service cards */
+.kg-reference-page #page-services .kg-services-page-heading{
+  margin:8px 2px 6px!important;
+  min-height:0!important;
+  align-items:center!important;
+}
+.kg-reference-page #page-services .kg-services-page-heading h1{
+  margin:0!important;
+}
+.kg-reference-page #page-services #serviceCards{
+  margin-top:0!important;
+}
+@media(max-width:600px){
+  .kg-reference-page #page-services .kg-services-page-heading{
+    margin:5px 2px 4px!important;
+  }
+}
