@@ -64,9 +64,7 @@ class CustomerApiTest extends TestCase
 
     public function test_customer_can_create_and_replay_an_idempotent_service_request(): void
     {
-        $customer = Customer::create([
-            'mobile' => '09120000002',
-            'status' => 'active',
+        $customer = Customer::create([\n            'mobile' => '09120000002',\n            'username' => 'api-user-1',\n            'status' => 'active',
         ]);
         $service = $this->makeService();
         $token = $customer->createToken('test')->plainTextToken;
@@ -97,9 +95,7 @@ class CustomerApiTest extends TestCase
 
     public function test_reusing_an_idempotency_key_with_a_different_payload_is_rejected(): void
     {
-        $customer = Customer::create([
-            'mobile' => '09120000003',
-            'status' => 'active',
+        $customer = Customer::create([\n            'mobile' => '09120000003',\n            'username' => 'api-user-2',\n            'status' => 'active',
         ]);
         $service = $this->makeService();
         $token = $customer->createToken('test')->plainTextToken;
@@ -123,13 +119,9 @@ class CustomerApiTest extends TestCase
 
     public function test_customer_cannot_read_another_customers_request_or_internal_notes(): void
     {
-        $owner = Customer::create([
-            'mobile' => '09120000004',
-            'status' => 'active',
+        $owner = Customer::create([\n            'mobile' => '09120000004',\n            'username' => 'api-user-3',\n            'status' => 'active',
         ]);
-        $other = Customer::create([
-            'mobile' => '09120000005',
-            'status' => 'active',
+        $other = Customer::create([\n            'mobile' => '09120000005',\n            'username' => 'api-user-4',\n            'status' => 'active',
         ]);
         $service = $this->makeService();
         $serviceRequest = ServiceRequest::create([
@@ -375,9 +367,7 @@ class CustomerApiTest extends TestCase
             ->assertJsonPath('data.staff.role', 'supervisor');
 
         $token = $login->json('data.access_token');
-        $customer = Customer::create([
-            'mobile' => '09120000006',
-            'status' => 'active',
+        $customer = Customer::create([\n            'mobile' => '09120000006',\n            'username' => 'api-user-5',\n            'status' => 'active',
         ]);
         $service = $this->makeService();
         $serviceRequest = ServiceRequest::create([
@@ -436,9 +426,7 @@ class CustomerApiTest extends TestCase
 
     public function test_expired_idempotency_key_can_be_reused(): void
     {
-        $customer = Customer::create([
-            'mobile' => '09120000008',
-            'status' => 'active',
+        $customer = Customer::create([\n            'mobile' => '09120000008',\n            'username' => 'api-user-6',\n            'status' => 'active',
         ]);
         $service = $this->makeService();
         $key = 'expired-request-key-001';
