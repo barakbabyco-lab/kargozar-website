@@ -1168,3 +1168,32 @@ body:has(.kg-reference-page-customer-info) .kg-site-footer,body:has(.kg-referenc
     margin:5px 2px 4px!important;
   }
 }
+
+
+/* Business-permit category: compact inline subcards under the first service card. */
+.kg-reference-page #page-services .kg-service-group{display:grid;gap:7px;min-width:0}
+.kg-reference-page #page-services .kg-service-group > .icon-row{margin:0}
+.kg-reference-page #page-services .kg-service-group.is-expanded > .icon-row .icon-expand{transform:rotate(-90deg);color:#E30613}
+.kg-reference-page #page-services .kg-service-subcards{
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;
+ padding:2px 8px 5px 8px;
+}
+.kg-reference-page #page-services .kg-service-subcards[hidden]{display:none!important}
+.kg-reference-page #page-services .kg-service-subcard{
+ min-width:0;min-height:43px;display:flex;align-items:center;gap:8px;
+ padding:8px 10px;border:1px solid #e8ddec;border-radius:9px;
+ background:#fff;color:var(--ink);text-align:right;font:inherit;font-size:11px;font-weight:700;
+ cursor:pointer;transition:border-color .15s ease,background .15s ease,box-shadow .15s ease;
+}
+.kg-reference-page #page-services .kg-service-subcard:active{background:#fff4f4}
+.kg-reference-page #page-services .kg-service-subcard.is-selected{
+ border-color:#E30613;background:#fff5f5;box-shadow:0 0 0 1px #E3061318;
+}
+.kg-reference-page #page-services .kg-subcard-number{
+ flex:0 0 23px;width:23px;height:23px;display:grid;place-items:center;
+ border-radius:6px;background:#f5eff8;color:#4B0082;font-size:9px;font-weight:900;
+}
+@media(max-width:600px){
+ .kg-reference-page #page-services .kg-service-subcards{gap:6px;padding:1px 5px 4px}
+ .kg-reference-page #page-services .kg-service-subcard{min-height:42px;padding:7px 8px;font-size:10px;gap:6px}
+}
