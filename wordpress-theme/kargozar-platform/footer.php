@@ -19,11 +19,6 @@ $kg_footer_class = $kg_is_reference_page ? 'kg-site-footer kg-site-footer-light'
           <img src="https://www.heyvalaw.com/upload/articles/big/428657081%D8%B3%D8%A7%D8%B2%D9%85%D8%A7%D9%86%20%D8%A7%D8%B3%D9%86%D8%A7%D8%AF%20%D9%88%20%D8%A7%D9%85%D9%84%D8%A7%DA%A9%20%DA%A9%D8%B4%D9%88%D8%B12.jpg" alt="نشان سازمان ثبت اسناد و املاک کشور">
         </a>
       </div>
-      <div class="kg-trust-badge kg-trust-ssaa-ip">
-        <a href="https://my.ssaa.ir/portal/ipc" target="_blank" rel="noopener noreferrer" aria-label="سامانه مالکیت معنوی">
-          <img src="https://www.heyvalaw.com/upload/articles/big/428657081%D8%B3%D8%A7%D8%B2%D9%85%D8%A7%D9%86%20%D8%A7%D8%B3%D9%86%D8%A7%D8%AF%20%D9%88%20%D8%A7%D9%85%D9%84%D8%A7%DA%A9%20%DA%A9%D8%B4%D9%88%D8%B12.jpg" alt="نشان سازمان ثبت اسناد و املاک کشور">
-        </a>
-      </div>
     </div>
   </section>
 <?php endif; ?>
