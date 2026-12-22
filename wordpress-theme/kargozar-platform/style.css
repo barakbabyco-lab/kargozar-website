@@ -1518,3 +1518,10 @@ body:has(.kg-reference-service-blank) .kg-site-footer,body:has(.kg-reference-ser
  .kg-site-footer-light .kg-footer-column{padding-inline:5px}
  .kg-trust-ssaa-company img,.kg-trust-ssaa-ip img{max-height:82px}
 }
+
+
+/* Visually blend the white scan background of the two SSAA marks into the trust-strip surface. */
+.kg-trust-ssaa-company img,.kg-trust-ssaa-ip img{
+  mix-blend-mode:multiply;
+  background:transparent!important;
+}
