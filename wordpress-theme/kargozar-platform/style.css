@@ -533,3 +533,56 @@ body{font-family:Vazirmatn,Tahoma,sans-serif;background:#f7f7fa;color:#252333;pa
 .kg-reference-page-account #accountWelcome{display:block!important;}
 .kg-reference-page-account #customerAccountSections{display:grid!important;}
 .kg-reference-page-account #accountUsername:empty::before{content:"پیش‌نمایش حساب کاربری";}
+
+
+/* Fine typography and vertical rhythm adjustments requested for the account page */
+.kg-reference-page .site-head{
+  height:86px!important;
+  min-height:86px!important;
+}
+.kg-reference-page .site-head .brand-mark{
+  width:96px!important;
+  height:64px!important;
+}
+.kg-reference-page .site-head .brand-tag{
+  font-size:11px!important;
+  line-height:1.2!important;
+  margin-top:1px!important;
+}
+.kg-reference-page .site-head .brand-name{
+  font-size:25.5px!important;
+  line-height:1.2!important;
+}
+.kg-reference-page #page-account .page-intro{
+  margin-top:8px!important;
+  margin-bottom:5px!important;
+}
+.kg-reference-page #page-account .account-welcome{
+  margin-top:5px!important;
+}
+@media(max-width:600px){
+  .kg-reference-page .site-head{
+    height:80px!important;
+    min-height:80px!important;
+  }
+  .kg-reference-page .site-head .brand-mark{
+    width:86px!important;
+    height:58px!important;
+  }
+  .kg-reference-page .site-head .brand-tag{
+    font-size:10px!important;
+    line-height:1.2!important;
+    margin-top:1px!important;
+  }
+  .kg-reference-page .site-head .brand-name{
+    font-size:21px!important;
+    line-height:1.2!important;
+  }
+  .kg-reference-page #page-account .page-intro{
+    margin-top:8px!important;
+    margin-bottom:5px!important;
+  }
+  .kg-reference-page #page-account .account-welcome{
+    margin-top:5px!important;
+  }
+}
