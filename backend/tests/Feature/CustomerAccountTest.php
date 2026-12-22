@@ -137,6 +137,7 @@ class CustomerAccountTest extends TestCase
 
         $this->withToken($token)->getJson('/api/v1/me')
             ->assertOk()
+            ->assertJsonPath('data.profile_schema_version', 1)
             ->assertJsonPath('data.father_name', 'علی')
             ->assertJsonPath('data.birth_date', '1362/11/20')
             ->assertJsonPath('data.mobile', '09120000016')
