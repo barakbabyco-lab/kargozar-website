@@ -87,7 +87,7 @@ class CustomerAccountController extends Controller
 
         try {
             $customer->forceFill(['username' => $validator->validated()['username']])->save();
-        } catch (\\Illuminate\\Database\\QueryException $exception) {
+        } catch (\Illuminate\Database\QueryException $exception) {
             if (str_contains(strtolower($exception->getMessage()), 'duplicate')) {
                 return response()->json([
                     'error' => [
