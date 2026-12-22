@@ -426,25 +426,25 @@ $kg_internet_nested = ($kg_internet_category === 'graphic' && $kg_internet_selec
  </div>
  <?php else : ?>
  <div class="kg-service-catalog-grid" aria-label="دسته‌بندی خدمات اینترنتی و تجاری">
-  <a class="kg-service-catalog-card" href="/?pagename=internet-commercial&amp;kg_category=website"><strong>طراحی و ساخت وب‌سایت</strong><small>طراحی و پیاده‌سازی انواع وب‌سایت</small></a>
-  <a class="kg-service-catalog-card" href="/?pagename=internet-commercial&amp;kg_category=app"><strong>طراحی و ساخت اپلیکیشن</strong><small>طراحی و توسعه اپلیکیشن‌های موبایل و وب</small></a>
-  <a class="kg-service-catalog-card" href="/?pagename=internet-commercial&amp;kg_category=software"><strong>طراحی و توسعه نرم‌افزارهای تجاری</strong><small>ساخت ابزارهای اختصاصی مدیریت کسب‌وکار</small></a>
-  <a class="kg-service-catalog-card" href="/?pagename=internet-commercial&amp;kg_category=modules"><strong>طراحی افزونه و ماژول نرم‌افزاری</strong><small>توسعه قابلیت‌های جدید برای سامانه‌ها</small></a>
-  <a class="kg-service-catalog-card" href="/?pagename=internet-commercial&amp;kg_category=hosting"><strong>دامنه و زیرساخت میزبانی</strong><small>ثبت، انتقال و راه‌اندازی زیرساخت آنلاین</small></a>
-  <a class="kg-service-catalog-card" href="/?pagename=internet-commercial&amp;kg_category=security"><strong>امنیت و پشتیبانی زیرساخت وب</strong><small>حفاظت، نگهداری و رفع اشکال</small></a>
-  <a class="kg-service-catalog-card" href="/?pagename=internet-commercial&amp;kg_category=payment"><strong>درگاه‌های پرداخت اینترنتی</strong><small>اتصال روش‌های دریافت وجه به وب‌سایت و اپلیکیشن</small></a>
-  <a class="kg-service-catalog-card" href="/?pagename=internet-commercial&amp;kg_category=identity"><strong>درگاه‌ها و سرویس‌های احراز هویت</strong><small>اتصال فنی به سرویس‌های شناسایی و اعتبارسنجی</small></a>
-  <a class="kg-service-catalog-card" href="/?pagename=internet-commercial&amp;kg_category=installments"><strong>درگاه‌های اعتباری و خرید اقساطی</strong><small>اتصال سرویس‌های پرداخت اعتباری و چندمرحله‌ای</small></a>
-  <a class="kg-service-catalog-card" href="/?pagename=internet-commercial&amp;kg_category=marketplaces"><strong>اتصال به سامانه‌های فروش و مقایسه قیمت</strong><small>اتصال فروشگاه به کانال‌های فروش آنلاین</small></a>
-  <a class="kg-service-catalog-card" href="/?pagename=internet-commercial&amp;kg_category=api"><strong>اتصال به سامانه‌ها و خدمات آنلاین</strong><small>یکپارچه‌سازی سرویس‌های بیرونی با کسب‌وکار</small></a>
-  <a class="kg-service-catalog-card" href="/?pagename=internet-commercial&amp;kg_category=messaging"><strong>پیامک و اطلاع‌رسانی هوشمند</strong><small>ارسال پیام‌های تراکنشی و ارتباطی</small></a>
-  <a class="kg-service-catalog-card" href="/?pagename=internet-commercial&amp;kg_category=seo"><strong>سئو و بهینه‌سازی وب‌سایت</strong><small>بهبود ساختار فنی و دیده‌شدن در جست‌وجو</small></a>
-  <a class="kg-service-catalog-card" href="/?pagename=internet-commercial&amp;kg_category=marketing"><strong>بازاریابی و تبلیغات دیجیتال</strong><small>جذب مخاطب و افزایش فروش آنلاین</small></a>
-  <a class="kg-service-catalog-card" href="/?pagename=internet-commercial&amp;kg_category=graphic"><strong>طراحی گرافیک و محتوای تبلیغاتی</strong><small>تولید اقلام بصری برند و تبلیغات</small></a>
-  <a class="kg-service-catalog-card" href="/?pagename=internet-commercial&amp;kg_category=video"><strong>تولید و تدوین محتوای ویدیویی</strong><small>ساخت محتوای ویدیویی معرفی و تبلیغات</small></a>
-  <a class="kg-service-catalog-card" href="/?pagename=internet-commercial&amp;kg_category=store"><strong>مدیریت و پشتیبانی فروشگاه اینترنتی</strong><small>خدمات اجرایی برای فروشگاه‌های راه‌اندازی‌شده</small></a>
-  <a class="kg-service-catalog-card" href="/?pagename=internet-commercial&amp;kg_category=analytics"><strong>تحلیل داده و گزارش‌گیری تجاری</strong><small>تبدیل داده‌های فروش و مشتری به گزارش مدیریتی</small></a>
-  <a class="kg-service-catalog-card" href="/?pagename=internet-commercial&amp;kg_category=uiux"><strong>طراحی رابط کاربری و تجربه کاربری (UI/UX)</strong><small>طراحی ظاهر و مسیر استفاده آسان از محصولات دیجیتال</small></a>
+<a class="kg-service-catalog-card" href="/?pagename=internet-commercial&amp;kg_category=website"><strong>طراحی و ساخت وب‌سایت</strong><small>طراحی و پیاده‌سازی انواع وب‌سایت</small></a>
+<a class="kg-service-catalog-card" href="/?pagename=internet-commercial&amp;kg_category=app"><strong>طراحی و ساخت اپلیکیشن</strong><small>طراحی و توسعه اپلیکیشن‌های موبایل و وب</small></a>
+<a class="kg-service-catalog-card" href="/?pagename=internet-commercial&amp;kg_category=uiux"><strong>طراحی رابط کاربری و تجربه کاربری (UI/UX)</strong><small>طراحی ظاهر و مسیر استفاده آسان از محصولات دیجیتال</small></a>
+<a class="kg-service-catalog-card" href="/?pagename=internet-commercial&amp;kg_category=software"><strong>طراحی و توسعه نرم‌افزارهای تجاری</strong><small>ساخت ابزارهای اختصاصی مدیریت کسب‌وکار</small></a>
+<a class="kg-service-catalog-card" href="/?pagename=internet-commercial&amp;kg_category=modules"><strong>طراحی افزونه و ماژول نرم‌افزاری</strong><small>توسعه قابلیت‌های جدید برای سامانه‌ها</small></a>
+<a class="kg-service-catalog-card" href="/?pagename=internet-commercial&amp;kg_category=graphic"><strong>طراحی گرافیک و محتوای تبلیغاتی</strong><small>تولید اقلام بصری برند و تبلیغات</small></a>
+<a class="kg-service-catalog-card" href="/?pagename=internet-commercial&amp;kg_category=video"><strong>تولید و تدوین محتوای ویدیویی</strong><small>ساخت محتوای ویدیویی معرفی و تبلیغات</small></a>
+<a class="kg-service-catalog-card" href="/?pagename=internet-commercial&amp;kg_category=hosting"><strong>دامنه و زیرساخت میزبانی</strong><small>ثبت، انتقال و راه‌اندازی زیرساخت آنلاین</small></a>
+<a class="kg-service-catalog-card" href="/?pagename=internet-commercial&amp;kg_category=security"><strong>امنیت و پشتیبانی زیرساخت وب</strong><small>حفاظت، نگهداری و رفع اشکال</small></a>
+<a class="kg-service-catalog-card" href="/?pagename=internet-commercial&amp;kg_category=payment"><strong>درگاه‌های پرداخت اینترنتی</strong><small>اتصال روش‌های دریافت وجه به وب‌سایت و اپلیکیشن</small></a>
+<a class="kg-service-catalog-card" href="/?pagename=internet-commercial&amp;kg_category=installments"><strong>درگاه‌های اعتباری و خرید اقساطی</strong><small>اتصال سرویس‌های پرداخت اعتباری و چندمرحله‌ای</small></a>
+<a class="kg-service-catalog-card" href="/?pagename=internet-commercial&amp;kg_category=identity"><strong>درگاه‌ها و سرویس‌های احراز هویت</strong><small>اتصال فنی به سرویس‌های شناسایی و اعتبارسنجی</small></a>
+<a class="kg-service-catalog-card" href="/?pagename=internet-commercial&amp;kg_category=marketplaces"><strong>اتصال به سامانه‌های فروش و مقایسه قیمت</strong><small>اتصال فروشگاه به کانال‌های فروش آنلاین</small></a>
+<a class="kg-service-catalog-card" href="/?pagename=internet-commercial&amp;kg_category=api"><strong>اتصال به سامانه‌ها و خدمات آنلاین</strong><small>یکپارچه‌سازی سرویس‌های بیرونی با کسب‌وکار</small></a>
+<a class="kg-service-catalog-card" href="/?pagename=internet-commercial&amp;kg_category=messaging"><strong>پیامک و اطلاع‌رسانی هوشمند</strong><small>ارسال پیام‌های تراکنشی و ارتباطی</small></a>
+<a class="kg-service-catalog-card" href="/?pagename=internet-commercial&amp;kg_category=seo"><strong>سئو و بهینه‌سازی وب‌سایت</strong><small>بهبود ساختار فنی و دیده‌شدن در جست‌وجو</small></a>
+<a class="kg-service-catalog-card" href="/?pagename=internet-commercial&amp;kg_category=marketing"><strong>بازاریابی و تبلیغات دیجیتال</strong><small>جذب مخاطب و افزایش فروش آنلاین</small></a>
+<a class="kg-service-catalog-card" href="/?pagename=internet-commercial&amp;kg_category=store"><strong>مدیریت و پشتیبانی فروشگاه اینترنتی</strong><small>خدمات اجرایی برای فروشگاه‌های راه‌اندازی‌شده</small></a>
+<a class="kg-service-catalog-card" href="/?pagename=internet-commercial&amp;kg_category=analytics"><strong>تحلیل داده و گزارش‌گیری تجاری</strong><small>تبدیل داده‌های فروش و مشتری به گزارش مدیریتی</small></a>
  </div>
  <a class="kg-studio-feature-card" href="/?pagename=business-companion#kg-design-studio">
   <span class="kg-studio-feature-mark" aria-hidden="true">✦</span>
