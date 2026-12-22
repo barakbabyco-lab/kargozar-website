@@ -17,7 +17,7 @@ class AccountingCurrencyTest extends TestCase
 
     private function context(string $mobile): array
     {
-        $owner = Customer::create(['mobile' => $mobile, 'status' => 'active']);
+        $owner = Customer::create(['mobile' => $mobile, 'username' => 'test-' . md5((string) ($mobile)), 'status' => 'active']);
         $business = Business::create([
             'owner_customer_id' => $owner->id,
             'display_name' => 'کسب‌وکار ارزی',
@@ -195,7 +195,7 @@ class AccountingCurrencyTest extends TestCase
             ]);
         }
 
-        $member = Customer::create(['mobile' => '09127771992', 'status' => 'active']);
+        $member = Customer::create(['mobile' => '09127771992', 'username' => 'test-' . md5((string) ('09127771992')), 'status' => 'active']);
         BusinessMembership::create([
             'business_id' => $business->id, 'customer_id' => $member->id, 'role' => 'accountant', 'status' => 'active',
             'permissions' => ['accounting' => ['documents' => ['mode' => 'selected', 'ids' => [$entryIds[0]]]]],
@@ -405,7 +405,7 @@ class AccountingCurrencyTest extends TestCase
     public function test_non_admin_cannot_post_or_view_fx_revaluation_history(): void
     {
         [$business, $ownerToken] = $this->context('09127771021');
-        $member = Customer::create(['mobile' => '09127771022', 'status' => 'active']);
+        $member = Customer::create(['mobile' => '09127771022', 'username' => 'test-' . md5((string) ('09127771022')), 'status' => 'active']);
         BusinessMembership::create([
             'business_id' => $business->id,
             'customer_id' => $member->id,
@@ -1011,7 +1011,7 @@ class AccountingCurrencyTest extends TestCase
             ->assertJsonPath('error.code', 'FX_REVALUATION_RATE_MISSING')
             ->assertJsonPath('error.currencies.0', 'USD');
 
-        $member = Customer::create(['mobile' => '09127771992', 'status' => 'active']);
+        $member = Customer::create(['mobile' => '09127771992', 'username' => 'test-' . md5((string) ('09127771992')), 'status' => 'active']);
         $membership = BusinessMembership::create([
             'business_id' => $business->id,
             'customer_id' => $member->id,
