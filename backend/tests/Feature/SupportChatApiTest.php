@@ -57,7 +57,7 @@ class SupportChatApiTest extends TestCase
 
     public function test_customer_can_start_and_continue_a_support_conversation(): void
     {
-        $customer = Customer::create(['mobile' => '09120000111', 'status' => 'active']);
+        $customer = Customer::create(['mobile' => '09120000111', 'username' => 'test-0111', 'status' => 'active']);
 
         $started = $this->actingAs($customer, 'sanctum')
             ->postJson('/api/v1/support-conversations', ['body' => 'برای دریافت جواز کسب راهنمایی می‌خواهم.'])
@@ -164,7 +164,7 @@ class SupportChatApiTest extends TestCase
 
     public function test_signed_in_customer_can_request_internal_review_without_a_callback_number(): void
     {
-        $customer = Customer::create(['mobile' => '09120000115', 'status' => 'active']);
+        $customer = Customer::create(['mobile' => '09120000115', 'username' => 'test-0115', 'status' => 'active']);
 
         $started = $this->actingAs($customer, 'sanctum')
             ->postJson('/api/v1/support-conversations', ['body' => 'تماس کارشناس'])
@@ -179,8 +179,8 @@ class SupportChatApiTest extends TestCase
 
     public function test_customer_cannot_read_or_send_messages_to_another_customers_conversation(): void
     {
-        $owner = Customer::create(['mobile' => '09120000112', 'status' => 'active']);
-        $other = Customer::create(['mobile' => '09120000113', 'status' => 'active']);
+        $owner = Customer::create(['mobile' => '09120000112', 'username' => 'test-0112', 'status' => 'active']);
+        $other = Customer::create(['mobile' => '09120000113', 'username' => 'test-0113', 'status' => 'active']);
         $conversation = SupportConversation::create(['customer_id' => $owner->id, 'status' => 'open']);
 
         $this->actingAs($other, 'sanctum')
@@ -194,7 +194,7 @@ class SupportChatApiTest extends TestCase
 
     public function test_support_staff_can_reply_and_close_a_conversation(): void
     {
-        $customer = Customer::create(['mobile' => '09120000114', 'status' => 'active']);
+        $customer = Customer::create(['mobile' => '09120000114', 'username' => 'test-0114', 'status' => 'active']);
         $conversation = SupportConversation::create(['customer_id' => $customer->id, 'status' => 'open']);
         $staff = StaffUser::create([
             'name' => 'Support Agent',
