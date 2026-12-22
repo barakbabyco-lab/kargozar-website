@@ -391,6 +391,7 @@
   if (!root) return;
   const stage = document.getElementById('kgExplorerStage');
   const breadcrumb = document.getElementById('kgExplorerBreadcrumb');
+  const rootLabel = root.querySelector('.kg-explorer-root-label');
   const back = document.getElementById('kgExplorerBack');
   const reset = document.getElementById('kgExplorerReset');
 
@@ -439,10 +440,9 @@
   let breadcrumbLabels = [];
 
   function render() {
-    breadcrumb.hidden = breadcrumbLabels.length === 0;
-    breadcrumb.innerHTML = breadcrumbLabels.map(function (label, index) {
-      return '<button type="button" data-crumb="' + index + '">' + label + '</button>';
-    }).join('<span aria-hidden="true">‹</span>');
+    breadcrumb.hidden = true;
+    breadcrumb.innerHTML = '';
+    rootLabel.textContent = breadcrumbLabels.length ? breadcrumbLabels[0] : 'شاخه‌های اصلی مجوزهای کسب‌وکار';
     back.disabled = path.length === 0;
     reset.hidden = path.length === 0;
     if (current && current.length) {
@@ -464,15 +464,7 @@
         render();
       });
     });
-    breadcrumb.querySelectorAll('[data-crumb]').forEach(function (button) {
-      button.addEventListener('click', function () {
-        const index = Number(button.getAttribute('data-crumb'));
-        path = path.slice(0, index + 1);
-        breadcrumbLabels = breadcrumbLabels.slice(0, index + 1);
-        current = path[path.length - 1].selected.children || path[path.length - 1].selected;
-        render();
-      });
-    });
+
   }
   back.addEventListener('click', function () {
     if (!path.length) return;
