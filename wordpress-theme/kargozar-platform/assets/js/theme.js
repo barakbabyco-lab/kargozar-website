@@ -196,9 +196,9 @@
   }
 
   function renderCustomer(customer) {
-    const displayName = String(customer.username || customer.full_name || 'کاربر').trim();
-    if (accountHeading) accountHeading.textContent = displayName;
-    if (welcome) welcome.classList.remove('hidden');
+    const username = String(customer.username || '').trim();
+    if (accountHeading) accountHeading.textContent = username || 'حساب کاربری من';
+    if (welcome) welcome.classList.toggle('hidden', !username);
     if (loginPanel) loginPanel.classList.add('hidden');
     if (profileForm) {
     const fields = ['first_name','last_name','father_name','birth_date','place_of_issue','identity_number','national_code','email','postal_address','postal_code','secondary_phone_1','secondary_phone_2'];
