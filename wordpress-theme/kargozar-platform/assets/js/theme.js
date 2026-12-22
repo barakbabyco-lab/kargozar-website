@@ -59,3 +59,52 @@
     start();
   });
 })();
+
+
+/* Native Progressive Web App installation */
+(function () {
+  const button = document.getElementById('installAppBtn');
+  if (!button) return;
+
+  let deferredPrompt = null;
+  const isIOS = /iphone|ipad|ipod/i.test(window.navigator.userAgent) && !window.MSStream;
+  const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+
+  if (isStandalone) {
+    button.hidden = true;
+    return;
+  }
+
+  window.addEventListener('beforeinstallprompt', function (event) {
+    event.preventDefault();
+    deferredPrompt = event;
+    button.hidden = false;
+  });
+
+  window.addEventListener('appinstalled', function () {
+    deferredPrompt = null;
+    button.hidden = true;
+  });
+
+  button.addEventListener('click', async function () {
+    if (deferredPrompt) {
+      const promptEvent = deferredPrompt;
+      deferredPrompt = null;
+      try {
+        await promptEvent.prompt();
+        const choice = await promptEvent.userChoice;
+        if (choice && choice.outcome === 'accepted') button.hidden = true;
+      } catch (error) {
+        window.alert('امکان نمایش پنجره نصب در این لحظه وجود ندارد. از منوی مرورگر گزینه نصب برنامه را انتخاب کنید.');
+      }
+      return;
+    }
+
+    if (isIOS) {
+      window.alert('برای نصب کارگزار در آیفون یا آیپد، در مرورگر Safari دکمه اشتراک‌گذاری را بزنید و گزینه «Add to Home Screen» یا «افزودن به صفحه اصلی» را انتخاب کنید.');
+      return;
+    }
+
+    window.alert('برای نصب کارگزار، منوی مرورگر را باز کنید و گزینه «Install app» یا «افزودن به صفحه اصلی» را انتخاب کنید. اگر این گزینه نمایش داده نمی‌شود، مرورگر یا دستگاه فعلی از نصب وب‌اپ پشتیبانی نمی‌کند.');
+  });
+})();
