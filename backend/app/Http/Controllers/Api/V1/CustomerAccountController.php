@@ -20,6 +20,8 @@ class CustomerAccountController extends Controller
             'id' => (string) $customer->id,
             'profile_schema_version' => 1,
             'mobile' => $customer->mobile,
+            'username' => $customer->username,
+            'username_required' => blank($customer->username),
             'full_name' => $customer->full_name,
             'first_name' => $customer->first_name,
             'last_name' => $customer->last_name,
@@ -36,6 +38,70 @@ class CustomerAccountController extends Controller
             'mobile_verified' => $customer->mobile_verified_at !== null,
             'name_prompted' => $customer->full_name !== null || $customer->name_prompted_at !== null,
             'created_at' => $customer->created_at?->toISOString(),
+        ]]);
+    }
+
+    public function updateUsername(Request $request): JsonResponse
+    {
+        $customer = $request->user();
+
+        if (filled($customer->username)) {
+            return response()->json([
+                'error' => [
+                    'code' => 'USERNAME_ALREADY_SET',
+                    'message' => 'نام کاربری این حساب قبلاً ثبت شده است.',
+                ],
+            ], 409);
+        }
+
+        $rawUsername = trim((string) $request->input('username', ''));
+        $rawUsername = strtr($rawUsername, ['ي' => 'ی', 'ى' => 'ی', 'ك' => 'ک']);
+        $request->merge(['username' => mb_strtolower($rawUsername, 'UTF-8')]);
+
+        $validator = Validator::make($request->all(), [
+            'username' => [
+                'required',
+                'string',
+                'min:3',
+                'max:30',
+                'regex:/^[\\p{L}\\p{N}][\\p{L}\\p{N}_.-]{2,29}$/u',
+                'unique:customers,username',
+            ],
+        ], [
+            'username.required' => 'نام کاربری را وارد کنید.',
+            'username.min' => 'نام کاربری باید حداقل ۳ نویسه باشد.',
+            'username.max' => 'نام کاربری نمی‌تواند بیش از ۳۰ نویسه باشد.',
+            'username.regex' => 'نام کاربری فقط می‌تواند شامل حروف، اعداد، نقطه، خط تیره و زیرخط باشد و باید با حرف یا عدد شروع شود.',
+            'username.unique' => 'این نام کاربری قبلاً انتخاب شده است؛ نام دیگری وارد کنید.',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'error' => [
+                    'code' => 'VALIDATION_ERROR',
+                    'message' => 'نام کاربری معتبر نیست.',
+                    'fields' => $validator->errors()->toArray(),
+                ],
+            ], 422);
+        }
+
+        try {
+            $customer->forceFill(['username' => $validator->validated()['username']])->save();
+        } catch (\\Illuminate\\Database\\QueryException $exception) {
+            if (str_contains(strtolower($exception->getMessage()), 'duplicate')) {
+                return response()->json([
+                    'error' => [
+                        'code' => 'USERNAME_TAKEN',
+                        'message' => 'این نام کاربری قبلاً انتخاب شده است؛ نام دیگری وارد کنید.',
+                    ],
+                ], 409);
+            }
+            throw $exception;
+        }
+
+        return response()->json(['data' => [
+            'username' => $customer->username,
+            'username_required' => false,
         ]]);
     }
 
