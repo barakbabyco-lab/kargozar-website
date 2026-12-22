@@ -431,3 +431,38 @@ function kg_marquee_render() {
     }
     echo '</div></div>';
 }
+
+
+/**
+ * Search the locally stored official National Licensing Portal catalogue.
+ * Records are imported into the kg_official_permit_catalog option after source verification.
+ */
+function kg_register_permit_catalog_search() {
+    register_rest_route('kg/v1', '/permits', array(
+        'methods' => 'GET',
+        'permission_callback' => '__return_true',
+        'args' => array('q' => array('required' => true, 'sanitize_callback' => 'sanitize_text_field')),
+        'callback' => function ($request) {
+            $query = trim((string) $request->get_param('q'));
+            $catalog = get_option('kg_official_permit_catalog', array());
+            if (!is_array($catalog)) { $catalog = array(); }
+            $groups = array('صنفی' => array(), 'خانگی' => array(), 'دستگاهی و صنعتی' => array());
+            if (mb_strlen($query, 'UTF-8') < 2) {
+                return rest_ensure_response(array('count'=>0,'groups'=>$groups,'catalog_ready'=>!empty($catalog)));
+            }
+            $needle = mb_strtolower($query, 'UTF-8');
+            foreach ($catalog as $record) {
+                if (!is_array($record) || empty($record['title']) || empty($record['group'])) { continue; }
+                $haystack = mb_strtolower((string)$record['title'].' '.implode(' ', (array)($record['keywords'] ?? array())), 'UTF-8');
+                if (mb_strpos($haystack, $needle, 0, 'UTF-8') === false) { continue; }
+                $group = (string)$record['group'];
+                if (!isset($groups[$group])) { continue; }
+                $groups[$group][] = array('id'=>(string)($record['id'] ?? md5($group.'|'.$record['title'])),'title'=>(string)$record['title']);
+            }
+            $count = 0;
+            foreach ($groups as $items) { $count += count($items); }
+            return rest_ensure_response(array('count'=>$count,'groups'=>$groups,'catalog_ready'=>!empty($catalog)));
+        }
+    ));
+}
+add_action('rest_api_init', 'kg_register_permit_catalog_search');
