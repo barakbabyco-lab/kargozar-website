@@ -1,0 +1,91 @@
+name: Deploy Kargozar Marquee plugin
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'wordpress-plugins/kargozar-marquee/**'
+      - '.github/workflows/deploy-kargozar-marquee.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      CPANEL_HOST: wphost2.unitedhost.org
+      CPANEL_USERNAME: onnusrbl
+      DOMAIN: staging.kargozarr.ir
+      ROOT: /home/onnusrbl/kargozar-wp/website
+      CPANEL_API_TOKEN: ${{ secrets.CPANEL_API_TOKEN1 }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Package plugin
+        run: |
+          set -euo pipefail
+          test -f wordpress-plugins/kargozar-marquee/kargozar-marquee.php
+          mkdir -p "$RUNNER_TEMP/kg-plugin"
+          cp -a wordpress-plugins/kargozar-marquee "$RUNNER_TEMP/kg-plugin/"
+          (cd "$RUNNER_TEMP/kg-plugin" && zip -qr "$RUNNER_TEMP/kargozar-marquee.zip" kargozar-marquee)
+      - name: Upload and install plugin
+        shell: bash
+        run: |
+          set -euo pipefail
+          HOST="https://${CPANEL_HOST}:2083"
+          TMP="$RUNNER_TEMP/kgm-deploy"
+          mkdir -p "$TMP"
+          UP="$TMP/upload.json"
+          CODE="$(curl --silent --show-error --connect-timeout 20 --max-time 180 --output "$UP" --write-out "%{http_code}" --header "Authorization: cpanel ${CPANEL_USERNAME}:${CPANEL_API_TOKEN}" -F "dir=/home/${CPANEL_USERNAME}/kargozar-wp" -F "overwrite=1" -F "file-0=@$RUNNER_TEMP/kargozar-marquee.zip;filename=kargozar-marquee.zip" "$HOST/execute/Fileman/upload_files")"
+          [[ "$CODE" == "200" ]] || { echo "::error::Plugin upload failed HTTP $CODE"; exit 1; }
+          python3 - "$UP" <<'PY'
+          import json,sys
+          o=json.load(open(sys.argv[1])); r=o.get("result",o)
+          if r.get("status")!=1: print(o); raise SystemExit(1)
+          PY
+          OUT="$TMP/extract.json"
+          CODE="$(curl --silent --show-error --connect-timeout 20 --max-time 180 --get --output "$OUT" --write-out "%{http_code}" --header "Authorization: cpanel ${CPANEL_USERNAME}:${CPANEL_API_TOKEN}" "$HOST/json-api/cpanel" --data-urlencode "cpanel_jsonapi_user=${CPANEL_USERNAME}" --data-urlencode "cpanel_jsonapi_apiversion=2" --data-urlencode "cpanel_jsonapi_module=Fileman" --data-urlencode "cpanel_jsonapi_func=fileop" --data-urlencode "op=extract" --data-urlencode "sourcefiles=/home/${CPANEL_USERNAME}/kargozar-wp/kargozar-marquee.zip" --data-urlencode "destfiles=$ROOT/wp-content/plugins")"
+          [[ "$CODE" == "200" ]] || { echo "::error::Plugin extraction failed HTTP $CODE"; exit 1; }
+          python3 - "$OUT" <<'PY'
+          import json,sys
+          o=json.load(open(sys.argv[1])); rows=o.get("cpanelresult",{}).get("data",[])
+          if not rows or any(x.get("result")!=1 for x in rows if isinstance(x,dict)): print(o); raise SystemExit(1)
+          PY
+          DEL="$TMP/delete.json"
+          curl --silent --show-error --connect-timeout 15 --max-time 60 --get --output "$DEL" --header "Authorization: cpanel ${CPANEL_USERNAME}:${CPANEL_API_TOKEN}" "$HOST/execute/Fileman/delete_file" --data-urlencode "path=/home/${CPANEL_USERNAME}/kargozar-wp/kargozar-marquee.zip"
+          TOKEN="$(openssl rand -hex 24)"
+          echo "::add-mask::$TOKEN"
+          ACTFILE="kgm-activate-$(openssl rand -hex 12).php"
+          cat > "$TMP/activate.php" <<PHP
+          <?php
+          if (!isset(\$_GET['k']) || !hash_equals('$TOKEN',(string)\$_GET['k'])) { http_response_code(404); exit; }
+          require_once __DIR__.'/wp-load.php';
+          require_once ABSPATH.'wp-admin/includes/plugin.php';
+          \$plugin='kargozar-marquee/kargozar-marquee.php';
+          \$result=activate_plugin(\$plugin);
+          if (is_wp_error(\$result)) { http_response_code(500); echo \$result->get_error_message(); exit; }
+          if (!is_plugin_active(\$plugin)) { http_response_code(500); echo 'not_active'; exit; }
+          if (function_exists('opcache_reset')) { @opcache_reset(); }
+          if (function_exists('wp_cache_flush')) { wp_cache_flush(); }
+          @unlink(__FILE__);
+          header('Content-Type:text/plain; charset=utf-8');
+          echo 'plugin_active='.\$plugin.';version='.KG_MARQUEE_VERSION;
+          PHP
+          ACTUP="$TMP/act-upload.json"
+          CODE="$(curl --silent --show-error --connect-timeout 15 --max-time 90 --output "$ACTUP" --write-out "%{http_code}" --header "Authorization: cpanel ${CPANEL_USERNAME}:${CPANEL_API_TOKEN}" -F "dir=$ROOT" -F "overwrite=1" -F "file-0=@$TMP/activate.php;filename=$ACTFILE" "$HOST/execute/Fileman/upload_files")"
+          [[ "$CODE" == "200" ]] || { echo "::error::Activator upload failed HTTP $CODE"; exit 1; }
+          RESULT="$(curl --fail --silent --show-error --location --connect-timeout 15 --max-time 90 "https://${DOMAIN}/$ACTFILE?k=$TOKEN")"
+          [[ "$RESULT" == "plugin_active=kargozar-marquee/kargozar-marquee.php;version=1.0.0" ]] || { echo "::error::Plugin activation not confirmed: $RESULT"; exit 1; }
+          VERIFY="$TMP/plugin-files.json"
+          CODE="$(curl --silent --show-error --connect-timeout 15 --max-time 60 --get --output "$VERIFY" --write-out "%{http_code}" --header "Authorization: cpanel ${CPANEL_USERNAME}:${CPANEL_API_TOKEN}" "$HOST/execute/Fileman/list_files" --data-urlencode "dir=$ROOT/wp-content/plugins/kargozar-marquee")"
+          [[ "$CODE" == "200" ]] || { echo "::error::Cannot verify plugin files"; exit 1; }
+          python3 - "$VERIFY" <<'PY'
+          import json,sys
+          o=json.load(open(sys.argv[1])); r=o.get("result",o)
+          names={x.get("file") for x in r.get("data",[]) if isinstance(x,dict)}
+          if r.get("status")!=1 or "kargozar-marquee.php" not in names: print(o); raise SystemExit(1)
+          print("Plugin file and activation verified.")
+          PY
+          PAGE="$TMP/home.html"
+          HTTP="$(curl --silent --show-error --location --connect-timeout 15 --max-time 60 --output "$PAGE" --write-out "%{http_code}" "https://${DOMAIN}/?kgm_deploy_check=1")"
+          [[ "$HTTP" == "200" ]] || { echo "::error::Homepage returned HTTP $HTTP"; exit 1; }
+          grep -q "kgm-front" "$PAGE" || { echo "::error::Marquee plugin output missing from homepage"; exit 1; }
+          echo "Plugin active; homepage HTTP 200; marquee markup verified."
