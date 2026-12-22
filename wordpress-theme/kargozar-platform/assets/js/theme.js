@@ -491,3 +491,12 @@
     });
   });
 })();
+
+/* Give the payroll entry a stable in-page destination for the footer shortcut. */
+(function(){
+  const rows = document.querySelectorAll('#companionCards .icon-row');
+  rows.forEach(function(row){
+    const text = (row.textContent || '').replace(/\s+/g,' ');
+    if (text.includes('حقوق و دستمزد')) row.id = 'kg-payroll';
+  });
+})();
