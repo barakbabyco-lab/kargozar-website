@@ -317,7 +317,24 @@ $kg_is_service_blank_page = isset($kg_service_blank_pages[$kg_slug]);
  <a class="brand" href="<?php echo esc_url(home_url('/?pagename=services#services')); ?>" aria-label="صفحه اصلی کارگزار"><img class="brand-mark" src="https://raw.githubusercontent.com/barakbabyco-lab/kargozar-website/main/backend/public/kargozar-logo-transparent.svg" alt="لوگوی کارگزار"></a>
  <span class="header-brand-tagline">همراه مطمئن کسب‌وکار</span>
 </header>
-<?php if ($kg_is_service_blank_page) : ?>
+<?php if ($kg_slug === 'business-permits') : ?>
+<section class="kg-reference-service-blank kg-permit-search-page" aria-labelledby="kg-service-page-title">
+ <h1 id="kg-service-page-title">مجوزهای کسب‌وکار</h1>
+ <div class="kg-permit-search">
+  <label for="kgPermitSearchInput">جستجوی عنوان شغلی</label>
+  <input id="kgPermitSearchInput" type="search" autocomplete="off" placeholder="نام شغل یا بخشی از عنوان آن را بنویسید" aria-describedby="kgPermitSearchStatus">
+ </div>
+ <div id="kgPermitSearchStatus" class="kg-permit-search-status" role="status" aria-live="polite">برای جست‌وجو، عنوان شغل را وارد کنید.</div>
+ <div id="kgPermitSearchResults" class="kg-permit-search-results"></div>
+</section>
+<?php elseif ($kg_slug === 'documents-certifications') : ?>
+<section class="kg-reference-service-blank kg-doc-cert-page" aria-labelledby="kg-service-page-title">
+ <h1 id="kg-service-page-title">مدارک و تأییدیه‌ها</h1>
+ <div class="kg-doc-cert-cards">
+  <a class="kg-doc-cert-card" href="<?php echo esc_url(home_url('/?pagename=commercial-card')); ?>"><strong>کارت بازرگانی</strong><span>صدور و تمدید کارت بازرگانی اشخاص حقیقی و حقوقی</span><b>‹</b></a>
+ </div>
+</section>
+<?php elseif ($kg_is_service_blank_page) : ?>
 <section class="kg-reference-service-blank" aria-labelledby="kg-service-page-title"><h1 id="kg-service-page-title"><?php echo esc_html($kg_service_blank_pages[$kg_slug]); ?></h1></section>
 <?php elseif (in_array($kg_slug, array('documents','customer-info','trade-license','home-business-license','commercial-card','establishment-license'), true)) : ?>
 <header class="kg-documents-topbar"><a href="<?php echo esc_url(home_url('/?pagename=account')); ?>" class="kg-documents-back">‹ <span>بازگشت</span></a><h1><?php echo esc_html(array('documents'=>'مدارک و مستندات','customer-info'=>'اطلاعات کاربری','business-permits'=>'مجوزهای کسب‌وکار','trade-license'=>'جواز کسب‌وکار صنفی','home-business-license'=>'جواز کسب‌وکار خانگی','commercial-card'=>'کارت بازرگانی','establishment-license'=>'جوازهای تأسیس','brand-ip'=>'ثبت برند و مالکیت فکری','company-registration'=>'ثبت شرکت')[$kg_slug] ?? ''); ?></h1><span class="kg-documents-topbar-spacer"></span></header>
