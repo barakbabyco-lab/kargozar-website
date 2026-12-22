@@ -49,17 +49,20 @@ jobs:
           cat > "$work/probe.php" <<'PHP'
           <?php
           $targets = [
-              ['API health', 'api.barakmod.ir', '/up', 'GET', []],
-              ['API CORS preflight', 'api.barakmod.ir', '/api/v1/auth/otp/request', 'OPTIONS', [
+              ['API health', 'api.barakmod.ir', 443, '/up', 'GET', []],
+              ['API CORS preflight', 'api.barakmod.ir', 443, '/api/v1/auth/otp/request', 'OPTIONS', [
                   'Origin: https://staging.kargozarr.ir',
                   'Access-Control-Request-Method: POST',
                   'Access-Control-Request-Headers: content-type',
               ]],
-              ['FarazSMS host reachability', 'api.iranpayamak.com', '/', 'GET', []],
-              ['IPPanel host reachability', 'edge.ippanel.com', '/', 'GET', []],
+              ['Main BarakMod website', 'barakmod.ir', 443, '/', 'GET', []],
+              ['cPanel host HTTPS', 'wphost2.unitedhost.org', 443, '/', 'GET', []],
+              ['cPanel service TLS', 'wphost2.unitedhost.org', 2083, '/', 'GET', []],
+              ['FarazSMS host reachability', 'api.iranpayamak.com', 443, '/', 'GET', []],
+              ['IPPanel host reachability', 'edge.ippanel.com', 443, '/', 'GET', []],
           ];
           $out = ['Read-only probe from cPanel host; no OTP POST and no SMS sent.'];
-          foreach ($targets as [$label, $host, $path, $method, $extra]) {
+          foreach ($targets as [$label, $host, $port, $path, $method, $extra]) {
               $ip = gethostbyname($host);
               $ctx = stream_context_create(['ssl' => [
                   'verify_peer' => true,
@@ -69,7 +72,7 @@ jobs:
               ]]);
               $errno = 0; $errstr = '';
               $start = microtime(true);
-              $fp = @stream_socket_client('ssl://' . $host . ':443', $errno, $errstr, 10, STREAM_CLIENT_CONNECT, $ctx);
+              $fp = @stream_socket_client('ssl://' . $host . ':' . $port, $errno, $errstr, 10, STREAM_CLIENT_CONNECT, $ctx);
               $elapsed = round(microtime(true) - $start, 3);
               $out[] = "=== $label ===";
               $out[] = "HOST=$host DNS=$ip TLS_CONNECT_SECONDS=$elapsed";
