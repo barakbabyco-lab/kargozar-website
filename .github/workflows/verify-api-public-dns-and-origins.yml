@@ -1,0 +1,50 @@
+name: Verify public API DNS and both browser origins
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/verify-api-public-dns-and-origins.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Verify public DNS, health endpoint, and CORS for staging and production
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "=== PUBLIC DNS RESOLVERS ==="
+          for resolver in 1.1.1.1 8.8.8.8 ns929.mihanwebhost.com ns930.mihanwebhost.com; do
+            ip="$(dig +short A api.barakmod.ir @"$resolver" | tail -1)"
+            echo "$resolver -> $ip"
+            [[ "$ip" == "89.32.248.121" ]]
+          done
+          echo "=== API HEALTH ==="
+          code="$(curl -4 -sS --connect-timeout 8 --max-time 25 -o "$RUNNER_TEMP/up.json" -w '%{http_code}' https://api.barakmod.ir/up)"
+          echo "HTTP=$code"
+          [[ "$code" == "200" ]]
+          for origin in https://staging.kargozarr.ir https://kargozarr.ir; do
+            echo "=== CORS $origin ==="
+            safe="$(echo "$origin" | tr '/:' '__')"
+            curl -4 -sS --connect-timeout 8 --max-time 25 -D "$RUNNER_TEMP/$safe.headers" \
+              -o /dev/null -X OPTIONS https://api.barakmod.ir/api/v1/auth/otp/request \
+              -H "Origin: $origin" \
+              -H 'Access-Control-Request-Method: POST' \
+              -H 'Access-Control-Request-Headers: content-type'
+            cat "$RUNNER_TEMP/$safe.headers"
+            python3 - "$RUNNER_TEMP/$safe.headers" "$origin" <<'PY'
+          import sys
+          h=open(sys.argv[1]).read().lower()
+          origin=sys.argv[2].lower()
+          if ' 204 ' not in h and ' 200 ' not in h: raise SystemExit("CORS preflight did not return success.")
+          if 'access-control-allow-origin: '+origin not in h: raise SystemExit("CORS origin mismatch.")
+          if 'access-control-allow-methods:' not in h or 'post' not in h.split('access-control-allow-methods:',1)[1].splitlines()[0]: raise SystemExit("POST missing from allowed methods.")
+          if 'access-control-allow-headers:' not in h or 'content-type' not in h.split('access-control-allow-headers:',1)[1].splitlines()[0]: raise SystemExit("Content-Type missing from allowed headers.")
+          print("PASS:",origin)
+          PY
+          done
