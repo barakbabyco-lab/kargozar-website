@@ -60,7 +60,7 @@ class AccountingInventoryTest extends TestCase
 
     public function test_inventory_document_register_can_be_downloaded_as_a_native_xlsx_workbook(): void
     {
-        $owner = Customer::create(['mobile' => '09121114009', 'status' => 'active']);
+        $owner = Customer::create(['mobile' => '09121114009', 'username' => 'test-' . md5((string) ('09121114009')), 'status' => 'active']);
         [$business, $warehouse, $destination, $item] = $this->setupBusiness($owner);
         $token = $owner->createToken('inventory-xlsx-test')->plainTextToken;
         $headers = ['X-Business-Id' => (string) $business->id];
@@ -95,7 +95,7 @@ class AccountingInventoryTest extends TestCase
 
     public function test_receipt_updates_stock_only_after_posting_and_issue_cannot_make_stock_negative(): void
     {
-        $owner = Customer::create(['mobile' => '09121114001', 'status' => 'active']);
+        $owner = Customer::create(['mobile' => '09121114001', 'username' => 'test-' . md5((string) ('09121114001')), 'status' => 'active']);
         [$business, $warehouse, $destination, $item] = $this->setupBusiness($owner);
         $token = $owner->createToken('inventory-test')->plainTextToken;
         $headers = ['X-Business-Id' => (string) $business->id];
@@ -150,7 +150,7 @@ class AccountingInventoryTest extends TestCase
 
     public function test_transfer_moves_stock_between_warehouses_atomically(): void
     {
-        $owner = Customer::create(['mobile' => '09121114002', 'status' => 'active']);
+        $owner = Customer::create(['mobile' => '09121114002', 'username' => 'test-' . md5((string) ('09121114002')), 'status' => 'active']);
         [$business, $source, $destination, $item] = $this->setupBusiness($owner);
         $token = $owner->createToken('inventory-transfer-test')->plainTextToken;
         $headers = ['X-Business-Id' => (string) $business->id];
@@ -187,7 +187,7 @@ class AccountingInventoryTest extends TestCase
 
     public function test_posted_inventory_document_cannot_be_deleted_or_posted_twice(): void
     {
-        $owner = Customer::create(['mobile' => '09121114003', 'status' => 'active']);
+        $owner = Customer::create(['mobile' => '09121114003', 'username' => 'test-' . md5((string) ('09121114003')), 'status' => 'active']);
         [$business, $warehouse, , $item] = $this->setupBusiness($owner);
         $token = $owner->createToken('inventory-lock-test')->plainTextToken;
         $headers = ['X-Business-Id' => (string) $business->id];
@@ -210,7 +210,7 @@ class AccountingInventoryTest extends TestCase
 
     public function test_manual_issue_posts_balanced_inventory_adjustment_journal(): void
     {
-        $owner = Customer::create(['mobile' => '09121114004', 'status' => 'active']);
+        $owner = Customer::create(['mobile' => '09121114004', 'username' => 'test-' . md5((string) ('09121114004')), 'status' => 'active']);
         [$business, $warehouse, , $item] = $this->setupBusiness($owner);
         $token = $owner->createToken('inventory-journal-test')->plainTextToken;
         $headers = ['X-Business-Id' => (string) $business->id];
@@ -244,7 +244,7 @@ class AccountingInventoryTest extends TestCase
 
     public function test_duplicate_item_lines_keep_weighted_receipt_cost_and_aggregate_issue_cost(): void
     {
-        $owner = Customer::create(['mobile' => '09121114005', 'status' => 'active']);
+        $owner = Customer::create(['mobile' => '09121114005', 'username' => 'test-' . md5((string) ('09121114005')), 'status' => 'active']);
         [$business, $warehouse, , $item] = $this->setupBusiness($owner);
         $token = $owner->createToken('inventory-weighted-cost-test')->plainTextToken;
         $headers = ['X-Business-Id' => (string) $business->id];
@@ -322,7 +322,7 @@ class AccountingInventoryTest extends TestCase
 
     public function test_draft_inventory_document_can_be_deleted_without_leaving_lines(): void
     {
-        $owner = Customer::create(['mobile' => '09121114006', 'status' => 'active']);
+        $owner = Customer::create(['mobile' => '09121114006', 'username' => 'test-' . md5((string) ('09121114006')), 'status' => 'active']);
         [$business, $warehouse, , $item] = $this->setupBusiness($owner);
         $token = $owner->createToken('inventory-draft-delete-test')->plainTextToken;
         $headers = ['X-Business-Id' => (string) $business->id];
@@ -346,7 +346,7 @@ class AccountingInventoryTest extends TestCase
 
     public function test_inventory_card_reconciles_receipt_issue_and_transfer_by_warehouse_and_date(): void
     {
-        $owner = Customer::create(['mobile' => '09121114009', 'status' => 'active']);
+        $owner = Customer::create(['mobile' => '09121114009', 'username' => 'test-' . md5((string) ('09121114009')), 'status' => 'active']);
         [$business, $warehouse, $destination, $item] = $this->setupBusiness($owner);
         $token = $owner->createToken('inventory-card-test')->plainTextToken;
         $headers = ['X-Business-Id' => (string) $business->id];
@@ -411,7 +411,7 @@ class AccountingInventoryTest extends TestCase
 
     public function test_inventory_balances_can_be_downloaded_as_a_native_xlsx_workbook(): void
     {
-        $owner = Customer::create(['mobile' => '09121114019', 'status' => 'active']);
+        $owner = Customer::create(['mobile' => '09121114019', 'username' => 'test-' . md5((string) ('09121114019')), 'status' => 'active']);
         [$business, $warehouse, $destination, $item] = $this->setupBusiness($owner);
         $token = $owner->createToken('inventory-balances-xlsx-test')->plainTextToken;
         $headers = ['X-Business-Id' => (string) $business->id];
@@ -436,7 +436,7 @@ class AccountingInventoryTest extends TestCase
 
     public function test_item_and_warehouse_master_data_can_be_downloaded_as_native_xlsx_workbooks(): void
     {
-        $owner = Customer::create(['mobile' => '09121114029', 'status' => 'active']);
+        $owner = Customer::create(['mobile' => '09121114029', 'username' => 'test-' . md5((string) ('09121114029')), 'status' => 'active']);
         [$business, $warehouse, $destination, $item] = $this->setupBusiness($owner);
         $token = $owner->createToken('master-data-xlsx-test')->plainTextToken;
         $headers = ['X-Business-Id' => (string) $business->id];
