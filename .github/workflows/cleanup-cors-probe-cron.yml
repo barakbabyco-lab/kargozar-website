@@ -1,0 +1,54 @@
+name: Clean up temporary CORS probe cron entries
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/cleanup-cors-probe-cron.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Remove only temporary OTP CORS diagnostic cron entries
+        shell: bash
+        env:
+          CPANEL_HOST: wphost2.unitedhost.org
+          CPANEL_USERNAME: onnusrbl
+          CPANEL_API_TOKEN: ${{ secrets.CPANEL_API_TOKEN1 }}
+        run: |
+          set -euo pipefail
+          base="https://${CPANEL_HOST}:2083/json-api/cpanel"
+          auth="Authorization: cpanel ${CPANEL_USERNAME}:${CPANEL_API_TOKEN}"
+          curl --fail --silent --show-error --connect-timeout 30 --max-time 90 --get \
+            --header "$auth" --data-urlencode "cpanel_jsonapi_apiversion=2" \
+            --data-urlencode "cpanel_jsonapi_module=Cron" --data-urlencode "cpanel_jsonapi_func=listcron" \
+            "$base" > "$RUNNER_TEMP/cron-list.json"
+          python3 - "$RUNNER_TEMP/cron-list.json" > "$RUNNER_TEMP/cron-lines.txt" <<'PY'
+          import json,sys
+          obj=json.load(open(sys.argv[1])).get("cpanelresult",{})
+          if obj.get("event",{}).get("result") != 1:
+              raise SystemExit("Could not inspect cPanel cron entries.")
+          matches=[str(x.get("count")) for x in obj.get("data",[]) if "api-cors-preflight-" in str(x.get("command",""))]
+          print("\n".join(matches))
+          print("Temporary CORS probe cron entries found: "+str(len(matches)),file=sys.stderr)
+          PY
+          while IFS= read -r line; do
+            [[ -n "$line" ]] || continue
+            curl --fail --silent --show-error --connect-timeout 30 --max-time 90 --get \
+              --header "$auth" --data-urlencode "cpanel_jsonapi_apiversion=2" \
+              --data-urlencode "cpanel_jsonapi_module=Cron" --data-urlencode "cpanel_jsonapi_func=remove_line" \
+              --data-urlencode "line=$line" "$base" > "$RUNNER_TEMP/remove-$line.json"
+            python3 - "$RUNNER_TEMP/remove-$line.json" <<'PY'
+          import json,sys
+          obj=json.load(open(sys.argv[1])).get("cpanelresult",{})
+          if obj.get("event",{}).get("result") != 1 or not obj.get("data") or obj["data"][0].get("status") != 1:
+              raise SystemExit("Could not remove a temporary CORS probe cron entry.")
+          PY
+            echo "Removed temporary CORS probe cron entry."
+          done < "$RUNNER_TEMP/cron-lines.txt"
+          echo "Temporary CORS probe cron cleanup completed."
