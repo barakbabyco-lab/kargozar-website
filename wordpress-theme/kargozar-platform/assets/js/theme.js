@@ -416,6 +416,7 @@
     if(!token){enabled(false);say('برای مشاهده و ویرایش اطلاعات، ابتدا از صفحه حساب کاربری وارد شوید.',true);return;}
     try {
       const result=await request('/me'); const customer=result.data||{};
+      if(!customer.username){window.location.replace('/?pagename=account');return;}
       names.forEach(name=>{const field=form.elements.namedItem(name);if(field)field.value=customer[name]||'';});
       form.elements.namedItem('mobile').value=customer.mobile||'';
       if(greeting)greeting.textContent=(customer.username||customer.full_name||'کاربر')+' عزیز:';
