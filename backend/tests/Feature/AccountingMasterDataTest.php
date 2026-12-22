@@ -43,7 +43,7 @@ class AccountingMasterDataTest extends TestCase
 
     public function test_party_and_item_codes_are_automatic_and_independent_per_business(): void
     {
-        $owner = Customer::create(['mobile' => '09121110011', 'status' => 'active']);
+        $owner = Customer::create(['mobile' => '09121110011', 'username' => 'test-' . md5((string) ('09121110011')), 'status' => 'active']);
         $first = $this->workspace($owner, 'کسب‌وکار اول');
         $second = $this->workspace($owner, 'کسب‌وکار دوم');
         $token = $owner->createToken('test')->plainTextToken;
@@ -75,8 +75,8 @@ class AccountingMasterDataTest extends TestCase
 
     public function test_member_cannot_read_or_change_another_business_party_or_item(): void
     {
-        $owner = Customer::create(['mobile' => '09121110012', 'status' => 'active']);
-        $outsider = Customer::create(['mobile' => '09121110013', 'status' => 'active']);
+        $owner = Customer::create(['mobile' => '09121110012', 'username' => 'test-' . md5((string) ('09121110012')), 'status' => 'active']);
+        $outsider = Customer::create(['mobile' => '09121110013', 'username' => 'test-' . md5((string) ('09121110013')), 'status' => 'active']);
         $business = $this->workspace($owner, 'فضای خصوصی');
         $ownerToken = $owner->createToken('owner')->plainTextToken;
 
@@ -100,7 +100,7 @@ class AccountingMasterDataTest extends TestCase
     {
         $this->getJson('/api/v1/accounting/parties')->assertUnauthorized();
 
-        $owner = Customer::create(['mobile' => '09121110014', 'status' => 'active']);
+        $owner = Customer::create(['mobile' => '09121110014', 'username' => 'test-' . md5((string) ('09121110014')), 'status' => 'active']);
         $this->withToken($owner->createToken('test')->plainTextToken)
             ->getJson('/api/v1/accounting/items')
             ->assertStatus(422)
@@ -109,7 +109,7 @@ class AccountingMasterDataTest extends TestCase
 
     public function test_full_lookups_return_all_active_items_and_mark_non_postable_party_groups(): void
     {
-        $owner = Customer::create(['mobile' => '09121110015', 'status' => 'active']);
+        $owner = Customer::create(['mobile' => '09121110015', 'username' => 'test-' . md5((string) ('09121110015')), 'status' => 'active']);
         $business = $this->workspace($owner, 'فهرست کامل');
         $otherBusiness = $this->workspace($owner, 'فضای دوم');
         $token = $owner->createToken('complete-lookups')->plainTextToken;
