@@ -391,7 +391,6 @@
   if (!root) return;
   const stage = document.getElementById('kgExplorerStage');
   const breadcrumb = document.getElementById('kgExplorerBreadcrumb');
-  const rootLabel = root.querySelector('.kg-explorer-root-label');
   const back = document.getElementById('kgExplorerBack');
   const reset = document.getElementById('kgExplorerReset');
 
@@ -440,19 +439,20 @@
   let breadcrumbLabels = [];
 
   function render() {
-    breadcrumb.hidden = true;
-    breadcrumb.innerHTML = '';
-    rootLabel.textContent = breadcrumbLabels.length ? breadcrumbLabels[0] : 'شاخه‌های اصلی مجوزهای کسب‌وکار';
+    breadcrumb.hidden = breadcrumbLabels.length === 0;
+    breadcrumb.innerHTML = breadcrumbLabels.map(function (label, index) {
+      return '<button type="button" data-crumb="' + index + '">' + label + '</button>';
+    }).join('<span aria-hidden="true">‹</span>');
     back.disabled = path.length === 0;
     reset.hidden = path.length === 0;
     if (current && current.length) {
-      stage.innerHTML = (breadcrumbLabels.length ? '<div class="kg-explorer-stage-title">زیرشاخه‌ها</div>' : '') + '<div class="kg-explorer-options">' +
+      stage.innerHTML = '<div class="kg-explorer-options">' +
         current.map(function (item, index) {
           return '<button type="button" class="kg-explorer-option" data-option="' + index + '"><span class="kg-explorer-option-index">' + String(index + 1).padStart(2, '0') + '</span><span>' + item.title + '</span><span class="kg-explorer-chevron">‹</span></button>';
         }).join('') + '</div>';
     } else {
       const jobs = (current && current.jobs) || [];
-      stage.innerHTML = '<div class="kg-explorer-stage-title">فهرست مشاغل این گروه <small>نمونه آزمایشی؛ عناوین نهایی بعداً با فهرست رسمی تطبیق داده می‌شوند.</small></div><div class="kg-explorer-jobs">' +
+      stage.innerHTML = '<div class="kg-explorer-jobs">' +
         jobs.map(function (job, index) { return '<div class="kg-explorer-job"><span>' + String(index + 1).padStart(2, '0') + '</span><strong>' + job + '</strong></div>'; }).join('') + '</div>';
     }
     stage.querySelectorAll('[data-option]').forEach(function (button) {
@@ -465,6 +465,15 @@
       });
     });
 
+    breadcrumb.querySelectorAll('[data-crumb]').forEach(function (button) {
+      button.addEventListener('click', function () {
+        const index = Number(button.getAttribute('data-crumb'));
+        path = path.slice(0, index + 1);
+        breadcrumbLabels = breadcrumbLabels.slice(0, index + 1);
+        current = path[path.length - 1].selected.children || path[path.length - 1].selected;
+        render();
+      });
+    });
   }
   back.addEventListener('click', function () {
     if (!path.length) return;
