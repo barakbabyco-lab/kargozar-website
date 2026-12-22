@@ -132,6 +132,7 @@ class CustomerAccountTest extends TestCase
             'postal_code' => '1234567890',
             'secondary_phone_1' => '02112345678',
             'secondary_phone_2' => '09121112233',
+            'mobile' => '09129999999',
         ])->assertOk()->assertJsonPath('data.full_name', 'حسین کشوری');
 
         $this->withToken($token)->getJson('/api/v1/me')
