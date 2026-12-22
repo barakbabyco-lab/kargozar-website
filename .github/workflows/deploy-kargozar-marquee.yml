@@ -8,6 +8,9 @@ on:
   workflow_dispatch:
 permissions:
   contents: write
+concurrency:
+  group: deploy-kargozar-marquee-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   deploy:
     runs-on: ubuntu-latest
@@ -19,6 +22,8 @@ jobs:
       CPANEL_API_TOKEN: ${{ secrets.CPANEL_API_TOKEN1 }}
     steps:
       - uses: actions/checkout@v4
+      - name: Validate plugin PHP syntax
+        run: php -l wordpress-plugins/kargozar-marquee/kargozar-marquee.php
       - name: Package plugin
         run: |
           set -euo pipefail
