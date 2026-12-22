@@ -84,7 +84,7 @@ function kg_slider_default_slides() {
 
 function kg_slider_get_settings() {
     $saved = get_option('kg_shared_banner_slider', array());
-    if (!is_array($saved) || empty($saved['slides']) || !is_array($saved['slides'])) {
+    if (!is_array($saved) || !array_key_exists('slides',$saved) || !is_array($saved['slides'])) {
         return array('slides'=>kg_slider_default_slides(),'autoplay'=>1,'interval'=>5);
     }
     return array(
@@ -112,6 +112,7 @@ function kg_slider_admin_page() {
     ?>
     <div class="wrap kg-slider-admin" dir="rtl">
       <h1>مدیریت اسلایدر تصاویر</h1>
+      <?php if (isset($_GET['updated']) && $_GET['updated'] === '1') : ?><div class="notice notice-success is-dismissible"><p>تنظیمات اسلایدر ذخیره شد.</p></div><?php endif; ?>
       <p>این اسلایدر در بالای تمام صفحات اصلی سایت نمایش داده می‌شود. ترتیب کارت‌ها را با کشیدن و رهاکردن تغییر دهید.</p>
       <form id="kg-slider-form" method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
         <?php wp_nonce_field('kg_save_shared_slider','kg_slider_nonce'); ?>
