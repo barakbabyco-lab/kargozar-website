@@ -379,47 +379,113 @@
 })();
 
 
-/* Services: expand the first category inline and allow one subcategory selection. */
+/* Shared service navigation and single-page progressive category explorer. */
 (function () {
-  const list = document.getElementById('serviceCards');
-  if (!list) return;
-  const group = list.querySelector('[data-service-group="business-permits"]');
-  if (!group) return;
-  const mainButton = group.querySelector('.icon-main');
-  const expandButton = group.querySelector('.icon-expand');
-  const subcards = group.querySelector('.kg-service-subcards');
-  if (!mainButton || !expandButton || !subcards) return;
-
-  function setExpanded(expanded) {
-    subcards.hidden = !expanded;
-    group.classList.toggle('is-expanded', expanded);
-    mainButton.setAttribute('aria-expanded', expanded ? 'true' : 'false');
-    expandButton.setAttribute('aria-expanded', expanded ? 'true' : 'false');
-    expandButton.setAttribute('aria-label', expanded ? 'بستن زیرشاخه‌های مجوزهای کسب‌وکار' : 'نمایش زیرشاخه‌های مجوزهای کسب‌وکار');
-  }
-
-  mainButton.addEventListener('click', function () {
-    setExpanded(subcards.hidden);
-  });
-  expandButton.addEventListener('click', function () {
-    setExpanded(subcards.hidden);
-  });
-
-  subcards.querySelectorAll('[data-service-subcategory]').forEach(function (button) {
+  document.querySelectorAll('[data-service-open="business-permits"]').forEach(function (button) {
     button.addEventListener('click', function () {
-      subcards.querySelectorAll('[data-service-subcategory]').forEach(function (item) {
-        const selected = item === button;
-        item.classList.toggle('is-selected', selected);
-        item.setAttribute('aria-pressed', selected ? 'true' : 'false');
-      });
-      const destinations = {
-        'trade-license': '/?pagename=trade-license',
-        'home-business-license': '/?pagename=home-business-license',
-        'commercial-card': '/?pagename=commercial-card',
-        'establishment-license': '/?pagename=establishment-license'
-      };
-      const destination = destinations[button.getAttribute('data-service-subcategory')];
-      if (destination) window.location.assign(destination);
+      window.location.assign('/?pagename=business-permits');
     });
   });
+
+  const root = document.querySelector('[data-service-explorer="business-permits"]');
+  if (!root) return;
+  const stage = document.getElementById('kgExplorerStage');
+  const breadcrumb = document.getElementById('kgExplorerBreadcrumb');
+  const back = document.getElementById('kgExplorerBack');
+  const reset = document.getElementById('kgExplorerReset');
+
+  // Demonstration tree. Final occupation labels are placeholders pending official catalogue extraction.
+  const tree = [
+    { title: 'جواز کسب‌وکار صنفی', children: [
+      { title: 'تولیدی', children: [
+        { title: 'پوشاک و نساجی', jobs: ['خیاطی','تولید پوشاک','تولید لباس کودک','تولید لباس کار','تولید منسوجات'] },
+        { title: 'مواد غذایی', jobs: ['تولید نان و شیرینی','تولید فرآورده‌های گوشتی','تولید لبنیات','تولید ترشی و شوری','بسته‌بندی مواد غذایی'] },
+        { title: 'چوب و مبلمان', jobs: ['نجاری','تولید مبلمان','کابینت‌سازی','ساخت مصنوعات چوبی','رویه‌کوبی مبلمان'] },
+        { title: 'فلز و مصنوعات فلزی', jobs: ['آهنگری','تولید در و پنجره فلزی','جوشکاری و ساخت سازه','تولید مصنوعات فلزی','تراشکاری'] },
+        { title: 'صنایع‌دستی و هنری', jobs: ['ساخت زیورآلات دست‌ساز','سفالگری','معرق‌کاری','قلم‌زنی','تولید محصولات چرمی'] }
+      ]},
+      { title: 'خدمات فنی', children: [
+        { title: 'خودرو و موتورسیکلت', jobs: ['مکانیکی خودرو','برق خودرو','صافکاری','نقاشی خودرو','تعمیر موتورسیکلت'] },
+        { title: 'تأسیسات ساختمان', jobs: ['لوله‌کشی ساختمان','تعمیر پکیج','نصب و تعمیر کولر','برق‌کاری ساختمان','تعمیر آسانسور'] },
+        { title: 'لوازم خانگی', jobs: ['تعمیر یخچال','تعمیر ماشین لباسشویی','تعمیر اجاق گاز','تعمیر لوازم برقی','تعمیر تجهیزات سرمایشی'] },
+        { title: 'الکترونیک و رایانه', jobs: ['تعمیر تلفن همراه','تعمیر رایانه','تعمیر تجهیزات صوتی','تعمیر تجهیزات الکترونیکی','خدمات شبکه'] }
+      ]},
+      { title: 'توزیعی', children: [
+        { title: 'مواد غذایی و خواربار', jobs: ['خواربارفروشی','سوپرمارکت','خشکبارفروشی','فروشگاه مواد پروتئینی','عطاری'] },
+        { title: 'پوشاک و کفش', jobs: ['فروش پوشاک','فروش کفش','فروش کیف','فروش پارچه','فروش لباس کودک'] },
+        { title: 'لوازم و تجهیزات', jobs: ['فروش لوازم خانگی','فروش ابزارآلات','فروش قطعات خودرو','فروش تجهیزات رایانه','فروش لوازم ساختمانی'] },
+        { title: 'آرایشی و بهداشتی', jobs: ['فروش لوازم آرایشی','فروش محصولات بهداشتی','فروش عطر و ادکلن','فروش محصولات مراقبت پوست','فروش محصولات بهداشت مو'] }
+      ]},
+      { title: 'خدماتی', children: [
+        { title: 'خوراک و پذیرایی', jobs: ['رستوران','اغذیه‌فروشی','کافی‌شاپ','تهیه غذا','قنادی'] },
+        { title: 'آرایش و پیرایش', jobs: ['آرایشگاه مردانه','آرایشگاه زنانه','پیرایش و اصلاح','خدمات ناخن','خدمات مراقبت زیبایی'] },
+        { title: 'خدمات شخصی و روزمره', jobs: ['خشکشویی','شست‌وشوی خودرو','خدمات چاپ و تکثیر','خدمات عکاسی','خدمات بسته‌بندی'] },
+        { title: 'خدمات تخصصی', jobs: ['خدمات حسابداری','خدمات رایانه‌ای','خدمات تبلیغاتی','خدمات طراحی','خدمات مشاوره‌ای'] }
+      ]}
+    ]},
+    { title: 'جواز کسب‌وکار خانگی', children: [
+      { title: 'تولیدات و صنایع‌دستی', children: [{title:'پوشاک و دوخت',jobs:['خیاطی خانگی','تولید لباس کودک','گلدوزی','بافتنی','تولید کیف پارچه‌ای']},{title:'خوراکی‌های خانگی',jobs:['تهیه شیرینی خانگی','تهیه ترشی','تهیه مربا','بسته‌بندی خشکبار','تهیه غذای خانگی']},{title:'هنر و صنایع‌دستی',jobs:['زیورآلات دست‌ساز','سفالگری','محصولات چرمی','بافت محصولات تزئینی','نقاشی و نگارگری']}]},
+      { title: 'خدمات قابل ارائه در منزل', children: [{title:'خدمات آموزشی',jobs:['آموزش زبان','آموزش هنر','تدریس خصوصی','آموزش رایانه','آموزش مهارت']},{title:'خدمات دیجیتال',jobs:['طراحی گرافیک','تولید محتوا','برنامه‌نویسی','خدمات ترجمه','مدیریت شبکه اجتماعی']}]}
+    ]},
+    { title: 'کارت بازرگانی', children: [
+      {title:'نوع متقاضی',children:[{title:'شخص حقیقی',jobs:['کارت بازرگانی حقیقی - نمونه ۱','کارت بازرگانی حقیقی - نمونه ۲','کارت بازرگانی حقیقی - نمونه ۳','کارت بازرگانی حقیقی - نمونه ۴','کارت بازرگانی حقیقی - نمونه ۵']},{title:'شخص حقوقی',jobs:['کارت بازرگانی حقوقی - نمونه ۱','کارت بازرگانی حقوقی - نمونه ۲','کارت بازرگانی حقوقی - نمونه ۳','کارت بازرگانی حقوقی - نمونه ۴','کارت بازرگانی حقوقی - نمونه ۵']}]}
+    ]},
+    { title: 'جوازهای تأسیس', children: [
+      {title:'حوزه فعالیت',children:[{title:'صنعتی',jobs:['تأسیس واحد تولیدی - نمونه ۱','تأسیس واحد صنعتی - نمونه ۲','تأسیس کارگاه - نمونه ۳','تأسیس واحد بسته‌بندی - نمونه ۴','تأسیس واحد مونتاژ - نمونه ۵']},{title:'کشاورزی',jobs:['تأسیس واحد گلخانه - نمونه ۱','تأسیس واحد دامداری - نمونه ۲','تأسیس واحد پرورش طیور - نمونه ۳','تأسیس واحد شیلات - نمونه ۴','تأسیس واحد فرآوری محصولات - نمونه ۵']},{title:'خدماتی',jobs:['تأسیس مرکز خدماتی - نمونه ۱','تأسیس مرکز آموزشی - نمونه ۲','تأسیس مرکز فنی - نمونه ۳','تأسیس مجموعه گردشگری - نمونه ۴','تأسیس مرکز درمانی - نمونه ۵']}]}
+    ]}
+  ];
+  let path = [];
+  let current = tree;
+  let breadcrumbLabels = [];
+
+  function render() {
+    breadcrumb.hidden = breadcrumbLabels.length === 0;
+    breadcrumb.innerHTML = breadcrumbLabels.map(function (label, index) {
+      return '<button type="button" data-crumb="' + index + '">' + label + '</button>';
+    }).join('<span aria-hidden="true">‹</span>');
+    back.disabled = path.length === 0;
+    reset.hidden = path.length === 0;
+    if (current && current.length) {
+      stage.innerHTML = '<div class="kg-explorer-stage-title">' + (breadcrumbLabels.length ? 'یک زیرگروه را انتخاب کنید' : 'نوع مجوز را انتخاب کنید') + '</div><div class="kg-explorer-options">' +
+        current.map(function (item, index) {
+          return '<button type="button" class="kg-explorer-option" data-option="' + index + '"><span class="kg-explorer-option-index">' + String(index + 1).padStart(2, '0') + '</span><span>' + item.title + '</span><span class="kg-explorer-chevron">‹</span></button>';
+        }).join('') + '</div>';
+    } else {
+      const jobs = (current && current.jobs) || [];
+      stage.innerHTML = '<div class="kg-explorer-stage-title">فهرست مشاغل این گروه <small>نمونه آزمایشی؛ عناوین نهایی بعداً با فهرست رسمی تطبیق داده می‌شوند.</small></div><div class="kg-explorer-jobs">' +
+        jobs.map(function (job, index) { return '<div class="kg-explorer-job"><span>' + String(index + 1).padStart(2, '0') + '</span><strong>' + job + '</strong></div>'; }).join('') + '</div>';
+    }
+    stage.querySelectorAll('[data-option]').forEach(function (button) {
+      button.addEventListener('click', function () {
+        const selected = current[Number(button.getAttribute('data-option'))];
+        path.push({ list: current, selected: selected });
+        breadcrumbLabels.push(selected.title);
+        current = selected.children || selected;
+        render();
+      });
+    });
+    breadcrumb.querySelectorAll('[data-crumb]').forEach(function (button) {
+      button.addEventListener('click', function () {
+        const index = Number(button.getAttribute('data-crumb'));
+        path = path.slice(0, index + 1);
+        breadcrumbLabels = breadcrumbLabels.slice(0, index + 1);
+        current = path[path.length - 1].selected.children || path[path.length - 1].selected;
+        render();
+      });
+    });
+  }
+  back.addEventListener('click', function () {
+    if (!path.length) return;
+    const previous = path.pop();
+    breadcrumbLabels.pop();
+    current = previous.list;
+    render();
+  });
+  reset.addEventListener('click', function () {
+    path = [];
+    breadcrumbLabels = [];
+    current = tree;
+    render();
+  });
+  render();
 })();
