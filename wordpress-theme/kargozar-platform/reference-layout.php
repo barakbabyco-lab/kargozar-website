@@ -7,7 +7,7 @@ $kg_slug = sanitize_title($kg_requested_slug ?: ($kg_page_id_slug ?: $kg_current
 if (!$kg_slug) { $kg_slug = 'services'; }
 $kg_sections = array(
   'services' => '<section class="page active" id="page-services"><span id="services"></span>
-  <div class="page-intro"><div><div class="eyebrow">خدمات اداری و تجاری</div><h1>خدمات ما</h1><p>خدمت موردنیازتان را انتخاب کنید؛ هر خدمت به‌صورت مستقل قابل سفارش است.</p><p><a href="/service-categories/licenses" style="color:#4B0082;text-decoration:underline;font-weight:700">راهنمای کامل مجوزهای کسب‌وکار</a></p></div><span class="intro-note">انتخاب آزادانه خدمات</span></div>
+  <div class="page-intro kg-services-page-heading"><h1>خدمات</h1></div>
   <div class="icon-list" id="serviceCards">
    <div class="icon-row"><button class="icon-main" type="button"><span class="simple-ico" aria-hidden="true">▣</span><span class="copy"><strong>مجوزهای کسب‌وکار</strong><small>جواز کسب، مجوزهای صنفی و کارت بازرگانی</small></span></button><button class="icon-expand" type="button" aria-label="نمایش زیرشاخه‌های مجوزهای کسب‌وکار">‹</button></div>
    <div class="icon-row"><button class="icon-main" type="button"><span class="simple-ico" aria-hidden="true">✓</span><span class="copy"><strong>ثبت برند و مالکیت فکری</strong><small>ثبت علامت تجاری، طرح صنعتی و اختراع</small></span></button><button class="icon-expand" type="button" aria-label="نمایش زیرشاخه‌های ثبت برند و مالکیت فکری">‹</button></div>
