@@ -18,6 +18,7 @@ class CustomerAccountController extends Controller
 
         return response()->json(['data' => [
             'id' => (string) $customer->id,
+            'profile_schema_version' => 1,
             'mobile' => $customer->mobile,
             'full_name' => $customer->full_name,
             'first_name' => $customer->first_name,
