@@ -1294,3 +1294,12 @@ body:has(.kg-reference-service-blank) .kg-site-footer,body:has(.kg-reference-ser
 @media(max-width:600px){
  .kg-service-catalog-grid>.kg-service-catalog-card:last-child:nth-child(odd){width:calc(50% - 3.5px)}
 }
+
+
+/* Certifications catalog: commercial card is first and remains one grid column. */
+.kg-doc-cert-page .kg-doc-cert-grid{direction:rtl}
+.kg-doc-cert-page .kg-doc-cert-grid>.kg-commercial-card{grid-column:auto;align-items:stretch}
+.kg-doc-cert-page .kg-commercial-card>strong{font-size:12px;line-height:1.65;font-weight:850}
+.kg-doc-cert-page .kg-commercial-card>small{font-size:10px;line-height:1.7;color:#756d7c;font-weight:500}
+.kg-doc-cert-page .kg-commercial-card-options{grid-template-columns:repeat(2,minmax(0,1fr))}
+.kg-doc-cert-page .kg-service-catalog-status{margin-top:10px}
