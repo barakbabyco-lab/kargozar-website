@@ -304,7 +304,7 @@ $kg_service_blank_pages = array(
   'company-registration' => 'ثبت شرکت',
   'documents-certifications' => 'مدارک و تأییدیه‌ها',
   'banking-services' => 'خدمات بانکی',
-  'legal-contractual' => 'خدمات حقوقی و قراردادی',
+  'legal-contractual' => 'مدیریت قراردادها',
   'internet-commercial' => 'خدمات اینترنتی و تجاری',
   'property-contracts' => 'خدمات ملکی و قراردادها',
   'business-development' => 'توسعه کسب‌وکار',
@@ -384,6 +384,21 @@ $kg_is_service_blank_page = isset($kg_service_blank_pages[$kg_slug]);
   <button type="button" class="kg-service-catalog-card" aria-pressed="false"><strong>ثبت کد پستی در سامانه سهیم</strong></button>
   <button type="button" class="kg-service-catalog-card" aria-pressed="false"><strong>ثبت کد پستی در سامانه املاک و اسکان</strong></button>
   <button type="button" class="kg-service-catalog-card" aria-pressed="false"><strong>صدور کد رهگیری اجاره‌نامه</strong></button>
+ </div>
+</section>
+<?php elseif ($kg_slug === 'legal-contractual') : ?>
+<section class="kg-reference-service-blank kg-service-catalog-page kg-legal-contract-page" aria-labelledby="kg-service-page-title" data-kg-catalog="legal-contractual">
+ <h1 id="kg-service-page-title">مدیریت قراردادها</h1>
+ <div class="kg-service-catalog-grid" aria-label="دسته‌بندی انواع قراردادها">
+  <button type="button" class="kg-service-catalog-card" aria-pressed="false"><strong>قراردادهای کاری و استخدامی</strong><small>استخدام، همکاری، کار موقت و دائم و توافق‌های پرسنلی</small></button>
+  <button type="button" class="kg-service-catalog-card" aria-pressed="false"><strong>قراردادهای پیمانکاری و اجرای پروژه</strong><small>پیمانکاری عمومی، اجرای پروژه، ساخت و نصب</small></button>
+  <button type="button" class="kg-service-catalog-card" aria-pressed="false"><strong>قراردادهای ارائه خدمات و مشاوره</strong><small>خدمات تخصصی، مشاوره، پشتیبانی و برون‌سپاری</small></button>
+  <button type="button" class="kg-service-catalog-card" aria-pressed="false"><strong>قراردادهای خرید و فروش</strong><small>خرید و فروش کالا، تجهیزات و محصولات</small></button>
+  <button type="button" class="kg-service-catalog-card" aria-pressed="false"><strong>قراردادهای مشارکت و سرمایه‌گذاری</strong><small>مشارکت مدنی، همکاری تجاری و سرمایه‌گذاری</small></button>
+  <button type="button" class="kg-service-catalog-card" aria-pressed="false"><strong>قراردادهای محرمانگی و عدم افشا</strong><small>حفظ اطلاعات محرمانه و تعهد عدم افشای اطلاعات</small></button>
+  <button type="button" class="kg-service-catalog-card" aria-pressed="false"><strong>قراردادهای نمایندگی و عاملیت</strong><small>نمایندگی فروش، توزیع، بازاریابی و عاملیت</small></button>
+  <button type="button" class="kg-service-catalog-card" aria-pressed="false"><strong>قراردادهای مالی و تسویه‌حساب</strong><small>قرض، بدهی، بازپرداخت، تسویه و تعهدات مالی</small></button>
+  <button type="button" class="kg-service-catalog-card" aria-pressed="false"><strong>توافق‌نامه‌ها و تعهدنامه‌های عمومی</strong><small>توافق‌نامه همکاری، اقرارنامه و تعهدنامه‌های متداول</small></button>
  </div>
 </section>
 <?php elseif ($kg_is_service_blank_page) : ?>
