@@ -1261,3 +1261,10 @@ body:has(.kg-reference-service-blank) .kg-site-footer,body:has(.kg-reference-ser
 .kg-doc-cert-card{position:relative;display:flex;flex-direction:column;justify-content:center;gap:6px;min-height:68px;padding:10px 34px 10px 10px;border:1px solid #e7e0eb;border-radius:10px;background:#fff;color:#302b3a;text-decoration:none}
 .kg-doc-cert-card strong{font-size:12px}.kg-doc-cert-card span{font-size:10px;color:#746d7c;line-height:1.6}.kg-doc-cert-card b{position:absolute;left:12px;top:50%;transform:translateY(-50%);font-size:22px;color:#E30613}
 @media(max-width:600px){.kg-permit-search-page{padding:12px 12px 28px!important}.kg-permit-search input{height:44px;font-size:12px}.kg-permit-result-grid,.kg-doc-cert-cards{gap:7px}.kg-permit-result-card,.kg-doc-cert-card{min-height:64px;padding:8px;font-size:10px}}
+
+.kg-commercial-card{grid-column:1/-1;align-items:stretch}
+.kg-commercial-card-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-top:5px}
+.kg-commercial-card-options button{min-height:44px;padding:8px;border:1px solid #e7e0eb;border-radius:8px;background:#fff;color:#302b3a;font:inherit;font-size:10px;font-weight:750;cursor:pointer}
+.kg-commercial-card-options button.is-selected{border-color:#E30613;background:#fff5f5;color:#4B0082}
+.kg-commercial-card-status{font-size:10px;color:#4B0082;margin-top:6px}
+@media(max-width:600px){.kg-commercial-card-options{gap:6px}.kg-commercial-card-options button{font-size:9px;padding:7px;min-height:42px}}
