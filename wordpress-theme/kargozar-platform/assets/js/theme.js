@@ -197,7 +197,7 @@
 
   function renderCustomer(customer) {
     const username = String(customer.username || '').trim();
-    if (accountHeading) accountHeading.textContent = username || 'حساب کاربری من';
+    if (accountHeading) accountHeading.textContent = username ? username + ' (برنزی)' : 'حساب کاربری من';
     if (welcome) welcome.classList.toggle('hidden', !username);
     if (loginPanel) loginPanel.classList.add('hidden');
     if (profileForm) {
