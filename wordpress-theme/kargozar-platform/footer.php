@@ -20,7 +20,7 @@ $kg_footer_class = $kg_is_reference_page ? 'kg-site-footer kg-site-footer-light'
         </a>
       </div>
       <div class="kg-trust-badge kg-trust-ssaa-company">
-        <a href="https://my.ssaa.ir/portal/company" target="_blank" rel="noopener noreferrer" aria-label="سامانه ثبت شرکت‌ها و مؤسسات غیرتجاری">
+        <a href="https://my.ssaa.ir/portal/company" target="_blank" rel="noopener noreferrer" aria-label="ثبت شرکت‌ها و مؤسسات غیرتجاری">
           <img src="https://logoyab.com/wp-content/uploads/2025/03/Land-Registry-Office-Logo.png" alt="نشان سازمان ثبت اسناد و املاک کشور">
         </a>
       </div>
@@ -55,10 +55,10 @@ $kg_footer_class = $kg_is_reference_page ? 'kg-site-footer kg-site-footer-light'
         <ul class="kg-footer-links">
           <li><a href="https://mojavez.ir/" target="_blank" rel="noopener noreferrer">سامانه مجوزها</a></li>
           <li><a href="https://enamad.ir/" target="_blank" rel="noopener noreferrer">سامانه اینماد</a></li>
-          <li><a href="https://otaghasnaftehran.ir/" target="_blank" rel="noopener noreferrer">سامانه اتاق اصناف تهران</a></li>
-          <li><a href="https://epolice.ir/" target="_blank" rel="noopener noreferrer">سامانه پلیس اماکن</a></li>
-          <li><a href="https://irsherkat.ssaa.ir/" target="_blank" rel="noopener noreferrer">سامانه ثبت شرکت‌ها</a></li>
-          <li><a href="https://my.tax.gov.ir/" target="_blank" rel="noopener noreferrer">سامانه مؤدیان مالیاتی</a></li>
+          <li><a href="https://otaghasnaftehran.ir/" target="_blank" rel="noopener noreferrer">اتاق اصناف تهران</a></li>
+          <li><a href="https://epolice.ir/" target="_blank" rel="noopener noreferrer">پلیس اماکن عمومی</a></li>
+          <li><a href="https://irsherkat.ssaa.ir/" target="_blank" rel="noopener noreferrer">ثبت شرکت‌ها</a></li>
+          <li><a href="https://my.tax.gov.ir/" target="_blank" rel="noopener noreferrer">مؤدیان مالیاتی</a></li>
           <li><a href="https://my.gov.ir/" target="_blank" rel="noopener noreferrer">سامانه دولت هوشمند من</a></li>
         </ul>
       </section>
