@@ -1,0 +1,33 @@
+name: Public API Connectivity Probe
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/public-api-connectivity-probe.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Probe public Laravel API and browser CORS
+        shell: bash
+        run: |
+          set -u
+          probe() {
+            label="$1"; shift
+            echo "=== $label ==="
+            curl -sS -L --connect-timeout 8 --max-time 25 -o /tmp/probe-body -w "HTTP=%{http_code} DNS=%{time_namelookup}s CONNECT=%{time_connect}s TLS=%{time_appconnect}s TTFB=%{time_starttransfer}s TOTAL=%{time_total}s\n" "$@" || echo "CURL_FAILED=$?"
+            head -c 1500 /tmp/probe-body 2>/dev/null || true
+            echo
+          }
+          probe "Laravel health" "https://api.barakmod.ir/up"
+          probe "Public services route" "https://api.barakmod.ir/api/v1/services"
+          probe "OTP invalid-mobile validation (no SMS)" -X POST -H "Accept: application/json" -H "Content-Type: application/json" --data '{"mobile":"000"}' "https://api.barakmod.ir/api/v1/auth/otp/request"
+          probe "CORS preflight from staging" -X OPTIONS -H "Origin: https://staging.kargozarr.ir" -H "Access-Control-Request-Method: POST" -H "Access-Control-Request-Headers: content-type,accept" "https://api.barakmod.ir/api/v1/auth/otp/request"
+          probe "CORS preflight from production" -X OPTIONS -H "Origin: https://kargozarr.ir" -H "Access-Control-Request-Method: POST" -H "Access-Control-Request-Headers: content-type,accept" "https://api.barakmod.ir/api/v1/auth/otp/request"
