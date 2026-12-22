@@ -449,7 +449,7 @@
     breadcrumb.hidden = false;
     breadcrumb.innerHTML = breadcrumbLabels.map(function (label, index) {
       return '<button type="button" data-crumb="' + index + '">' + label + '</button>';
-    }).join('<span aria-hidden="true">‹</span>');
+    }).join('');
     back.disabled = path.length === 0;
     reset.hidden = path.length === 0;
     if (current && current.length) {
