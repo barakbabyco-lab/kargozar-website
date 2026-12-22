@@ -61,10 +61,21 @@
 })();
 
 
-/* Native Progressive Web App installation */
+/* Native Progressive Web App installation: action sits beside each page title. */
 (function () {
-  const button = document.getElementById('installAppBtn');
-  if (!button) return;
+  let button = document.getElementById('installAppBtn');
+  if (!button) {
+    const target = document.querySelector('.kg-documents-topbar .kg-documents-topbar-spacer') || document.querySelector('.page-intro');
+    if (!target) return;
+    button = document.createElement('button');
+    button.id = 'installAppBtn';
+    button.type = 'button';
+    button.className = 'kg-install-page-action';
+    button.textContent = 'نصب اپلیکیشن';
+    button.setAttribute('aria-label', 'نصب وب‌اپلیکیشن کارگزار');
+    target.appendChild(button);
+  }
+  button.classList.add('kg-install-page-action');
 
   let deferredPrompt = null;
   const isIOS = /iphone|ipad|ipod/i.test(window.navigator.userAgent) && !window.MSStream;
