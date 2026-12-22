@@ -456,3 +456,72 @@ body{font-family:Vazirmatn,Tahoma,sans-serif;background:#f7f7fa;color:#252333;pa
 .site-head .head-actions{grid-column:3;justify-self:end;}
 .kg-reference-page .kgm-front{margin-top:6px;}
 @media(max-width:600px){.site-head{height:54px;padding:0 11px;}.site-head .brand-mark{width:46px;height:29px;}.site-head .brand-tag{font-size:8px;margin-top:0;}.site-head .brand-name{font-size:15px;}.kg-reference-page .kgm-front{margin-top:5px;}}
+
+
+/* Corrected three-column header alignment and clear slider-to-marquee separation */
+.kg-reference-page{padding-top:8px!important;}
+.kg-reference-page .site-head{
+  direction:rtl!important;
+  display:grid!important;
+  grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)!important;
+  align-items:center!important;
+  height:66px!important;
+  min-height:66px!important;
+  padding-top:0!important;
+  padding-bottom:0!important;
+}
+.kg-reference-page .site-head .header-brand-copy{
+  grid-column:1!important;
+  grid-row:1!important;
+  justify-self:start!important;
+  align-self:center!important;
+  text-align:right!important;
+}
+.kg-reference-page .site-head .brand{
+  grid-column:2!important;
+  grid-row:1!important;
+  justify-self:center!important;
+  align-self:center!important;
+  display:flex!important;
+  flex-direction:column!important;
+  align-items:center!important;
+  justify-content:center!important;
+  gap:0!important;
+  margin:0!important;
+  padding:0!important;
+  line-height:1.1!important;
+}
+.kg-reference-page .site-head .brand-mark{
+  display:block!important;
+  width:48px!important;
+  height:32px!important;
+  object-fit:contain!important;
+}
+.kg-reference-page .site-head .brand-tag{
+  display:block!important;
+  margin:1px 0 0!important;
+  font-size:9px!important;
+  line-height:1.2!important;
+  text-align:center!important;
+  white-space:nowrap!important;
+}
+.kg-reference-page .site-head .head-actions{
+  grid-column:3!important;
+  grid-row:1!important;
+  justify-self:end!important;
+  align-self:center!important;
+  display:flex!important;
+  align-items:center!important;
+  margin:0!important;
+}
+.kg-reference-page .site-head .brand-name{font-size:17px!important;line-height:1.25!important;white-space:nowrap!important;}
+.kg-reference-page .kgm-front{margin-top:8px!important;}
+@media(max-width:600px){
+  .kg-reference-page{padding-top:6px!important;}
+  .kg-reference-page .site-head{height:60px!important;min-height:60px!important;padding-inline:10px!important;}
+  .kg-reference-page .site-head .brand-mark{width:43px!important;height:29px!important;}
+  .kg-reference-page .site-head .brand-tag{font-size:8px!important;margin-top:0!important;}
+  .kg-reference-page .site-head .brand-name{font-size:14px!important;}
+  .kg-reference-page .site-head .install-action{font-size:9px!important;padding:6px 7px!important;}
+  .kg-reference-page .kgm-front{margin-top:8px!important;}
+}
