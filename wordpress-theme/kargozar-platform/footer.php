@@ -3,7 +3,7 @@ $kg_services_url = home_url('/?page_id=6');
 $kg_is_reference_page = is_front_page() || is_page(array('account', 'services', 'business-companion', 'knowledge-media'));
 $kg_footer_class = $kg_is_reference_page ? 'kg-site-footer kg-site-footer-light' : 'kg-site-footer';
 ?>
-<?php if (!is_page(array('trade-license','home-business-license','commercial-card','establishment-license'))) : ?>
+<?php if (!is_page(array('business-permits','trade-license','home-business-license','commercial-card','establishment-license'))) : ?>
 <footer class="<?php echo esc_attr($kg_footer_class); ?>">
   <div class="kg-footer-inner">
     <div class="kg-footer-grid">
