@@ -24,6 +24,7 @@ class AccountingV2ApiTest extends TestCase
 
         $this->customer = Customer::query()->create([
             'mobile' => '09121110000',
+            'username' => 'v2-api-test-user',
             'full_name' => 'V2 API Test',
             'status' => 'active',
         ]);
