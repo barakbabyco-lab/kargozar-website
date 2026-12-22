@@ -436,10 +436,11 @@
   ];
   let path = [];
   let current = tree;
-  let breadcrumbLabels = [];
+  // The page root is a permanent, clickable breadcrumb in every explorer state.
+  let breadcrumbLabels = ['مجوزهای کسب‌وکار'];
 
   function render() {
-    breadcrumb.hidden = breadcrumbLabels.length === 0;
+    breadcrumb.hidden = false;
     breadcrumb.innerHTML = breadcrumbLabels.map(function (label, index) {
       return '<button type="button" data-crumb="' + index + '">' + label + '</button>';
     }).join('<span aria-hidden="true">‹</span>');
@@ -468,9 +469,9 @@
     breadcrumb.querySelectorAll('[data-crumb]').forEach(function (button) {
       button.addEventListener('click', function () {
         const index = Number(button.getAttribute('data-crumb'));
-        path = path.slice(0, index + 1);
+        path = path.slice(0, index);
         breadcrumbLabels = breadcrumbLabels.slice(0, index + 1);
-        current = path[path.length - 1].selected.children || path[path.length - 1].selected;
+        current = index === 0 ? tree : (path[index - 1].selected.children || path[index - 1].selected);
         render();
       });
     });
@@ -484,7 +485,7 @@
   });
   reset.addEventListener('click', function () {
     path = [];
-    breadcrumbLabels = [];
+    breadcrumbLabels = ['مجوزهای کسب‌وکار'];
     current = tree;
     render();
   });
