@@ -969,3 +969,56 @@ body:has(.kg-reference-page-customer-info) .kg-site-footer,body:has(.kg-referenc
   }
   .kg-reference-page .site-head .brand-name{font-size:13px!important}
 }
+
+
+/* Account dashboard: authenticated username becomes the page title; remove the greeting card. */
+.kg-reference-page #page-account .page-intro{
+  margin-top:0!important;
+  margin-bottom:2px!important;
+  align-items:center!important;
+}
+.kg-reference-page #page-account .page-intro h1{
+  margin:0!important;
+}
+.kg-reference-page #page-account .account-welcome,
+.kg-reference-page #page-account .account-welcome:not(.hidden){
+  display:block!important;
+  margin:0 2px!important;
+  padding:0!important;
+  background:transparent!important;
+  border:0!important;
+  border-radius:0!important;
+  box-shadow:none!important;
+  color:var(--ink)!important;
+  text-align:right!important;
+}
+.kg-reference-page #page-account .account-welcome.hidden{
+  display:none!important;
+}
+.kg-reference-page #page-account .account-welcome p{
+  margin:0!important;
+  padding:0!important;
+  font-size:12px!important;
+  line-height:1.5!important;
+  font-weight:800!important;
+  color:var(--ink)!important;
+}
+.kg-reference-page #page-account .account-sections{
+  margin-top:2px!important;
+  gap:7px!important;
+}
+@media(max-width:600px){
+  .kg-reference-page #page-account .page-intro{
+    margin-top:0!important;
+    margin-bottom:2px!important;
+  }
+  .kg-reference-page #page-account .account-welcome{
+    margin:0 2px!important;
+  }
+  .kg-reference-page #page-account .account-welcome p{
+    font-size:11px!important;
+  }
+  .kg-reference-page #page-account .account-sections{
+    margin-top:2px!important;
+  }
+}
