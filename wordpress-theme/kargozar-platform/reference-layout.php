@@ -130,120 +130,120 @@ $kg_sections = array(
  </section>',
 );
   $kg_sections['documents'] = '<section class="kg-documents-page" id="page-documents">
-  <div class="kg-documents-heading"><h1>مدارک و مستندات</h1>
-   <div class="kg-customer-identity" id="kgCustomerIdentity"><strong id="kgCustomerGreeting">کاربر گرامی</strong><span id="kgCustomerMobile">شماره همراه: در حال دریافت اطلاعات</span></div>
+  <div class="kg-documents-heading">
+   <div class="kg-customer-identity" id="kgCustomerIdentity"><strong id="kgCustomerGreeting">نام کاربری عزیز:</strong></div>
    <p>در این بخش می‌توانید مدارک هویتی و مستندات موردنیاز برای ارائه به مراجع و سامانه‌های مرتبط با خدمات کارگزار را بارگذاری، مشاهده و به‌روزرسانی کنید.</p>
   </div>
   <div class="kg-documents-grid">
    <article class="kg-document-card" data-doc-type="national_id_front" data-crop-ratio="1.586" data-doc-shape="ID-1">
     <h2>کارت ملی <span>(تصویر روی کارت ملی)</span></h2>
-    <p class="kg-document-guidance">نسبت قاب ۱٫۵۹:۱؛ تصویر کامل روی کارت، بدون حاشیه و بازتاب نور.</p>
     <button type="button" class="kg-document-preview kg-ratio-id-1" data-preview="national_id_front" disabled><span class="kg-document-empty">هنوز مدرکی ثبت نشده است</span></button>
     <div class="kg-document-file-name" data-file-name="national_id_front">فایلی انتخاب نشده است</div>
     <div class="kg-document-actions">
-     <label class="kg-document-upload kg-document-camera" for="camera-national_id_front">عکس‌گرفتن با دوربین</label>
+     <label class="kg-document-upload kg-document-camera" for="camera-national_id_front" aria-label="عکس‌گرفتن با دوربین" title="عکس‌گرفتن با دوربین"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h3l1.5-2h7L17 7h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="13" r="3.5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></label>
      <input class="kg-document-input kg-camera-input" id="camera-national_id_front" data-input="national_id_front" type="file" accept="image/*" capture="environment" hidden>
-     <label class="kg-document-upload kg-document-choose" for="file-national_id_front">انتخاب فایل از دستگاه</label>
+     <label class="kg-document-upload kg-document-choose" for="file-national_id_front" aria-label="انتخاب فایل از دستگاه" title="انتخاب فایل از دستگاه"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M14 3v5h5M8 13h8M8 17h8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></label>
      <input class="kg-document-input kg-file-input" id="file-national_id_front" data-input="national_id_front" type="file" accept="image/jpeg,image/png,image/webp,application/pdf,.jpg,.jpeg,.png,.webp,.pdf" hidden>
     </div>
+    <p class="kg-document-guidance">نسبت قاب ۱٫۵۹:۱؛ تصویر کامل روی کارت، بدون حاشیه و بازتاب نور.</p>
     <small>فرمت مجاز: JPG، PNG، WebP یا PDF؛ حداکثر حجم هر فایل ۱۰ مگابایت. تصویر باید واضح، کامل و بدون برش ناقص باشد.</small>
     <div class="kg-document-history" data-history="national_id_front" aria-live="polite"></div>
    </article>
    <article class="kg-document-card" data-doc-type="national_id_back" data-crop-ratio="1.586" data-doc-shape="ID-1">
     <h2>کارت ملی <span>(تصویر پشت کارت ملی)</span></h2>
-    <p class="kg-document-guidance">فقط تصویر پشت کارت ملی؛ شماره‌ها و نوشته‌ها باید واضح و خوانا باشند.</p>
     <button type="button" class="kg-document-preview kg-ratio-id-1" data-preview="national_id_back" disabled><span class="kg-document-empty">هنوز مدرکی ثبت نشده است</span></button>
     <div class="kg-document-file-name" data-file-name="national_id_back">فایلی انتخاب نشده است</div>
     <div class="kg-document-actions">
-     <label class="kg-document-upload kg-document-camera" for="camera-national_id_back">عکس‌گرفتن با دوربین</label>
+     <label class="kg-document-upload kg-document-camera" for="camera-national_id_back" aria-label="عکس‌گرفتن با دوربین" title="عکس‌گرفتن با دوربین"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h3l1.5-2h7L17 7h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="13" r="3.5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></label>
      <input class="kg-document-input kg-camera-input" id="camera-national_id_back" data-input="national_id_back" type="file" accept="image/*" capture="environment" hidden>
-     <label class="kg-document-upload kg-document-choose" for="file-national_id_back">انتخاب فایل از دستگاه</label>
+     <label class="kg-document-upload kg-document-choose" for="file-national_id_back" aria-label="انتخاب فایل از دستگاه" title="انتخاب فایل از دستگاه"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M14 3v5h5M8 13h8M8 17h8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></label>
      <input class="kg-document-input kg-file-input" id="file-national_id_back" data-input="national_id_back" type="file" accept="image/jpeg,image/png,image/webp,application/pdf,.jpg,.jpeg,.png,.webp,.pdf" hidden>
     </div>
+    <p class="kg-document-guidance">فقط تصویر پشت کارت ملی؛ شماره‌ها و نوشته‌ها باید واضح و خوانا باشند.</p>
     <small>فرمت مجاز: JPG، PNG، WebP یا PDF؛ حداکثر حجم هر فایل ۱۰ مگابایت. تصویر باید واضح، کامل و بدون برش ناقص باشد.</small>
     <div class="kg-document-history" data-history="national_id_back" aria-live="polite"></div>
    </article>
    <article class="kg-document-card" data-doc-type="birth_certificate" data-crop-ratio="0.707" data-doc-shape="A5">
     <h2>شناسنامه <span>(صفحه اول شناسنامه)</span></h2>
-    <p class="kg-document-guidance">فقط صفحه مشخصات و عکس صاحب شناسنامه را ثبت کنید؛ از ارسال هم‌زمان چند صفحه خودداری کنید.</p>
     <button type="button" class="kg-document-preview kg-ratio-a5" data-preview="birth_certificate" disabled><span class="kg-document-empty">هنوز مدرکی ثبت نشده است</span></button>
     <div class="kg-document-file-name" data-file-name="birth_certificate">فایلی انتخاب نشده است</div>
     <div class="kg-document-actions">
-     <label class="kg-document-upload kg-document-camera" for="camera-birth_certificate">عکس‌گرفتن با دوربین</label>
+     <label class="kg-document-upload kg-document-camera" for="camera-birth_certificate" aria-label="عکس‌گرفتن با دوربین" title="عکس‌گرفتن با دوربین"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h3l1.5-2h7L17 7h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="13" r="3.5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></label>
      <input class="kg-document-input kg-camera-input" id="camera-birth_certificate" data-input="birth_certificate" type="file" accept="image/*" capture="environment" hidden>
-     <label class="kg-document-upload kg-document-choose" for="file-birth_certificate">انتخاب فایل از دستگاه</label>
+     <label class="kg-document-upload kg-document-choose" for="file-birth_certificate" aria-label="انتخاب فایل از دستگاه" title="انتخاب فایل از دستگاه"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M14 3v5h5M8 13h8M8 17h8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></label>
      <input class="kg-document-input kg-file-input" id="file-birth_certificate" data-input="birth_certificate" type="file" accept="image/jpeg,image/png,image/webp,application/pdf,.jpg,.jpeg,.png,.webp,.pdf" hidden>
     </div>
+    <p class="kg-document-guidance">فقط صفحه مشخصات و عکس صاحب شناسنامه را ثبت کنید؛ از ارسال هم‌زمان چند صفحه خودداری کنید.</p>
     <small>فرمت مجاز: JPG، PNG، WebP یا PDF؛ حداکثر حجم هر فایل ۱۰ مگابایت. تصویر باید واضح، کامل و بدون برش ناقص باشد.</small>
     <div class="kg-document-history" data-history="birth_certificate" aria-live="polite"></div>
    </article>
    <article class="kg-document-card" data-doc-type="national_id_receipt" data-crop-ratio="2.6" data-doc-shape="RECEIPT">
     <h2>رسید کارت ملی</h2>
-    <p class="kg-document-guidance">ویژه افرادی که کارت ملی هوشمند را هنوز دریافت نکرده‌اند؛ تصویر رسید ثبت‌نام یا پیگیری را بارگذاری کنید.</p>
     <button type="button" class="kg-document-preview kg-ratio-receipt" data-preview="national_id_receipt" disabled><span class="kg-document-empty">هنوز مدرکی ثبت نشده است</span></button>
     <div class="kg-document-file-name" data-file-name="national_id_receipt">فایلی انتخاب نشده است</div>
     <div class="kg-document-actions">
-     <label class="kg-document-upload kg-document-camera" for="camera-national_id_receipt">عکس‌گرفتن با دوربین</label>
+     <label class="kg-document-upload kg-document-camera" for="camera-national_id_receipt" aria-label="عکس‌گرفتن با دوربین" title="عکس‌گرفتن با دوربین"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h3l1.5-2h7L17 7h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="13" r="3.5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></label>
      <input class="kg-document-input kg-camera-input" id="camera-national_id_receipt" data-input="national_id_receipt" type="file" accept="image/*" capture="environment" hidden>
-     <label class="kg-document-upload kg-document-choose" for="file-national_id_receipt">انتخاب فایل از دستگاه</label>
+     <label class="kg-document-upload kg-document-choose" for="file-national_id_receipt" aria-label="انتخاب فایل از دستگاه" title="انتخاب فایل از دستگاه"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M14 3v5h5M8 13h8M8 17h8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></label>
      <input class="kg-document-input kg-file-input" id="file-national_id_receipt" data-input="national_id_receipt" type="file" accept="image/jpeg,image/png,image/webp,application/pdf,.jpg,.jpeg,.png,.webp,.pdf" hidden>
     </div>
+    <p class="kg-document-guidance">ویژه افرادی که کارت ملی هوشمند را هنوز دریافت نکرده‌اند؛ تصویر رسید ثبت‌نام یا پیگیری را بارگذاری کنید.</p>
     <small>فرمت مجاز: JPG، PNG، WebP یا PDF؛ حداکثر حجم هر فایل ۱۰ مگابایت. تصویر باید واضح، کامل و بدون برش ناقص باشد.</small>
     <div class="kg-document-history" data-history="national_id_receipt" aria-live="polite"></div>
    </article>
    <article class="kg-document-card" data-doc-type="ownership" data-crop-ratio="0.707" data-doc-shape="A4">
     <h2>مستندات مالکیت</h2>
-    <p class="kg-document-guidance">تصویر یا فایل کامل سند و صفحات مرتبط را با کیفیت خوانا بارگذاری کنید.</p>
     <button type="button" class="kg-document-preview kg-ratio-a4" data-preview="ownership" disabled><span class="kg-document-empty">هنوز مدرکی ثبت نشده است</span></button>
     <div class="kg-document-file-name" data-file-name="ownership">فایلی انتخاب نشده است</div>
     <div class="kg-document-actions">
-     <label class="kg-document-upload kg-document-camera" for="camera-ownership">عکس‌گرفتن با دوربین</label>
+     <label class="kg-document-upload kg-document-camera" for="camera-ownership" aria-label="عکس‌گرفتن با دوربین" title="عکس‌گرفتن با دوربین"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h3l1.5-2h7L17 7h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="13" r="3.5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></label>
      <input class="kg-document-input kg-camera-input" id="camera-ownership" data-input="ownership" type="file" accept="image/*" capture="environment" hidden>
-     <label class="kg-document-upload kg-document-choose" for="file-ownership">انتخاب فایل از دستگاه</label>
+     <label class="kg-document-upload kg-document-choose" for="file-ownership" aria-label="انتخاب فایل از دستگاه" title="انتخاب فایل از دستگاه"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M14 3v5h5M8 13h8M8 17h8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></label>
      <input class="kg-document-input kg-file-input" id="file-ownership" data-input="ownership" type="file" accept="image/jpeg,image/png,image/webp,application/pdf,.jpg,.jpeg,.png,.webp,.pdf" hidden>
     </div>
+    <p class="kg-document-guidance">تصویر یا فایل کامل سند و صفحات مرتبط را با کیفیت خوانا بارگذاری کنید.</p>
     <small>فرمت مجاز: JPG، PNG، WebP یا PDF؛ حداکثر حجم هر فایل ۱۰ مگابایت. تصویر باید واضح، کامل و بدون برش ناقص باشد.</small>
     <div class="kg-document-history" data-history="ownership" aria-live="polite"></div>
    </article>
    <article class="kg-document-card" data-doc-type="other_1" data-crop-ratio="0.707" data-doc-shape="A4">
     <h2>مدارک دیگر <span>(مدرک تکمیلی ۱)</span></h2>
-    <p class="kg-document-guidance">برای قرارداد، مجوز، گواهی یا سایر مدارک؛ فایل کامل و خوانا در قالب A4.</p>
     <button type="button" class="kg-document-preview kg-ratio-a4" data-preview="other_1" disabled><span class="kg-document-empty">هنوز مدرکی ثبت نشده است</span></button>
     <div class="kg-document-file-name" data-file-name="other_1">فایلی انتخاب نشده است</div>
     <div class="kg-document-actions">
-     <label class="kg-document-upload kg-document-camera" for="camera-other_1">عکس‌گرفتن با دوربین</label>
+     <label class="kg-document-upload kg-document-camera" for="camera-other_1" aria-label="عکس‌گرفتن با دوربین" title="عکس‌گرفتن با دوربین"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h3l1.5-2h7L17 7h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="13" r="3.5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></label>
      <input class="kg-document-input kg-camera-input" id="camera-other_1" data-input="other_1" type="file" accept="image/*" capture="environment" hidden>
-     <label class="kg-document-upload kg-document-choose" for="file-other_1">انتخاب فایل از دستگاه</label>
+     <label class="kg-document-upload kg-document-choose" for="file-other_1" aria-label="انتخاب فایل از دستگاه" title="انتخاب فایل از دستگاه"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M14 3v5h5M8 13h8M8 17h8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></label>
      <input class="kg-document-input kg-file-input" id="file-other_1" data-input="other_1" type="file" accept="image/jpeg,image/png,image/webp,application/pdf,.jpg,.jpeg,.png,.webp,.pdf" hidden>
     </div>
+    <p class="kg-document-guidance">برای قرارداد، مجوز، گواهی یا سایر مدارک؛ فایل کامل و خوانا در قالب A4.</p>
     <small>فرمت مجاز: JPG، PNG، WebP یا PDF؛ حداکثر حجم هر فایل ۱۰ مگابایت. تصویر باید واضح، کامل و بدون برش ناقص باشد.</small>
     <div class="kg-document-history" data-history="other_1" aria-live="polite"></div>
    </article>
    <article class="kg-document-card" data-doc-type="other_2" data-crop-ratio="0.707" data-doc-shape="A4">
     <h2>مدارک دیگر <span>(مدرک تکمیلی ۲)</span></h2>
-    <p class="kg-document-guidance">برای قرارداد، مجوز، گواهی یا سایر مدارک؛ فایل کامل و خوانا در قالب A4.</p>
     <button type="button" class="kg-document-preview kg-ratio-a4" data-preview="other_2" disabled><span class="kg-document-empty">هنوز مدرکی ثبت نشده است</span></button>
     <div class="kg-document-file-name" data-file-name="other_2">فایلی انتخاب نشده است</div>
     <div class="kg-document-actions">
-     <label class="kg-document-upload kg-document-camera" for="camera-other_2">عکس‌گرفتن با دوربین</label>
+     <label class="kg-document-upload kg-document-camera" for="camera-other_2" aria-label="عکس‌گرفتن با دوربین" title="عکس‌گرفتن با دوربین"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h3l1.5-2h7L17 7h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="13" r="3.5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></label>
      <input class="kg-document-input kg-camera-input" id="camera-other_2" data-input="other_2" type="file" accept="image/*" capture="environment" hidden>
-     <label class="kg-document-upload kg-document-choose" for="file-other_2">انتخاب فایل از دستگاه</label>
+     <label class="kg-document-upload kg-document-choose" for="file-other_2" aria-label="انتخاب فایل از دستگاه" title="انتخاب فایل از دستگاه"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M14 3v5h5M8 13h8M8 17h8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></label>
      <input class="kg-document-input kg-file-input" id="file-other_2" data-input="other_2" type="file" accept="image/jpeg,image/png,image/webp,application/pdf,.jpg,.jpeg,.png,.webp,.pdf" hidden>
     </div>
+    <p class="kg-document-guidance">برای قرارداد، مجوز، گواهی یا سایر مدارک؛ فایل کامل و خوانا در قالب A4.</p>
     <small>فرمت مجاز: JPG، PNG، WebP یا PDF؛ حداکثر حجم هر فایل ۱۰ مگابایت. تصویر باید واضح، کامل و بدون برش ناقص باشد.</small>
     <div class="kg-document-history" data-history="other_2" aria-live="polite"></div>
    </article>
    <article class="kg-document-card" data-doc-type="other_3" data-crop-ratio="0.707" data-doc-shape="A4">
     <h2>مدارک دیگر <span>(مدرک تکمیلی ۳)</span></h2>
-    <p class="kg-document-guidance">برای قرارداد، مجوز، گواهی یا سایر مدارک؛ فایل کامل و خوانا در قالب A4.</p>
     <button type="button" class="kg-document-preview kg-ratio-a4" data-preview="other_3" disabled><span class="kg-document-empty">هنوز مدرکی ثبت نشده است</span></button>
     <div class="kg-document-file-name" data-file-name="other_3">فایلی انتخاب نشده است</div>
     <div class="kg-document-actions">
-     <label class="kg-document-upload kg-document-camera" for="camera-other_3">عکس‌گرفتن با دوربین</label>
+     <label class="kg-document-upload kg-document-camera" for="camera-other_3" aria-label="عکس‌گرفتن با دوربین" title="عکس‌گرفتن با دوربین"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h3l1.5-2h7L17 7h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="13" r="3.5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></label>
      <input class="kg-document-input kg-camera-input" id="camera-other_3" data-input="other_3" type="file" accept="image/*" capture="environment" hidden>
-     <label class="kg-document-upload kg-document-choose" for="file-other_3">انتخاب فایل از دستگاه</label>
+     <label class="kg-document-upload kg-document-choose" for="file-other_3" aria-label="انتخاب فایل از دستگاه" title="انتخاب فایل از دستگاه"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M14 3v5h5M8 13h8M8 17h8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></label>
      <input class="kg-document-input kg-file-input" id="file-other_3" data-input="other_3" type="file" accept="image/jpeg,image/png,image/webp,application/pdf,.jpg,.jpeg,.png,.webp,.pdf" hidden>
     </div>
+    <p class="kg-document-guidance">برای قرارداد، مجوز، گواهی یا سایر مدارک؛ فایل کامل و خوانا در قالب A4.</p>
     <small>فرمت مجاز: JPG، PNG، WebP یا PDF؛ حداکثر حجم هر فایل ۱۰ مگابایت. تصویر باید واضح، کامل و بدون برش ناقص باشد.</small>
     <div class="kg-document-history" data-history="other_3" aria-live="polite"></div>
    </article>
