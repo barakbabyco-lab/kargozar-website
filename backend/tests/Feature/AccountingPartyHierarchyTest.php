@@ -15,7 +15,7 @@ class AccountingPartyHierarchyTest extends TestCase
 
     private function context(string $mobile): array
     {
-        $owner = Customer::create(['mobile' => $mobile, 'status' => 'active']);
+        $owner = Customer::create(['mobile' => $mobile, 'username' => 'test-' . md5((string) ($mobile)), 'status' => 'active']);
         $business = Business::create(['owner_customer_id' => $owner->id, 'display_name' => 'کسب‌وکار تفصیلی شناور', 'status' => 'active']);
         BusinessMembership::create(['business_id' => $business->id, 'customer_id' => $owner->id, 'role' => 'owner', 'status' => 'active', 'joined_at' => now()]);
         DB::table('business_sequences')->insert([
