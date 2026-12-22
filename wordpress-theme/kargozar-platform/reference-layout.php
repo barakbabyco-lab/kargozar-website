@@ -362,11 +362,12 @@ $kg_is_service_blank_page = isset($kg_service_blank_pages[$kg_slug]);
  <div class="kg-service-catalog-status" role="status" aria-live="polite">خدمت موردنظر را انتخاب کنید.</div>
 </section>
 <?php elseif ($kg_slug === 'documents-certifications') : ?>
-<section class="kg-reference-service-blank kg-doc-cert-page" aria-labelledby="kg-service-page-title">
+<section class="kg-reference-service-blank kg-service-catalog-page kg-doc-cert-page" aria-labelledby="kg-service-page-title" data-kg-catalog="documents-certifications">
  <h1 id="kg-service-page-title">مدارک و تأییدیه‌ها</h1>
- <div class="kg-doc-cert-cards">
-  <div class="kg-doc-cert-card kg-commercial-card">
-   <strong>کارت بازرگانی</strong><span>صدور و تمدید کارت بازرگانی اشخاص حقیقی و حقوقی</span>
+ <div class="kg-service-catalog-grid kg-doc-cert-grid" aria-label="فهرست مدارک و تأییدیه‌ها">
+  <div class="kg-service-catalog-card kg-commercial-card">
+   <strong>کارت بازرگانی</strong>
+   <small>صدور و تمدید کارت بازرگانی اشخاص حقیقی و حقوقی</small>
    <div class="kg-commercial-card-options">
     <button type="button">صدور کارت بازرگانی اشخاص حقیقی</button>
     <button type="button">صدور کارت بازرگانی اشخاص حقوقی</button>
@@ -374,7 +375,24 @@ $kg_is_service_blank_page = isset($kg_service_blank_pages[$kg_slug]);
     <button type="button">تمدید کارت بازرگانی اشخاص حقوقی</button>
    </div>
   </div>
+  <button type="button" class="kg-service-catalog-card"><strong>استاندارد و علامت استاندارد</strong><small>دریافت، تمدید و پیگیری پروانه و مجوز کاربرد علامت استاندارد</small></button>
+  <button type="button" class="kg-service-catalog-card"><strong>مستندات هویتی ملک</strong><small>مدارک شناسایی و مالکیتی محل فعالیت</small></button>
+  <button type="button" class="kg-service-catalog-card"><strong>کد پستی سامانه سهیم</strong><small>کد پستی ثبت‌شده در سامانه سهیم سازمان ثبت احوال</small></button>
+  <button type="button" class="kg-service-catalog-card"><strong>کد پستی سامانه املاک و اسکان</strong><small>کد پستی ثبت‌شده در سامانه ملی املاک و اسکان</small></button>
+  <button type="button" class="kg-service-catalog-card"><strong>کارت پایان خدمت یا معافیت</strong><small>ارائه مدرک پایان خدمت یا معافیت، حسب شرایط متقاضی</small></button>
+  <button type="button" class="kg-service-catalog-card"><strong>گواهی مهارت فنی و حرفه‌ای</strong><small>گواهینامه مهارت یا تخصص مرتبط با فعالیت</small></button>
+  <button type="button" class="kg-service-catalog-card"><strong>مدرک تحصیلی مرتبط</strong><small>مدرک تحصیلی موردنیاز برای رسته یا فعالیت مربوط</small></button>
+  <button type="button" class="kg-service-catalog-card"><strong>گواهینامه احکام تجارت</strong><small>گواهی قبولی یا گذراندن دوره احکام تجارت</small></button>
+  <button type="button" class="kg-service-catalog-card"><strong>گواهی عدم سوءپیشینه</strong><small>دریافت گواهی معتبر عدم سوءپیشینه کیفری</small></button>
+  <button type="button" class="kg-service-catalog-card"><strong>گواهی عدم اعتیاد</strong><small>گواهی آزمایش عدم اعتیاد در موارد موردنیاز</small></button>
+  <button type="button" class="kg-service-catalog-card"><strong>تأییدیه پلیس نظارت بر اماکن عمومی</strong><small>استعلام و تأیید صلاحیت و شرایط اماکن</small></button>
+  <button type="button" class="kg-service-catalog-card"><strong>تأییدیه بهداشت محیط</strong><small>بازدید و تأیید شرایط بهداشتی محل فعالیت</small></button>
+  <button type="button" class="kg-service-catalog-card"><strong>کارت بهداشت</strong><small>صدور و تمدید کارت بهداشت شاغلان مشمول</small></button>
+  <button type="button" class="kg-service-catalog-card"><strong>کد رهگیری پرونده مالیاتی</strong><small>تشکیل یا پیگیری پرونده مالیاتی و دریافت کد رهگیری</small></button>
+  <button type="button" class="kg-service-catalog-card"><strong>شرایط و الزامات اختصاصی مجوز</strong><small>مدارک و پیش‌نیازهای اختصاصی هر مجوز یا رسته شغلی</small></button>
+  <button type="button" class="kg-service-catalog-card"><strong>سایر مجوزها و تأییدیه‌های تخصصی</strong><small>مجوزها و استعلام‌های تکمیلی متناسب با نوع فعالیت</small></button>
  </div>
+ <div class="kg-service-catalog-status" role="status" aria-live="polite">مدرک یا تأییدیه موردنظر را انتخاب کنید.</div>
 </section>
 <?php elseif ($kg_is_service_blank_page) : ?>
 <section class="kg-reference-service-blank" aria-labelledby="kg-service-page-title"><h1 id="kg-service-page-title"><?php echo esc_html($kg_service_blank_pages[$kg_slug]); ?></h1></section>
