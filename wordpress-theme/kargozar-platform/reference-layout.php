@@ -38,8 +38,8 @@ $kg_sections = array(
   <div class="account-grid">
    <div class="panel" id="accountPanel">
     <h2 id="accountTitle">ورود به حساب کاربری</h2><p id="accountDescription">شماره موبایل خود را وارد کنید تا کد یک‌بارمصرف برای ورود ارسال شود.</p>
-    <div class="field"><label for="accountMobile">شماره موبایل</label><input id="accountMobile" inputmode="numeric" autocomplete="tel" placeholder="09xxxxxxxxx" maxlength="11"></div>
-    <div class="field hidden" id="otpField"><label for="accountOtp">کد یک‌بارمصرف</label><input id="accountOtp" inputmode="numeric" autocomplete="one-time-code" placeholder="کد پیامک‌شده"></div>
+    <div class="field"><label for="accountMobile">شماره موبایل</label><input id="accountMobile" inputmode="tel" autocomplete="tel" placeholder="09xxxxxxxxx" maxlength="11"></div>
+    <div class="field hidden" id="otpField"><label for="accountOtp">کد یک‌بارمصرف</label><input id="accountOtp" inputmode="numeric" autocomplete="one-time-code" placeholder="کد پیامک‌شده" maxlength="5" pattern="[0-9۰-۹٠-٩]{5}"></div>
     <button class="primary" id="accountSubmit">دریافت کد ورود</button><div id="accountMessage" class="muted" style="font-size:11px;margin-top:12px"></div>
    </div>
    <div class="panel hidden" id="nameSetupPanel">
@@ -83,8 +83,8 @@ $kg_sections = array(
   <div class="account-grid">
    <div class="panel" id="accountPanel">
     <h2 id="accountTitle">ورود به حساب کاربری</h2><p id="accountDescription">شماره موبایل خود را وارد کنید تا کد یک‌بارمصرف برای ورود ارسال شود.</p>
-    <div class="field"><label for="accountMobile">شماره موبایل</label><input id="accountMobile" inputmode="numeric" autocomplete="tel" placeholder="09xxxxxxxxx" maxlength="11"></div>
-    <div class="field hidden" id="otpField"><label for="accountOtp">کد یک‌بارمصرف</label><input id="accountOtp" inputmode="numeric" autocomplete="one-time-code" placeholder="کد پیامک‌شده"></div>
+    <div class="field"><label for="accountMobile">شماره موبایل</label><input id="accountMobile" inputmode="tel" autocomplete="tel" placeholder="09xxxxxxxxx" maxlength="11"></div>
+    <div class="field hidden" id="otpField"><label for="accountOtp">کد یک‌بارمصرف</label><input id="accountOtp" inputmode="numeric" autocomplete="one-time-code" placeholder="کد پیامک‌شده" maxlength="5" pattern="[0-9۰-۹٠-٩]{5}"></div>
     <button class="primary" id="accountSubmit">دریافت کد ورود</button><div id="accountMessage" class="muted" style="font-size:11px;margin-top:12px"></div>
    </div>
    <div class="panel hidden" id="nameSetupPanel">
