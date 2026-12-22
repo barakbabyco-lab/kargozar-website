@@ -21,8 +21,8 @@ class ServiceRequestDocumentTest extends TestCase
     {
         Storage::fake('local');
 
-        $customer = Customer::create(['mobile' => '09120000021', 'status' => 'active']);
-        $other = Customer::create(['mobile' => '09120000022', 'status' => 'active']);
+        $customer = Customer::create(['mobile' => '09120000021', 'username' => 'test-0021', 'status' => 'active']);
+        $other = Customer::create(['mobile' => '09120000022', 'username' => 'test-0022', 'status' => 'active']);
         $category = ServiceCategory::create([
             'name' => 'آزمایشی',
             'slug' => 'test-category',
