@@ -16,7 +16,7 @@ function kargozar_platform_setup() {
 add_action('after_setup_theme', 'kargozar_platform_setup');
 
 function kargozar_platform_assets() {
-    wp_enqueue_style('kargozar-platform-style', get_stylesheet_uri(), array(), '1.2.6');
+    wp_enqueue_style('kargozar-platform-style', get_stylesheet_uri(), array(), '1.2.7');
     wp_enqueue_script('kargozar-platform-script', get_template_directory_uri() . '/assets/js/theme.js', array(), '1.0.8', true);
 }
 add_action('wp_enqueue_scripts', 'kargozar_platform_assets');
@@ -109,9 +109,31 @@ function kg_slider_admin_assets($hook) {
 }
 add_action('admin_enqueue_scripts','kg_slider_admin_assets');
 
+function kg_slider_page_visibility_settings() {
+    $saved = get_option('kg_shared_slider_page_visibility', array());
+    if (!is_array($saved)) { $saved = array(); }
+    return array(
+        'pages' => isset($saved['pages']) && is_array($saved['pages']) ? $saved['pages'] : array(),
+        'default_new' => array_key_exists('default_new', $saved) ? !empty($saved['default_new']) : 1,
+    );
+}
+
+function kg_slider_is_enabled_on_current_page() {
+    $page_id = absint(get_queried_object_id());
+    if (!$page_id) { return !is_page() ? true : (bool) kg_slider_page_visibility_settings()['default_new']; }
+    $visibility = kg_slider_page_visibility_settings();
+    if (array_key_exists((string)$page_id, $visibility['pages'])) {
+        return !empty($visibility['pages'][(string)$page_id]);
+    }
+    return !empty($visibility['default_new']);
+}
+
 function kg_slider_admin_page() {
     if (!current_user_can('manage_options')) { return; }
     $settings = kg_slider_get_settings();
+    $visibility = kg_slider_page_visibility_settings();
+    $managed_pages = get_pages(array('sort_column'=>'menu_order,post_title','sort_order'=>'ASC','post_status'=>array('publish','draft','private','pending')));
+
     ?>
     <div class="wrap kg-slider-admin" dir="rtl">
       <h1>مدیریت اسلایدر تصاویر</h1>
@@ -120,6 +142,19 @@ function kg_slider_admin_page() {
       <form id="kg-slider-form" method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
         <?php wp_nonce_field('kg_save_shared_slider','kg_slider_nonce'); ?>
         <input type="hidden" name="action" value="kg_save_shared_slider">
+        <section class="kg-page-visibility">
+          <h2>نمایش اسلایدر در صفحات</h2>
+          <p>برای هر صفحه جداگانه تعیین کنید اسلایدر نمایش داده شود یا نه. صفحات جدید از تنظیم پیش‌فرض زیر پیروی می‌کنند.</p>
+          <label class="kg-new-page-default"><input type="checkbox" name="default_new_pages" value="1" <?php checked($visibility['default_new'],1); ?>> اسلایدر به‌صورت پیش‌فرض در صفحات جدید فعال باشد</label>
+          <div class="kg-page-visibility-grid">
+          <?php foreach ($managed_pages as $managed_page) :
+            $managed_id = (string)$managed_page->ID;
+            $page_enabled = array_key_exists($managed_id,$visibility['pages']) ? !empty($visibility['pages'][$managed_id]) : !empty($visibility['default_new']);
+          ?>
+            <label><input type="checkbox" name="enabled_pages[]" value="<?php echo esc_attr($managed_id); ?>" <?php checked($page_enabled); ?>> <span><?php echo esc_html($managed_page->post_title ?: 'بدون عنوان'); ?></span> <small><?php echo esc_html($managed_page->post_name); ?></small></label>
+          <?php endforeach; ?>
+          </div>
+        </section>
         <div class="kg-slider-toolbar">
           <label><input type="checkbox" name="autoplay" value="1" <?php checked($settings['autoplay'],1); ?>> پخش خودکار اسلایدها</label>
           <label>مدت نمایش هر تصویر (ثانیه)
@@ -163,7 +198,7 @@ function kg_slider_admin_page() {
       <p class="description">تصویر بدون لینک نیز قابل نمایش است. برای لینک داخلی می‌توانید از نشانی‌هایی مانند #services یا #support استفاده کنید.</p>
     </div>
     <style>
-      .kg-slider-admin{max-width:1050px}.kg-slider-admin>p{font-size:13px}.kg-slider-toolbar{display:flex;align-items:center;gap:22px;flex-wrap:wrap;background:#fff;border:1px solid #ddd;border-radius:10px;padding:15px;margin:20px 0}.kg-slider-toolbar label{display:flex;align-items:center;gap:8px}.kg-slide-card{background:#fff;border:1px solid #dcdcde;border-radius:12px;padding:14px;margin:12px 0}.kg-slide-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}.kg-slide-drag{cursor:move;color:#655b70}.kg-slide-fields{display:grid;grid-template-columns:220px 1fr;gap:18px}.kg-slide-image{display:grid;gap:9px;align-content:start}.kg-slide-preview{width:100%;height:105px;object-fit:cover;border-radius:8px;background:#f1eef4}.kg-slide-meta{display:grid;gap:12px}.kg-slide-meta label{display:grid;gap:5px;font-weight:600}.kg-slide-meta label:last-child{display:block;font-weight:400}.kg-slide-meta input[type=text]{width:100%;max-width:100%}#kg-slide-list .ui-sortable-placeholder{height:160px;border:2px dashed #8c72a8;background:#f7f2fa;visibility:visible!important;border-radius:12px}@media(max-width:650px){.kg-slide-fields{grid-template-columns:1fr}.kg-slide-image{max-width:100%}.kg-slide-preview{height:150px}}
+      .kg-slider-admin{max-width:1050px}.kg-slider-admin>p{font-size:13px}.kg-page-visibility{background:#fff;border:1px solid #dcdcde;border-radius:10px;padding:16px;margin:18px 0}.kg-page-visibility h2{margin-top:0}.kg-new-page-default{display:block;padding:10px;background:#f6f1fa;border-radius:8px;margin:12px 0}.kg-page-visibility-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px}.kg-page-visibility-grid label{display:flex;align-items:center;gap:7px;padding:9px;border:1px solid #eee;border-radius:7px}.kg-page-visibility-grid small{margin-right:auto;color:#777;direction:ltr}.kg-slider-toolbar{display:flex;align-items:center;gap:22px;flex-wrap:wrap;background:#fff;border:1px solid #ddd;border-radius:10px;padding:15px;margin:20px 0}.kg-slider-toolbar label{display:flex;align-items:center;gap:8px}.kg-slide-card{background:#fff;border:1px solid #dcdcde;border-radius:12px;padding:14px;margin:12px 0}.kg-slide-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}.kg-slide-drag{cursor:move;color:#655b70}.kg-slide-fields{display:grid;grid-template-columns:220px 1fr;gap:18px}.kg-slide-image{display:grid;gap:9px;align-content:start}.kg-slide-preview{width:100%;height:105px;object-fit:cover;border-radius:8px;background:#f1eef4}.kg-slide-meta{display:grid;gap:12px}.kg-slide-meta label{display:grid;gap:5px;font-weight:600}.kg-slide-meta label:last-child{display:block;font-weight:400}.kg-slide-meta input[type=text]{width:100%;max-width:100%}#kg-slide-list .ui-sortable-placeholder{height:160px;border:2px dashed #8c72a8;background:#f7f2fa;visibility:visible!important;border-radius:12px}@media(max-width:650px){.kg-slide-fields{grid-template-columns:1fr}.kg-slide-image{max-width:100%}.kg-slide-preview{height:150px}}
     </style>
     <script>
     jQuery(function($){
@@ -217,6 +252,16 @@ function kg_slider_save() {
         );
     }
     $interval = isset($_POST['interval']) ? max(2,min(20,absint($_POST['interval']))) : 5;
+    $enabled_pages = isset($_POST['enabled_pages']) && is_array($_POST['enabled_pages']) ? array_map('absint',wp_unslash($_POST['enabled_pages'])) : array();
+    $page_visibility = array();
+    $all_pages = get_pages(array('sort_column'=>'menu_order,post_title','sort_order'=>'ASC','post_status'=>array('publish','draft','private','pending')));
+    foreach ($all_pages as $managed_page) {
+        $page_visibility[(string)$managed_page->ID] = in_array((int)$managed_page->ID,$enabled_pages,true) ? 1 : 0;
+    }
+    update_option('kg_shared_slider_page_visibility',array(
+        'pages'=>$page_visibility,
+        'default_new'=>!empty($_POST['default_new_pages']) ? 1 : 0,
+    ),false);
     update_option('kg_shared_banner_slider',array(
         'slides'=>$slides,
         'autoplay'=>!empty($_POST['autoplay']) ? 1 : 0,
@@ -228,6 +273,7 @@ function kg_slider_save() {
 add_action('admin_post_kg_save_shared_slider','kg_slider_save');
 
 function kg_slider_render_shared_banner() {
+    if (!kg_slider_is_enabled_on_current_page()) { return; }
     $settings = kg_slider_get_settings();
     $slides = is_array($settings['slides']) ? $settings['slides'] : array();
     $slides = array_values(array_filter($slides,function($slide){
