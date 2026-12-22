@@ -186,6 +186,7 @@
 
   function renderCustomer(customer) {
     if (profileForm) {
+    if (profileForm) {
     const fields = ['first_name','last_name','father_name','birth_date','place_of_issue','identity_number','national_code','email','postal_address','postal_code','secondary_phone_1','secondary_phone_2'];
     fields.forEach(function (name) {
       const field = profileField(name);
@@ -303,4 +304,55 @@
   setProfileEnabled(false);
   if (sections) sections.classList.remove('hidden');
   if (token) loadProfile();
+})();
+
+
+/* Dedicated customer profile page: uses the same OTP session as the account page. */
+(function () {
+  const page = document.querySelector('.kg-reference-page-customer-info');
+  if (!page) return;
+  const config = window.KG_ACCOUNT_CONFIG || {};
+  const apiBase = String(config.apiBase || '').replace(/\/$/, '');
+  const tokenKey = config.tokenKey || 'kg_customer_access_token';
+  const tokenStore = window.sessionStorage;
+  const form = document.getElementById('kgCustomerProfileForm');
+  const message = document.getElementById('kgProfileMessage');
+  const save = document.getElementById('kgProfileSave');
+  const greeting = document.getElementById('kgCustomerGreeting');
+  if (!form || !save || !message) return;
+  let token = tokenStore.getItem(tokenKey) || '';
+  const names = ['first_name','last_name','father_name','birth_date','place_of_issue','identity_number','national_code','email','postal_address','postal_code','secondary_phone_1','secondary_phone_2'];
+  function digits(value) { return String(value || '').replace(/[۰-۹٠-٩]/g, d => { const p='۰۱۲۳۴۵۶۷۸۹'.indexOf(d); return String(p>=0?p:'٠١٢٣٤٥٦٧٨٩'.indexOf(d)); }); }
+  function say(text, error) { message.textContent=text||''; message.classList.toggle('is-error',!!error); message.classList.toggle('is-success',!!text&&!error); }
+  function enabled(value) { Array.from(form.elements).forEach(el=>{if(el.name!=='mobile'&&el.type!=='submit')el.disabled=!value;}); save.disabled=!value; }
+  async function request(path, options) {
+    const headers=Object.assign({Accept:'application/json'},(options&&options.headers)||{});
+    if(token)headers.Authorization='Bearer '+token;
+    if(options&&options.body)headers['Content-Type']='application/json';
+    const response=await fetch(apiBase+path,Object.assign({method:'GET',headers,credentials:'omit'},options||{},{headers}));
+    let data={};try{data=await response.json();}catch(_){}
+    if(!response.ok){const e=new Error(data&&data.error&&data.error.message?data.error.message:'ارتباط با سرویس حساب کاربری برقرار نشد.');e.status=response.status;e.data=data;throw e;}
+    return data;
+  }
+  async function load() {
+    if(!token){enabled(false);say('برای مشاهده و ویرایش اطلاعات، ابتدا از صفحه حساب کاربری وارد شوید.',true);return;}
+    try {
+      const result=await request('/me'); const customer=result.data||{};
+      names.forEach(name=>{const field=form.elements.namedItem(name);if(field)field.value=customer[name]||'';});
+      form.elements.namedItem('mobile').value=customer.mobile||'';
+      if(greeting)greeting.textContent=(customer.full_name||customer.mobile||'کاربر')+' عزیز:';
+      if(Number(customer.profile_schema_version)!==1){enabled(false);say('سرویس اطلاعات کاربری هنوز در این محیط فعال نشده است؛ امکان ثبت تغییرات فعلاً غیرفعال است.',true);return;}
+      enabled(true);say('اطلاعات حساب شما بارگذاری شد.',false);
+    } catch(error){enabled(false);say(error.status===401?'نشست ورود معتبر نیست؛ دوباره از صفحه حساب کاربری وارد شوید.':error.message,true);}
+  }
+  form.addEventListener('submit',async event=>{
+    event.preventDefault();if(!token){say('ابتدا وارد حساب کاربری شوید.',true);return;}
+    const payload={};names.forEach(name=>{const field=form.elements.namedItem(name);payload[name]=field?field.value.trim():'';});
+    ['birth_date','national_code','postal_code','secondary_phone_1','secondary_phone_2'].forEach(name=>payload[name]=digits(payload[name]));
+    save.disabled=true;say('در حال ذخیره اطلاعات…',false);
+    try{await request('/me/profile',{method:'PATCH',body:JSON.stringify(payload)});await load();say('اطلاعات کاربری با موفقیت ذخیره شد.',false);}
+    catch(error){const fields=error.data&&error.data.error&&error.data.error.fields;const first=fields?Object.values(fields).flat()[0]:'';say(first||error.message,true);}
+    finally{save.disabled=false;}
+  });
+  enabled(false);load();
 })();
