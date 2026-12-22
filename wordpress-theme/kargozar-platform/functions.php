@@ -143,12 +143,12 @@ function kg_slider_admin_page() {
               </div>
               <div class="kg-slide-meta">
                 <label>لینک مقصد تصویر
-                  <input type="url" name="slides[0][url]" class="large-text kg-slide-url" value="<?php echo esc_attr($link); ?>" placeholder="https://example.com یا #services">
+                  <input type="url" name="slides[<?php echo esc_attr($slide_index); ?>][url]" class="large-text kg-slide-url" value="<?php echo esc_attr($link); ?>" placeholder="https://example.com یا #services">
                 </label>
                 <label>متن جایگزین تصویر (برای دسترس‌پذیری و سئو)
-                  <input type="text" name="slides[0][alt]" class="large-text kg-slide-alt" value="<?php echo esc_attr($alt); ?>">
+                  <input type="text" name="slides[<?php echo esc_attr($slide_index); ?>][alt]" class="large-text kg-slide-alt" value="<?php echo esc_attr($alt); ?>">
                 </label>
-                <label><input type="checkbox" name="slides[0][new_tab]" value="1" <?php checked($new_tab); ?>> باز شدن لینک در زبانه جدید</label>
+                <label><input type="checkbox" class="kg-slide-newtab" name="slides[<?php echo esc_attr($slide_index); ?>][new_tab]" value="1" <?php checked($new_tab); ?>> باز شدن لینک در زبانه جدید</label>
               </div>
             </div>
           </div>
@@ -175,16 +175,17 @@ function kg_slider_admin_page() {
             current.find('.kg-image-id').val(item.id);
             current.find('.kg-image-url').val('');
             current.find('.kg-slide-preview').attr('src',src);
-            if(!current.find('.kg-slide-alt').val()){current.find('input[name="slides[][alt]"]').val(item.alt||item.title||'');}
+            if(!current.find('.kg-slide-alt').val()){current.find('.kg-slide-alt').val(item.alt||item.title||'');}
           });
           frame.open();
         });
         card.find('.kg-remove-slide').on('click',function(){card.remove();});
       }
       $('#kg-slide-list .kg-slide-card').each(function(){bindCard($(this));});
-      $('#kg-slide-list').sortable({handle:'.kg-slide-drag',placeholder:'ui-sortable-placeholder',forcePlaceholderSize:true});\n      $('#kg-slider-form').on('submit',function(){ $('#kg-slide-list .kg-slide-card').each(function(i){ var card=$(this); card.find('.kg-image-id').attr('name','slides['+i+'][image_id]'); card.find('.kg-image-url').attr('name','slides['+i+'][image_url]'); card.find('.kg-slide-url').attr('name','slides['+i+'][url]'); card.find('.kg-slide-alt').attr('name','slides['+i+'][alt]'); card.find('.kg-slide-newtab').attr('name','slides['+i+'][new_tab]'); }); });
+      $('#kg-slide-list').sortable({handle:'.kg-slide-drag',placeholder:'ui-sortable-placeholder',forcePlaceholderSize:true});
+      $('#kg-slider-form').on('submit',function(){ $('#kg-slide-list .kg-slide-card').each(function(i){ var card=$(this); card.find('.kg-image-id').attr('name','slides['+i+'][image_id]'); card.find('.kg-image-url').attr('name','slides['+i+'][image_url]'); card.find('.kg-slide-url').attr('name','slides['+i+'][url]'); card.find('.kg-slide-alt').attr('name','slides['+i+'][alt]'); card.find('.kg-slide-newtab').attr('name','slides['+i+'][new_tab]'); }); });
       $('#kg-add-slide').on('click',function(){
-        var card=$('<div class="kg-slide-card"><div class="kg-slide-top"><strong class="kg-slide-drag">⠿ جابه‌جایی</strong><button type="button" class="button-link-delete kg-remove-slide">حذف تصویر</button></div><div class="kg-slide-fields"><div class="kg-slide-image"><img class="kg-slide-preview" src="" alt=""><input type="hidden" class="kg-image-id" name="slides[][image_id]" value="0"><input type="hidden" class="kg-image-url" name="slides[][image_url]" value=""><button type="button" class="button kg-select-image">انتخاب تصویر</button></div><div class="kg-slide-meta"><label>لینک مقصد تصویر<input type="url" name="slides[][url]" class="large-text kg-slide-url" placeholder="https://example.com یا #services"></label><label>متن جایگزین تصویر<input type="text" name="slides[][alt]" class="large-text"></label><label><input type="checkbox" name="slides[][new_tab]" value="1"> باز شدن لینک در زبانه جدید</label></div></div></div>');
+        var card=$('<div class="kg-slide-card"><div class="kg-slide-top"><strong class="kg-slide-drag">⠿ جابه‌جایی</strong><button type="button" class="button-link-delete kg-remove-slide">حذف تصویر</button></div><div class="kg-slide-fields"><div class="kg-slide-image"><img class="kg-slide-preview" src="" alt=""><input type="hidden" class="kg-image-id" name="slides[][image_id]" value="0"><input type="hidden" class="kg-image-url" name="slides[][image_url]" value=""><button type="button" class="button kg-select-image">انتخاب تصویر</button></div><div class="kg-slide-meta"><label>لینک مقصد تصویر<input type="url" name="slides[][url]" class="large-text kg-slide-url" placeholder="https://example.com یا #services"></label><label>متن جایگزین تصویر<input type="text" name="slides[][alt]" class="large-text kg-slide-alt"></label><label><input type="checkbox" class="kg-slide-newtab" name="slides[][new_tab]" value="1"> باز شدن لینک در زبانه جدید</label></div></div></div>');
         $('#kg-slide-list').append(card);bindCard(card);card.find('.kg-select-image').trigger('click');
       });
     });
