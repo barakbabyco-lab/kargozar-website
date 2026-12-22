@@ -1,0 +1,67 @@
+name: Inspect OTP runtime configuration safely
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/inspect-otp-runtime-config.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Read provider selection and credential presence without revealing secrets
+        shell: bash
+        env:
+          CPANEL_HOST: wphost2.unitedhost.org
+          CPANEL_USERNAME: onnusrbl
+          CPANEL_API_TOKEN: ${{ secrets.CPANEL_API_TOKEN1 }}
+        run: |
+          set -euo pipefail
+          [[ -n "${CPANEL_API_TOKEN}" ]]
+          base="https://${CPANEL_HOST}:2083/execute"
+          app="/home/${CPANEL_USERNAME}/apps/kargozar-api-new/public/app"
+          get_file() {
+            local dir="$1" file="$2" out="$3"
+            curl --fail --silent --show-error --connect-timeout 20 --max-time 60 --get \
+              --output "$out" \
+              --header "Authorization: cpanel ${CPANEL_USERNAME}:${CPANEL_API_TOKEN}" \
+              "$base/Fileman/get_file_content" \
+              --data-urlencode "dir=$dir" --data-urlencode "file=$file" --data-urlencode "to_charset=utf-8"
+          }
+          get_file "$app" ".env" "$RUNNER_TEMP/env.json"
+          python3 - "$RUNNER_TEMP/env.json" <<'PY'
+          import json,re,sys
+          obj=json.load(open(sys.argv[1]))
+          if obj.get("status") != 1: raise SystemExit("Unable to read .env safely.")
+          raw=(obj.get("data") or {}).get("content","")
+          values={}
+          for line in raw.splitlines():
+              m=re.match(r'^\s*([A-Z0-9_]+)\s*=\s*(.*?)\s*$',line)
+              if m:
+                  value=m.group(2).strip().strip('"').strip("'")
+                  values[m.group(1)]=value
+          provider=values.get("OTP_PROVIDER","auto (default)")
+          if provider not in ("auto","farazsms","ippanel","disabled","auto (default)"):
+              provider="custom/unknown"
+          print("OTP_PROVIDER:",provider)
+          for key in ["FARAZSMS_API_KEY","FARAZSMS_OTP_PATTERN_CODE","FARAZSMS_LINE_NUMBER",
+                      "IPPANEL_API_KEY","IPPANEL_OTP_PATTERN_CODE","IPPANEL_FROM_NUMBER"]:
+              print(key+":", "SET" if values.get(key) else "EMPTY")
+          print("CORS_ALLOWED_ORIGINS:",values.get("CORS_ALLOWED_ORIGINS","<missing>"))
+          PY
+          for file in AppServiceProvider.php; do
+            get_file "$app/app/Providers" "$file" "$RUNNER_TEMP/provider.json"
+            python3 - "$RUNNER_TEMP/provider.json" <<'PY'
+          import json,sys
+          obj=json.load(open(sys.argv[1]))
+          if obj.get("status") != 1: raise SystemExit("Unable to read deployed provider binding.")
+          s=(obj.get("data") or {}).get("content","")
+          print("=== DEPLOYED OTP PROVIDER BINDING ===")
+          print(s[:7000])
+          PY
+          done
