@@ -16,7 +16,7 @@ function kargozar_platform_setup() {
 add_action('after_setup_theme', 'kargozar_platform_setup');
 
 function kargozar_platform_assets() {
-    wp_enqueue_style('kargozar-platform-style', get_stylesheet_uri(), array(), '1.2.9');
+    wp_enqueue_style('kargozar-platform-style', get_stylesheet_uri(), array(), '1.3.0');
     wp_enqueue_script('kargozar-platform-script', get_template_directory_uri() . '/assets/js/theme.js', array(), '1.0.9', true);
 }
 add_action('wp_enqueue_scripts', 'kargozar_platform_assets');
@@ -304,4 +304,97 @@ function kg_slider_render_shared_banner() {
         echo '</div>';
     }
     echo '</section>';
+}
+
+
+/**
+ * Editable animated text strip shown below the shared banner.
+ */
+function kg_marquee_default_settings() {
+    return array(
+        'enabled' => 1,
+        'messages' => array('کارگزار؛ همراه مطمئن کسب‌وکار شما', 'با کارگزار، از ایده تا توسعه'),
+        'duration' => 23,
+    );
+}
+
+function kg_marquee_get_settings() {
+    $saved = get_option('kg_animated_marquee', array());
+    $defaults = kg_marquee_default_settings();
+    if (!is_array($saved)) { $saved = array(); }
+    $messages = isset($saved['messages']) && is_array($saved['messages']) ? $saved['messages'] : $defaults['messages'];
+    $messages = array_values(array_filter(array_map('sanitize_text_field', $messages), function($message) {
+        return trim($message) !== '';
+    }));
+    return array(
+        'enabled' => array_key_exists('enabled', $saved) ? !empty($saved['enabled']) : 1,
+        'messages' => $messages,
+        'duration' => isset($saved['duration']) ? max(10, min(60, absint($saved['duration']))) : $defaults['duration'],
+    );
+}
+
+function kg_marquee_admin_menu() {
+    add_menu_page('مدیریت نوار متحرک', 'نوار متحرک', 'manage_options', 'kg-animated-marquee', 'kg_marquee_admin_page', 'dashicons-format-status', 59);
+}
+add_action('admin_menu', 'kg_marquee_admin_menu');
+
+function kg_marquee_admin_page() {
+    if (!current_user_can('manage_options')) { return; }
+    $settings = kg_marquee_get_settings();
+    ?>
+    <div class="wrap" dir="rtl" style="max-width:900px">
+      <h1>مدیریت نوار متنی متحرک</h1>
+      <?php if (isset($_GET['updated']) && $_GET['updated'] === '1') : ?><div class="notice notice-success is-dismissible"><p>تنظیمات نوار متحرک ذخیره شد.</p></div><?php endif; ?>
+      <p>هر پیام را در یک خط جداگانه بنویسید. ترتیب خط‌ها همان ترتیب نمایش پیام‌ها در نوار است.</p>
+      <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>" style="background:#fff;border:1px solid #ddd;border-radius:12px;padding:20px">
+        <?php wp_nonce_field('kg_save_animated_marquee', 'kg_marquee_nonce'); ?>
+        <input type="hidden" name="action" value="kg_save_animated_marquee">
+        <p><label><input type="checkbox" name="enabled" value="1" <?php checked($settings['enabled']); ?>> نمایش نوار متحرک در سایت فعال باشد</label></p>
+        <p><label for="kg-marquee-messages"><strong>متن‌های نوار</strong></label></p>
+        <textarea id="kg-marquee-messages" name="messages" rows="8" class="large-text" style="max-width:100%;direction:rtl" placeholder="هر پیام در یک خط"><?php echo esc_textarea(implode("\n", $settings['messages'])); ?></textarea>
+        <p class="description">برای حذف یک پیام، همان خط را پاک کنید. برای افزودن پیام، یک خط جدید بنویسید.</p>
+        <p><label for="kg-marquee-duration"><strong>مدت زمان یک دور حرکت (ثانیه)</strong></label><br>
+          <input id="kg-marquee-duration" type="number" name="duration" min="10" max="60" value="<?php echo esc_attr($settings['duration']); ?>" style="width:100px">
+          <span class="description">عدد کمتر = حرکت سریع‌تر؛ عدد بیشتر = حرکت آهسته‌تر. بازه مجاز: ۱۰ تا ۶۰ ثانیه.</span>
+        </p>
+        <p class="submit"><button type="submit" class="button button-primary button-large">ذخیره تنظیمات نوار</button></p>
+      </form>
+    </div>
+    <?php
+}
+
+function kg_marquee_save() {
+    if (!current_user_can('manage_options')) { wp_die('دسترسی غیرمجاز'); }
+    check_admin_referer('kg_save_animated_marquee', 'kg_marquee_nonce');
+    $raw = isset($_POST['messages']) ? wp_unslash($_POST['messages']) : '';
+    $lines = preg_split('/\r\n|\r|\n/', (string) $raw);
+    $messages = array();
+    foreach ($lines as $line) {
+        $line = sanitize_text_field($line);
+        if (trim($line) !== '') { $messages[] = $line; }
+        if (count($messages) >= 12) { break; }
+    }
+    $duration = isset($_POST['duration']) ? max(10, min(60, absint($_POST['duration']))) : 23;
+    update_option('kg_animated_marquee', array(
+        'enabled' => !empty($_POST['enabled']) ? 1 : 0,
+        'messages' => $messages,
+        'duration' => $duration,
+    ), false);
+    wp_safe_redirect(add_query_arg(array('page' => 'kg-animated-marquee', 'updated' => '1'), admin_url('admin.php')));
+    exit;
+}
+add_action('admin_post_kg_save_animated_marquee', 'kg_marquee_save');
+
+function kg_marquee_render() {
+    $settings = kg_marquee_get_settings();
+    if (empty($settings['enabled']) || empty($settings['messages'])) { return; }
+    $logo = 'https://raw.githubusercontent.com/barakbabyco-lab/kargozar-website/main/backend/public/kargozar-logo-transparent.svg';
+    echo '<div class="brand-marquee" role="region" aria-label="پیام‌های کارگزار">';
+    echo '<div class="brand-marquee-track" style="--kg-marquee-duration:' . esc_attr($settings['duration']) . 's">';
+    for ($copy = 0; $copy < 2; $copy++) {
+        foreach ($settings['messages'] as $message) {
+            echo '<div class="brand-marquee-unit"' . ($copy ? ' aria-hidden="true"' : '') . '><img class="brand-marquee-logo" src="' . esc_url($logo) . '" alt=""><span class="brand-marquee-slogan">' . esc_html($message) . '</span></div>';
+        }
+    }
+    echo '</div></div>';
 }
