@@ -1175,7 +1175,7 @@ body:has(.kg-reference-page-customer-info) .kg-site-footer,body:has(.kg-referenc
 .kg-reference-page #page-services .kg-service-group > .icon-row{margin:0}
 .kg-reference-page #page-services .kg-service-group.is-expanded > .icon-row .icon-expand{transform:rotate(-90deg);color:#E30613}
 .kg-reference-page #page-services .kg-service-subcards{
- display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;
+ display:grid;grid-template-columns:minmax(0,1fr);gap:7px;
  padding:2px 8px 5px 8px;
 }
 .kg-reference-page #page-services .kg-service-subcards[hidden]{display:none!important}
