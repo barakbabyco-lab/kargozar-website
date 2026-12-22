@@ -29,7 +29,7 @@ $kg_sections = array(
   'business-companion' => '<section class="page active" id="page-companion">
   <div class="page-intro"><div><div class="eyebrow">راهکارهای رشد و مدیریت</div><h1>همراه کسب‌وکار</h1><p>ابزارها و راهکارهایی که در مسیر راه‌اندازی، مدیریت و توسعه کسب‌وکار کنار شما هستند.</p></div><span class="intro-note">همراه مسیر رشد شما</span></div>
   <div class="icon-list" id="companionCards">
-   <div class="icon-row"><button class="icon-main" type="button"><span class="simple-ico" aria-hidden="true">✎</span><span class="copy"><strong>استودیو طراحی کارگزار</strong><small>طراحی و ساخت لوگو، سربرگ و پک سازمانی برند شما</small></span></button><button class="icon-expand" type="button" aria-label="توضیحات استودیو طراحی کارگزار">‹</button></div>
+   <div class="icon-row" id="kg-design-studio"><button class="icon-main" type="button"><span class="simple-ico" aria-hidden="true">✎</span><span class="copy"><strong>استودیو طراحی کارگزار</strong><small>طراحی و ساخت لوگو، سربرگ و پک سازمانی برند شما</small></span></button><button class="icon-expand" type="button" aria-label="توضیحات استودیو طراحی کارگزار">‹</button></div>
    <div class="icon-row"><button class="icon-main" type="button"><span class="simple-ico" aria-hidden="true">▤</span><span class="copy"><strong>نرم‌افزار حسابداری</strong><small>ورود به محیط مستقل حسابداری کارگزار؛ فروش، خرید، انبار و گزارش‌های مالی</small></span></button><button class="icon-expand" type="button" aria-label="ورود به نرم‌افزار حسابداری">‹</button></div>
    <div class="icon-row"><button class="icon-main" type="button"><span class="simple-ico" aria-hidden="true">♙</span><span class="copy"><strong>نرم‌افزار حقوق و دستمزد</strong><small>محاسبه حقوق ومزایا-فیش حقوقی-حضور و غیاب هوشمند</small></span></button><button class="icon-expand" type="button" aria-label="توضیحات نرم‌افزار حقوق و دستمزد">‹</button></div>
    <div class="icon-row" id="kg-contract-management"><button class="icon-main" type="button"><span class="simple-ico" aria-hidden="true">§</span><span class="copy"><strong>مدیریت قراردادها</strong><small>تنظیم قراردادهای تجاری-پیمانکاری-پرسنل-امور شخصی و املاک توسط هوش مصنوعی</small></span></button><button class="icon-expand" type="button" aria-label="توضیحات مدیریت قراردادها">‹</button></div>
@@ -360,6 +360,79 @@ $kg_is_service_blank_page = isset($kg_service_blank_pages[$kg_slug]);
  </div>
  <?php endif; ?>
  <div class="kg-service-catalog-status" role="status" aria-live="polite">خدمت موردنظر را انتخاب کنید.</div>
+</section>
+<?php elseif ($kg_slug === 'internet-commercial') : ?>
+<?php
+$kg_internet_categories = array(
+  'website' => array('title' => 'طراحی و ساخت وب‌سایت', 'description' => 'طراحی و پیاده‌سازی انواع وب‌سایت', 'items' => array('وب‌سایت شخصی', 'وب‌سایت شرکتی و سازمانی', 'وب‌سایت فروشگاهی', 'وب‌سایت آموزشی و دوره‌های آنلاین', 'وب‌سایت خبری و مجله‌ای', 'وب‌سایت خدماتی و معرفی خدمات', 'وب‌سایت رزومه و نمونه‌کار', 'وب‌سایت عضویت و اشتراک', 'وب‌سایت رزرو و نوبت‌دهی', 'وب‌سایت آگهی و نیازمندی‌ها', 'وب‌سایت چندفروشندگی و مارکت‌پلیس', 'بازطراحی و نوسازی وب‌سایت', 'تبدیل وب‌سایت به نسخه واکنش‌گرا')),
+  'app' => array('title' => 'طراحی و ساخت اپلیکیشن', 'description' => 'طراحی و توسعه اپلیکیشن‌های موبایل و وب', 'items' => array('اپلیکیشن اندروید', 'اپلیکیشن iOS', 'اپلیکیشن چندسکویی', 'اپلیکیشن اختصاصی سازمانی', 'اپلیکیشن فروشگاهی', 'اپلیکیشن خدمات و سفارش‌گیری', 'اپلیکیشن رزرو و نوبت‌دهی', 'اپلیکیشن آموزشی', 'اپلیکیشن مشتریان و باشگاه مشتریان', 'توسعه PWA و وب‌اپلیکیشن', 'انتشار و به‌روزرسانی اپلیکیشن')),
+  'software' => array('title' => 'طراحی و توسعه نرم‌افزارهای تجاری', 'description' => 'ساخت ابزارهای اختصاصی مدیریت کسب‌وکار', 'items' => array('نرم‌افزار مدیریت فروش و سفارش', 'CRM و مدیریت ارتباط با مشتری', 'نرم‌افزار حسابداری و مالی اختصاصی', 'مدیریت انبار و موجودی', 'صندوق فروشگاهی و POS نرم‌افزاری', 'اتوماسیون اداری و گردش کار', 'مدیریت منابع انسانی', 'داشبورد مدیریتی و گزارش‌گیری', 'سامانه‌های رزرو و نوبت‌دهی', 'نرم‌افزارهای تحت وب اختصاصی')),
+  'modules' => array('title' => 'طراحی افزونه و ماژول نرم‌افزاری', 'description' => 'توسعه قابلیت‌های جدید برای سامانه‌ها', 'items' => array('افزونه وردپرس', 'افزونه ووکامرس', 'ماژول اختصاصی وب‌سایت', 'ماژول اختصاصی اپلیکیشن', 'اتصال و توسعه API', 'اتوماسیون و گردش‌کار', 'سفارشی‌سازی قالب و افزونه', 'رفع تداخل و توسعه افزونه‌های موجود')),
+  'hosting' => array('title' => 'دامنه و زیرساخت میزبانی', 'description' => 'ثبت، انتقال و راه‌اندازی زیرساخت آنلاین', 'items' => array('ثبت و انتقال دامنه', 'هاست اشتراکی', 'هاست وردپرس', 'سرور مجازی VPS', 'سرور اختصاصی و ابری', 'راه‌اندازی DNS و تنظیمات دامنه', 'انتقال سایت و سرویس بین میزبان‌ها', 'راه‌اندازی ایمیل سازمانی')),
+  'security' => array('title' => 'امنیت و پشتیبانی زیرساخت وب', 'description' => 'حفاظت، نگهداری و رفع اشکال', 'items' => array('راه‌اندازی و تمدید SSL', 'افزایش امنیت وب‌سایت و سرور', 'پشتیبان‌گیری و بازیابی اطلاعات', 'به‌روزرسانی هسته و افزونه‌ها', 'رفع خطا و مشکلات فنی', 'پایش دسترس‌پذیری و عملکرد', 'پاک‌سازی بدافزار و آلودگی', 'نگهداری دوره‌ای و پشتیبانی فنی')),
+  'payment' => array('title' => 'درگاه‌های پرداخت اینترنتی', 'description' => 'اتصال روش‌های دریافت وجه به وب‌سایت و اپلیکیشن', 'items' => array('درگاه پرداخت مستقیم بانکی', 'درگاه پرداخت واسط', 'درگاه پرداخت اقساطی و اعتباری', 'پرداخت با لینک و فاکتور', 'پرداخت اشتراکی و تمدید خودکار', 'اتصال درگاه به ووکامرس', 'اتصال درگاه به اپلیکیشن', 'مدیریت بازگشت وجه و وضعیت تراکنش')),
+  'identity' => array('title' => 'درگاه‌ها و سرویس‌های احراز هویت', 'description' => 'اتصال فنی به سرویس‌های شناسایی و اعتبارسنجی', 'items' => array('تطبیق کد ملی و شماره همراه', 'استعلام و تطبیق هویت اشخاص حقیقی', 'احراز هویت اشخاص حقوقی', 'استعلام اطلاعات ثبتی شرکت', 'احراز نشانی و کد پستی', 'امضای الکترونیکی و تأیید هویت', 'اتصال API سرویس‌های احراز هویت', 'احراز هویت بانکی و مالی (در صورت دسترسی مجاز)')),
+  'installments' => array('title' => 'درگاه‌های اعتباری و خرید اقساطی', 'description' => 'اتصال سرویس‌های پرداخت اعتباری و چندمرحله‌ای', 'items' => array('اتصال سرویس‌های خرید اعتباری', 'اتصال سرویس‌های پرداخت چهارقسطی', 'اتصال سرویس‌های BNPL', 'نمایش اعتبار و شرایط اقساط', 'اتصال به ووکامرس و فروشگاه', 'اتصال به اپلیکیشن و سامانه اختصاصی')),
+  'marketplaces' => array('title' => 'اتصال به سامانه‌های فروش و مقایسه قیمت', 'description' => 'اتصال فروشگاه به کانال‌های فروش آنلاین', 'items' => array('اتصال به ترب', 'اتصال به ایمالز و موتورهای مقایسه', 'اتصال به مارکت‌پلیس‌ها', 'مدیریت فید محصولات', 'همگام‌سازی قیمت و موجودی', 'مدیریت سفارش‌های چندکاناله')),
+  'api' => array('title' => 'اتصال به سامانه‌ها و خدمات آنلاین', 'description' => 'یکپارچه‌سازی سرویس‌های بیرونی با کسب‌وکار', 'items' => array('API سامانه‌های مالی و مالیاتی', 'API خدمات پستی و حمل‌ونقل', 'اتصال به سامانه‌های دولتی دارای دسترسی', 'اتصال به CRM و ERP', 'اتصال به سرویس‌های نقشه و موقعیت', 'اتصال به سرویس‌های آب‌وهوا و داده', 'طراحی وب‌سرویس و API اختصاصی', 'یکپارچه‌سازی و همگام‌سازی اطلاعات')),
+  'messaging' => array('title' => 'پیامک و اطلاع‌رسانی هوشمند', 'description' => 'ارسال پیام‌های تراکنشی و ارتباطی', 'items' => array('پنل پیامک تبلیغاتی و خدماتی', 'پیامک OTP و رمز یک‌بارمصرف', 'پیامک ثبت‌نام و ورود', 'پیامک وضعیت سفارش و پرداخت', 'پیامک یادآوری و سررسید', 'ارسال پیامک گروهی و زمان‌بندی‌شده', 'اتصال پیامک به سایت و اپلیکیشن', 'پیام‌رسانی خودکار و اعلان‌ها')),
+  'seo' => array('title' => 'سئو و بهینه‌سازی وب‌سایت', 'description' => 'بهبود ساختار فنی و دیده‌شدن در جست‌وجو', 'items' => array('سئوی فنی', 'تحقیق کلمات کلیدی', 'بهینه‌سازی صفحات و محتوا', 'ساختار لینک‌سازی داخلی', 'سئوی محلی و کسب‌وکار', 'بهینه‌سازی سرعت و Core Web Vitals', 'رفع خطاهای ایندکس و سرچ کنسول', 'سئوی فروشگاه و صفحات محصول')),
+  'marketing' => array('title' => 'بازاریابی و تبلیغات دیجیتال', 'description' => 'جذب مخاطب و افزایش فروش آنلاین', 'items' => array('برنامه‌ریزی بازاریابی دیجیتال', 'مدیریت شبکه‌های اجتماعی', 'طراحی و اجرای کمپین تبلیغاتی', 'تبلیغات کلیکی و نمایشی', 'بازاریابی محتوایی', 'ایمیل مارکتینگ و پیامک مارکتینگ', 'قیف فروش و بهینه‌سازی نرخ تبدیل', 'تحلیل عملکرد کمپین‌ها')),
+  'graphic' => array('title' => 'طراحی گرافیک و محتوای تبلیغاتی', 'description' => 'تولید اقلام بصری برند و تبلیغات', 'items' => array('طراحی لوگو و هویت بصری', 'طراحی بنر و پوستر', 'طراحی کاتالوگ و بروشور', 'طراحی پست و استوری شبکه‌های اجتماعی', 'طراحی بسته‌بندی و لیبل', 'طراحی رابط کاربری UI', 'طراحی قالب و اجزای گرافیکی')),
+  'video' => array('title' => 'تولید و تدوین محتوای ویدیویی', 'description' => 'ساخت محتوای ویدیویی معرفی و تبلیغات', 'items' => array('تیزر تبلیغاتی', 'ویدیوی معرفی محصول', 'ویدیوی معرفی شرکت و خدمات', 'موشن‌گرافیک و انیمیشن', 'تدوین و اصلاح ویدیو', 'زیرنویس و آماده‌سازی نسخه شبکه اجتماعی', 'فیلم‌برداری و عکاسی محصول')),
+  'store' => array('title' => 'مدیریت و پشتیبانی فروشگاه اینترنتی', 'description' => 'خدمات اجرایی برای فروشگاه‌های راه‌اندازی‌شده', 'items' => array('ثبت و ورود محصولات و تنوع کالا', 'مدیریت دسته‌بندی و ویژگی محصولات', 'مدیریت سفارش‌ها و وضعیت ارسال', 'مدیریت موجودی و قیمت‌ها', 'تنظیم تخفیف و جشنواره فروش', 'اتصال پست، پیک و شرکت‌های حمل‌ونقل', 'پشتیبانی مشتریان و پیگیری سفارش', 'نگهداری فنی و رفع خطاهای فروشگاه', 'مدیریت مرجوعی و درخواست‌های مشتری', 'آموزش مدیریت فروشگاه')),
+  'analytics' => array('title' => 'تحلیل داده و گزارش‌گیری تجاری', 'description' => 'تبدیل داده‌های فروش و مشتری به گزارش مدیریتی', 'items' => array('داشبورد مدیریتی و KPI', 'تحلیل فروش و سودآوری', 'تحلیل رفتار مشتری', 'تحلیل قیف خرید و نرخ تبدیل', 'گزارش موجودی و عملکرد محصولات', 'اتصال منابع داده و یکپارچه‌سازی', 'گزارش‌های دوره‌ای و سفارشی')),
+  'uiux' => array('title' => 'طراحی رابط کاربری و تجربه کاربری (UI/UX)', 'description' => 'طراحی ظاهر و مسیر استفاده آسان از محصولات دیجیتال', 'items' => array('تحقیق کاربر و نیازسنجی', 'طراحی مسیر و سفر مشتری', 'معماری اطلاعات و ساختار صفحات', 'وایرفریم و نمونه اولیه', 'طراحی رابط کاربری وب‌سایت', 'طراحی رابط کاربری اپلیکیشن', 'طراحی سیستم طراحی و کتابخانه اجزا', 'آزمون کاربردپذیری و بهبود تجربه')),
+);
+$kg_internet_category = isset($_GET['kg_category']) && is_string($_GET['kg_category']) ? sanitize_key(wp_unslash($_GET['kg_category'])) : '';
+$kg_internet_selected = isset($kg_internet_categories[$kg_internet_category]) ? $kg_internet_categories[$kg_internet_category] : null;
+?>
+<section class="kg-reference-service-blank kg-service-catalog-page kg-internet-commercial-page" aria-labelledby="kg-service-page-title">
+ <a class="kg-internet-back" href="/?pagename=internet-commercial" <?php echo $kg_internet_selected ? '' : 'hidden'; ?>>‹ بازگشت به دسته‌بندی‌ها</a>
+ <h1 id="kg-service-page-title"><?php echo $kg_internet_selected ? esc_html($kg_internet_selected['title']) : 'خدمات اینترنتی و تجاری'; ?></h1>
+ <?php if ($kg_internet_selected) : ?>
+ <p class="kg-internet-description"><?php echo esc_html($kg_internet_selected['description']); ?></p>
+ <div class="kg-service-catalog-grid" aria-label="<?php echo esc_attr($kg_internet_selected['title']); ?>">
+ <?php foreach ($kg_internet_selected['items'] as $kg_item) : ?>
+  <div class="kg-service-catalog-card kg-internet-leaf-card"><strong><?php echo esc_html($kg_item); ?></strong></div>
+ <?php endforeach; ?>
+ </div>
+ <?php if (in_array($kg_internet_category, array('website','app'), true)) : ?>
+ <h2 class="kg-internet-shared-title">امکانات و خدمات قابل اتصال</h2>
+ <div class="kg-service-catalog-grid">
+ <?php foreach (array('درگاه پرداخت اینترنتی و اقساطی','سرویس‌های احراز هویت و تطبیق اطلاعات','پنل پیامکی، OTP و اعلان هوشمند','اتصال به سامانه‌های فروش و مقایسه قیمت','اتصال API به سامانه‌های مالی، پستی و حمل‌ونقل','چت آنلاین و پشتیبانی مشتریان','افزونه‌ها و ماژول‌های اختصاصی','تحلیل داده و گزارش‌گیری') as $kg_shared_item) : ?>
+  <div class="kg-service-catalog-card kg-internet-leaf-card"><strong><?php echo esc_html($kg_shared_item); ?></strong></div>
+ <?php endforeach; ?>
+ <?php endif; ?>
+ </div>
+ <?php else : ?>
+ <div class="kg-service-catalog-grid" aria-label="دسته‌بندی خدمات اینترنتی و تجاری">
+  <a class="kg-service-catalog-card" href="/?pagename=internet-commercial&amp;kg_category=website"><strong>طراحی و ساخت وب‌سایت</strong><small>طراحی و پیاده‌سازی انواع وب‌سایت</small></a>
+  <a class="kg-service-catalog-card" href="/?pagename=internet-commercial&amp;kg_category=app"><strong>طراحی و ساخت اپلیکیشن</strong><small>طراحی و توسعه اپلیکیشن‌های موبایل و وب</small></a>
+  <a class="kg-service-catalog-card" href="/?pagename=internet-commercial&amp;kg_category=software"><strong>طراحی و توسعه نرم‌افزارهای تجاری</strong><small>ساخت ابزارهای اختصاصی مدیریت کسب‌وکار</small></a>
+  <a class="kg-service-catalog-card" href="/?pagename=internet-commercial&amp;kg_category=modules"><strong>طراحی افزونه و ماژول نرم‌افزاری</strong><small>توسعه قابلیت‌های جدید برای سامانه‌ها</small></a>
+  <a class="kg-service-catalog-card" href="/?pagename=internet-commercial&amp;kg_category=hosting"><strong>دامنه و زیرساخت میزبانی</strong><small>ثبت، انتقال و راه‌اندازی زیرساخت آنلاین</small></a>
+  <a class="kg-service-catalog-card" href="/?pagename=internet-commercial&amp;kg_category=security"><strong>امنیت و پشتیبانی زیرساخت وب</strong><small>حفاظت، نگهداری و رفع اشکال</small></a>
+  <a class="kg-service-catalog-card" href="/?pagename=internet-commercial&amp;kg_category=payment"><strong>درگاه‌های پرداخت اینترنتی</strong><small>اتصال روش‌های دریافت وجه به وب‌سایت و اپلیکیشن</small></a>
+  <a class="kg-service-catalog-card" href="/?pagename=internet-commercial&amp;kg_category=identity"><strong>درگاه‌ها و سرویس‌های احراز هویت</strong><small>اتصال فنی به سرویس‌های شناسایی و اعتبارسنجی</small></a>
+  <a class="kg-service-catalog-card" href="/?pagename=internet-commercial&amp;kg_category=installments"><strong>درگاه‌های اعتباری و خرید اقساطی</strong><small>اتصال سرویس‌های پرداخت اعتباری و چندمرحله‌ای</small></a>
+  <a class="kg-service-catalog-card" href="/?pagename=internet-commercial&amp;kg_category=marketplaces"><strong>اتصال به سامانه‌های فروش و مقایسه قیمت</strong><small>اتصال فروشگاه به کانال‌های فروش آنلاین</small></a>
+  <a class="kg-service-catalog-card" href="/?pagename=internet-commercial&amp;kg_category=api"><strong>اتصال به سامانه‌ها و خدمات آنلاین</strong><small>یکپارچه‌سازی سرویس‌های بیرونی با کسب‌وکار</small></a>
+  <a class="kg-service-catalog-card" href="/?pagename=internet-commercial&amp;kg_category=messaging"><strong>پیامک و اطلاع‌رسانی هوشمند</strong><small>ارسال پیام‌های تراکنشی و ارتباطی</small></a>
+  <a class="kg-service-catalog-card" href="/?pagename=internet-commercial&amp;kg_category=seo"><strong>سئو و بهینه‌سازی وب‌سایت</strong><small>بهبود ساختار فنی و دیده‌شدن در جست‌وجو</small></a>
+  <a class="kg-service-catalog-card" href="/?pagename=internet-commercial&amp;kg_category=marketing"><strong>بازاریابی و تبلیغات دیجیتال</strong><small>جذب مخاطب و افزایش فروش آنلاین</small></a>
+  <a class="kg-service-catalog-card" href="/?pagename=internet-commercial&amp;kg_category=graphic"><strong>طراحی گرافیک و محتوای تبلیغاتی</strong><small>تولید اقلام بصری برند و تبلیغات</small></a>
+  <a class="kg-service-catalog-card" href="/?pagename=internet-commercial&amp;kg_category=video"><strong>تولید و تدوین محتوای ویدیویی</strong><small>ساخت محتوای ویدیویی معرفی و تبلیغات</small></a>
+  <a class="kg-service-catalog-card" href="/?pagename=internet-commercial&amp;kg_category=store"><strong>مدیریت و پشتیبانی فروشگاه اینترنتی</strong><small>خدمات اجرایی برای فروشگاه‌های راه‌اندازی‌شده</small></a>
+  <a class="kg-service-catalog-card" href="/?pagename=internet-commercial&amp;kg_category=analytics"><strong>تحلیل داده و گزارش‌گیری تجاری</strong><small>تبدیل داده‌های فروش و مشتری به گزارش مدیریتی</small></a>
+  <a class="kg-service-catalog-card" href="/?pagename=internet-commercial&amp;kg_category=uiux"><strong>طراحی رابط کاربری و تجربه کاربری (UI/UX)</strong><small>طراحی ظاهر و مسیر استفاده آسان از محصولات دیجیتال</small></a>
+ </div>
+ <a class="kg-studio-feature-card" href="/?pagename=business-companion#kg-design-studio">
+  <span class="kg-studio-feature-mark" aria-hidden="true">✦</span>
+  <span><strong>استودیو طراحی کارگزار</strong><small>ورود به ماژول طراحی لوگو، هویت بصری و اقلام سازمانی برند</small></span>
+  <b aria-hidden="true">‹</b>
+ </a>
+ <?php endif; ?>
 </section>
 <?php elseif ($kg_slug === 'documents-certifications') : ?>
 <section class="kg-reference-service-blank kg-service-catalog-page kg-doc-cert-page" aria-labelledby="kg-service-page-title" data-kg-catalog="documents-certifications">
