@@ -193,6 +193,11 @@
     username.textContent = customer.full_name || customer.mobile || '';
     if (welcome) welcome.classList.remove('hidden');
     if (loginPanel) loginPanel.classList.add('hidden');
+    if (Number(customer.profile_schema_version) !== 1) {
+      setProfileEnabled(false);
+      setMessage(profileMessage, 'سرویس ذخیره اطلاعات هنوز روی محیط آزمایشی فعال نشده است؛ تا تکمیل اتصال، امکان ثبت تغییرات وجود ندارد.', true);
+      return;
+    }
     setProfileEnabled(true);
   }
 
