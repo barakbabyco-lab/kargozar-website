@@ -15,7 +15,7 @@ class AccountingPartyOpeningBalanceTest extends TestCase
 
     private function setupBusiness(): array
     {
-        $owner = Customer::create(['mobile' => '09129990001', 'status' => 'active']);
+        $owner = Customer::create(['mobile' => '09129990001', 'username' => 'test-opening-balance', 'status' => 'active']);
         $business = Business::create([
             'owner_customer_id' => $owner->id,
             'display_name' => 'کسب‌وکار مانده افتتاحیه',
