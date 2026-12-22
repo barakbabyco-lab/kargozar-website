@@ -70,11 +70,11 @@ class ServiceRequestDocumentTest extends TestCase
 
         $upload->assertCreated()->assertJsonPath('data.category', 'permit');
 
-        $list = $this->withToken($customerToken)->getJson('/api/v1/me/service-requests');
+        $list = $this->actingAs($customer, 'sanctum')->getJson('/api/v1/me/service-requests');
         $list->assertOk()->assertJsonPath('data.0.documents.0.name', 'permit.pdf');
 
         $documentId = $list->json('data.0.documents.0.id');
-        $this->withToken($customerToken)
+        $this->actingAs($customer, 'sanctum')
             ->get('/api/v1/me/service-requests/'.$serviceRequest->tracking_code.'/documents/'.$documentId)
             ->assertOk();
 
