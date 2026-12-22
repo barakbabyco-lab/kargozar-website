@@ -108,3 +108,191 @@
     window.alert('برای نصب کارگزار، منوی مرورگر را باز کنید و گزینه «Install app» یا «افزودن به صفحه اصلی» را انتخاب کنید. اگر این گزینه نمایش داده نمی‌شود، مرورگر یا دستگاه فعلی از نصب وب‌اپ پشتیبانی نمی‌کند.');
   });
 })();
+
+
+/* Customer account: OTP session and private profile editor */
+(function () {
+  const page = document.querySelector('.kg-reference-page-account');
+  if (!page) return;
+
+  const config = window.KG_ACCOUNT_CONFIG || {};
+  const apiBase = String(config.apiBase || '').replace(/\/$/, '');
+  const tokenKey = config.tokenKey || 'kg_customer_access_token';
+  const tokenStore = window.sessionStorage;
+  const loginPanel = document.getElementById('accountPanel');
+  const mobileInput = document.getElementById('accountMobile');
+  const otpField = document.getElementById('otpField');
+  const otpInput = document.getElementById('accountOtp');
+  const loginButton = document.getElementById('accountSubmit');
+  const loginMessage = document.getElementById('accountMessage');
+  const sections = document.getElementById('customerAccountSections');
+  const welcome = document.getElementById('accountWelcome');
+  const username = document.getElementById('accountUsername');
+  const profileCard = document.getElementById('accountUserInfo');
+  const profileToggle = document.getElementById('accountUserInfoToggle');
+  const profileForm = document.getElementById('kgCustomerProfileForm');
+  const profileMessage = document.getElementById('kgProfileMessage');
+  const saveButton = document.getElementById('kgProfileSave');
+  if (!loginButton || !mobileInput || !profileForm || !profileCard) return;
+
+  let token = tokenStore.getItem(tokenKey) || '';
+  let otpRequested = false;
+
+  function digits(value) {
+    return String(value || '').replace(/[۰-۹٠-٩]/g, function (digit) {
+      const persian = '۰۱۲۳۴۵۶۷۸۹'.indexOf(digit);
+      return String(persian >= 0 ? persian : '٠١٢٣٤٥٦٧٨٩'.indexOf(digit) - 10);
+    });
+  }
+
+  function setMessage(node, message, error) {
+    if (!node) return;
+    node.textContent = message || '';
+    node.classList.toggle('is-error', !!error);
+    node.classList.toggle('is-success', !!message && !error);
+  }
+
+  async function request(path, options) {
+    if (!apiBase) throw new Error('نشانی سرویس حساب کاربری تنظیم نشده است.');
+    const headers = Object.assign({ Accept: 'application/json' }, (options && options.headers) || {});
+    if (token) headers.Authorization = 'Bearer ' + token;
+    if (options && options.body && !(options.body instanceof FormData)) headers['Content-Type'] = 'application/json';
+    const response = await fetch(apiBase + path, Object.assign({ method: 'GET', headers: headers, credentials: 'omit' }, options || {}, { headers: headers }));
+    let data = {};
+    try { data = await response.json(); } catch (_) {}
+    if (!response.ok) {
+      const message = data && data.error && data.error.message ? data.error.message : 'ارتباط با سرویس حساب کاربری برقرار نشد.';
+      const error = new Error(message);
+      error.status = response.status;
+      error.data = data;
+      throw error;
+    }
+    return data;
+  }
+
+  function profileField(name) {
+    return profileForm.elements.namedItem(name);
+  }
+
+  function setProfileEnabled(enabled) {
+    Array.from(profileForm.elements).forEach(function (field) {
+      if (field.name !== 'mobile' && field.type !== 'submit') field.disabled = !enabled;
+    });
+    saveButton.disabled = !enabled;
+    if (!enabled) setMessage(profileMessage, 'برای مشاهده و ویرایش اطلاعات شخصی، ابتدا با شماره موبایل اصلی وارد حساب شوید.', false);
+    else setMessage(profileMessage, '', false);
+  }
+
+  function renderCustomer(customer) {
+    const fields = ['first_name','last_name','father_name','birth_date','place_of_issue','identity_number','national_code','email','postal_address','postal_code','secondary_phone_1','secondary_phone_2'];
+    fields.forEach(function (name) {
+      const field = profileField(name);
+      if (field) field.value = customer[name] || '';
+    });
+    profileField('mobile').value = customer.mobile || '';
+    username.textContent = customer.full_name || customer.mobile || '';
+    if (welcome) welcome.classList.remove('hidden');
+    if (loginPanel) loginPanel.classList.add('hidden');
+    setProfileEnabled(true);
+  }
+
+  async function loadProfile() {
+    try {
+      const result = await request('/me');
+      renderCustomer(result.data || {});
+    } catch (error) {
+      if (error.status === 401) {
+        tokenStore.removeItem(tokenKey);
+        token = '';
+        setProfileEnabled(false);
+        if (loginPanel) loginPanel.classList.remove('hidden');
+        setMessage(loginMessage, 'نشست شما پایان یافته است. دوباره وارد شوید.', true);
+      } else {
+        setMessage(profileMessage, error.message, true);
+      }
+    }
+  }
+
+  profileToggle.addEventListener('click', function () {
+    const expanded = profileCard.classList.toggle('is-expanded');
+    profileToggle.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+  });
+
+  loginButton.addEventListener('click', async function () {
+    const mobile = digits(mobileInput.value).replace(/[^0-9]/g, '');
+    if (!/^09[0-9]{9}$/.test(mobile)) {
+      setMessage(loginMessage, 'شماره موبایل را با قالب ۰۹xxxxxxxxx وارد کنید.', true);
+      mobileInput.focus();
+      return;
+    }
+    loginButton.disabled = true;
+    try {
+      if (!otpRequested) {
+        const result = await request('/auth/otp/request', { method: 'POST', body: JSON.stringify({ mobile: mobile }) });
+        otpRequested = true;
+        otpField.classList.remove('hidden');
+        otpInput.focus();
+        loginButton.textContent = 'تأیید و ورود';
+        setMessage(loginMessage, (result && result.message) || 'کد ورود ارسال شد.', false);
+      } else {
+        const code = digits(otpInput.value).replace(/[^0-9]/g, '');
+        if (!/^[0-9]{5}$/.test(code)) throw new Error('کد پنج‌رقمی پیامک‌شده را وارد کنید.');
+        const result = await request('/auth/otp/verify', { method: 'POST', body: JSON.stringify({ mobile: mobile, code: code }) });
+        token = result.data && result.data.access_token ? result.data.access_token : '';
+        if (!token) throw new Error('ورود انجام نشد؛ توکن معتبر از سرور دریافت نشد.');
+        tokenStore.setItem(tokenKey, token);
+        setMessage(loginMessage, 'ورود موفق بود.', false);
+        await loadProfile();
+      }
+    } catch (error) {
+      setMessage(loginMessage, error.message, true);
+    } finally {
+      loginButton.disabled = false;
+    }
+  });
+
+  profileForm.addEventListener('submit', async function (event) {
+    event.preventDefault();
+    if (!token) {
+      setMessage(profileMessage, 'ابتدا وارد حساب کاربری شوید.', true);
+      return;
+    }
+    const payload = {};
+    ['first_name','last_name','father_name','birth_date','place_of_issue','identity_number','national_code','email','postal_address','postal_code','secondary_phone_1','secondary_phone_2'].forEach(function (name) {
+      const field = profileField(name);
+      payload[name] = field ? field.value.trim() : '';
+    });
+    ['birth_date','national_code','postal_code','secondary_phone_1','secondary_phone_2'].forEach(function (name) {
+      payload[name] = digits(payload[name]);
+    });
+    saveButton.disabled = true;
+    setMessage(profileMessage, 'در حال ذخیره اطلاعات…', false);
+    try {
+      await request('/me/profile', { method: 'PATCH', body: JSON.stringify(payload) });
+      await loadProfile();
+      setMessage(profileMessage, 'اطلاعات کاربری با موفقیت ذخیره شد.', false);
+    } catch (error) {
+      const fields = error.data && error.data.error && error.data.error.fields;
+      const firstFieldError = fields ? Object.values(fields).flat()[0] : '';
+      setMessage(profileMessage, firstFieldError || error.message, true);
+    } finally {
+      saveButton.disabled = false;
+    }
+  });
+
+  const logout = document.getElementById('accountLogout');
+  if (logout) {
+    logout.addEventListener('click', async function () {
+      if (token) {
+        try { await request('/auth/logout', { method: 'POST' }); } catch (_) {}
+      }
+      tokenStore.removeItem(tokenKey);
+      token = '';
+      window.location.reload();
+    });
+  }
+
+  setProfileEnabled(false);
+  if (sections) sections.classList.remove('hidden');
+  if (token) loadProfile();
+})();
