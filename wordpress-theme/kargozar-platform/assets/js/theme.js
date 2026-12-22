@@ -193,7 +193,7 @@
       if (field) field.value = customer[name] || '';
     });
     profileField('mobile').value = customer.mobile || '';
-    username.textContent = customer.full_name || customer.mobile || '';
+    username.textContent = customer.username || customer.full_name || '';
     if (welcome) welcome.classList.remove('hidden');
     if (loginPanel) loginPanel.classList.add('hidden');
     }
@@ -340,7 +340,7 @@
       const result=await request('/me'); const customer=result.data||{};
       names.forEach(name=>{const field=form.elements.namedItem(name);if(field)field.value=customer[name]||'';});
       form.elements.namedItem('mobile').value=customer.mobile||'';
-      if(greeting)greeting.textContent=(customer.full_name||customer.mobile||'کاربر')+' عزیز:';
+      if(greeting)greeting.textContent=(customer.username||customer.full_name||'کاربر')+' عزیز:';
       if(Number(customer.profile_schema_version)!==1){enabled(false);say('سرویس اطلاعات کاربری هنوز در این محیط فعال نشده است؛ امکان ثبت تغییرات فعلاً غیرفعال است.',true);return;}
       enabled(true);say('اطلاعات حساب شما بارگذاری شد.',false);
     } catch(error){enabled(false);say(error.status===401?'نشست ورود معتبر نیست؛ دوباره از صفحه حساب کاربری وارد شوید.':error.message,true);}
