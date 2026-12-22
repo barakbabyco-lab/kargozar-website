@@ -199,7 +199,7 @@ jobs:
           HTTP="$(curl --silent --show-error --location --connect-timeout 15 --max-time 60 \
             --output "$PAGE" --write-out "%{http_code}" "https://${DOMAIN}/")"
           [[ "$HTTP" == "200" ]] || { echo "::error::Homepage returned HTTP $HTTP"; exit 1; }
-          grep -q "خدمات ما" "$PAGE" || { echo "::error::Expected Kargozar theme homepage content was not found."; exit 1; }
+          grep -q "kg-site-header" "$PAGE" || { echo "::error::Expected Kargozar theme homepage content was not found."; exit 1; }
           echo "Public homepage returns HTTP 200 and Kargozar theme content."
 
           echo "Checking the primary page URLs..."
