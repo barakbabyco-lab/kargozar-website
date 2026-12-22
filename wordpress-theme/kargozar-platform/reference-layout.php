@@ -295,8 +295,7 @@ if (!isset($kg_sections[$kg_slug])) { $kg_slug = 'services'; }
 <main class="wrap kg-reference-page kg-reference-page-<?php echo esc_attr($kg_slug); ?>" data-kargozar-page="<?php echo esc_attr($kg_slug); ?>" style="display:block!important;visibility:visible!important;opacity:1!important;min-height:320px!important;background:#f7f7fa!important;color:#252333!important;">
 <header class="site-head">
  <a class="brand" href="<?php echo esc_url(home_url('/?pagename=services#services')); ?>" aria-label="صفحه اصلی کارگزار"><img class="brand-mark" src="https://raw.githubusercontent.com/barakbabyco-lab/kargozar-website/main/backend/public/kargozar-logo-transparent.svg" alt="لوگوی کارگزار"></a>
- <span class="header-brand-tagline">همراه مطمئن کسب‌وکار شما</span>
- <div class="header-brand-copy"><span class="brand-name">سامانه کارگزار</span></div>
+ <span class="header-brand-tagline">همراه مطمئن کسب‌وکار</span>
 </header>
 <?php if ($kg_slug === 'documents' || $kg_slug === 'customer-info') : ?>
 <header class="kg-documents-topbar"><a href="<?php echo esc_url(home_url('/?pagename=account')); ?>" class="kg-documents-back">‹ <span>بازگشت</span></a><h1><?php echo $kg_slug === 'documents' ? 'مدارک و مستندات' : 'اطلاعات کاربری'; ?></h1><span class="kg-documents-topbar-spacer"></span></header>
