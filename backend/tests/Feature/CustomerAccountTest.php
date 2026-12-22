@@ -36,19 +36,31 @@ class CustomerAccountTest extends TestCase
         $ownerToken = $owner->createToken('owner')->plainTextToken;
         $otherToken = $other->createToken('other')->plainTextToken;
 
-        foreach (['one.pdf', 'two.pdf', 'three.pdf'] as $index => $name) {
-            $types = ['national_id_front', 'national_id_back', 'birth_certificate'];
+        $uploads = [
+            ['one.pdf', 'national_id_front'],
+            ['two.pdf', 'national_id_back'],
+            ['receipt.pdf', 'national_id_receipt'],
+            ['birth.pdf', 'birth_certificate'],
+            ['ownership.pdf', 'ownership'],
+            ['other-one.pdf', 'other_1'],
+            ['other-two.pdf', 'other_2'],
+            ['other-three.pdf', 'other_3'],
+            ['replacement-front.pdf', 'national_id_front'],
+        ];
+
+        foreach ($uploads as [$name, $type]) {
             $this->withToken($ownerToken)
                 ->postJson('/api/v1/me/documents', [
                     'document' => UploadedFile::fake()->create($name, 20, 'application/pdf'),
-                    'document_type' => $types[$index],
+                    'document_type' => $type,
                 ])->assertCreated()
-                ->assertJsonPath('data.document_type', $types[$index]);
+                ->assertJsonPath('data.document_type', $type);
         }
 
         $this->withToken($ownerToken)->getJson('/api/v1/me/documents')
-            ->assertOk()->assertJsonCount(3, 'data')
-            ->assertJsonPath('data.0.document_type', 'birth_certificate');
+            ->assertOk()->assertJsonCount(9, 'data')
+            ->assertJsonPath('data.0.document_type', 'national_id_front')
+            ->assertJsonPath('data.0.name', 'replacement-front.pdf');
 
         $this->actingAs($other, 'sanctum')->getJson('/api/v1/me/documents')
             ->assertOk()
