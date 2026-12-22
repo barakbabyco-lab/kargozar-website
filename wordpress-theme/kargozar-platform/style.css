@@ -1521,8 +1521,18 @@ body:has(.kg-reference-service-blank) .kg-site-footer,body:has(.kg-reference-ser
 
 
 
-/* Visually suppress the dark navy scan background while retaining the light SSAA emblem and caption. */
-.kg-trust-ssaa-company img{
-  mix-blend-mode:lighten;
-  background:transparent!important;
+
+
+/* Footer refinements: keep rights sentence together and reduce excess lower whitespace. */
+.kg-site-footer-light{padding-bottom:8px!important}
+.kg-site-footer-light .kg-footer-inner{width:min(1160px,calc(100% - 16px))}
+.kg-site-footer-light .kg-footer-rights{padding-inline:4px!important}
+.kg-site-footer-light .kg-footer-rights p:first-child{white-space:nowrap;font-size:11px!important;letter-spacing:-.2px}
+.kg-site-footer-light .kg-footer-site{margin-top:7px!important;margin-bottom:0!important;padding-bottom:0!important}
+.kg-site-footer-light .kg-footer-site a{line-height:1.35!important}
+@media(max-width:600px){
+ .kg-site-footer-light .kg-footer-inner{width:100%;padding-inline:6px}
+ .kg-site-footer-light .kg-footer-rights p:first-child{white-space:normal;font-size:10px!important;letter-spacing:0}
+ .kg-site-footer-light{padding-bottom:5px!important}
+ .kg-site-footer-light .kg-footer-site{margin-top:4px!important}
 }
