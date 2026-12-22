@@ -9,16 +9,16 @@ $kg_sections = array(
   'services' => '<section class="page active" id="page-services"><span id="services"></span>
   <div class="page-intro kg-services-page-heading"><h1>خدمات</h1></div>
   <div class="icon-list" id="serviceCards">
-   <div class="icon-row kg-service-entry" data-service-entry="business-permits"><button class="icon-main" type="button" data-service-open="business-permits"><span class="simple-ico" aria-hidden="true">▣</span><span class="copy"><strong>مجوزهای کسب‌وکار</strong><small>جواز کسب‌وکار صنفی، خانگی و جواز تأسیس و پروانه بهره‌برداری</small></span></button><button class="icon-expand" type="button" aria-label="ورود به مجوزهای کسب‌وکار" data-service-open="business-permits">‹</button></div>
+   <div class="icon-row"><button class="icon-main" type="button" data-service-open="business-permits"><span class="simple-ico" aria-hidden="true">▣</span><span class="copy"><strong>مجوزهای کسب‌وکار</strong><small>جواز کسب‌وکار صنفی، خانگی و جواز تأسیس و پروانه بهره‌برداری</small></span></button><button class="icon-expand" type="button" aria-label="ورود به مجوزهای کسب‌وکار" data-service-open="business-permits">‹</button></div>
    <div class="icon-row"><button class="icon-main" type="button" data-service-open="brand-ip"><span class="simple-ico" aria-hidden="true">✓</span><span class="copy"><strong>ثبت برند و مالکیت فکری</strong><small>ثبت علامت تجاری، اختراع، طرح صنعتی و حقوق آثار</small></span></button><button class="icon-expand" type="button" aria-label="ورود به ثبت برند و مالکیت فکری" data-service-open="brand-ip">‹</button></div>
-   <div class="icon-row"><button class="icon-main" type="button" data-service-open="company-registration"><span class="simple-ico" aria-hidden="true">▤</span><span class="copy"><strong>ثبت شرکت</strong><small>تأسیس، تغییرات، انحلال و ثبت شعبه</small></span></button><button class="icon-expand" type="button" aria-label="ورود به خدمات ثبت شرکت" data-service-open="company-registration">‹</button></div>
-   <div class="icon-row"><button class="icon-main" type="button"><span class="simple-ico" aria-hidden="true">▧</span><span class="copy"><strong>مدارک و تأییدیه‌ها</strong><small>بهداشت، استاندارد و تأییدیه‌های تخصصی</small></span></button><button class="icon-expand" type="button" aria-label="نمایش زیرشاخه‌های مدارک و تأییدیه‌ها">‹</button></div>
-   <div class="icon-row"><button class="icon-main" type="button"><span class="simple-ico" aria-hidden="true">▥</span><span class="copy"><strong>خدمات بانکی</strong><small>افتتاح حساب، تسهیلات و تجهیزات پرداخت</small></span></button><button class="icon-expand" type="button" aria-label="نمایش زیرشاخه‌های خدمات بانکی">‹</button></div>
-   <div class="icon-row"><button class="icon-main" type="button"><span class="simple-ico" aria-hidden="true">§</span><span class="copy"><strong>خدمات حقوقی و قراردادی</strong><small>تنظیم قراردادها و امور حقوقی کسب‌وکار</small></span></button><button class="icon-expand" type="button" aria-label="نمایش زیرشاخه‌های خدمات حقوقی و قراردادی">‹</button></div>
-   <div class="icon-row"><button class="icon-main" type="button"><span class="simple-ico" aria-hidden="true">⌘</span><span class="copy"><strong>خدمات اینترنتی و تجاری</strong><small>وب‌سایت، دامنه، پیامک و تجارت الکترونیک</small></span></button><button class="icon-expand" type="button" aria-label="نمایش زیرشاخه‌های خدمات اینترنتی و تجاری">‹</button></div>
-   <div class="icon-row"><button class="icon-main" type="button"><span class="simple-ico" aria-hidden="true">⌂</span><span class="copy"><strong>خدمات ملکی و قراردادها</strong><small>اجاره‌نامه، مبایعه‌نامه و قراردادهای ملکی</small></span></button><button class="icon-expand" type="button" aria-label="نمایش زیرشاخه‌های خدمات ملکی و قراردادها">‹</button></div>
-   <div class="icon-row"><button class="icon-main" type="button"><span class="simple-ico" aria-hidden="true">↗</span><span class="copy"><strong>توسعه کسب‌وکار</strong><small>راهکارهای مدیریتی و ابزارهای رشد کسب‌وکار</small></span></button><button class="icon-expand" type="button" aria-label="نمایش زیرشاخه‌های توسعه کسب‌وکار">‹</button></div>
-   <div class="icon-row"><button class="icon-main" type="button"><span class="simple-ico" aria-hidden="true">✧</span><span class="copy"><strong>سایر خدمات تخصصی</strong><small>مشاوره، طرح توجیهی و خدمات تخصصی</small></span></button><button class="icon-expand" type="button" aria-label="نمایش زیرشاخه‌های سایر خدمات تخصصی">‹</button></div>
+   <div class="icon-row"><button class="icon-main" type="button" data-service-open="company-registration"><span class="simple-ico" aria-hidden="true">▤</span><span class="copy"><strong>ثبت شرکت</strong><small>تأسیس، تغییرات، انحلال و ثبت شعبه</small></span></button><button class="icon-expand" type="button" aria-label="ورود به ثبت شرکت" data-service-open="company-registration">‹</button></div>
+   <div class="icon-row"><button class="icon-main" type="button" data-service-open="documents-certifications"><span class="simple-ico" aria-hidden="true">▧</span><span class="copy"><strong>مدارک و تأییدیه‌ها</strong><small>بهداشت، استاندارد و تأییدیه‌های تخصصی</small></span></button><button class="icon-expand" type="button" aria-label="ورود به مدارک و تأییدیه‌ها" data-service-open="documents-certifications">‹</button></div>
+   <div class="icon-row"><button class="icon-main" type="button" data-service-open="banking-services"><span class="simple-ico" aria-hidden="true">▥</span><span class="copy"><strong>خدمات بانکی</strong><small>افتتاح حساب، تسهیلات و تجهیزات پرداخت</small></span></button><button class="icon-expand" type="button" aria-label="ورود به خدمات بانکی" data-service-open="banking-services">‹</button></div>
+   <div class="icon-row"><button class="icon-main" type="button" data-service-open="legal-contractual"><span class="simple-ico" aria-hidden="true">§</span><span class="copy"><strong>خدمات حقوقی و قراردادی</strong><small>تنظیم قراردادها و امور حقوقی کسب‌وکار</small></span></button><button class="icon-expand" type="button" aria-label="ورود به خدمات حقوقی و قراردادی" data-service-open="legal-contractual">‹</button></div>
+   <div class="icon-row"><button class="icon-main" type="button" data-service-open="internet-commercial"><span class="simple-ico" aria-hidden="true">⌘</span><span class="copy"><strong>خدمات اینترنتی و تجاری</strong><small>وب‌سایت، دامنه، پیامک و تجارت الکترونیک</small></span></button><button class="icon-expand" type="button" aria-label="ورود به خدمات اینترنتی و تجاری" data-service-open="internet-commercial">‹</button></div>
+   <div class="icon-row"><button class="icon-main" type="button" data-service-open="property-contracts"><span class="simple-ico" aria-hidden="true">⌂</span><span class="copy"><strong>خدمات ملکی و قراردادها</strong><small>اجاره‌نامه، مبایعه‌نامه و قراردادهای ملکی</small></span></button><button class="icon-expand" type="button" aria-label="ورود به خدمات ملکی و قراردادها" data-service-open="property-contracts">‹</button></div>
+   <div class="icon-row"><button class="icon-main" type="button" data-service-open="business-development"><span class="simple-ico" aria-hidden="true">↗</span><span class="copy"><strong>توسعه کسب‌وکار</strong><small>راهکارهای مدیریتی و ابزارهای رشد کسب‌وکار</small></span></button><button class="icon-expand" type="button" aria-label="ورود به توسعه کسب‌وکار" data-service-open="business-development">‹</button></div>
+   <div class="icon-row"><button class="icon-main" type="button" data-service-open="other-specialized-services"><span class="simple-ico" aria-hidden="true">✧</span><span class="copy"><strong>سایر خدمات تخصصی</strong><small>مشاوره، طرح توجیهی و خدمات تخصصی</small></span></button><button class="icon-expand" type="button" aria-label="ورود به سایر خدمات تخصصی" data-service-open="other-specialized-services">‹</button></div>
   </div>
  </section>',
   'business-permits' => '<section class="page active kg-service-explorer" id="page-business-permits" data-service-explorer="business-permits" aria-label="مجوزهای کسب‌وکار">
@@ -298,17 +298,32 @@ $kg_sections['customer-info'] = '<section class="kg-profile-page" id="page-custo
  </section>';
 
 if (!isset($kg_sections[$kg_slug])) { $kg_slug = 'services'; }
+$kg_service_blank_pages = array(
+  'business-permits' => 'مجوزهای کسب‌وکار',
+  'brand-ip' => 'ثبت برند و مالکیت فکری',
+  'company-registration' => 'ثبت شرکت',
+  'documents-certifications' => 'مدارک و تأییدیه‌ها',
+  'banking-services' => 'خدمات بانکی',
+  'legal-contractual' => 'خدمات حقوقی و قراردادی',
+  'internet-commercial' => 'خدمات اینترنتی و تجاری',
+  'property-contracts' => 'خدمات ملکی و قراردادها',
+  'business-development' => 'توسعه کسب‌وکار',
+  'other-specialized-services' => 'سایر خدمات تخصصی',
+);
+$kg_is_service_blank_page = isset($kg_service_blank_pages[$kg_slug]);
 ?>
-<main class="wrap kg-reference-page kg-reference-page-<?php echo esc_attr($kg_slug); ?>" data-kargozar-page="<?php echo esc_attr($kg_slug); ?>" style="display:block!important;visibility:visible!important;opacity:1!important;min-height:320px!important;background:#f7f7fa!important;color:#252333!important;">
+<main class="wrap kg-reference-page kg-reference-page-<?php echo esc_attr($kg_slug); ?>" data-kargozar-page="<?php echo esc_attr($kg_slug); ?>" style="display:block!important;visibility:visible!important;opacity:1!important;min-height:<?php echo $kg_is_service_blank_page ? '0' : '320px'; ?>!important;background:<?php echo $kg_is_service_blank_page ? '#fff' : '#f7f7fa'; ?>!important;color:#252333!important;">
 <header class="site-head">
  <a class="brand" href="<?php echo esc_url(home_url('/?pagename=services#services')); ?>" aria-label="صفحه اصلی کارگزار"><img class="brand-mark" src="https://raw.githubusercontent.com/barakbabyco-lab/kargozar-website/main/backend/public/kargozar-logo-transparent.svg" alt="لوگوی کارگزار"></a>
  <span class="header-brand-tagline">همراه مطمئن کسب‌وکار</span>
 </header>
-<?php if (in_array($kg_slug, array('documents','customer-info','business-permits','trade-license','home-business-license','commercial-card','establishment-license','brand-ip','company-registration'), true)) : ?>
+<?php if ($kg_is_service_blank_page) : ?>
+<section class="kg-reference-service-blank" aria-labelledby="kg-service-page-title"><h1 id="kg-service-page-title"><?php echo esc_html($kg_service_blank_pages[$kg_slug]); ?></h1></section>
+<?php elseif (in_array($kg_slug, array('documents','customer-info','trade-license','home-business-license','commercial-card','establishment-license'), true)) : ?>
 <header class="kg-documents-topbar"><a href="<?php echo esc_url(home_url('/?pagename=account')); ?>" class="kg-documents-back">‹ <span>بازگشت</span></a><h1><?php echo esc_html(array('documents'=>'مدارک و مستندات','customer-info'=>'اطلاعات کاربری','business-permits'=>'مجوزهای کسب‌وکار','trade-license'=>'جواز کسب‌وکار صنفی','home-business-license'=>'جواز کسب‌وکار خانگی','commercial-card'=>'کارت بازرگانی','establishment-license'=>'جوازهای تأسیس','brand-ip'=>'ثبت برند و مالکیت فکری','company-registration'=>'ثبت شرکت')[$kg_slug] ?? ''); ?></h1><span class="kg-documents-topbar-spacer"></span></header>
 <?php else : ?>
 <?php kg_slider_render_shared_banner(); ?>
 <?php do_action('kg_kargozar_marquee_render'); ?>
 <?php endif; ?>
-<?php echo str_replace('class="page active"', 'class="page active" style="display:block!important;visibility:visible!important;opacity:1!important;min-height:280px!important;background:#f7f7fa!important;color:#252333!important;"', $kg_sections[$kg_slug]); ?>
+<?php if (!$kg_is_service_blank_page) { echo str_replace('class="page active"', 'class="page active" style="display:block!important;visibility:visible!important;opacity:1!important;min-height:280px!important;background:#f7f7fa!important;color:#252333!important;"', $kg_sections[$kg_slug]); } ?>
 </main>
