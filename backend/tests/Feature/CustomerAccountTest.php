@@ -14,7 +14,7 @@ class CustomerAccountTest extends TestCase
 
     public function test_customer_can_save_name_and_read_their_account_profile(): void
     {
-        $customer = Customer::create(['mobile' => '09120000011', 'status' => 'active']);
+        $customer = Customer::create(['mobile' => '09120000011', 'username' => 'user-1', 'status' => 'active']);
         $token = $customer->createToken('test')->plainTextToken;
 
         $this->withToken($token)->patchJson('/api/v1/me/profile', [
@@ -31,8 +31,8 @@ class CustomerAccountTest extends TestCase
     public function test_customer_documents_are_private_and_can_be_uploaded_without_a_count_limit(): void
     {
         Storage::fake('local');
-        $owner = Customer::create(['mobile' => '09120000012', 'status' => 'active']);
-        $other = Customer::create(['mobile' => '09120000013', 'status' => 'active']);
+        $owner = Customer::create(['mobile' => '09120000012', 'username' => 'user-2', 'status' => 'active']);
+        $other = Customer::create(['mobile' => '09120000013', 'username' => 'user-3', 'status' => 'active']);
         $ownerToken = $owner->createToken('owner')->plainTextToken;
         $otherToken = $other->createToken('other')->plainTextToken;
 
@@ -70,7 +70,7 @@ class CustomerAccountTest extends TestCase
 
     public function test_customer_can_skip_name_prompt_and_the_choice_is_persisted(): void
     {
-        $customer = Customer::create(['mobile' => '09120000015', 'status' => 'active']);
+        $customer = Customer::create(['mobile' => '09120000015', 'username' => 'user-4', 'status' => 'active']);
         $token = $customer->createToken('test')->plainTextToken;
 
         $this->withToken($token)->getJson('/api/v1/me')
@@ -89,7 +89,7 @@ class CustomerAccountTest extends TestCase
 
     public function test_customer_name_is_validated(): void
     {
-        $customer = Customer::create(['mobile' => '09120000014', 'status' => 'active']);
+        $customer = Customer::create(['mobile' => '09120000014', 'username' => 'user-5', 'status' => 'active']);
         $token = $customer->createToken('test')->plainTextToken;
 
         $this->withToken($token)->patchJson('/api/v1/me/profile', [
@@ -101,7 +101,7 @@ class CustomerAccountTest extends TestCase
 
     public function test_customer_can_save_and_read_all_profile_fields_with_mobile_read_only(): void
     {
-        $customer = Customer::create(['mobile' => '09120000016', 'status' => 'active']);
+        $customer = Customer::create(['mobile' => '09120000016', 'username' => 'user-6', 'status' => 'active']);
         $token = $customer->createToken('test')->plainTextToken;
 
         $this->withToken($token)->patchJson('/api/v1/me/profile', [
@@ -146,7 +146,7 @@ class CustomerAccountTest extends TestCase
 
     public function test_customer_profile_rejects_invalid_national_code_and_postal_code(): void
     {
-        $customer = Customer::create(['mobile' => '09120000017', 'status' => 'active']);
+        $customer = Customer::create(['mobile' => '09120000017', 'username' => 'user-7', 'status' => 'active']);
         $token = $customer->createToken('test')->plainTextToken;
 
         $this->withToken($token)->patchJson('/api/v1/me/profile', [
