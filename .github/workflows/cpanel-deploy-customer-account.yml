@@ -201,7 +201,7 @@ jobs:
 
           log_file="customer-account-migration-${RUN_ID}.log"
           log_path="${app}/storage/logs/${log_file}"
-          command="cd ${app} && { /opt/cpanel/ea-php83/root/usr/bin/php -r 'if (PHP_VERSION_ID < 80300) { fwrite(STDERR, \"PHP 8.3 or newer is required; found \".PHP_VERSION.PHP_EOL); exit(1); }' && /opt/cpanel/ea-php83/root/usr/bin/php artisan optimize:clear && /opt/cpanel/ea-php83/root/usr/bin/php artisan migrate --path=database/migrations/2026_12_05_000003_create_service_request_documents_table.php --force && /opt/cpanel/ea-php83/root/usr/bin/php artisan migrate --path=database/migrations/2026_12_23_000001_add_username_to_customers_table.php --force && /opt/cpanel/ea-php83/root/usr/bin/php -r 'require \\\"vendor/autoload.php\\\"; \\$app = require \\\"bootstrap/app.php\\\"; \\$kernel = \\$app->make(Illuminate\\\\Contracts\\\\Console\\\\Kernel::class); \\$kernel->bootstrap(); if (! Illuminate\\\\Support\\\\Facades\\\\Schema::hasColumn(\\\"customers\\\", \\\"username\\\")) { fwrite(STDERR, \\\"customers.username missing\\\\n\\\"); exit(1); } echo \\\"CUSTOMERS_USERNAME_COLUMN_OK\\\\n\\\";' && /opt/cpanel/ea-php83/root/usr/bin/php artisan db:table customer_documents && /opt/cpanel/ea-php83/root/usr/bin/php artisan db:table customers && /opt/cpanel/ea-php83/root/usr/bin/php artisan db:table service_request_documents && /opt/cpanel/ea-php83/root/usr/bin/php artisan migrate:status && (/opt/cpanel/ea-php83/root/usr/bin/php artisan db:table services || echo TABLE_MISSING_SERVICES) && (/opt/cpanel/ea-php83/root/usr/bin/php artisan db:table service_requests || echo TABLE_MISSING_SERVICE_REQUESTS); } > ${log_path} 2>&1; rc=\$?; echo EXIT:\$rc >> ${log_path}"
+          command="cd ${app} && { /opt/cpanel/ea-php83/root/usr/bin/php -r 'if (PHP_VERSION_ID < 80300) { fwrite(STDERR, \"PHP 8.3 or newer is required; found \".PHP_VERSION.PHP_EOL); exit(1); }' && /opt/cpanel/ea-php83/root/usr/bin/php artisan optimize:clear && /opt/cpanel/ea-php83/root/usr/bin/php artisan migrate --path=database/migrations/2026_12_05_000003_create_service_request_documents_table.php --force && /opt/cpanel/ea-php83/root/usr/bin/php artisan migrate --path=database/migrations/2026_12_23_000001_add_username_to_customers_table.php --force && /opt/cpanel/ea-php83/root/usr/bin/php artisan db:table customer_documents && /opt/cpanel/ea-php83/root/usr/bin/php artisan db:table customers && /opt/cpanel/ea-php83/root/usr/bin/php artisan db:table service_request_documents && /opt/cpanel/ea-php83/root/usr/bin/php artisan migrate:status && (/opt/cpanel/ea-php83/root/usr/bin/php artisan db:table services || echo TABLE_MISSING_SERVICES) && (/opt/cpanel/ea-php83/root/usr/bin/php artisan db:table service_requests || echo TABLE_MISSING_SERVICE_REQUESTS); } > ${log_path} 2>&1; rc=\$?; echo EXIT:\$rc >> ${log_path}"
           marker="customer-account-migration-${RUN_ID}.log"
 
           echo "Scheduling a one-shot migration command through cPanel Cron."
@@ -257,9 +257,15 @@ jobs:
           import json,sys
           obj=json.load(open(sys.argv[1]))
           content=(obj.get("data") or {}).get("content","")
-          if "EXIT:0" in content and "CUSTOMERS_USERNAME_COLUMN_OK" in content and ("Migrated:" in content or "Nothing to migrate" in content) and "customer_documents" in content and "name_prompted_at" in content and "service_request_documents" in content:
-              print(content[-2500:])
-              raise SystemExit(0)
+          customer_parts = content.split("customers", 1)
+          customer_table = customer_parts[1].split("service_request_documents", 1)[0] if len(customer_parts) > 1 and "service_request_documents" in customer_parts[1] else ""
+          if "EXIT:0" in content:
+              if ("Migrated:" in content or "Nothing to migrate" in content) and "customer_documents" in content and "name_prompted_at" in content and "service_request_documents" in content and "username" in customer_table:
+                  print(content[-2500:])
+                  raise SystemExit(0)
+              print("Production customer username column verification failed:")
+              print(content[-5000:])
+              raise SystemExit(2)
           if "EXIT:" in content and "EXIT:0" not in content:
               print(content[-2500:])
               raise SystemExit(2)
