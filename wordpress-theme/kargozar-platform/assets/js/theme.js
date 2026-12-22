@@ -316,7 +316,7 @@
 
   if (usernameButton) usernameButton.addEventListener('click', async function () {
     const username = String(usernameInput ? usernameInput.value : '').trim();
-    if (!/^[\\p{L}\\p{N}][\\p{L}\\p{N}_.-]{2,29}$/u.test(username)) {
+    if (!/^[\p{L}\p{N}][\p{L}\p{N}_.-]{2,29}$/u.test(username)) {
       setMessage(usernameMessage, 'نام کاربری باید ۳ تا ۳۰ نویسه و شامل حروف یا اعداد باشد؛ نقطه، خط تیره و زیرخط نیز مجاز است.', true);
       if (usernameInput) usernameInput.focus();
       return;
