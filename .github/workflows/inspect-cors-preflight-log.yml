@@ -1,0 +1,43 @@
+name: Inspect customer OTP CORS probe log
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/inspect-cors-preflight-log.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Read the private CORS probe result from cPanel
+        shell: bash
+        env:
+          CPANEL_HOST: wphost2.unitedhost.org
+          CPANEL_USERNAME: onnusrbl
+          CPANEL_API_TOKEN: ${{ secrets.CPANEL_API_TOKEN1 }}
+        run: |
+          set -euo pipefail
+          [[ -n "${CPANEL_API_TOKEN}" ]] || { echo "::error::Missing cPanel API token"; exit 1; }
+          curl --fail --silent --show-error --connect-timeout 30 --max-time 90 --get \
+            --output "$RUNNER_TEMP/cors-log.json" \
+            --header "Authorization: cpanel ${CPANEL_USERNAME}:${CPANEL_API_TOKEN}" \
+            "https://${CPANEL_HOST}:2083/execute/Fileman/get_file_content" \
+            --data-urlencode "dir=/home/${CPANEL_USERNAME}/apps/kargozar-api-new/public/app/storage/logs" \
+            --data-urlencode "file=api-cors-preflight-51150335809.log" \
+            --data-urlencode "to_charset=utf-8"
+          python3 - "$RUNNER_TEMP/cors-log.json" <<'PY'
+          import json,sys
+          obj=json.load(open(sys.argv[1]))
+          if obj.get("status") != 1:
+              raise SystemExit("Could not read the private CORS probe log.")
+          content=(obj.get("data") or {}).get("content","")
+          if not content:
+              raise SystemExit("The CORS probe log is empty or unavailable.")
+          print("Private CORS probe output (contains no credentials):")
+          print(content[-5000:])
+          PY
