@@ -191,6 +191,7 @@ class OtpController extends Controller
                     'id' => (string) $result['customer']->id,
                     'mobile' => $result['customer']->mobile,
                     'full_name' => $result['customer']->full_name,
+                    'username' => $result['customer']->username,
                 ],
             ],
         ]);
