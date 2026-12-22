@@ -1374,3 +1374,14 @@ body:has(.kg-reference-service-blank) .kg-site-footer,body:has(.kg-reference-ser
     margin:8px 2px 14px!important;
   }
 }
+
+
+/* Knowledge & Media: keep the heading close to the moving notice and reserve an 8px gap for its future cards. */
+.kg-reference-page-knowledge-media #page-support .kg-knowledge-media-heading{
+  margin:8px 2px 8px!important;
+  min-height:0!important;
+  align-items:center!important;
+}
+.kg-reference-page-knowledge-media #page-support .kg-knowledge-media-heading h1{
+  margin:0!important;
+}
