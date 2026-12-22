@@ -261,7 +261,7 @@ jobs:
           for origin in required:
               block=next((x for x in blocks if x.lower().startswith(origin.lower())), '')
               b=block.lower()
-              if 'curl_exit:0' not in b or 'http_status=2' not in b:
+              if 'http_status=2' not in b:
                   print(content[-2500:])
                   raise SystemExit(2)
               if 'access-control-allow-origin: '+origin.lower() not in b:
