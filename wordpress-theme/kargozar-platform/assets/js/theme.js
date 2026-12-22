@@ -471,3 +471,28 @@
     });
   });
 })();
+
+
+/* One-page selectable catalogs for brand/IP and company-registration services. */
+(function () {
+  document.querySelectorAll('.kg-service-catalog-page').forEach(function (page) {
+    const cards = Array.from(page.querySelectorAll('.kg-service-catalog-card'));
+    const status = page.querySelector('.kg-service-catalog-status');
+    cards.forEach(function (card) {
+      card.addEventListener('click', function () {
+        cards.forEach(function (item) {
+          item.classList.remove('is-selected');
+          item.setAttribute('aria-pressed', 'false');
+        });
+        card.classList.add('is-selected');
+        card.setAttribute('aria-pressed', 'true');
+        const title = card.querySelector('strong');
+        const selectedTitle = title ? title.textContent.trim() : card.textContent.trim();
+        if (status) status.textContent = 'خدمت «' + selectedTitle + '» انتخاب شد.';
+        page.dispatchEvent(new CustomEvent('kg:service-selected', {
+          detail: {service: page.getAttribute('data-kg-catalog'), title: selectedTitle}
+        }));
+      });
+    });
+  });
+})();
