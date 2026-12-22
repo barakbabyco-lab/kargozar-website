@@ -445,3 +445,27 @@
     timer = window.setTimeout(search, 220);
   });
 })();
+
+
+/* Commercial card options inside the certifications service page. */
+(function () {
+  const page = document.querySelector('.kg-doc-cert-page');
+  if (!page) return;
+  page.querySelectorAll('.kg-commercial-card-options button').forEach(function (button) {
+    button.addEventListener('click', function () {
+      page.querySelectorAll('.kg-commercial-card-options button').forEach(function (item) {
+        item.classList.remove('is-selected');
+        item.removeAttribute('aria-pressed');
+      });
+      button.classList.add('is-selected');
+      button.setAttribute('aria-pressed', 'true');
+      let status = page.querySelector('.kg-commercial-card-status');
+      if (!status) {
+        status = document.createElement('div');
+        status.className = 'kg-commercial-card-status';
+        page.querySelector('.kg-commercial-card-options').after(status);
+      }
+      status.textContent = 'گزینه «' + button.textContent.trim() + '» انتخاب شد.';
+    });
+  });
+})();
