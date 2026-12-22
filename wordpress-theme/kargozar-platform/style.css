@@ -1238,3 +1238,8 @@ body:has(.kg-reference-page-customer-info) .kg-site-footer,body:has(.kg-referenc
 body:has(.kg-reference-service-blank),body:has(.kg-reference-service-blank) #page,body:has(.kg-reference-service-blank) .site{background:#fff!important}
 body:has(.kg-reference-service-blank) .kg-site-footer,body:has(.kg-reference-service-blank) .kg-bottom-nav,body:has(.kg-reference-service-blank) .banner-box,body:has(.kg-reference-service-blank) .brand-marquee{display:none!important}
 @media(max-width:600px){.kg-reference-service-blank{padding:14px 12px 0!important}.kg-reference-service-blank h1{font-size:18px!important}}
+
+/* Native service-card links: navigation must work without JavaScript. */
+#serviceCards a.icon-main,#serviceCards a.icon-expand{ text-decoration:none!important; cursor:pointer!important; }
+#serviceCards a.icon-expand{ display:flex;align-items:center;justify-content:center;flex:0 0 43px; }
+#serviceCards a.icon-main:focus-visible,#serviceCards a.icon-expand:focus-visible{ outline:2px solid #E30613;outline-offset:-2px; }
