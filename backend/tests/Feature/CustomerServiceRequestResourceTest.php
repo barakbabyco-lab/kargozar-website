@@ -16,6 +16,7 @@ class CustomerServiceRequestResourceTest extends TestCase
     {
         $customer = Customer::create([
             'mobile' => '09120000091',
+            'username' => 'test-0091',
             'status' => 'active',
         ]);
         $category = ServiceCategory::create([
