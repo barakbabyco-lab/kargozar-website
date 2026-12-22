@@ -331,7 +331,15 @@ $kg_is_service_blank_page = isset($kg_service_blank_pages[$kg_slug]);
 <section class="kg-reference-service-blank kg-doc-cert-page" aria-labelledby="kg-service-page-title">
  <h1 id="kg-service-page-title">مدارک و تأییدیه‌ها</h1>
  <div class="kg-doc-cert-cards">
-  <a class="kg-doc-cert-card" href="<?php echo esc_url(home_url('/?pagename=commercial-card')); ?>"><strong>کارت بازرگانی</strong><span>صدور و تمدید کارت بازرگانی اشخاص حقیقی و حقوقی</span><b>‹</b></a>
+  <div class="kg-doc-cert-card kg-commercial-card">
+   <strong>کارت بازرگانی</strong><span>صدور و تمدید کارت بازرگانی اشخاص حقیقی و حقوقی</span>
+   <div class="kg-commercial-card-options">
+    <button type="button">صدور کارت بازرگانی اشخاص حقیقی</button>
+    <button type="button">صدور کارت بازرگانی اشخاص حقوقی</button>
+    <button type="button">تمدید کارت بازرگانی اشخاص حقیقی</button>
+    <button type="button">تمدید کارت بازرگانی اشخاص حقوقی</button>
+   </div>
+  </div>
  </div>
 </section>
 <?php elseif ($kg_is_service_blank_page) : ?>
