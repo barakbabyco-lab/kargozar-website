@@ -26,6 +26,13 @@ jobs:
           mkdir -p "$RUNNER_TEMP/kg-plugin"
           cp -a wordpress-plugins/kargozar-marquee "$RUNNER_TEMP/kg-plugin/"
           (cd "$RUNNER_TEMP/kg-plugin" && zip -qr "$RUNNER_TEMP/kargozar-marquee.zip" kargozar-marquee)
+      - name: Publish installable ZIP artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: kargozar-marquee-plugin-v1.0.0
+          path: ${{ runner.temp }}/kargozar-marquee.zip
+          if-no-files-found: error
+          retention-days: 90
       - name: Upload and install plugin
         shell: bash
         run: |
