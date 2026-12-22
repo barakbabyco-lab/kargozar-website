@@ -278,7 +278,7 @@ $kg_sections = array(
     <label>نام پدر<input name="father_name" type="text" maxlength="100"></label>
     <label>تاریخ تولد (شمسی)<input name="birth_date" type="text" inputmode="numeric" placeholder="۱۳۶۲/۱۱/۲۰" maxlength="10"></label>
     <label>محل صدور شناسنامه<input name="place_of_issue" type="text" maxlength="100"></label>
-    <label>شماره شناسنامه<input name="identity_number" type="text" maxlength="20"></label>
+    <label>شماره شناسنامه<input name="identity_number" type="text" inputmode="numeric" pattern="[0-9۰-۹٠-٩]*" autocomplete="off" maxlength="20"></label>
     <label>کد ملی<input name="national_code" type="text" inputmode="numeric" autocomplete="off" maxlength="10"></label>
     <label>پست الکترونیکی<input name="email" type="email" autocomplete="email" maxlength="190"></label>
     <label>شماره موبایل اصلی<input name="mobile" type="text" readonly aria-readonly="true" class="kg-profile-readonly"></label>
