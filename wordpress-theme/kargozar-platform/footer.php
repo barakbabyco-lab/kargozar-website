@@ -3,8 +3,6 @@ $kg_services_url = home_url('/?page_id=6');
 $kg_is_reference_page = is_front_page() || is_page(array('account', 'services', 'business-companion', 'knowledge-media'));
 $kg_footer_class = $kg_is_reference_page ? 'kg-site-footer kg-site-footer-light' : 'kg-site-footer';
 ?>
-<?php if (!is_page(array('business-permits','trade-license','home-business-license','commercial-card','establishment-license','business-permits','brand-ip','company-registration','documents-certifications','banking-services','legal-contractual','internet-commercial','property-contracts','business-development','other-specialized-services'))) : ?>
-<footer class="<?php echo esc_attr($kg_footer_class); ?>">
 <?php if ($kg_is_reference_page) : ?>
   <section class="kg-trust-strip" aria-label="نمادها و درگاه‌های پرداخت">
     <div class="kg-trust-strip-inner">
@@ -17,6 +15,8 @@ $kg_footer_class = $kg_is_reference_page ? 'kg-site-footer kg-site-footer-light'
     </div>
   </section>
 <?php endif; ?>
+<?php if (!is_page(array('business-permits','trade-license','home-business-license','commercial-card','establishment-license','business-permits','brand-ip','company-registration','documents-certifications','banking-services','legal-contractual','internet-commercial','property-contracts','business-development','other-specialized-services'))) : ?>
+<footer class="<?php echo esc_attr($kg_footer_class); ?>">
 
   <div class="kg-footer-inner">
     <div class="kg-footer-grid">
