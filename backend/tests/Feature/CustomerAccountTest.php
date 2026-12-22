@@ -159,4 +159,59 @@ class CustomerAccountTest extends TestCase
     }
 
 
+    public function test_customer_must_register_a_unique_username_before_using_the_account(): void
+    {
+        $customer = Customer::create(['mobile' => '09120000021', 'status' => 'active']);
+        $token = $customer->createToken('test')->plainTextToken;
+
+        $this->withToken($token)->getJson('/api/v1/me')
+            ->assertOk()
+            ->assertJsonPath('data.username', null)
+            ->assertJsonPath('data.username_required', true);
+
+        $this->withToken($token)->getJson('/api/v1/me/documents')
+            ->assertForbidden()
+            ->assertJsonPath('error.code', 'USERNAME_REQUIRED');
+
+        $this->withToken($token)->postJson('/api/v1/me/username', [
+            'username' => 'حسین_کشوری',
+        ])->assertOk()
+            ->assertJsonPath('data.username', 'حسین_کشوری')
+            ->assertJsonPath('data.username_required', false);
+
+        $this->withToken($token)->getJson('/api/v1/me')
+            ->assertOk()
+            ->assertJsonPath('data.username', 'حسین_کشوری')
+            ->assertJsonPath('data.username_required', false);
+
+        $this->withToken($token)->getJson('/api/v1/me/documents')
+            ->assertOk();
+    }
+
+    public function test_customer_username_must_be_valid_unique_and_is_set_only_once(): void
+    {
+        Customer::create(['mobile' => '09120000022', 'username' => 'unique-user', 'status' => 'active']);
+        $customer = Customer::create(['mobile' => '09120000023', 'status' => 'active']);
+        $token = $customer->createToken('test')->plainTextToken;
+
+        $this->withToken($token)->postJson('/api/v1/me/username', [
+            'username' => 'ab',
+        ])->assertUnprocessable()
+            ->assertJsonPath('error.code', 'VALIDATION_ERROR');
+
+        $this->withToken($token)->postJson('/api/v1/me/username', [
+            'username' => 'unique-user',
+        ])->assertUnprocessable()
+            ->assertJsonPath('error.code', 'VALIDATION_ERROR');
+
+        $this->withToken($token)->postJson('/api/v1/me/username', [
+            'username' => 'fresh-user',
+        ])->assertOk();
+
+        $this->withToken($token)->postJson('/api/v1/me/username', [
+            'username' => 'another-user',
+        ])->assertStatus(409)
+            ->assertJsonPath('error.code', 'USERNAME_ALREADY_SET');
+    }
+
 }
