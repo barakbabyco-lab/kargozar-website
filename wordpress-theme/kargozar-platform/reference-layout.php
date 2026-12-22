@@ -327,6 +327,20 @@ $kg_is_service_blank_page = isset($kg_service_blank_pages[$kg_slug]);
  <div id="kgPermitSearchStatus" class="kg-permit-search-status" role="status" aria-live="polite">برای جست‌وجو، عنوان شغل را وارد کنید.</div>
  <div id="kgPermitSearchResults" class="kg-permit-search-results"></div>
 </section>
+<?php elseif (in_array($kg_slug, array('brand-ip','company-registration'), true)) : ?>
+<section class="kg-reference-service-blank kg-service-explorer-page" aria-labelledby="kg-service-page-title" data-kg-explorer="<?php echo esc_attr($kg_slug); ?>">
+ <h1 id="kg-service-page-title"><?php echo $kg_slug === 'brand-ip' ? 'ثبت برند و مالکیت فکری' : 'ثبت شرکت'; ?></h1>
+ <div class="kg-service-explorer" id="kgServiceExplorer" aria-live="polite">
+  <div class="kg-explorer-breadcrumb" id="kgExplorerBreadcrumb"></div>
+  <h2 class="kg-explorer-stage-title" id="kgExplorerStageTitle"></h2>
+  <div class="kg-explorer-options" id="kgExplorerOptions"></div>
+  <div class="kg-explorer-selection" id="kgExplorerSelection" hidden></div>
+  <div class="kg-explorer-footer">
+   <button type="button" id="kgExplorerBack" disabled>مرحله قبل</button>
+   <button type="button" id="kgExplorerReset">شروع مجدد</button>
+  </div>
+ </div>
+</section>
 <?php elseif ($kg_slug === 'documents-certifications') : ?>
 <section class="kg-reference-service-blank kg-doc-cert-page" aria-labelledby="kg-service-page-title">
  <h1 id="kg-service-page-title">مدارک و تأییدیه‌ها</h1>
