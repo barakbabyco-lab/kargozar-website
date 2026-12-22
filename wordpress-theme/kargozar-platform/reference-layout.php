@@ -266,7 +266,7 @@ $kg_sections = array(
    </div>
   </div>
  </section>';
-  $kg_sections['customer-info'] = '<section class="kg-profile-page" id="page-customer-info">
+  'customer-info' => '<section class="kg-profile-page" id="page-customer-info">
   <div class="kg-profile-page-heading">
    <div class="kg-customer-identity" id="kgCustomerIdentity"><strong id="kgCustomerGreeting">نام کاربری عزیز:</strong></div>
    <p>اطلاعات هویتی و تماس خود را در این بخش تکمیل و به‌روزرسانی کنید. اطلاعات ثبت‌شده در حساب مرکزی شما نگهداری می‌شود و در بخش‌های مختلف سامانه کارگزار، از جمله قراردادها و خدمات، قابل استفاده خواهد بود.</p>
@@ -290,6 +290,7 @@ $kg_sections = array(
    <div class="kg-profile-form-footer"><button type="submit" class="kg-profile-save" id="kgProfileSave">ذخیره اطلاعات</button><span id="kgProfileMessage" role="status" aria-live="polite">برای مشاهده اطلاعات، ابتدا از صفحه حساب کاربری وارد شوید.</span></div>
   </form>
  </section>',
+);
 
 if (!isset($kg_sections[$kg_slug])) { $kg_slug = 'services'; }
 ?>
