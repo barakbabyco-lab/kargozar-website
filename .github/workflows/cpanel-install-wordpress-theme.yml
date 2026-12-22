@@ -137,6 +137,7 @@ jobs:
 
           \$primary_pages = array(
             'account' => 'حساب کاربری',
+            'customer-info' => 'اطلاعات کاربری',
             'services' => 'خدمات',
             'business-companion' => 'همراه کسب‌وکار',
             'knowledge-media' => 'دانش و رسانه',
