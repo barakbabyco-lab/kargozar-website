@@ -52,7 +52,6 @@ $kg_sections = array(
    </div>
   </div>
   <div class="account-welcome hidden" id="accountWelcome">
-   <div class="account-welcome-user"><span>نام کاربری:</span> <strong id="accountUsername"></strong></div>
    <p>به سامانه کارگزار خوش آمدید.</p>
   </div>
   <div class="account-sections" id="customerAccountSections">
