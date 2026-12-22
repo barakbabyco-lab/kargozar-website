@@ -261,7 +261,8 @@ jobs:
           for origin in required:
               block=next((x for x in blocks if x.lower().startswith(origin.lower())), '')
               b=block.lower()
-              if 'http_status=2' not in b:
+              import re
+              if not re.search(r'^http/\\S+\\s+2\\d\\d', b, re.M):
                   print(content[-2500:])
                   raise SystemExit(2)
               if 'access-control-allow-origin: '+origin.lower() not in b:
