@@ -36,15 +36,19 @@ class CustomerAccountTest extends TestCase
         $ownerToken = $owner->createToken('owner')->plainTextToken;
         $otherToken = $other->createToken('other')->plainTextToken;
 
-        foreach (['one.pdf', 'two.pdf', 'three.pdf'] as $name) {
+        foreach (['one.pdf', 'two.pdf', 'three.pdf'] as $index => $name) {
+            $types = ['national_id_front', 'national_id_back', 'birth_certificate'];
             $this->withToken($ownerToken)
                 ->postJson('/api/v1/me/documents', [
                     'document' => UploadedFile::fake()->create($name, 20, 'application/pdf'),
-                ])->assertCreated();
+                    'document_type' => $types[$index],
+                ])->assertCreated()
+                ->assertJsonPath('data.document_type', $types[$index]);
         }
 
         $this->withToken($ownerToken)->getJson('/api/v1/me/documents')
-            ->assertOk()->assertJsonCount(3, 'data');
+            ->assertOk()->assertJsonCount(3, 'data')
+            ->assertJsonPath('data.0.document_type', 'birth_certificate');
 
         $this->actingAs($other, 'sanctum')->getJson('/api/v1/me/documents')
             ->assertOk()
