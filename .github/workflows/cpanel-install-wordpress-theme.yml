@@ -194,13 +194,18 @@ jobs:
           [[ "$RESULT" == active=kargozar-platform\;pages=account,customer-info,services,business-companion,knowledge-media\;* ]] || { echo "::error::Theme/page provisioning was not confirmed."; echo "$RESULT"; exit 1; }
           echo "Theme activation and page writes confirmed; rewrite diagnostics: $RESULT"
 
-          echo "Checking public homepage response..."
+          echo "Checking public homepage and services page responses..."
           PAGE="$TMP/home.html"
           HTTP="$(curl --silent --show-error --location --connect-timeout 15 --max-time 60 \
             --output "$PAGE" --write-out "%{http_code}" "https://${DOMAIN}/")"
           [[ "$HTTP" == "200" ]] || { echo "::error::Homepage returned HTTP $HTTP"; exit 1; }
-          grep -q "kg-site-header" "$PAGE" || { echo "::error::Expected Kargozar theme homepage content was not found."; exit 1; }
-          echo "Public homepage returns HTTP 200 and Kargozar theme content."
+          SERVICE_PAGE="$TMP/services.html"
+          SERVICE_HTTP="$(curl --silent --show-error --location --connect-timeout 15 --max-time 60 \
+            --output "$SERVICE_PAGE" --write-out "%{http_code}" "https://${DOMAIN}/?pagename=services")"
+          [[ "$SERVICE_HTTP" == "200" ]] || { echo "::error::Services page returned HTTP $SERVICE_HTTP"; exit 1; }
+          grep -q "kg-services-page-heading" "$SERVICE_PAGE" || { echo "::error::Expected Kargozar services page content was not found."; exit 1; }
+          grep -q "مجوزهای کسب‌وکار" "$SERVICE_PAGE" || { echo "::error::Expected business-permit service card was not found."; exit 1; }
+          echo "Public homepage and Kargozar services page return HTTP 200; services content verified."
 
           echo "Checking the primary page URLs..."
           for SLUG in account customer-info services business-companion knowledge-media login; do
