@@ -3,7 +3,7 @@ $kg_services_url = home_url('/?page_id=6');
 $kg_is_reference_page = is_front_page() || is_page(array('account', 'services', 'business-companion', 'knowledge-media'));
 $kg_footer_class = $kg_is_reference_page ? 'kg-site-footer kg-site-footer-light' : 'kg-site-footer';
 ?>
-<?php if (!is_page(array('business-permits','trade-license','home-business-license','commercial-card','establishment-license'))) : ?>
+<?php if (!is_page(array('business-permits','trade-license','home-business-license','commercial-card','establishment-license','business-permits','brand-ip','company-registration','documents-certifications','banking-services','legal-contractual','internet-commercial','property-contracts','business-development','other-specialized-services'))) : ?>
 <footer class="<?php echo esc_attr($kg_footer_class); ?>">
   <div class="kg-footer-inner">
     <div class="kg-footer-grid">
@@ -73,12 +73,14 @@ $kg_footer_class = $kg_is_reference_page ? 'kg-site-footer kg-site-footer-light'
 <?php endif; ?>
 
 <!-- Primary destinations are pinned to the verified WordPress page IDs 5–8. -->
+<?php if (!is_page(array('business-permits','brand-ip','company-registration','documents-certifications','banking-services','legal-contractual','internet-commercial','property-contracts','business-development','other-specialized-services'))) : ?>
 <nav class="kg-bottom-nav" aria-label="صفحات اصلی سایت">
   <a href="<?php echo esc_url(home_url('/?page_id=5')); ?>" <?php echo (is_page(5) || (isset($_GET['page_id']) && (int) $_GET['page_id'] === 5)) ? 'aria-current="page"' : ''; ?>>حساب کاربری</a>
   <a href="<?php echo esc_url(home_url('/?page_id=6')); ?>" <?php echo (is_page(6) || (isset($_GET['page_id']) && (int) $_GET['page_id'] === 6)) ? 'aria-current="page"' : ''; ?>>خدمات</a>
   <a href="<?php echo esc_url(home_url('/?page_id=7')); ?>" <?php echo (is_page(7) || (isset($_GET['page_id']) && (int) $_GET['page_id'] === 7)) ? 'aria-current="page"' : ''; ?>>همراه کسب‌وکار</a>
   <a href="<?php echo esc_url(home_url('/?page_id=8')); ?>" <?php echo (is_page(8) || (isset($_GET['page_id']) && (int) $_GET['page_id'] === 8)) ? 'aria-current="page"' : ''; ?>>دانش و رسانه</a>
 </nav>
+<?php endif; ?>
 <?php wp_footer(); ?>
 </body>
 </html>
