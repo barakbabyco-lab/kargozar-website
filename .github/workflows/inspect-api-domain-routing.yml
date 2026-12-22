@@ -1,0 +1,47 @@
+name: Inspect API domain hosting assignment
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/inspect-api-domain-routing.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Read cPanel domain assignment without changing DNS
+        shell: bash
+        env:
+          CPANEL_HOST: wphost2.unitedhost.org
+          CPANEL_USERNAME: onnusrbl
+          CPANEL_API_TOKEN: ${{ secrets.CPANEL_API_TOKEN1 }}
+        run: |
+          set -euo pipefail
+          base="https://${CPANEL_HOST}:2083/execute"
+          auth="Authorization: cpanel ${CPANEL_USERNAME}:${CPANEL_API_TOKEN}"
+          for domain in api.barakmod.ir barakmod.ir wphost2.unitedhost.org; do
+            echo "=== DOMAIN $domain ==="
+            curl --fail --silent --show-error --connect-timeout 20 --max-time 60 --get \
+              --header "$auth" "$base/DomainInfo/single_domain_data" \
+              --data-urlencode "domain=$domain" > "$RUNNER_TEMP/domain.json"
+            python3 - "$RUNNER_TEMP/domain.json" <<'PY'
+          import json,sys
+          obj=json.load(open(sys.argv[1]))
+          print("status:",obj.get("status"),"errors:",obj.get("errors"))
+          data=obj.get("data") or {}
+          if isinstance(data,dict):
+              for k in ["domain","servername","documentroot","ip","is_https_redirecting","is_temporary_domain","type","user","status"]:
+                  if k in data: print(k,":",data[k])
+              ud=data.get("userdata") or {}
+              if isinstance(ud,dict):
+                  for k in ["servername","documentroot","ip","ssl","homedir","user"]:
+                      if k in ud: print("userdata."+k,":",ud[k])
+          else:
+              print(str(data)[:1500])
+          PY
+          done
