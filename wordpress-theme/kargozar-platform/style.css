@@ -1092,3 +1092,23 @@ body:has(.kg-reference-page-customer-info) .kg-site-footer,body:has(.kg-referenc
     white-space:normal!important;
   }
 }
+
+
+/* Final precise placement: tagline flush to the header's left inset, never centered. */
+.kg-reference-page .site-head > .header-brand-tagline{
+  left:18px!important;
+  right:auto!important;
+  top:50%!important;
+  transform:translateY(-50%)!important;
+  margin:0!important;
+  text-align:left!important;
+  direction:rtl!important;
+}
+@media(max-width:600px){
+  .kg-reference-page .site-head > .header-brand-tagline{
+    left:10px!important;
+    right:auto!important;
+    transform:translateY(-50%)!important;
+    text-align:left!important;
+  }
+}
