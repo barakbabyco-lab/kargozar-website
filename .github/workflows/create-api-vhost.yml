@@ -1,0 +1,67 @@
+name: Create API virtual host for deployed Laravel app
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/create-api-vhost.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  create:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Attach api.barakmod.ir to the existing Laravel public directory
+        shell: bash
+        env:
+          CPANEL_HOST: wphost2.unitedhost.org
+          CPANEL_USERNAME: onnusrbl
+          CPANEL_API_TOKEN: ${{ secrets.CPANEL_API_TOKEN1 }}
+        run: |
+          set -euo pipefail
+          base="https://${CPANEL_HOST}:2083"
+          auth="Authorization: cpanel ${CPANEL_USERNAME}:${CPANEL_API_TOKEN}"
+          curl --fail --silent --show-error --connect-timeout 20 --max-time 60 --get \
+            --header "$auth" "${base}/json-api/cpanel" \
+            --data-urlencode "cpanel_jsonapi_apiversion=2" \
+            --data-urlencode "cpanel_jsonapi_module=SubDomain" \
+            --data-urlencode "cpanel_jsonapi_func=addsubdomain" \
+            --data-urlencode "domain=api" \
+            --data-urlencode "rootdomain=barakmod.ir" \
+            --data-urlencode "dir=/apps/kargozar-api-new/public" \
+            --data-urlencode "disallowdot=1" > "$RUNNER_TEMP/create.json"
+          python3 - "$RUNNER_TEMP/create.json" <<'PY'
+          import json,sys
+          obj=json.load(open(sys.argv[1])).get("cpanelresult",{})
+          print("Create API virtual host result:")
+          print("event:",obj.get("event"))
+          for item in obj.get("data",[]):
+              if isinstance(item,dict):
+                  print("status:",item.get("result",item.get("status")))
+                  if item.get("reason"): print("reason:",item["reason"])
+          if obj.get("event",{}).get("result") != 1:
+              raise SystemExit("cPanel did not confirm virtual-host creation.")
+          data=obj.get("data",[])
+          if data and isinstance(data[0],dict) and data[0].get("result") == 0:
+              raise SystemExit("cPanel rejected API virtual-host creation.")
+          PY
+          curl --fail --silent --show-error --connect-timeout 20 --max-time 60 --get \
+            --header "$auth" "${base}/execute/DomainInfo/single_domain_data" \
+            --data-urlencode "domain=api.barakmod.ir" > "$RUNNER_TEMP/verify.json"
+          python3 - "$RUNNER_TEMP/verify.json" <<'PY'
+          import json,sys
+          obj=json.load(open(sys.argv[1]))
+          if obj.get("status") != 1: raise SystemExit("API virtual host is not present after creation.")
+          d=obj.get("data") or {}
+          print("Verified domain:",d.get("domain"))
+          print("Document root:",d.get("documentroot"))
+          print("Server IP:",d.get("ip"))
+          print("Status:",d.get("status"))
+          if d.get("documentroot") != "/home/onnusrbl/apps/kargozar-api-new/public":
+              raise SystemExit("API virtual host document root does not match the deployed public wrapper.")
+          if d.get("ip") != "89.32.248.121":
+              raise SystemExit("API virtual host is not assigned to the expected cPanel server IP.")
+          PY
