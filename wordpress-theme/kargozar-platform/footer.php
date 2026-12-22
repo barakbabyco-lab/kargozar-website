@@ -14,8 +14,16 @@ $kg_footer_class = $kg_is_reference_page ? 'kg-site-footer kg-site-footer-light'
           <img src="https://upload.wikimedia.org/wikipedia/commons/1/18/%D8%AF%D8%B1%DA%AF%D8%A7%D9%87_%D9%85%D9%84%DB%8C_%D9%85%D8%AC%D9%88%D8%B2%D9%87%D8%A7%DB%8C_%DA%A9%D8%B4%D9%88%D8%B1.jpg" alt="درگاه ملی مجوزهای کشور">
         </a>
       </div>
-      <div class="kg-trust-badge kg-trust-placeholder" aria-label="جایگاه نماد خدمات پرداخت"></div>
-      <div class="kg-trust-badge kg-trust-placeholder" aria-label="جایگاه نمادهای رسمی و اداری"></div>
+      <div class="kg-trust-badge kg-trust-ssaa-company">
+        <a href="https://my.ssaa.ir/portal/company" target="_blank" rel="noopener noreferrer" aria-label="سامانه ثبت شرکت‌ها و مؤسسات غیرتجاری">
+          <img src="https://www.heyvalaw.com/upload/articles/big/428657081%D8%B3%D8%A7%D8%B2%D9%85%D8%A7%D9%86%20%D8%A7%D8%B3%D9%86%D8%A7%D8%AF%20%D9%88%20%D8%A7%D9%85%D9%84%D8%A7%DA%A9%20%DA%A9%D8%B4%D9%88%D8%B12.jpg" alt="نشان سازمان ثبت اسناد و املاک کشور">
+        </a>
+      </div>
+      <div class="kg-trust-badge kg-trust-ssaa-ip">
+        <a href="https://my.ssaa.ir/portal/ipc" target="_blank" rel="noopener noreferrer" aria-label="سامانه مالکیت معنوی">
+          <img src="https://www.heyvalaw.com/upload/articles/big/428657081%D8%B3%D8%A7%D8%B2%D9%85%D8%A7%D9%86%20%D8%A7%D8%B3%D9%86%D8%A7%D8%AF%20%D9%88%20%D8%A7%D9%85%D9%84%D8%A7%DA%A9%20%DA%A9%D8%B4%D9%88%D8%B12.jpg" alt="نشان سازمان ثبت اسناد و املاک کشور">
+        </a>
+      </div>
     </div>
   </section>
 <?php endif; ?>
