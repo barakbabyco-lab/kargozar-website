@@ -668,3 +668,40 @@ body{font-family:Vazirmatn,Tahoma,sans-serif;background:#f7f7fa;color:#252333;pa
 @media(max-width:360px){.kg-documents-grid{grid-template-columns:1fr}}
 body:has(.kg-reference-page-documents) .kg-site-footer,body:has(.kg-reference-page-documents) .kg-bottom-nav{display:none!important}
 .kg-reference-page-documents{width:100%!important}
+
+
+/* Compact document cards and icon-only upload controls */
+.kg-documents-page{padding:12px 0 22px!important}
+.kg-documents-heading{margin:0 0 10px!important}
+.kg-documents-heading h1{display:none!important}
+.kg-customer-identity{display:flex;align-items:center;justify-content:flex-start;margin:0 0 5px;color:#4b0082;font-size:14px;font-weight:900}
+.kg-customer-identity strong{font-size:14px;color:#4b0082}
+.kg-customer-identity span{display:none!important}
+.kg-documents-heading p{font-size:11px!important;line-height:1.7!important}
+.kg-documents-grid{gap:9px!important}
+.kg-document-card{padding:9px!important;gap:5px!important;border-radius:11px!important}
+.kg-document-card h2{font-size:12px!important;line-height:1.45!important}
+.kg-document-card h2 span{font-size:9px!important}
+.kg-document-preview{height:68px!important;min-height:68px!important;border-radius:8px!important}
+.kg-document-file-name{min-height:12px!important;font-size:9px!important;line-height:1.3!important}
+.kg-document-actions{display:flex!important;align-items:center!important;justify-content:flex-start!important;gap:8px!important;min-height:34px!important}
+.kg-document-upload{box-sizing:border-box!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;width:36px!important;height:34px!important;min-height:34px!important;flex:0 0 36px!important;padding:5px!important;margin:0!important;border-radius:8px!important;background:#4b0082!important;color:#fff!important;line-height:1!important;cursor:pointer!important}
+.kg-document-upload svg{display:block!important;width:19px!important;height:19px!important}
+.kg-document-guidance{margin:0!important;color:#81798c!important;font-size:8px!important;line-height:1.45!important;text-align:right!important}
+.kg-document-card small{display:block!important;margin:0!important;color:#81798c!important;font-size:8px!important;line-height:1.45!important;text-align:right!important}
+.kg-document-history{font-size:9px!important}
+@media(max-width:600px){
+ .kg-documents-page{padding:10px 0 18px!important}
+ .kg-documents-heading{margin-bottom:8px!important}
+ .kg-documents-heading p{font-size:10px!important;line-height:1.65!important}
+ .kg-documents-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:7px!important}
+ .kg-document-card{padding:7px!important;gap:4px!important}
+ .kg-document-card h2{font-size:10px!important;line-height:1.4!important}
+ .kg-document-card h2 span{font-size:8px!important}
+ .kg-document-preview{height:56px!important;min-height:56px!important}
+ .kg-document-file-name{font-size:8px!important;min-height:11px!important}
+ .kg-document-actions{min-height:30px!important;gap:6px!important}
+ .kg-document-upload{width:32px!important;height:30px!important;min-height:30px!important;flex-basis:32px!important;padding:4px!important}
+ .kg-document-upload svg{width:17px!important;height:17px!important}
+ .kg-document-guidance,.kg-document-card small{font-size:7px!important;line-height:1.4!important}
+}
