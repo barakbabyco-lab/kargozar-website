@@ -1203,8 +1203,9 @@ body:has(.kg-reference-page-customer-info) .kg-site-footer,body:has(.kg-referenc
 .kg-reference-page-business-permits .kg-documents-topbar{margin-bottom:4px}
 .kg-service-explorer{direction:rtl;max-width:980px;margin:0 auto;padding:10px 18px 34px}
 .kg-explorer-root-label{margin:8px 2px 13px;color:#393244;font-size:12px;font-weight:900}
-.kg-explorer-breadcrumb{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:8px 2px 13px;color:#938b9c;font-size:11px}
-.kg-explorer-breadcrumb button{border:0;background:#f0eaf4;color:#4B0082;border-radius:6px;padding:5px 8px;font:inherit;font-weight:700;cursor:pointer}
+.kg-explorer-breadcrumb{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-items:stretch;gap:6px;margin:8px 2px 13px;color:#938b9c;font-size:10px}
+.kg-explorer-breadcrumb button{position:relative;display:flex;align-items:center;justify-content:center;min-width:0;min-height:31px;border:0;background:#f0eaf4;color:#4B0082;border-radius:6px;padding:4px 5px;font:inherit;font-size:10px;line-height:1.35;font-weight:700;cursor:pointer;text-align:center;overflow-wrap:anywhere}
+.kg-explorer-breadcrumb button:not(:last-child)::after{content:'‹';position:absolute;left:-5px;top:50%;transform:translateY(-50%);color:#9a8da4;font-size:12px;font-weight:900}
 .kg-explorer-stage-title{margin:0 2px 10px;color:#393244;font-size:12px;font-weight:900}
 .kg-explorer-stage-title small{display:block;margin-top:5px;color:#81798a;font-size:10px;font-weight:500;line-height:1.8}
 .kg-explorer-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
