@@ -1375,8 +1375,15 @@ body:has(.kg-reference-service-blank) .kg-site-footer,body:has(.kg-reference-ser
   }
 }
 
-
-/* Knowledge & Media: keep the heading close to the moving notice and reserve an 8px gap for its future cards. */
+/* Knowledge, Learning & Media: four editorial poster cards in a two-column 3:4 grid. */
+.kg-reference-page-knowledge-media #page-support.kg-knowledge-media-page{
+  box-sizing:border-box;
+  width:100%;
+  max-width:980px;
+  margin:0 auto;
+  padding:0 18px 34px;
+  direction:rtl;
+}
 .kg-reference-page-knowledge-media #page-support .kg-knowledge-media-heading{
   margin:8px 2px 8px!important;
   min-height:0!important;
@@ -1384,4 +1391,83 @@ body:has(.kg-reference-service-blank) .kg-site-footer,body:has(.kg-reference-ser
 }
 .kg-reference-page-knowledge-media #page-support .kg-knowledge-media-heading h1{
   margin:0!important;
+}
+.kg-reference-page-knowledge-media .kg-knowledge-media-grid{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:14px;
+  width:100%;
+  margin:0;
+}
+.kg-reference-page-knowledge-media .kg-knowledge-media-card{
+  position:relative;
+  display:block;
+  min-width:0;
+  aspect-ratio:3 / 4;
+  overflow:hidden;
+  isolation:isolate;
+  border:1px solid rgba(75,0,130,.14);
+  border-radius:14px;
+  background:#21182c;
+  box-shadow:0 5px 18px rgba(32,18,48,.12);
+}
+.kg-reference-page-knowledge-media .kg-km-art,
+.kg-reference-page-knowledge-media .kg-km-art svg{
+  position:absolute;
+  inset:0;
+  display:block;
+  width:100%;
+  height:100%;
+}
+.kg-reference-page-knowledge-media .kg-km-art svg{object-fit:cover}
+.kg-reference-page-knowledge-media .kg-knowledge-media-card:after{
+  content:"";
+  position:absolute;
+  z-index:1;
+  inset:38% 0 0;
+  background:linear-gradient(180deg,rgba(8,9,20,0) 0%,rgba(8,9,20,.62) 43%,rgba(8,9,20,.94) 100%);
+  pointer-events:none;
+}
+.kg-reference-page-knowledge-media .kg-km-card-copy{
+  position:absolute;
+  z-index:2;
+  right:0;left:0;bottom:0;
+  display:grid;
+  gap:6px;
+  padding:13px 12px 15px;
+  color:#fff;
+  text-align:right;
+}
+.kg-reference-page-knowledge-media .kg-km-card-copy>span{
+  color:#f3d9b2;
+  font-size:9px;
+  font-weight:850;
+  letter-spacing:1.6px;
+  direction:ltr;
+  text-align:right;
+}
+.kg-reference-page-knowledge-media .kg-km-card-copy h2{
+  margin:0;
+  color:#fff;
+  font-size:clamp(12px,1.55vw,17px);
+  line-height:1.65;
+  font-weight:900;
+}
+.kg-reference-page-knowledge-media .kg-km-card-copy p{
+  margin:0;
+  color:rgba(255,255,255,.86);
+  font-size:clamp(9px,1.05vw,11px);
+  line-height:1.7;
+  font-weight:500;
+}
+.kg-reference-page-knowledge-media .kg-km-academy{border-color:rgba(12,132,129,.35)}
+.kg-reference-page-knowledge-media .kg-km-experience{border-color:rgba(39,124,117,.4)}
+@media(max-width:600px){
+  .kg-reference-page-knowledge-media #page-support.kg-knowledge-media-page{padding:0 12px 26px}
+  .kg-reference-page-knowledge-media .kg-knowledge-media-grid{gap:9px}
+  .kg-reference-page-knowledge-media .kg-knowledge-media-card{border-radius:11px}
+  .kg-reference-page-knowledge-media .kg-km-card-copy{gap:4px;padding:9px 8px 11px}
+  .kg-reference-page-knowledge-media .kg-km-card-copy>span{font-size:7px;letter-spacing:1px}
+  .kg-reference-page-knowledge-media .kg-km-card-copy h2{font-size:clamp(10px,3vw,13px);line-height:1.55}
+  .kg-reference-page-knowledge-media .kg-km-card-copy p{font-size:9px;line-height:1.55}
 }
