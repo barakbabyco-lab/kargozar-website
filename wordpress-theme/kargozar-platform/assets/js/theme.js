@@ -429,7 +429,8 @@
     }
     status.textContent = 'در حال جست‌وجو…';
     try {
-      const response = await fetch('/wp-json/kg/v1/permits?q=' + encodeURIComponent(query), {headers:{Accept:'application/json'},signal:controller.signal});
+      const endpoint = window.location.origin + '/?rest_route=%2Fkg%2Fv1%2Fpermits&q=' + encodeURIComponent(query);
+      const response = await fetch(endpoint, {headers:{Accept:'application/json'},signal:controller.signal});
       if (!response.ok) throw new Error('search_failed');
       const data = await response.json();
       render(data.groups || {});
