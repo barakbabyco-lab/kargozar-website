@@ -191,7 +191,7 @@ jobs:
           PY
           RESULT="$(curl --fail --silent --show-error --location --connect-timeout 15 --max-time 90 \
             "https://${DOMAIN}/${ACTFILE}?k=${TOKEN}")"
-          [[ "$RESULT" == active=kargozar-platform\;pages=account,services,business-companion,knowledge-media\;* ]] || { echo "::error::Theme/page provisioning was not confirmed."; echo "$RESULT"; exit 1; }
+          [[ "$RESULT" == active=kargozar-platform\;pages=account,customer-info,services,business-companion,knowledge-media\;* ]] || { echo "::error::Theme/page provisioning was not confirmed."; echo "$RESULT"; exit 1; }
           echo "Theme activation and page writes confirmed; rewrite diagnostics: $RESULT"
 
           echo "Checking public homepage response..."
