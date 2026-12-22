@@ -42,6 +42,11 @@ jobs:
             echo "A api:"; dig +short A api.barakmod.ir
             echo "A root:"; dig +short A barakmod.ir
             echo "A api via Cloudflare:"; dig +short A api.barakmod.ir @1.1.1.1
+            echo "A api via ns929:"; dig +short A api.barakmod.ir @ns929.mihanwebhost.com
+            echo "A api via ns930:"; dig +short A api.barakmod.ir @ns930.mihanwebhost.com
+            echo "A root via ns929:"; dig +short A barakmod.ir @ns929.mihanwebhost.com
+            echo "A root via ns930:"; dig +short A barakmod.ir @ns930.mihanwebhost.com
+            echo "NS IPs:"; dig +short A ns929.mihanwebhost.com; dig +short A ns930.mihanwebhost.com
           fi
           curl --fail --silent --show-error --get --header "$auth" "${uapi}/Fileman/get_file_content" \
             --data-urlencode "dir=/home/${CPANEL_USERNAME}/apps/kargozar-api-new/public" --data-urlencode "file=index.php" --data-urlencode "to_charset=utf-8" > "$RUNNER_TEMP/wrapper.json"
