@@ -586,3 +586,16 @@ body{font-family:Vazirmatn,Tahoma,sans-serif;background:#f7f7fa;color:#252333;pa
     margin-top:5px!important;
   }
 }
+
+
+/* Account page cards: exactly half of the previously approved 174px height */
+.kg-reference-page #page-account .account-menu-card{
+  height:87px!important;
+  min-height:87px!important;
+}
+@media(max-width:600px){
+  .kg-reference-page #page-account .account-menu-card{
+    height:87px!important;
+    min-height:87px!important;
+  }
+}
