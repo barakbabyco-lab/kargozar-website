@@ -1,0 +1,229 @@
+name: Repair KarGozar API CORS for customer OTP
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/repair-api-cors-otp.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kargozar-api-cors-otp-repair
+  cancel-in-progress: false
+
+jobs:
+  repair:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Safely update API CORS origins, clear Laravel config cache, and verify browser preflight
+        shell: bash
+        env:
+          CPANEL_HOST: wphost2.unitedhost.org
+          CPANEL_USERNAME: onnusrbl
+          CPANEL_API_TOKEN: ${{ secrets.CPANEL_API_TOKEN1 }}
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          [[ -n "${CPANEL_API_TOKEN}" ]] || { echo "::error::Missing cPanel API token"; exit 1; }
+          base="https://${CPANEL_HOST}:2083"
+          uapi="${base}/execute"
+          api2="${base}/json-api/cpanel"
+          app="/home/${CPANEL_USERNAME}/apps/kargozar-api-new/public/app"
+          work="$(mktemp -d)"
+          cron_line=""
+          cron_key=""
+          trap 'if [[ -n "${cron_line}" ]]; then api2_call remove_line --data-urlencode "line=${cron_line}" >/dev/null 2>&1 || true; fi; rm -rf "$work"' EXIT
+
+          uapi_call() {
+            local module="$1" function="$2"
+            shift 2
+            curl --fail --silent --show-error --connect-timeout 15 --max-time 60 \
+              --get --header "Authorization: cpanel ${CPANEL_USERNAME}:${CPANEL_API_TOKEN}" \
+              "${uapi}/${module}/${function}" "$@"
+          }
+          api2_call() {
+            local function="$1"
+            shift
+            curl --fail --silent --show-error --connect-timeout 15 --max-time 60 \
+              --get --header "Authorization: cpanel ${CPANEL_USERNAME}:${CPANEL_API_TOKEN}" \
+              --data-urlencode "cpanel_jsonapi_apiversion=2" \
+              --data-urlencode "cpanel_jsonapi_module=Cron" \
+              --data-urlencode "cpanel_jsonapi_func=${function}" \
+              "$@" "${api2}"
+          }
+
+          echo "Reading production API environment file without printing its contents."
+          uapi_call Fileman get_file_content \
+            --data-urlencode "dir=${app}" --data-urlencode "file=.env" \
+            --data-urlencode "to_charset=utf-8" > "$work/env-read.json"
+
+          python3 - "$work/env-read.json" "$work/env.original" "$work/env.updated" <<'PY'
+          import json,re,sys
+          obj=json.load(open(sys.argv[1]))
+          if obj.get("status") != 1:
+              raise SystemExit("Could not read the production API environment file; no changes made.")
+          raw=(obj.get("data") or {}).get("content","")
+          if not raw:
+              raise SystemExit("Production API environment file is empty; no changes made.")
+          open(sys.argv[2],"w",encoding="utf-8").write(raw)
+          lines=raw.splitlines()
+          found=[i for i,line in enumerate(lines) if re.match(r'^\s*CORS_ALLOWED_ORIGINS\s*=',line)]
+          if len(found)>1:
+              raise SystemExit("Multiple active CORS_ALLOWED_ORIGINS entries found; refusing ambiguous edit.")
+          origins=[]
+          if found:
+              value=lines[found[0]].split("=",1)[1].strip()
+              if len(value)>=2 and value[0]==value[-1] and value[0] in ('"',"'"):
+                  value=value[1:-1]
+              origins=[x.strip().rstrip('/') for x in value.split(',') if x.strip()]
+          for origin in ['https://staging.kargozarr.ir','https://kargozarr.ir']:
+              if origin not in origins:
+                  origins.append(origin)
+          line='CORS_ALLOWED_ORIGINS='+','.join(origins)
+          if found:
+              lines[found[0]]=line
+          else:
+              if lines and lines[-1].strip(): lines.append('')
+              lines.append(line)
+          updated='\n'.join(lines)+'\n'
+          open(sys.argv[3],"w",encoding="utf-8").write(updated)
+          print("Prepared CORS allowlist update; existing origins preserved and required KarGozar origins added.")
+          PY
+
+          echo "Creating a protected backup of the current production .env file."
+          backup=".env.pre-cors-otp-${RUN_ID}"
+          uapi_call Fileman save_file_content \
+            --data-urlencode "dir=${app}" --data-urlencode "file=${backup}" \
+            --data-urlencode "content@$work/env.original" --data-urlencode "charset=utf-8" \
+            > "$work/backup.json"
+          python3 - "$work/backup.json" <<'PY'
+          import json,sys
+          obj=json.load(open(sys.argv[1]))
+          if obj.get("status") != 1: raise SystemExit("Could not create the environment backup; refusing to continue.")
+          print("Environment backup created.")
+          PY
+
+          echo "Updating only CORS_ALLOWED_ORIGINS in the production API environment."
+          uapi_call Fileman save_file_content \
+            --data-urlencode "dir=${app}" --data-urlencode "file=.env" \
+            --data-urlencode "content@$work/env.updated" --data-urlencode "charset=utf-8" \
+            > "$work/save.json"
+          python3 - "$work/save.json" <<'PY'
+          import json,sys
+          obj=json.load(open(sys.argv[1]))
+          if obj.get("status") != 1: raise SystemExit("Could not save the updated CORS setting.")
+          print("CORS setting saved.")
+          PY
+
+          uapi_call Fileman get_file_content \
+            --data-urlencode "dir=${app}" --data-urlencode "file=.env" \
+            --data-urlencode "to_charset=utf-8" > "$work/verify-env.json"
+          python3 - "$work/verify-env.json" <<'PY'
+          import json,re,sys
+          obj=json.load(open(sys.argv[1]))
+          if obj.get("status") != 1: raise SystemExit("Could not read back the updated environment file.")
+          raw=(obj.get("data") or {}).get("content","")
+          matches=re.findall(r'^\s*CORS_ALLOWED_ORIGINS\s*=\s*(.*?)\s*$',raw,re.M)
+          if len(matches)!=1: raise SystemExit("CORS setting read-back verification failed.")
+          value=matches[0].strip().strip('"').strip("'")
+          origins=[x.strip().rstrip('/') for x in value.split(',') if x.strip()]
+          required=['https://staging.kargozarr.ir','https://kargozarr.ir']
+          missing=[x for x in required if x not in origins]
+          if missing: raise SystemExit("Required CORS origins missing after save.")
+          print("Read-back verification passed for staging and production origins.")
+          PY
+
+          echo "Scheduling Laravel config cache clear through a self-removing cPanel cron entry."
+          command="cd ${app} && /opt/cpanel/ea-php83/root/usr/bin/php artisan config:clear > ${app}/storage/logs/api-cors-config-clear-${RUN_ID}.log 2>&1; rc=\$?; echo EXIT:\$rc >> ${app}/storage/logs/api-cors-config-clear-${RUN_ID}.log"
+          api2_call add_line \
+            --data-urlencode "command=${command}" \
+            --data-urlencode "minute=*" --data-urlencode "hour=*" \
+            --data-urlencode "day=*" --data-urlencode "month=*" --data-urlencode "weekday=*" \
+            > "$work/cron-add.json"
+          cron_key="$(python3 - "$work/cron-add.json" <<'PY'
+          import json,sys
+          obj=json.load(open(sys.argv[1])).get("cpanelresult",{})
+          data=obj.get("data",[])
+          if obj.get("event",{}).get("result") != 1 or not data or data[0].get("status") != 1:
+              raise SystemExit("Could not schedule Laravel config cache clear.")
+          print(data[0].get("linekey",""))
+          PY
+          )"
+          [[ -n "$cron_key" ]]
+
+          api2_call listcron > "$work/cron-list.json"
+          cron_line="$(python3 - "$work/cron-list.json" "$RUN_ID" <<'PY'
+          import json,sys
+          obj=json.load(open(sys.argv[1])).get("cpanelresult",{})
+          matches=[x for x in obj.get("data",[]) if "api-cors-config-clear-"+sys.argv[2]+".log" in str(x.get("command",""))]
+          if len(matches)!=1 or not matches[0].get("count"):
+              raise SystemExit("Could not uniquely identify the one-shot config-clear cron entry.")
+          print(matches[0]["count"])
+          PY
+          )"
+          command="${command}; /usr/local/cpanel/bin/cpapi2 --user=${CPANEL_USERNAME} Cron remove_line line=${cron_line} >/dev/null 2>&1 || true"
+          api2_call edit_line \
+            --data-urlencode "linekey=${cron_key}" --data-urlencode "command=${command}" \
+            --data-urlencode "minute=*" --data-urlencode "hour=*" \
+            --data-urlencode "day=*" --data-urlencode "month=*" --data-urlencode "weekday=*" \
+            > "$work/cron-edit.json"
+          python3 - "$work/cron-edit.json" <<'PY'
+          import json,sys
+          obj=json.load(open(sys.argv[1])).get("cpanelresult",{})
+          if obj.get("event",{}).get("result") != 1 or not obj.get("data") or obj["data"][0].get("status") != 1:
+              raise SystemExit("Could not make the config-clear cron entry self-removing.")
+          PY
+
+          log="api-cors-config-clear-${RUN_ID}.log"
+          completed=0
+          for attempt in $(seq 1 36); do
+            sleep 5
+            uapi_call Fileman get_file_content \
+              --data-urlencode "dir=${app}/storage/logs" --data-urlencode "file=${log}" \
+              --data-urlencode "to_charset=utf-8" > "$work/cron-log.json" || continue
+            if python3 - "$work/cron-log.json" <<'PY'
+          import json,sys
+          obj=json.load(open(sys.argv[1]))
+          content=(obj.get("data") or {}).get("content","")
+          if "EXIT:0" in content:
+              print("Laravel configuration cache cleared successfully.")
+              raise SystemExit(0)
+          if "EXIT:" in content and "EXIT:0" not in content:
+              print(content[-1000:])
+              raise SystemExit(2)
+          raise SystemExit(1)
+          PY
+            then completed=1; break
+            else
+              status=$?
+              if [[ "$status" == "2" ]]; then echo "::error::Laravel config:clear failed."; exit 1; fi
+            fi
+          done
+          [[ "$completed" == "1" ]] || { echo "::error::Timed out waiting for Laravel config:clear."; exit 1; }
+
+          echo "Checking real HTTP CORS preflight responses without submitting OTP or sending SMS."
+          for origin in https://staging.kargozarr.ir https://kargozarr.ir; do
+            curl --fail --silent --show-error --connect-timeout 15 --max-time 30 \
+              -D "$work/headers.txt" -o /dev/null -X OPTIONS \
+              "https://api.barakmod.ir/api/v1/auth/otp/request" \
+              -H "Origin: ${origin}" \
+              -H "Access-Control-Request-Method: POST" \
+              -H "Access-Control-Request-Headers: content-type"
+            python3 - "$work/headers.txt" "$origin" <<'PY'
+          import sys
+          headers=open(sys.argv[1],encoding="utf-8",errors="replace").read().lower()
+          origin=sys.argv[2].lower()
+          if "access-control-allow-origin: "+origin not in headers:
+              raise SystemExit("CORS preflight did not allow the requested origin.")
+          if "access-control-allow-methods:" not in headers or "post" not in headers.split("access-control-allow-methods:",1)[1].split("\\r\\n",1)[0]:
+              raise SystemExit("CORS preflight did not allow POST.")
+          if "access-control-allow-headers:" not in headers or "content-type" not in headers.split("access-control-allow-headers:",1)[1].split("\\r\\n",1)[0]:
+              raise SystemExit("CORS preflight did not allow Content-Type.")
+          print("Verified CORS preflight for "+sys.argv[2])
+          PY
+          done
+
+          echo "SUCCESS: CORS allowlist updated, original .env backed up, Laravel config cache cleared, and both browser origins passed preflight. No OTP request or SMS was sent."
