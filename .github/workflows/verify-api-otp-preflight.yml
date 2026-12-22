@@ -1,0 +1,59 @@
+name: Verify OTP API CORS and validation without SMS
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/verify-api-otp-preflight.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Verify CORS preflight and safe validation response
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "=== STAGING CORS PREFLIGHT ==="
+          curl -4 -sS --connect-timeout 8 --max-time 25 -D "$RUNNER_TEMP/options.headers" \
+            -o "$RUNNER_TEMP/options.body" -X OPTIONS \
+            https://api.barakmod.ir/api/v1/auth/otp/request \
+            -H 'Origin: https://staging.kargozarr.ir' \
+            -H 'Access-Control-Request-Method: POST' \
+            -H 'Access-Control-Request-Headers: content-type'
+          cat "$RUNNER_TEMP/options.headers"
+          python3 - "$RUNNER_TEMP/options.headers" <<'PY'
+          import sys
+          h=open(sys.argv[1]).read().lower()
+          if 'access-control-allow-origin: https://staging.kargozarr.ir' not in h:
+              raise SystemExit("Staging CORS allow-origin header missing.")
+          if 'access-control-allow-methods:' not in h or 'post' not in h.split('access-control-allow-methods:',1)[1].splitlines()[0]:
+              raise SystemExit("POST is not allowed by CORS.")
+          if 'access-control-allow-headers:' not in h or 'content-type' not in h.split('access-control-allow-headers:',1)[1].splitlines()[0]:
+              raise SystemExit("Content-Type is not allowed by CORS.")
+          print("PASS: staging CORS preflight allows POST and Content-Type.")
+          PY
+          echo "=== SAFE OTP VALIDATION (EMPTY BODY; NO SMS POSSIBLE) ==="
+          curl -4 -sS --connect-timeout 8 --max-time 25 -D "$RUNNER_TEMP/post.headers" \
+            -o "$RUNNER_TEMP/post.body" -X POST \
+            https://api.barakmod.ir/api/v1/auth/otp/request \
+            -H 'Origin: https://staging.kargozarr.ir' \
+            -H 'Accept: application/json' -H 'Content-Type: application/json' \
+            --data '{}'
+          sed -n '1,20p' "$RUNNER_TEMP/post.headers"
+          cat "$RUNNER_TEMP/post.body"
+          echo
+          python3 - "$RUNNER_TEMP/post.headers" "$RUNNER_TEMP/post.body" <<'PY'
+          import sys,json
+          h=open(sys.argv[1]).read().lower()
+          body=json.load(open(sys.argv[2]))
+          if 'access-control-allow-origin: https://staging.kargozarr.ir' not in h:
+              raise SystemExit("POST response is missing staging CORS header.")
+          if 'error' not in body or body.get('error',{}).get('code') != 'VALIDATION_ERROR':
+              raise SystemExit("Expected validation response for empty mobile; no OTP should be sent.")
+          print("PASS: API POST route responds with validation error and no SMS is sent.")
+          PY
