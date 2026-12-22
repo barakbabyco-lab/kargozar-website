@@ -16,7 +16,7 @@ $kg_sections = array(
    <div class="icon-row"><a class="icon-main" href="/?pagename=banking-services"><span class="simple-ico" aria-hidden="true">▥</span><span class="copy"><strong>خدمات بانکی</strong><small>افتتاح حساب، تسهیلات و تجهیزات پرداخت</small></span></a><a class="icon-expand" href="/?pagename=banking-services" aria-label="ورود به خدمات بانکی">‹</a></div>
    <div class="icon-row"><a class="icon-main" href="/?pagename=legal-contractual"><span class="simple-ico" aria-hidden="true">§</span><span class="copy"><strong>خدمات حقوقی و قراردادی</strong><small>تنظیم قراردادها و امور حقوقی کسب‌وکار</small></span></a><a class="icon-expand" href="/?pagename=legal-contractual" aria-label="ورود به خدمات حقوقی و قراردادی">‹</a></div>
    <div class="icon-row"><a class="icon-main" href="/?pagename=internet-commercial"><span class="simple-ico" aria-hidden="true">⌘</span><span class="copy"><strong>خدمات اینترنتی و تجاری</strong><small>وب‌سایت، دامنه، پیامک و تجارت الکترونیک</small></span></a><a class="icon-expand" href="/?pagename=internet-commercial" aria-label="ورود به خدمات اینترنتی و تجاری">‹</a></div>
-   <div class="icon-row"><a class="icon-main" href="/?pagename=property-contracts"><span class="simple-ico" aria-hidden="true">⌂</span><span class="copy"><strong>خدمات ملکی و قراردادها</strong><small>اجاره‌نامه، مبایعه‌نامه و قراردادهای ملکی</small></span></a><a class="icon-expand" href="/?pagename=property-contracts" aria-label="ورود به خدمات ملکی و قراردادها">‹</a></div>
+   <div class="icon-row"><a class="icon-main" href="/?pagename=property-contracts"><span class="simple-ico" aria-hidden="true">⌂</span><span class="copy"><strong>خدمات ملکی</strong><small>تنظیم قراردادهای خرید و فروش و اجاره، کد رهگیری و خدمات املاک تجاری</small></span></a><a class="icon-expand" href="/?pagename=property-contracts" aria-label="ورود به خدمات ملکی و قراردادها">‹</a></div>
    <div class="icon-row"><a class="icon-main" href="/?pagename=business-development"><span class="simple-ico" aria-hidden="true">↗</span><span class="copy"><strong>توسعه کسب‌وکار</strong><small>راهکارهای مدیریتی و ابزارهای رشد کسب‌وکار</small></span></a><a class="icon-expand" href="/?pagename=business-development" aria-label="ورود به توسعه کسب‌وکار">‹</a></div>
    <div class="icon-row"><a class="icon-main" href="/?pagename=other-specialized-services"><span class="simple-ico" aria-hidden="true">✧</span><span class="copy"><strong>سایر خدمات تخصصی</strong><small>مشاوره، طرح توجیهی و خدمات تخصصی</small></span></a><a class="icon-expand" href="/?pagename=other-specialized-services" aria-label="ورود به سایر خدمات تخصصی">‹</a></div>
   </div>
@@ -306,7 +306,7 @@ $kg_service_blank_pages = array(
   'banking-services' => 'خدمات بانکی',
   'legal-contractual' => 'مدیریت قراردادها',
   'internet-commercial' => 'خدمات اینترنتی و تجاری',
-  'property-contracts' => 'خدمات ملکی و قراردادها',
+  'property-contracts' => 'خدمات ملکی',
   'business-development' => 'توسعه کسب‌وکار',
   'other-specialized-services' => 'سایر خدمات تخصصی',
 );
@@ -476,6 +476,17 @@ $kg_internet_nested = ($kg_internet_category === 'graphic' && $kg_internet_selec
   <button type="button" class="kg-service-catalog-card" aria-pressed="false"><strong>ثبت کد پستی در سامانه سهیم</strong></button>
   <button type="button" class="kg-service-catalog-card" aria-pressed="false"><strong>ثبت کد پستی در سامانه املاک و اسکان</strong></button>
   <button type="button" class="kg-service-catalog-card" aria-pressed="false"><strong>صدور کد رهگیری اجاره‌نامه</strong></button>
+ </div>
+</section>
+<?php elseif ($kg_slug === 'property-contracts') : ?>
+<section class="kg-reference-service-blank kg-service-catalog-page kg-property-service-page" aria-labelledby="kg-service-page-title" data-kg-catalog="property-contracts">
+ <h1 id="kg-service-page-title">خدمات ملکی</h1>
+ <div class="kg-service-catalog-grid" aria-label="خدمات ملکی">
+  <button type="button" class="kg-service-catalog-card" aria-pressed="false"><strong>تنظیم و ثبت قرارداد خرید و فروش املاک</strong></button>
+  <button type="button" class="kg-service-catalog-card" aria-pressed="false"><strong>تنظیم و ثبت قرارداد اجاره املاک</strong></button>
+  <button type="button" class="kg-service-catalog-card" aria-pressed="false"><strong>صدور کد رهگیری اجاره‌نامه</strong></button>
+  <button type="button" class="kg-service-catalog-card" aria-pressed="false"><strong>معرفی و تأمین املاک تجاری و اداری برای کسب‌وکارها</strong></button>
+  <button type="button" class="kg-service-catalog-card" aria-pressed="false"><strong>اجاره دفاتر کاری ساعتی</strong><small>فضای کاری و دفتر مجهز برای استفاده کوتاه‌مدت و ساعتی</small></button>
  </div>
 </section>
 <?php elseif ($kg_slug === 'legal-contractual') : ?>
