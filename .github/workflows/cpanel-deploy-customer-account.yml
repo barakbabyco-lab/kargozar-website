@@ -5,6 +5,11 @@ on:
     branches: [main]
     paths:
       - '.github/workflows/cpanel-deploy-customer-account.yml'
+      - 'backend/app/Http/Middleware/EnsureCustomerUsername.php'
+      - 'backend/app/Models/Customer.php'
+      - 'backend/app/Http/Controllers/Api/V1/Auth/OtpController.php'
+      - 'backend/bootstrap/app.php'
+      - 'backend/database/migrations/2026_12_23_000001_add_username_to_customers_table.php'
       - 'backend/app/Http/Controllers/Api/V1/CustomerAccountController.php'
       - 'backend/app/Models/CustomerDocument.php'
       - 'backend/app/Http/Controllers/Api/V1/ServiceRequestController.php'
@@ -146,6 +151,21 @@ jobs:
           }
 
           deploy_file \
+            "backend/app/Http/Middleware/EnsureCustomerUsername.php" \
+            "${app}/app/Http/Middleware" "EnsureCustomerUsername.php"
+          deploy_file \
+            "backend/app/Models/Customer.php" \
+            "${app}/app/Models" "Customer.php"
+          deploy_file \
+            "backend/app/Http/Controllers/Api/V1/Auth/OtpController.php" \
+            "${app}/app/Http/Controllers/Api/V1/Auth" "OtpController.php"
+          deploy_file \
+            "backend/bootstrap/app.php" \
+            "${app}/bootstrap" "app.php"
+          deploy_file \
+            "backend/database/migrations/2026_12_23_000001_add_username_to_customers_table.php" \
+            "${app}/database/migrations" "2026_12_23_000001_add_username_to_customers_table.php"
+          deploy_file \
             "backend/app/Http/Controllers/Api/V1/CustomerAccountController.php" \
             "${app}/app/Http/Controllers/Api/V1" "CustomerAccountController.php"
           deploy_file \
@@ -181,7 +201,7 @@ jobs:
 
           log_file="customer-account-migration-${RUN_ID}.log"
           log_path="${app}/storage/logs/${log_file}"
-          command="cd ${app} && { /opt/cpanel/ea-php83/root/usr/bin/php -r 'if (PHP_VERSION_ID < 80300) { fwrite(STDERR, \"PHP 8.3 or newer is required; found \".PHP_VERSION.PHP_EOL); exit(1); }' && /opt/cpanel/ea-php83/root/usr/bin/php artisan migrate --path=database/migrations/2026_12_05_000003_create_service_request_documents_table.php --force && /opt/cpanel/ea-php83/root/usr/bin/php artisan db:table customer_documents && /opt/cpanel/ea-php83/root/usr/bin/php artisan db:table customers && /opt/cpanel/ea-php83/root/usr/bin/php artisan db:table service_request_documents && /opt/cpanel/ea-php83/root/usr/bin/php artisan migrate:status && (/opt/cpanel/ea-php83/root/usr/bin/php artisan db:table services || echo TABLE_MISSING_SERVICES) && (/opt/cpanel/ea-php83/root/usr/bin/php artisan db:table service_requests || echo TABLE_MISSING_SERVICE_REQUESTS); } > ${log_path} 2>&1; rc=\$?; echo EXIT:\$rc >> ${log_path}"
+          command="cd ${app} && { /opt/cpanel/ea-php83/root/usr/bin/php -r 'if (PHP_VERSION_ID < 80300) { fwrite(STDERR, \"PHP 8.3 or newer is required; found \".PHP_VERSION.PHP_EOL); exit(1); }' && /opt/cpanel/ea-php83/root/usr/bin/php artisan migrate --path=database/migrations/2026_12_05_000003_create_service_request_documents_table.php --force && /opt/cpanel/ea-php83/root/usr/bin/php artisan migrate --path=database/migrations/2026_12_23_000001_add_username_to_customers_table.php --force && /opt/cpanel/ea-php83/root/usr/bin/php artisan db:table customer_documents && /opt/cpanel/ea-php83/root/usr/bin/php artisan db:table customers && /opt/cpanel/ea-php83/root/usr/bin/php artisan db:table service_request_documents && /opt/cpanel/ea-php83/root/usr/bin/php artisan migrate:status && (/opt/cpanel/ea-php83/root/usr/bin/php artisan db:table services || echo TABLE_MISSING_SERVICES) && (/opt/cpanel/ea-php83/root/usr/bin/php artisan db:table service_requests || echo TABLE_MISSING_SERVICE_REQUESTS); } > ${log_path} 2>&1; rc=\$?; echo EXIT:\$rc >> ${log_path}"
           marker="customer-account-migration-${RUN_ID}.log"
 
           echo "Scheduling a one-shot migration command through cPanel Cron."
@@ -237,7 +257,7 @@ jobs:
           import json,sys
           obj=json.load(open(sys.argv[1]))
           content=(obj.get("data") or {}).get("content","")
-          if "EXIT:0" in content and ("Migrated:" in content or "Nothing to migrate" in content) and "customer_documents" in content and "name_prompted_at" in content and "service_request_documents" in content:
+          if "EXIT:0" in content and ("Migrated:" in content or "Nothing to migrate" in content) and "customer_documents" in content and "name_prompted_at" in content and "service_request_documents" in content and "username" in content:
               print(content[-2500:])
               raise SystemExit(0)
           if "EXIT:" in content and "EXIT:0" not in content:
