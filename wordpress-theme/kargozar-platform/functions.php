@@ -21,6 +21,7 @@ function kargozar_platform_assets() {
     wp_enqueue_style('kargozar-platform-style', get_stylesheet_uri(), array(), $style_version);
     $kg_page_slug = isset($_GET['pagename']) && is_string($_GET['pagename']) ? sanitize_title(wp_unslash($_GET['pagename'])) : '';
     $kg_is_documents_page = is_page('documents') || $kg_page_slug === 'documents';
+    $kg_is_customer_info_page = is_page('customer-info') || $kg_page_slug === 'customer-info';
     $kg_script_dependencies = array();
     if ($kg_is_documents_page) {
         wp_enqueue_style('kg-cropperjs', 'https://cdn.jsdelivr.net/npm/cropperjs@1.6.2/dist/cropper.min.css', array(), '1.6.2');
@@ -30,7 +31,7 @@ function kargozar_platform_assets() {
     $kg_script_file = get_template_directory() . '/assets/js/theme.js';
     $kg_script_version = file_exists($kg_script_file) ? (string) filemtime($kg_script_file) : (string) wp_get_theme()->get('Version');
     wp_enqueue_script('kargozar-platform-script', get_template_directory_uri() . '/assets/js/theme.js', $kg_script_dependencies, $kg_script_version, true);
-    if ($kg_page_slug === 'account' || is_page('account')) {
+    if ($kg_page_slug === 'account' || is_page('account') || $kg_is_customer_info_page) {
         wp_localize_script('kargozar-platform-script', 'KG_ACCOUNT_CONFIG', array(
             'apiBase' => 'https://api.barakmod.ir/api/v1',
             'tokenKey' => 'kg_customer_access_token',
@@ -62,6 +63,7 @@ add_filter('body_class', 'kargozar_platform_body_classes');
 function kargozar_platform_ensure_primary_pages() {
     $pages = array(
         'account' => 'حساب کاربری',
+        'customer-info' => 'اطلاعات کاربری',
         'documents' => 'مدارک و مستندات',
         'services' => 'خدمات',
         'business-companion' => 'همراه کسب‌وکار',
