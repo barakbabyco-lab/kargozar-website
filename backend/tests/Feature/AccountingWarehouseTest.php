@@ -41,7 +41,7 @@ class AccountingWarehouseTest extends TestCase
 
     public function test_warehouse_codes_are_automatic_and_independent_per_business(): void
     {
-        $owner = Customer::create(['mobile' => '09121113001', 'status' => 'active']);
+        $owner = Customer::create(['mobile' => '09121113001', 'username' => 'test-' . md5((string) ('09121113001')), 'status' => 'active']);
         $first = $this->business($owner, 'انبارداری اول');
         $second = $this->business($owner, 'انبارداری دوم');
         $token = $owner->createToken('warehouse-test')->plainTextToken;
@@ -66,7 +66,7 @@ class AccountingWarehouseTest extends TestCase
 
     public function test_setting_a_new_default_clears_the_previous_default(): void
     {
-        $owner = Customer::create(['mobile' => '09121113002', 'status' => 'active']);
+        $owner = Customer::create(['mobile' => '09121113002', 'username' => 'test-' . md5((string) ('09121113002')), 'status' => 'active']);
         $business = $this->business($owner, 'انبار پیش‌فرض');
         $token = $owner->createToken('warehouse-default-test')->plainTextToken;
         $headers = ['X-Business-Id' => (string) $business->id];
@@ -92,7 +92,7 @@ class AccountingWarehouseTest extends TestCase
 
     public function test_first_warehouse_must_be_active(): void
     {
-        $owner = Customer::create(['mobile' => '09121113007', 'status' => 'active']);
+        $owner = Customer::create(['mobile' => '09121113007', 'username' => 'test-' . md5((string) ('09121113007')), 'status' => 'active']);
         $business = $this->business($owner, 'اولین انبار');
         $token = $owner->createToken('warehouse-first-active-test')->plainTextToken;
 
@@ -104,7 +104,7 @@ class AccountingWarehouseTest extends TestCase
 
     public function test_default_warehouse_cannot_be_unset_or_deactivated(): void
     {
-        $owner = Customer::create(['mobile' => '09121113006', 'status' => 'active']);
+        $owner = Customer::create(['mobile' => '09121113006', 'username' => 'test-' . md5((string) ('09121113006')), 'status' => 'active']);
         $business = $this->business($owner, 'انبار فعال');
         $token = $owner->createToken('warehouse-active-test')->plainTextToken;
         $headers = ['X-Business-Id' => (string) $business->id];
@@ -127,8 +127,8 @@ class AccountingWarehouseTest extends TestCase
 
     public function test_default_warehouse_cannot_be_deleted_and_other_business_data_is_hidden(): void
     {
-        $owner = Customer::create(['mobile' => '09121113003', 'status' => 'active']);
-        $outsider = Customer::create(['mobile' => '09121113004', 'status' => 'active']);
+        $owner = Customer::create(['mobile' => '09121113003', 'username' => 'test-' . md5((string) ('09121113003')), 'status' => 'active']);
+        $outsider = Customer::create(['mobile' => '09121113004', 'username' => 'test-' . md5((string) ('09121113004')), 'status' => 'active']);
         $business = $this->business($owner, 'انبار خصوصی');
         $token = $owner->createToken('warehouse-owner')->plainTextToken;
         $headers = ['X-Business-Id' => (string) $business->id];
@@ -149,7 +149,7 @@ class AccountingWarehouseTest extends TestCase
     {
         $this->getJson('/api/v1/accounting/warehouses')->assertUnauthorized();
 
-        $owner = Customer::create(['mobile' => '09121113005', 'status' => 'active']);
+        $owner = Customer::create(['mobile' => '09121113005', 'username' => 'test-' . md5((string) ('09121113005')), 'status' => 'active']);
         $this->withToken($owner->createToken('warehouse-context')->plainTextToken)
             ->getJson('/api/v1/accounting/warehouses')
             ->assertStatus(422)
@@ -158,7 +158,7 @@ class AccountingWarehouseTest extends TestCase
 
     public function test_warehouse_lookup_returns_all_active_warehouses_beyond_first_page(): void
     {
-        $owner = Customer::create(['mobile' => '09121113008', 'status' => 'active']);
+        $owner = Customer::create(['mobile' => '09121113008', 'username' => 'test-' . md5((string) ('09121113008')), 'status' => 'active']);
         $business = $this->business($owner, 'فهرست کامل انبارها');
         $token = $owner->createToken('warehouse-lookup-test')->plainTextToken;
         $headers = ['X-Business-Id' => (string) $business->id];
