@@ -7,7 +7,7 @@ on:
       - '.github/workflows/deploy-kargozar-marquee.yml'
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
 jobs:
   deploy:
     runs-on: ubuntu-latest
@@ -23,16 +23,33 @@ jobs:
         run: |
           set -euo pipefail
           test -f wordpress-plugins/kargozar-marquee/kargozar-marquee.php
+          VERSION="$(sed -n 's/^ \* Version: *//p' wordpress-plugins/kargozar-marquee/kargozar-marquee.php | head -n1)"
+          [[ -n "$VERSION" ]]
+          echo "PLUGIN_VERSION=$VERSION" >> "$GITHUB_ENV"
           mkdir -p "$RUNNER_TEMP/kg-plugin"
           cp -a wordpress-plugins/kargozar-marquee "$RUNNER_TEMP/kg-plugin/"
           (cd "$RUNNER_TEMP/kg-plugin" && zip -qr "$RUNNER_TEMP/kargozar-marquee.zip" kargozar-marquee)
       - name: Publish installable ZIP artifact
         uses: actions/upload-artifact@v4
         with:
-          name: kargozar-marquee-plugin-v1.0.0
+          name: kargozar-marquee-plugin-v${{ env.PLUGIN_VERSION }}
           path: ${{ runner.temp }}/kargozar-marquee.zip
           if-no-files-found: error
           retention-days: 90
+      - name: Publish versioned GitHub release for automatic updates
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ env.PLUGIN_VERSION }}
+          name: نوار متحرک کارگزار ${{ env.PLUGIN_VERSION }}
+          body: |
+            نسخه ${{ env.PLUGIN_VERSION }} افزونه نوار متحرک کارگزار
+            - بهبود رابط کاربری و هویت بصری سازمانی
+            - سرعت حرکت تطبیقی بر اساس طول واقعی محتوا
+            - اطلاعات انتشار و سازوکار به‌روزرسانی خودکار
+          files: ${{ runner.temp }}/kargozar-marquee.zip
+          fail_on_unmatched_files: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - name: Upload and install plugin
         shell: bash
         run: |
@@ -80,7 +97,7 @@ jobs:
           CODE="$(curl --silent --show-error --connect-timeout 15 --max-time 90 --output "$ACTUP" --write-out "%{http_code}" --header "Authorization: cpanel ${CPANEL_USERNAME}:${CPANEL_API_TOKEN}" -F "dir=$ROOT" -F "overwrite=1" -F "file-0=@$TMP/activate.php;filename=$ACTFILE" "$HOST/execute/Fileman/upload_files")"
           [[ "$CODE" == "200" ]] || { echo "::error::Activator upload failed HTTP $CODE"; exit 1; }
           RESULT="$(curl --fail --silent --show-error --location --connect-timeout 15 --max-time 90 "https://${DOMAIN}/$ACTFILE?k=$TOKEN")"
-          [[ "$RESULT" == "plugin_active=kargozar-marquee/kargozar-marquee.php;version=1.0.0" ]] || { echo "::error::Plugin activation not confirmed: $RESULT"; exit 1; }
+          [[ "$RESULT" == "plugin_active=kargozar-marquee/kargozar-marquee.php;version=$PLUGIN_VERSION" ]] || { echo "::error::Plugin activation not confirmed: $RESULT"; exit 1; }
           VERIFY="$TMP/plugin-files.json"
           CODE="$(curl --silent --show-error --connect-timeout 15 --max-time 60 --get --output "$VERIFY" --write-out "%{http_code}" --header "Authorization: cpanel ${CPANEL_USERNAME}:${CPANEL_API_TOKEN}" "$HOST/execute/Fileman/list_files" --data-urlencode "dir=$ROOT/wp-content/plugins/kargozar-marquee")"
           [[ "$CODE" == "200" ]] || { echo "::error::Cannot verify plugin files"; exit 1; }
