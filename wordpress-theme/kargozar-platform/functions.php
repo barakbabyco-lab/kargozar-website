@@ -66,7 +66,6 @@ function kargozar_platform_ensure_primary_pages() {
         'customer-info' => 'اطلاعات کاربری',
         'documents' => 'مدارک و مستندات',
         'services' => 'خدمات',
-        'commercial-card' => 'کارت بازرگانی',
         'brand-ip' => 'ثبت برند و مالکیت فکری',
         'company-registration' => 'ثبت شرکت',
         'business-companion' => 'همراه کسب‌وکار',
