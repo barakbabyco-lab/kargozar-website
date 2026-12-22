@@ -884,3 +884,47 @@ body:has(.kg-reference-page-customer-info) .kg-site-footer,body:has(.kg-referenc
   .kg-reference-page .kg-documents-topbar h1{font-size:15px!important}
   .kg-reference-page .kg-documents-topbar .kg-documents-back{font-size:11px!important}
 }
+
+
+/* Final three-part shared header hierarchy: logo left, tagline centered, site title right. */
+.kg-reference-page .site-head{
+ direction:rtl!important;
+ display:grid!important;
+ grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr)!important;
+ align-items:center!important;
+ justify-items:stretch!important;
+ height:44px!important;min-height:44px!important;
+ padding:0 max(18px,calc((100vw - 1180px)/2))!important;
+ column-gap:8px!important;
+}
+.kg-reference-page .site-head .brand{
+ grid-column:1!important;grid-row:1!important;
+ justify-self:start!important;align-self:center!important;
+ width:96px!important;height:42px!important;
+ display:flex!important;align-items:center!important;justify-content:flex-start!important;
+}
+.kg-reference-page .site-head .brand-mark{
+ width:92px!important;height:40px!important;object-fit:contain!important;
+}
+.kg-reference-page .site-head .header-brand-tagline{
+ grid-column:2!important;grid-row:1!important;
+ justify-self:center!important;align-self:center!important;
+ display:block!important;text-align:center!important;
+ font-size:11px!important;line-height:1.25!important;
+ color:var(--muted)!important;white-space:nowrap!important;
+}
+.kg-reference-page .site-head .header-brand-copy{
+ grid-column:3!important;grid-row:1!important;
+ justify-self:end!important;align-self:center!important;
+ display:flex!important;flex-direction:row!important;
+ align-items:center!important;justify-content:flex-end!important;
+ text-align:right!important;white-space:nowrap!important;
+}
+.kg-reference-page .site-head .brand-name{font-size:18px!important;line-height:1.2!important}
+@media(max-width:600px){
+ .kg-reference-page .site-head{height:44px!important;min-height:44px!important;padding:0 10px!important;column-gap:4px!important}
+ .kg-reference-page .site-head .brand{width:72px!important;height:40px!important}
+ .kg-reference-page .site-head .brand-mark{width:70px!important;height:36px!important}
+ .kg-reference-page .site-head .header-brand-tagline{font-size:8px!important;white-space:normal!important;max-width:100%;line-height:1.2!important}
+ .kg-reference-page .site-head .brand-name{font-size:13px!important}
+}
