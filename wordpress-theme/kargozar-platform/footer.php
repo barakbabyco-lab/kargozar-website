@@ -21,10 +21,14 @@ $kg_footer_class = $kg_is_reference_page ? 'kg-site-footer kg-site-footer-light'
       </div>
       <div class="kg-trust-badge kg-trust-ssaa-company">
         <a href="https://my.ssaa.ir/portal/company" target="_blank" rel="noopener noreferrer" aria-label="سامانه ثبت شرکت‌ها و مؤسسات غیرتجاری">
-          <img src="https://www.heyvalaw.com/upload/articles/big/428657081%D8%B3%D8%A7%D8%B2%D9%85%D8%A7%D9%86%20%D8%A7%D8%B3%D9%86%D8%A7%D8%AF%20%D9%88%20%D8%A7%D9%85%D9%84%D8%A7%DA%A9%20%DA%A9%D8%B4%D9%88%D8%B12.jpg" alt="نشان سازمان ثبت اسناد و املاک کشور">
+          <img src="https://logoyab.com/wp-content/uploads/2025/03/Land-Registry-Office-Logo.png" alt="نشان سازمان ثبت اسناد و املاک کشور">
         </a>
       </div>
-      <div class="kg-trust-badge kg-trust-placeholder" aria-hidden="true"></div>
+      <div class="kg-trust-badge kg-trust-otagh">
+        <a href="https://otaghasnaftehran.ir/" target="_blank" rel="noopener noreferrer" aria-label="اتاق اصناف تهران">
+          <img src="https://otaghasnaftehran.ir/wp-content/uploads/2023/08/logo-black.png" alt="نشان اتاق اصناف تهران">
+        </a>
+      </div>
     </div>
   </section>
 <?php endif; ?>
