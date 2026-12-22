@@ -16,7 +16,7 @@ class BusinessWorkspaceTest extends TestCase
 
     public function test_customer_can_create_an_isolated_accounting_business_workspace(): void
     {
-        $customer = Customer::create(['mobile' => '09121110001', 'status' => 'active']);
+        $customer = Customer::create(['mobile' => '09121110001', 'username' => 'test-' . md5((string) ('09121110001')), 'status' => 'active']);
         $token = $customer->createToken('test')->plainTextToken;
 
         $response = $this->withToken($token)->postJson('/api/v1/businesses', [
@@ -71,8 +71,8 @@ class BusinessWorkspaceTest extends TestCase
 
     public function test_business_context_rejects_a_customer_without_membership(): void
     {
-        $owner = Customer::create(['mobile' => '09121110002', 'status' => 'active']);
-        $outsider = Customer::create(['mobile' => '09121110003', 'status' => 'active']);
+        $owner = Customer::create(['mobile' => '09121110002', 'username' => 'test-' . md5((string) ('09121110002')), 'status' => 'active']);
+        $outsider = Customer::create(['mobile' => '09121110003', 'username' => 'test-' . md5((string) ('09121110003')), 'status' => 'active']);
         $business = Business::create([
             'owner_customer_id' => $owner->id,
             'display_name' => 'کسب‌وکار خصوصی',
@@ -88,8 +88,8 @@ class BusinessWorkspaceTest extends TestCase
 
     public function test_customer_can_only_list_businesses_where_they_are_an_active_member(): void
     {
-        $customer = Customer::create(['mobile' => '09121110004', 'status' => 'active']);
-        $other = Customer::create(['mobile' => '09121110005', 'status' => 'active']);
+        $customer = Customer::create(['mobile' => '09121110004', 'username' => 'test-' . md5((string) ('09121110004')), 'status' => 'active']);
+        $other = Customer::create(['mobile' => '09121110005', 'username' => 'test-' . md5((string) ('09121110005')), 'status' => 'active']);
         $token = $customer->createToken('test')->plainTextToken;
 
         $this->withToken($token)->postJson('/api/v1/businesses', [
@@ -110,7 +110,7 @@ class BusinessWorkspaceTest extends TestCase
 
     public function test_business_owner_can_update_business_profile_and_accounting_settings(): void
     {
-        $customer = Customer::create(['mobile' => '09121110006', 'status' => 'active']);
+        $customer = Customer::create(['mobile' => '09121110006', 'username' => 'test-' . md5((string) ('09121110006')), 'status' => 'active']);
         $token = $customer->createToken('settings-test')->plainTextToken;
         $business = Business::create([
             'owner_customer_id' => $customer->id,
@@ -160,8 +160,8 @@ class BusinessWorkspaceTest extends TestCase
 
     public function test_non_manager_cannot_update_business_settings(): void
     {
-        $owner = Customer::create(['mobile' => '09121110007', 'status' => 'active']);
-        $member = Customer::create(['mobile' => '09121110008', 'status' => 'active']);
+        $owner = Customer::create(['mobile' => '09121110007', 'username' => 'test-' . md5((string) ('09121110007')), 'status' => 'active']);
+        $member = Customer::create(['mobile' => '09121110008', 'username' => 'test-' . md5((string) ('09121110008')), 'status' => 'active']);
         $business = Business::create([
             'owner_customer_id' => $owner->id,
             'display_name' => 'فضای مشترک',
@@ -191,7 +191,7 @@ class BusinessWorkspaceTest extends TestCase
     {
         Storage::fake('local');
 
-        $customer = Customer::create(['mobile' => '09121110009', 'status' => 'active']);
+        $customer = Customer::create(['mobile' => '09121110009', 'username' => 'test-' . md5((string) ('09121110009')), 'status' => 'active']);
         $token = $customer->createToken('branding-test')->plainTextToken;
         $business = Business::create([
             'owner_customer_id' => $customer->id,
