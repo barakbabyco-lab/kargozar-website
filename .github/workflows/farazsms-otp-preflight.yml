@@ -58,6 +58,10 @@ jobs:
           for key in keys:
               value=env.get(key,'')
               print(f"{key}: {'SET' if value else 'MISSING'}")
+          origins=[x.strip().rstrip('/') for x in env.get('CORS_ALLOWED_ORIGINS','').split(',') if x.strip()]
+          print("\\nAPI CORS origin allowlist (values are not printed):")
+          for origin in ['https://staging.kargozarr.ir','https://kargozarr.ir']:
+              print(f"{origin}: {'ALLOWED' if origin in origins else 'NOT_ALLOWED'}")
           if not env.get('FARAZSMS_API_KEY'):
               print("RESULT: FarazSMS API key is not configured on the production server.")
               raise SystemExit(0)
