@@ -68,9 +68,9 @@ $kg_sections = array(
    <a class="account-menu-card icon-row account-section" id="accountDocuments" href="/?pagename=documents" aria-label="ورود به صفحه مدارک و مستندات">
     <div class="icon-main account-card-main"><span class="simple-ico" aria-hidden="true">▤</span><span class="copy"><strong>مدارک و مستندات</strong></span></div><span class="icon-expand account-card-arrow" aria-hidden="true">‹</span>
    </a>
-   <section class="account-menu-card icon-row account-section" id="accountVerification">
-    <div class="icon-main account-card-main"><span class="simple-ico" aria-hidden="true">✓</span><span class="copy"><strong>سطح کاربری و احراز هویت</strong></span></div><span class="icon-expand account-card-arrow" aria-hidden="true">‹</span>
-   </section>
+   <a class="account-menu-card icon-row account-section" id="accountVerification" href="/?pagename=identity-verification" aria-label="ورود به صفحه احراز هویت">
+    <div class="icon-main account-card-main"><span class="simple-ico" aria-hidden="true">✓</span><span class="copy"><strong>احراز هویت</strong></span></div><span class="icon-expand account-card-arrow" aria-hidden="true">‹</span>
+   </a>
    <section class="account-menu-card icon-row account-section" id="accountRequests">
     <div class="icon-main account-card-main"><span class="simple-ico" aria-hidden="true">▧</span><span class="copy"><strong>درخواست‌های کاربر</strong></span></div><span class="icon-expand account-card-arrow" aria-hidden="true">‹</span><div class="account-card-details"><div id="myServicesList" class="request-list"><div class="muted">هنوز خدمتی برای این حساب ثبت نشده است.</div></div></div>
    </section>
@@ -112,13 +112,20 @@ $kg_sections = array(
     <div class="document-upload"><input id="customerDocumentInput" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,.doc,.docx" multiple><button class="primary" type="button">بارگذاری مدارک انتخاب‌شده</button><div id="documentUploadMessage" class="muted"></div></div>
     <div id="myDocumentsList" class="request-list"><div class="muted">هنوز مدرکی بارگذاری نشده است.</div></div>
    </section>
-   <section class="panel account-section"><h2>احراز هویت و سطح کاربری</h2><p>وضعیت احراز هویت شما و سطح دسترسی حساب در این بخش نمایش داده می‌شود.</p>
-    <div class="verification-list">
-     <div class="verification-item"><strong>احراز کد ملی با شماره موبایل</strong><span class="verification-status">در انتظار اتصال سرویس زحل</span></div>
-     <div class="verification-item"><strong>احراز کد پستی و نشانی</strong><span class="verification-status">در انتظار اتصال سرویس زحل</span></div>
-     <div class="verification-item"><strong>سطح کاربری</strong><span id="customerLevel" class="verification-status">پایه – شماره موبایل تأییدشده</span></div>
-    </div>
-   </section>
+
+  </div>
+ </section>',
+  'identity-verification' => '<section class="page active kg-identity-page" id="page-identity-verification">
+  <div class="page-intro kg-identity-heading"><h1>احراز هویت</h1><p>درگاه‌های استعلام و احراز هویت کارگزار</p></div>
+  <div class="kg-identity-grid" aria-label="درگاه‌های احراز هویت">
+   <article class="kg-identity-card"><div class="kg-identity-art" aria-hidden="true"><svg viewBox="0 0 120 90"><rect x="14" y="12" width="62" height="48" rx="6" fill="#e8e2f1" stroke="#4B0082" stroke-width="3"/><circle cx="32" cy="31" r="8" fill="#4B0082"/><path d="M22 49q10-12 20 0" fill="none" stroke="#4B0082" stroke-width="3"/><path d="M48 27h18M48 37h14" stroke="#4B0082" stroke-width="3" stroke-linecap="round"/><rect x="78" y="24" width="26" height="49" rx="6" fill="#fff" stroke="#C62828" stroke-width="3"/><path d="M85 32h12M85 60h12" stroke="#C62828" stroke-width="2" stroke-linecap="round"/><circle cx="91" cy="66" r="2" fill="#C62828"/></svg></div><div class="kg-identity-copy"><h2>احراز کدپستی</h2><p>بررسی و تطبیق کدپستی و نشانی</p><span>در انتظار اتصال فنی</span></div></article>
+   <article class="kg-identity-card"><div class="kg-identity-art" aria-hidden="true"><svg viewBox="0 0 120 90"><rect x="39" y="7" width="42" height="76" rx="8" fill="#f3edf8" stroke="#4B0082" stroke-width="4"/><rect x="45" y="17" width="30" height="48" rx="3" fill="#d8c8e8"/><path d="M51 31q9-12 18 0M51 41q9-12 18 0" fill="none" stroke="#4B0082" stroke-width="3"/><circle cx="60" cy="74" r="3" fill="#C62828"/></svg></div><div class="kg-identity-copy"><h2>احراز شماره موبایل</h2><p>تطبیق شماره همراه با اطلاعات هویتی</p><span>در انتظار اتصال فنی</span></div></article>
+   <article class="kg-identity-card"><div class="kg-identity-art" aria-hidden="true"><svg viewBox="0 0 120 90"><rect x="9" y="20" width="102" height="50" rx="8" fill="#f4eff8" stroke="#4B0082" stroke-width="3"/><rect x="18" y="30" width="25" height="18" rx="3" fill="#d5c6e4"/><path d="M18 57h35M65 36h34M65 47h25" stroke="#4B0082" stroke-width="3" stroke-linecap="round"/><path d="M84 61l7 6 13-16" fill="none" stroke="#C62828" stroke-width="4" stroke-linecap="round"/></svg></div><div class="kg-identity-copy"><h2>استعلام کارت بانکی</h2><p>استعلام مشخصات کارت بانکی</p><span>در انتظار اتصال فنی</span></div></article>
+   <article class="kg-identity-card"><div class="kg-identity-art" aria-hidden="true"><svg viewBox="0 0 120 90"><rect x="18" y="8" width="84" height="74" rx="8" fill="#f3edf8" stroke="#4B0082" stroke-width="3"/><circle cx="43" cy="32" r="10" fill="#cbb9df"/><path d="M27 58q16-20 32 0M68 26h23M68 38h23M68 50h17" fill="none" stroke="#4B0082" stroke-width="3" stroke-linecap="round"/><path d="M76 67l6 6 12-14" fill="none" stroke="#C62828" stroke-width="3"/></svg></div><div class="kg-identity-copy"><h2>احراز اطلاعات هویتی</h2><p>استعلام اطلاعات هویتی اشخاص حقیقی</p><span>در انتظار اتصال فنی</span></div></article>
+   <article class="kg-identity-card"><div class="kg-identity-art" aria-hidden="true"><svg viewBox="0 0 120 90"><path d="M18 77V28L60 8l42 20v49z" fill="#eee7f5" stroke="#4B0082" stroke-width="3"/><path d="M10 30h100M32 40v26M48 40v26M72 40v26M88 40v26M12 78h96" stroke="#4B0082" stroke-width="3"/><path d="M54 19h12" stroke="#C62828" stroke-width="4"/></svg></div><div class="kg-identity-copy"><h2>استعلام شرکت</h2><p>بررسی اطلاعات ثبتی اشخاص حقوقی</p><span>در انتظار اتصال فنی</span></div></article>
+   <article class="kg-identity-card"><div class="kg-identity-art" aria-hidden="true"><svg viewBox="0 0 120 90"><rect x="12" y="14" width="96" height="62" rx="9" fill="#eee7f5" stroke="#4B0082" stroke-width="3"/><circle cx="60" cy="37" r="13" fill="#cbb9df"/><path d="M35 69q25-30 50 0" fill="none" stroke="#4B0082" stroke-width="4"/><path d="M88 18l12-8M99 24l12-2" stroke="#C62828" stroke-width="3" stroke-linecap="round"/></svg></div><div class="kg-identity-copy"><h2>احراز هویت ویدیویی</h2><p>تأیید هویت از طریق تصویر و ویدئو</p><span>در انتظار اتصال فنی</span></div></article>
+   <article class="kg-identity-card"><div class="kg-identity-art" aria-hidden="true"><svg viewBox="0 0 120 90"><path d="M60 8l40 15v23q0 26-40 38Q20 72 20 46V23z" fill="#eee7f5" stroke="#4B0082" stroke-width="3"/><path d="M37 48l15 14 31-34" fill="none" stroke="#C62828" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="M39 27h42" stroke="#4B0082" stroke-width="3"/></svg></div><div class="kg-identity-copy"><h2>استعلام اعتبارسنجی بانکی</h2><p>دریافت گزارش اعتبارسنجی بانکی</p><span>در انتظار اتصال فنی</span></div></article>
+   <article class="kg-identity-card"><div class="kg-identity-art" aria-hidden="true"><svg viewBox="0 0 120 90"><rect x="12" y="16" width="96" height="58" rx="8" fill="#eee7f5" stroke="#4B0082" stroke-width="3"/><rect x="21" y="27" width="31" height="21" rx="3" fill="#cbb9df"/><path d="M61 29h36M61 40h29M22 59h72" stroke="#4B0082" stroke-width="3" stroke-linecap="round"/><path d="M82 54l8 8 15-18" fill="none" stroke="#C62828" stroke-width="4"/></svg></div><div class="kg-identity-copy"><h2>تطابق شماره ملی و کارت بانکی</h2><p>تطبیق مالکیت کارت با کد ملی</p><span>در انتظار اتصال فنی</span></div></article>
   </div>
  </section>',
   'knowledge-media' => '<section class="page active kg-knowledge-media-page" id="page-support">
@@ -320,7 +327,7 @@ $kg_sections['customer-info'] = '<section class="kg-profile-page" id="page-custo
   </form>
  </section>';
 
-if (!isset($kg_sections[$kg_slug]) && !in_array($kg_slug, array('documents-certifications','banking-services','legal-contractual','internet-commercial','property-contracts','business-development','other-specialized-services'), true)) { $kg_slug = 'services'; }
+if (!isset($kg_sections[$kg_slug]) && !in_array($kg_slug, array('identity-verification','documents-certifications','banking-services','legal-contractual','internet-commercial','property-contracts','business-development','other-specialized-services'), true)) { $kg_slug = 'services'; }
 $kg_service_blank_pages = array(
   'business-permits' => 'مجوزهای کسب‌وکار',
   'brand-ip' => 'ثبت برند و مالکیت فکری',
