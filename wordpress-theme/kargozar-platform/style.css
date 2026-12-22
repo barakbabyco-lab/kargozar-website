@@ -1482,7 +1482,7 @@ body:has(.kg-reference-service-blank) .kg-site-footer,body:has(.kg-reference-ser
   display:flex;align-items:center;background:#faf9fc;border-top:1px solid rgba(227,6,19,.14);
   border-bottom:1px solid rgba(227,6,19,.14);
 }
-.kg-trust-strip-inner{width:100%;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-items:center;gap:12px}
+.kg-trust-strip-inner{width:100%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:center;gap:12px}
 .kg-trust-badge{min-width:0;min-height:112px;display:flex;align-items:center;justify-content:center}
 .kg-trust-enamad img{display:block;width:auto;max-width:100%;max-height:112px;object-fit:contain}
 .kg-trust-mojavez a{display:flex;align-items:center;justify-content:center;max-width:100%}
@@ -1496,7 +1496,7 @@ body:has(.kg-reference-service-blank) .kg-site-footer,body:has(.kg-reference-ser
  .kg-site-footer-light .kg-footer-rights{font-size:11px!important;line-height:1.9}
  .kg-site-footer-light .kg-footer-site a{font-size:clamp(19px,5vw,24px)!important}
  .kg-trust-strip{min-height:116px;margin:17px 0 16px;padding:9px 10px}
- .kg-trust-strip-inner{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+ .kg-trust-strip-inner{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
  .kg-trust-badge{min-height:88px}
  .kg-trust-enamad img,.kg-trust-mojavez img{max-height:82px}
 }
@@ -1510,8 +1510,8 @@ body:has(.kg-reference-service-blank) .kg-site-footer,body:has(.kg-reference-ser
 .kg-site-footer-light .kg-footer-column .kg-footer-links{width:100%;justify-items:center;text-align:center}
 .kg-site-footer-light .kg-footer-column .kg-footer-links li{width:100%;text-align:center}
 .kg-site-footer-light .kg-footer-column .kg-footer-links a{display:block;width:100%;text-align:center}
-.kg-trust-ssaa-company a,.kg-trust-ssaa-ip a{display:flex;align-items:center;justify-content:center;max-width:100%;width:100%}
-.kg-trust-ssaa-company img,.kg-trust-ssaa-ip img{display:block;width:auto;max-width:100%;max-height:112px;object-fit:contain}
+.kg-trust-ssaa-company a{display:flex;align-items:center;justify-content:center;max-width:100%;width:100%}
+.kg-trust-ssaa-company img{display:block;width:auto;max-width:100%;max-height:112px;object-fit:contain}
 @media(max-width:600px){
  .kg-site-footer-light .kg-footer-inner{width:100%;padding-inline:10px}
  .kg-site-footer-light .kg-footer-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:0!important}
@@ -1520,8 +1520,8 @@ body:has(.kg-reference-service-blank) .kg-site-footer,body:has(.kg-reference-ser
 }
 
 
-/* Visually blend the white scan background of the two SSAA marks into the trust-strip surface. */
-.kg-trust-ssaa-company img,.kg-trust-ssaa-ip img{
+/* Visually blend the white scan background of the shared SSAA mark into the trust-strip surface. */
+.kg-trust-ssaa-company img{
   mix-blend-mode:multiply;
   background:transparent!important;
 }
