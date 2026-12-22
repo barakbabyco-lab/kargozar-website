@@ -134,8 +134,8 @@ if (!isset($kg_sections[$kg_slug])) { $kg_slug = 'services'; }
 ?>
 <main class="wrap kg-reference-page kg-reference-page-<?php echo esc_attr($kg_slug); ?>" data-kargozar-page="<?php echo esc_attr($kg_slug); ?>" style="display:block!important;visibility:visible!important;opacity:1!important;min-height:320px!important;background:#f7f7fa!important;color:#252333!important;">
 <header class="site-head">
- <a class="brand" href="<?php echo esc_url(home_url('/?pagename=services#services')); ?>" aria-label="صفحه اصلی کارگزار"><img class="brand-mark" src="https://raw.githubusercontent.com/barakbabyco-lab/kargozar-website/main/backend/public/kargozar-pwa.svg" alt="لوگوی کارگزار"></a>
- <div class="header-brand-copy"><span class="brand-name">کارگزار</span><span class="brand-tag">همراه مطمئن کسب‌وکار شما</span></div>
+ <div class="header-brand-copy"><span class="brand-name">سامانه کارگزار</span></div>
+ <a class="brand" href="<?php echo esc_url(home_url('/?pagename=services#services')); ?>" aria-label="صفحه اصلی کارگزار"><img class="brand-mark" src="https://raw.githubusercontent.com/barakbabyco-lab/kargozar-website/main/backend/public/kargozar-pwa.svg" alt="لوگوی کارگزار"><span class="brand-tag">همراه مطمئن کسب‌وکار شما</span></a>
  <div class="head-actions"><button id="installAppBtn" class="install-action" type="button" aria-label="نصب وب‌اپلیکیشن کارگزار">نصب اپلیکیشن</button></div>
 </header>
 <?php kg_slider_render_shared_banner(); ?>
