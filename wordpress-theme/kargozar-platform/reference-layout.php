@@ -60,10 +60,9 @@ $kg_sections = array(
     <div class="icon-main account-card-main"><span class="simple-ico" aria-hidden="true">▣</span><span class="copy"><strong>اطلاعات کاربری</strong></span></div><span class="icon-expand account-card-arrow" aria-hidden="true">‹</span>
     <div class="account-card-details"><p>اطلاعات حساب کاربری.</p></div>
    </section>
-   <section class="account-menu-card icon-row account-section" id="accountDocuments">
+   <a class="account-menu-card icon-row account-section" id="accountDocuments" href="<?php echo esc_url(home_url('/?pagename=documents')); ?>" aria-label="ورود به صفحه مدارک و مستندات">
     <div class="icon-main account-card-main"><span class="simple-ico" aria-hidden="true">▤</span><span class="copy"><strong>مدارک و مستندات</strong></span></div><span class="icon-expand account-card-arrow" aria-hidden="true">‹</span>
-    <div class="account-card-details"><div id="myDocumentsList" class="request-list"><div class="muted">هنوز مدرکی بارگذاری نشده است.</div></div><div class="document-upload"><input id="customerDocumentInput" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,.doc,.docx" multiple><button class="primary" type="button">بارگذاری مدارک انتخاب‌شده</button><div id="documentUploadMessage" class="muted"></div></div></div>
-   </section>
+   </a>
    <section class="account-menu-card icon-row account-section" id="accountVerification">
     <div class="icon-main account-card-main"><span class="simple-ico" aria-hidden="true">✓</span><span class="copy"><strong>سطح کاربری و احراز هویت</strong></span></div><span class="icon-expand account-card-arrow" aria-hidden="true">‹</span>
     <div class="account-card-details"><p>وضعیت احراز هویت شما و سطح دسترسی حساب در این بخش نمایش داده می‌شود.</p><div class="verification-list"><div class="verification-item"><strong>احراز کد ملی با شماره موبایل</strong><span class="verification-status">در انتظار اتصال سرویس زحل</span></div><div class="verification-item"><strong>احراز کد پستی و نشانی</strong><span class="verification-status">در انتظار اتصال سرویس زحل</span></div><div class="verification-item"><strong>سطح کاربری</strong><span id="customerLevel" class="verification-status">پایه – شماره موبایل تأییدشده</span></div></div></div>
@@ -130,9 +129,58 @@ $kg_sections = array(
   </div>
  </section>',
 );
+  $kg_sections['documents'] = '<section class="kg-documents-page" id="page-documents">
+  <div class="kg-documents-heading"><h1>مدارک و مستندات</h1><p>مدارک موردنیاز را در بخش مربوط بارگذاری کنید. برای تصاویر، امکان اصلاح و برش پیش از ثبت فراهم است.</p></div>
+  <div class="kg-documents-grid">
+   <article class="kg-document-card" data-doc-type="national_id_front">
+    <h2>کارت ملی <span>(تصویر روی کارت ملی)</span></h2><button type="button" class="kg-document-preview" data-preview="national_id_front" disabled><span class="kg-document-empty">هنوز مدرکی ثبت نشده است</span></button>
+    <div class="kg-document-file-name" data-file-name="national_id_front">فایلی انتخاب نشده است</div><input class="kg-document-input" data-input="national_id_front" type="file" accept="image/jpeg,image/png,image/webp,application/pdf,.jpg,.jpeg,.png,.webp,.pdf" hidden>
+    <button type="button" class="kg-document-upload" data-upload="national_id_front">بارگذاری مدرک</button><small>PDF یا تصویر JPG، PNG و WebP؛ حداکثر ۱۰ مگابایت</small>
+   </article>
+   <article class="kg-document-card" data-doc-type="national_id_back">
+    <h2>کارت ملی <span>(تصویر پشت کارت ملی)</span></h2><button type="button" class="kg-document-preview" data-preview="national_id_back" disabled><span class="kg-document-empty">هنوز مدرکی ثبت نشده است</span></button>
+    <div class="kg-document-file-name" data-file-name="national_id_back">فایلی انتخاب نشده است</div><input class="kg-document-input" data-input="national_id_back" type="file" accept="image/jpeg,image/png,image/webp,application/pdf,.jpg,.jpeg,.png,.webp,.pdf" hidden>
+    <button type="button" class="kg-document-upload" data-upload="national_id_back">بارگذاری مدرک</button><small>PDF یا تصویر JPG، PNG و WebP؛ حداکثر ۱۰ مگابایت</small>
+   </article>
+   <article class="kg-document-card" data-doc-type="birth_certificate">
+    <h2>شناسنامه</h2><button type="button" class="kg-document-preview" data-preview="birth_certificate" disabled><span class="kg-document-empty">هنوز مدرکی ثبت نشده است</span></button>
+    <div class="kg-document-file-name" data-file-name="birth_certificate">فایلی انتخاب نشده است</div><input class="kg-document-input" data-input="birth_certificate" type="file" accept="image/jpeg,image/png,image/webp,application/pdf,.jpg,.jpeg,.png,.webp,.pdf" hidden>
+    <button type="button" class="kg-document-upload" data-upload="birth_certificate">بارگذاری مدرک</button><small>PDF یا تصویر JPG، PNG و WebP؛ حداکثر ۱۰ مگابایت</small>
+   </article>
+   <article class="kg-document-card" data-doc-type="ownership">
+    <h2>مستندات مالکیت</h2><button type="button" class="kg-document-preview" data-preview="ownership" disabled><span class="kg-document-empty">هنوز مدرکی ثبت نشده است</span></button>
+    <div class="kg-document-file-name" data-file-name="ownership">فایلی انتخاب نشده است</div><input class="kg-document-input" data-input="ownership" type="file" accept="image/jpeg,image/png,image/webp,application/pdf,.jpg,.jpeg,.png,.webp,.pdf" hidden>
+    <button type="button" class="kg-document-upload" data-upload="ownership">بارگذاری مدرک</button><small>PDF یا تصویر JPG، PNG و WebP؛ حداکثر ۱۰ مگابایت</small>
+   </article>
+   <article class="kg-document-card" data-doc-type="other_1">
+    <h2>مدارک دیگر</h2><button type="button" class="kg-document-preview" data-preview="other_1" disabled><span class="kg-document-empty">هنوز مدرکی ثبت نشده است</span></button>
+    <div class="kg-document-file-name" data-file-name="other_1">فایلی انتخاب نشده است</div><input class="kg-document-input" data-input="other_1" type="file" accept="image/jpeg,image/png,image/webp,application/pdf,.jpg,.jpeg,.png,.webp,.pdf" hidden>
+    <button type="button" class="kg-document-upload" data-upload="other_1">بارگذاری مدرک</button><small>PDF یا تصویر JPG، PNG و WebP؛ حداکثر ۱۰ مگابایت</small>
+   </article>
+   <article class="kg-document-card" data-doc-type="other_2">
+    <h2>مدارک دیگر</h2><button type="button" class="kg-document-preview" data-preview="other_2" disabled><span class="kg-document-empty">هنوز مدرکی ثبت نشده است</span></button>
+    <div class="kg-document-file-name" data-file-name="other_2">فایلی انتخاب نشده است</div><input class="kg-document-input" data-input="other_2" type="file" accept="image/jpeg,image/png,image/webp,application/pdf,.jpg,.jpeg,.png,.webp,.pdf" hidden>
+    <button type="button" class="kg-document-upload" data-upload="other_2">بارگذاری مدرک</button><small>PDF یا تصویر JPG، PNG و WebP؛ حداکثر ۱۰ مگابایت</small>
+   </article>
+  </div>
+  <p class="kg-documents-note">در صورت نیاز به ارائه مدارک یا مستندات تکمیلی، لطفاً از طریق بخش «ثبت تیکت» در حساب کاربری خود با پشتیبانی کارگزار در ارتباط باشید.</p>
+  <div class="kg-document-editor" id="kgDocumentEditor" hidden role="dialog" aria-modal="true" aria-labelledby="kgDocumentEditorTitle">
+   <div class="kg-document-editor-panel"><div class="kg-document-editor-head"><h2 id="kgDocumentEditorTitle">اصلاح و آماده‌سازی تصویر</h2><button type="button" data-editor-close aria-label="بستن">×</button></div>
+    <p>کادر برش را جابه‌جا یا کوچک و بزرگ کنید. در صورت کج بودن تصویر، زاویه آن را تنظیم کنید.</p>
+    <div class="kg-document-crop-area"><img id="kgDocumentCropImage" alt="پیش‌نمایش تصویر برای برش"></div>
+    <div class="kg-document-editor-tools"><button type="button" id="kgRotateLeft">چرخش چپ</button><button type="button" id="kgRotateRight">چرخش راست</button><label for="kgStraighten">صاف‌کردن تصویر</label><input id="kgStraighten" type="range" min="-15" max="15" step="0.5" value="0"></div>
+    <div class="kg-document-editor-actions"><button type="button" data-editor-close class="kg-document-cancel">انصراف</button><button type="button" id="kgApplyCrop" class="kg-document-confirm">تأیید و آماده‌سازی</button></div>
+   </div>
+  </div>
+  <div class="kg-document-viewer" id="kgDocumentViewer" hidden role="dialog" aria-modal="true" aria-label="نمایش مدرک"><div class="kg-document-viewer-panel"><button type="button" id="kgCloseViewer" aria-label="بستن">×</button><div id="kgDocumentViewerContent"></div></div></div>
+ </section>';
+
 if (!isset($kg_sections[$kg_slug])) { $kg_slug = 'services'; }
 ?>
 <main class="wrap kg-reference-page kg-reference-page-<?php echo esc_attr($kg_slug); ?>" data-kargozar-page="<?php echo esc_attr($kg_slug); ?>" style="display:block!important;visibility:visible!important;opacity:1!important;min-height:320px!important;background:#f7f7fa!important;color:#252333!important;">
+<?php if ($kg_slug === 'documents') : ?>
+<header class="kg-documents-topbar"><a href="<?php echo esc_url(home_url('/?pagename=account')); ?>" class="kg-documents-back">‹ <span>بازگشت</span></a><h1>مدارک و مستندات</h1><span class="kg-documents-topbar-spacer"></span></header>
+<?php else : ?>
 <header class="site-head">
  <div class="header-brand-copy"><span class="brand-name">سامانه کارگزار</span></div>
  <a class="brand" href="<?php echo esc_url(home_url('/?pagename=services#services')); ?>" aria-label="صفحه اصلی کارگزار"><img class="brand-mark" src="https://raw.githubusercontent.com/barakbabyco-lab/kargozar-website/main/backend/public/kargozar-pwa.svg" alt="لوگوی کارگزار"><span class="brand-tag">همراه مطمئن کسب‌وکار شما</span></a>
@@ -140,5 +188,6 @@ if (!isset($kg_sections[$kg_slug])) { $kg_slug = 'services'; }
 </header>
 <?php kg_slider_render_shared_banner(); ?>
 <?php do_action('kg_kargozar_marquee_render'); ?>
+<?php endif; ?>
 <?php echo str_replace('class="page active"', 'class="page active" style="display:block!important;visibility:visible!important;opacity:1!important;min-height:280px!important;background:#f7f7fa!important;color:#252333!important;"', $kg_sections[$kg_slug]); ?>
 </main>
