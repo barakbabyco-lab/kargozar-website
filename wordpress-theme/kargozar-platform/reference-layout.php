@@ -119,16 +119,8 @@ $kg_sections = array(
    </section>
   </div>
  </section>',
-  'knowledge-media' => '<section class="page active" id="page-support">
-  <div class="page-intro"><div><div class="eyebrow">پاسخ‌گویی و راهنمایی</div><h1>دانش و رسانه</h1><p>برای دریافت راهنمایی درباره خدمات، سفارش‌ها و محصولات کارگزار با ما در ارتباط باشید.</p></div></div>
-  <div class="contact-grid">
-   <div class="panel"><h2>راه‌های ارتباطی</h2><p>برای پیگیری سریع‌تر، موضوع درخواست خود را در گفت‌وگوی آنلاین بنویسید.</p>
-    <a class="contact-link" href="tel:09360952800"><span class="contact-icon">☎</span><span><strong>تماس تلفنی</strong><small>۰۹۳۶۰۹۵۲۸۰۰</small></span></a>
-    <a class="contact-link" href="https://wa.me/989360952800" target="_blank" rel="noopener"><span class="contact-icon">◉</span><span><strong>واتساپ</strong><small>گفت‌وگو با پشتیبانی</small></span></a>
-    <a class="contact-link" href="mailto:info@kargozarr.ir"><span class="contact-icon">✉</span><span><strong>ایمیل</strong><small>info@kargozarr.ir</small></span></a>
-   </div>
-   <div class="panel chat" id="floatingChatPanel"><div class="chat-head">دستیار هوشمند و گفت‌وگوی آنلاین <button type="button" class="chat-close">×</button></div><div class="chat-messages" id="chatMessages"><div class="bubble">سلام. سؤال یا موضوعی را که درباره خدمات کارگزار دارید بنویسید تا راهنمایی‌تان کنیم.</div></div><div id="chatError" class="muted" style="font-size:10px"></div><form class="chat-compose" onsubmit="sendChat(event)"><input id="chatInput" placeholder="پیام خود را بنویسید..." autocomplete="off"><button class="primary" type="submit">ارسال</button></form></div>
-  </div>
+  'knowledge-media' => '<section class="page active kg-knowledge-media-page" id="page-support">
+  <div class="page-intro kg-knowledge-media-heading"><h1>دانش و رسانه</h1></div>
  </section>',
 );
   $kg_sections['documents'] = '<section class="kg-documents-page" id="page-documents">
