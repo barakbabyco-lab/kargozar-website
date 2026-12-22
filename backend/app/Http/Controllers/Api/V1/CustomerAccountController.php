@@ -73,6 +73,7 @@ class CustomerAccountController extends Controller
                 'name' => $document->original_name,
                 'mime_type' => $document->mime_type,
                 'size_bytes' => $document->size_bytes,
+                'document_type' => $document->document_type ?? 'other_1',
                 'created_at' => $document->created_at?->toISOString(),
             ]);
 
@@ -82,14 +83,15 @@ class CustomerAccountController extends Controller
     public function uploadDocument(Request $request): JsonResponse
     {
         $validator = Validator::make($request->all(), [
-            'document' => ['required', 'file', 'max:20480', 'mimes:pdf,jpg,jpeg,png,webp,doc,docx'],
+            'document' => ['required', 'file', 'max:10240', 'mimes:pdf,jpg,jpeg,png,webp'],
+            'document_type' => ['nullable', 'string', 'in:national_id_front,national_id_back,birth_certificate,ownership,other_1,other_2'],
         ]);
 
         if ($validator->fails()) {
             return response()->json([
                 'error' => [
                     'code' => 'VALIDATION_ERROR',
-                    'message' => 'فایل معتبر نیست. فرمت‌های PDF، تصویر و Word تا حجم ۲۰ مگابایت پذیرفته می‌شوند.',
+                    'message' => 'فایل معتبر نیست. فرمت‌های PDF، JPG، PNG و WebP تا حجم ۱۰ مگابایت پذیرفته می‌شوند.',
                     'fields' => $validator->errors()->toArray(),
                 ],
             ], 422);
@@ -105,6 +107,7 @@ class CustomerAccountController extends Controller
             'stored_path' => $path,
             'mime_type' => $file->getMimeType() ?: 'application/octet-stream',
             'size_bytes' => $file->getSize(),
+            'document_type' => $data['document_type'] ?? 'other_1',
         ]);
 
         return response()->json(['data' => [
@@ -112,6 +115,7 @@ class CustomerAccountController extends Controller
             'name' => $document->original_name,
             'mime_type' => $document->mime_type,
             'size_bytes' => $document->size_bytes,
+            'document_type' => $document->document_type,
             'created_at' => $document->created_at?->toISOString(),
         ]], 201);
     }
