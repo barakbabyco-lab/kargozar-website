@@ -1139,3 +1139,22 @@ body:has(.kg-reference-page-customer-info) .kg-site-footer,body:has(.kg-referenc
   .kg-reference-page-account #accountUserInfo{padding-left:42px!important}
   .kg-reference-page-account #accountUserInfo > .account-card-arrow{width:42px!important}
 }
+
+/* Definitive header tagline placement: left side on desktop and mobile. */
+.kg-reference-page .site-head > .header-brand-tagline{
+  position:absolute!important;
+  left:18px!important;right:auto!important;top:50%!important;
+  transform:translateY(-50%)!important;
+  display:block!important;visibility:visible!important;opacity:1!important;
+  width:auto!important;max-width:calc(100% - 125px)!important;
+  margin:0!important;padding:0!important;
+  text-align:left!important;direction:rtl!important;
+  white-space:nowrap!important;z-index:5!important;
+}
+@media(max-width:600px){
+  .kg-reference-page .site-head > .header-brand-tagline{
+    left:10px!important;right:auto!important;
+    max-width:calc(100% - 96px)!important;
+    white-space:normal!important;text-align:left!important;
+  }
+}
