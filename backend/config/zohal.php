@@ -8,7 +8,8 @@ return [
     | Credentials are read only from the server environment. Never commit
     | tokens or service activation codes to the repository.
     */
-    'base_url' => env('ZOHAL_BASE_URL', ''),
+    'base_url' => rtrim(env('ZOHAL_BASE_URL', 'https://service.zohal.io'), '/'),
+    // Zohal uses Authorization: Bearer <token>.
     'api_token' => env('ZOHAL_API_TOKEN', ''),
     'server_ip' => env('ZOHAL_SERVER_IP', ''),
     'gateways' => [
