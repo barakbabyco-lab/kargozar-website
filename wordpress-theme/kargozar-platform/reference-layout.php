@@ -365,29 +365,26 @@ $kg_is_service_blank_page = isset($kg_service_blank_pages[$kg_slug]);
 <section class="kg-reference-service-blank kg-service-catalog-page kg-doc-cert-page" aria-labelledby="kg-service-page-title" data-kg-catalog="documents-certifications">
  <h1 id="kg-service-page-title">مدارک و تأییدیه‌ها</h1>
  <div class="kg-service-catalog-grid kg-doc-cert-grid" aria-label="فهرست مدارک و تأییدیه‌ها">
-  <div class="kg-service-catalog-card kg-commercial-card">
-   <strong>کارت بازرگانی</strong>
-   <small>صدور و تمدید کارت بازرگانی اشخاص حقیقی و حقوقی</small>
+  <div class="kg-service-catalog-card kg-commercial-card" aria-label="انتخاب نوع کارت بازرگانی">
    <div class="kg-commercial-card-options">
-    <button type="button">صدور کارت بازرگانی اشخاص حقیقی</button>
-    <button type="button">صدور کارت بازرگانی اشخاص حقوقی</button>
-    <button type="button">تمدید کارت بازرگانی اشخاص حقیقی</button>
-    <button type="button">تمدید کارت بازرگانی اشخاص حقوقی</button>
+    <button type="button" aria-pressed="false">کارت بازرگانی اشخاص حقیقی</button>
+    <button type="button" aria-pressed="false">کارت بازرگانی اشخاص حقوقی</button>
    </div>
   </div>
-  <button type="button" class="kg-service-catalog-card"><strong>استاندارد و علامت استاندارد</strong><small>دریافت، تمدید و پیگیری پروانه و مجوز کاربرد علامت استاندارد</small></button>
-  <button type="button" class="kg-service-catalog-card"><strong>گواهی احکام تجارت</strong><small>دریافت گواهی احکام تجارت</small></button>
-  <button type="button" class="kg-service-catalog-card"><strong>گواهی عدم سوءپیشینه</strong><small>دریافت گواهی معتبر عدم سوءپیشینه کیفری</small></button>
-  <button type="button" class="kg-service-catalog-card"><strong>گواهی عدم اعتیاد</strong><small>دریافت گواهی عدم اعتیاد در موارد موردنیاز</small></button>
-  <button type="button" class="kg-service-catalog-card"><strong>تأییدیه پلیس اماکن عمومی</strong><small>استعلام و دریافت تأییدیه پلیس نظارت بر اماکن عمومی</small></button>
-  <button type="button" class="kg-service-catalog-card"><strong>کارت بهداشت</strong><small>صدور و تمدید کارت بهداشت</small></button>
-  <button type="button" class="kg-service-catalog-card"><strong>تأییدیه بهداشت محیط</strong><small>بازدید و تأیید شرایط بهداشتی محل فعالیت</small></button>
-  <button type="button" class="kg-service-catalog-card"><strong>کد رهگیری پرونده مالیاتی</strong><small>تشکیل یا پیگیری پرونده مالیاتی و دریافت کد رهگیری</small></button>
-  <button type="button" class="kg-service-catalog-card"><strong>ثبت کد پستی در سامانه سهیم</strong><small>ثبت و پیگیری کد پستی در سامانه سهیم</small></button>
-  <button type="button" class="kg-service-catalog-card"><strong>ثبت کد پستی در سامانه املاک و اسکان</strong><small>ثبت و پیگیری کد پستی در سامانه ملی املاک و اسکان</small></button>
-  <button type="button" class="kg-service-catalog-card"><strong>صدور کد رهگیری اجاره‌نامه</strong><small>ثبت اجاره‌نامه و دریافت کد رهگیری</small></button>
+  <button type="button" class="kg-service-catalog-card" aria-pressed="false"><strong>گواهی احکام تجارت و کسب‌وکار</strong></button>
+  <button type="button" class="kg-service-catalog-card" aria-pressed="false"><strong>گواهینامه‌های فنی و حرفه‌ای</strong></button>
+  <button type="button" class="kg-service-catalog-card" aria-pressed="false"><strong>علامت استاندارد</strong></button>
+  <button type="button" class="kg-service-catalog-card" aria-pressed="false"><strong>سیب سلامت</strong></button>
+  <button type="button" class="kg-service-catalog-card" aria-pressed="false"><strong>کارت بهداشت</strong></button>
+  <button type="button" class="kg-service-catalog-card" aria-pressed="false"><strong>تأییدیه بهداشت محیط</strong></button>
+  <button type="button" class="kg-service-catalog-card" aria-pressed="false"><strong>تأییدیه پلیس اماکن عمومی</strong></button>
+  <button type="button" class="kg-service-catalog-card" aria-pressed="false"><strong>گواهی عدم سوءپیشینه</strong></button>
+  <button type="button" class="kg-service-catalog-card" aria-pressed="false"><strong>گواهی عدم اعتیاد</strong></button>
+  <button type="button" class="kg-service-catalog-card" aria-pressed="false"><strong>کد رهگیری پرونده مالیاتی</strong></button>
+  <button type="button" class="kg-service-catalog-card" aria-pressed="false"><strong>ثبت کد پستی در سامانه سهیم</strong></button>
+  <button type="button" class="kg-service-catalog-card" aria-pressed="false"><strong>ثبت کد پستی در سامانه املاک و اسکان</strong></button>
+  <button type="button" class="kg-service-catalog-card" aria-pressed="false"><strong>صدور کد رهگیری اجاره‌نامه</strong></button>
  </div>
- <div class="kg-service-catalog-status" role="status" aria-live="polite">مدرک یا تأییدیه موردنظر را انتخاب کنید.</div>
 </section>
 <?php elseif ($kg_is_service_blank_page) : ?>
 <section class="kg-reference-service-blank" aria-labelledby="kg-service-page-title"><h1 id="kg-service-page-title"><?php echo esc_html($kg_service_blank_pages[$kg_slug]); ?></h1></section>
