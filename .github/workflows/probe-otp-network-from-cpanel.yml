@@ -1,0 +1,177 @@
+name: Probe OTP API and SMS network from cPanel
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/probe-otp-network-from-cpanel.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - name: Run read-only TLS and CORS probes from the API host
+        shell: bash
+        env:
+          CPANEL_HOST: wphost2.unitedhost.org
+          CPANEL_USERNAME: onnusrbl
+          CPANEL_API_TOKEN: ${{ secrets.CPANEL_API_TOKEN1 }}
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          [[ -n "${CPANEL_API_TOKEN}" ]]
+          base="https://${CPANEL_HOST}:2083"
+          uapi="${base}/execute"
+          api2="${base}/json-api/cpanel"
+          app="/home/${CPANEL_USERNAME}/apps/kargozar-api-new/public/app"
+          work="$(mktemp -d)"
+          cleanup_line=""
+          trap 'if [[ -n "${cleanup_line}" ]]; then api2_call remove_line --data-urlencode "line=${cleanup_line}" >/dev/null 2>&1 || true; fi; rm -rf "$work"' EXIT
+          uapi_call() {
+            local module="$1" function="$2"; shift 2
+            curl --fail --silent --show-error --connect-timeout 20 --max-time 60 --get \
+              --header "Authorization: cpanel ${CPANEL_USERNAME}:${CPANEL_API_TOKEN}" \
+              "${uapi}/${module}/${function}" "$@"
+          }
+          api2_call() {
+            local function="$1"; shift
+            curl --fail --silent --show-error --connect-timeout 20 --max-time 60 --get \
+              --header "Authorization: cpanel ${CPANEL_USERNAME}:${CPANEL_API_TOKEN}" \
+              --data-urlencode "cpanel_jsonapi_apiversion=2" \
+              --data-urlencode "cpanel_jsonapi_module=Cron" \
+              --data-urlencode "cpanel_jsonapi_func=${function}" "$@" "${api2}"
+          }
+
+          cat > "$work/probe.php" <<'PHP'
+          <?php
+          $targets = [
+              ['API health', 'api.barakmod.ir', '/up', 'GET', []],
+              ['API CORS preflight', 'api.barakmod.ir', '/api/v1/auth/otp/request', 'OPTIONS', [
+                  'Origin: https://staging.kargozarr.ir',
+                  'Access-Control-Request-Method: POST',
+                  'Access-Control-Request-Headers: content-type',
+              ]],
+              ['FarazSMS host reachability', 'api.iranpayamak.com', '/', 'GET', []],
+              ['IPPanel host reachability', 'edge.ippanel.com', '/', 'GET', []],
+          ];
+          $out = ['Read-only probe from cPanel host; no OTP POST and no SMS sent.'];
+          foreach ($targets as [$label, $host, $path, $method, $extra]) {
+              $ip = gethostbyname($host);
+              $ctx = stream_context_create(['ssl' => [
+                  'verify_peer' => true,
+                  'verify_peer_name' => true,
+                  'peer_name' => $host,
+                  'SNI_enabled' => true,
+              ]]);
+              $errno = 0; $errstr = '';
+              $start = microtime(true);
+              $fp = @stream_socket_client('ssl://' . $host . ':443', $errno, $errstr, 10, STREAM_CLIENT_CONNECT, $ctx);
+              $elapsed = round(microtime(true) - $start, 3);
+              $out[] = "=== $label ===";
+              $out[] = "HOST=$host DNS=$ip TLS_CONNECT_SECONDS=$elapsed";
+              if (!$fp) {
+                  $out[] = "CONNECT_FAILED errno=$errno error=$errstr";
+                  continue;
+              }
+              stream_set_timeout($fp, 12);
+              $headers = array_merge([
+                  'Host: ' . $host,
+                  'Connection: close',
+                  'Accept: application/json, */*',
+              ], $extra);
+              fwrite($fp, $method . ' ' . $path . " HTTP/1.1\r\n" . implode("\r\n", $headers) . "\r\n\r\n");
+              $status = fgets($fp, 1024);
+              $out[] = 'HTTP_STATUS_LINE=' . trim((string)$status);
+              $headerLines = [];
+              while (($line = fgets($fp, 4096)) !== false) {
+                  $line = rtrim($line, "\r\n");
+                  if ($line === '') break;
+                  $headerLines[] = $line;
+              }
+              foreach ($headerLines as $line) {
+                  if (preg_match('/^(HTTP\/|access-control-allow-|content-type:|server:)/i', $line)) $out[] = $line;
+              }
+              $meta = stream_get_meta_data($fp);
+              $out[] = 'READ_TIMED_OUT=' . (!empty($meta['timed_out']) ? 'yes' : 'no');
+              fclose($fp);
+          }
+          $log = "/home/onnusrbl/apps/kargozar-api-new/public/app/storage/logs/otp-network-probe-RUN_ID.log";
+          file_put_contents($log, implode("\n", $out) . "\n");
+          @unlink(__FILE__);
+          PHP
+          sed -i "s/RUN_ID/${RUN_ID}/g" "$work/probe.php"
+          uapi_call Fileman save_file_content \
+            --data-urlencode "dir=${app}/storage/app" \
+            --data-urlencode "file=otp-network-probe-${RUN_ID}.php" \
+            --data-urlencode "content@$work/probe.php" \
+            --data-urlencode "charset=utf-8" > "$work/save.json"
+          python3 - "$work/save.json" <<'PY'
+          import json,sys
+          obj=json.load(open(sys.argv[1]))
+          if obj.get("status") != 1: raise SystemExit("Could not stage temporary read-only probe.")
+          PY
+          script="${app}/storage/app/otp-network-probe-${RUN_ID}.php"
+          log="otp-network-probe-${RUN_ID}.log"
+          command="/opt/cpanel/ea-php83/root/usr/bin/php ${script}; /usr/local/cpanel/bin/cpapi2 --user=${CPANEL_USERNAME} Cron remove_line line=CRON_LINE >/dev/null 2>&1 || true"
+          api2_call add_line \
+            --data-urlencode "command=/opt/cpanel/ea-php83/root/usr/bin/php ${script}" \
+            --data-urlencode "minute=*" --data-urlencode "hour=*" \
+            --data-urlencode "day=*" --data-urlencode "month=*" --data-urlencode "weekday=*" \
+            > "$work/cron-add.json"
+          key="$(python3 - "$work/cron-add.json" <<'PY'
+          import json,sys
+          obj=json.load(open(sys.argv[1])).get("cpanelresult",{})
+          data=obj.get("data",[])
+          if obj.get("event",{}).get("result") != 1 or not data or data[0].get("status") != 1:
+              raise SystemExit("Could not schedule cPanel-local probe.")
+          print(data[0].get("linekey",""))
+          PY
+          )"
+          [[ -n "$key" ]]
+          api2_call listcron > "$work/list.json"
+          cleanup_line="$(python3 - "$work/list.json" "$script" <<'PY'
+          import json,sys
+          obj=json.load(open(sys.argv[1])).get("cpanelresult",{})
+          matches=[x for x in obj.get("data",[]) if sys.argv[2] in str(x.get("command",""))]
+          if len(matches)!=1 or not matches[0].get("count"): raise SystemExit("Could not identify temporary cron line.")
+          print(matches[0]["count"])
+          PY
+          )"
+          command="/opt/cpanel/ea-php83/root/usr/bin/php ${script}; /usr/local/cpanel/bin/cpapi2 --user=${CPANEL_USERNAME} Cron remove_line line=${cleanup_line} >/dev/null 2>&1 || true"
+          api2_call edit_line \
+            --data-urlencode "linekey=${key}" --data-urlencode "command=${command}" \
+            --data-urlencode "minute=*" --data-urlencode "hour=*" \
+            --data-urlencode "day=*" --data-urlencode "month=*" --data-urlencode "weekday=*" \
+            > "$work/cron-edit.json"
+          python3 - "$work/cron-edit.json" <<'PY'
+          import json,sys
+          obj=json.load(open(sys.argv[1])).get("cpanelresult",{})
+          if obj.get("event",{}).get("result") != 1 or not obj.get("data") or obj["data"][0].get("status") != 1:
+              raise SystemExit("Could not make temporary cron self-removing.")
+          PY
+          echo "Waiting for cPanel-local probe output."
+          for attempt in $(seq 1 24); do
+            sleep 5
+            uapi_call Fileman get_file_content \
+              --data-urlencode "dir=${app}/storage/logs" \
+              --data-urlencode "file=${log}" \
+              --data-urlencode "to_charset=utf-8" > "$work/result.json" || continue
+            if python3 - "$work/result.json" <<'PY'
+          import json,sys
+          obj=json.load(open(sys.argv[1]))
+          if obj.get("status") != 1: raise SystemExit(1)
+          content=(obj.get("data") or {}).get("content","")
+          if not content: raise SystemExit(1)
+          print(content)
+          PY
+            then
+              echo "CPanel-local network probe completed."
+              exit 0
+            fi
+          done
+          echo "::error::Timed out waiting for cPanel-local probe."
+          exit 1
