@@ -164,13 +164,15 @@ jobs:
           DEPLOY_PATH: ${{ steps.ssh.outputs.deploy_path }}
           RELEASE_SHA: ${{ github.sha }}
           RUN_MIGRATIONS: ${{ github.event_name == 'workflow_dispatch' && inputs.run_migrations || 'false' }}
+          RUN_PROFILE_MIGRATION: ${{ github.event_name == 'push' }}
         run: |
           set -euo pipefail
-          ssh -F "$SSH_CONFIG" kargozar-staging "bash -s -- '$DEPLOY_PATH' '$RELEASE_SHA' '$RUN_MIGRATIONS'" <<'REMOTE'
+          ssh -F "$SSH_CONFIG" kargozar-staging "bash -s -- '$DEPLOY_PATH' '$RELEASE_SHA' '$RUN_MIGRATIONS' '$RUN_PROFILE_MIGRATION'" <<'REMOTE'
           set -euo pipefail
           deploy_root="$1"
           release_sha="$2"
           run_migrations="$3"
+          run_profile_migration="$4"
           release="$deploy_root/releases/$release_sha"
 
           test -f "$deploy_root/shared/.env"
@@ -248,6 +250,8 @@ jobs:
 
           if [[ "$run_migrations" == "true" ]]; then
             php artisan migrate --force
+          elif [[ "$run_profile_migration" == "true" ]]; then
+            php artisan migrate --path=database/migrations/2026_12_22_000002_add_customer_profile_fields_to_customers_table.php --force
           fi
 
           echo "=== Verify Laravel to SearXNG HTTPS integration before activation ==="
