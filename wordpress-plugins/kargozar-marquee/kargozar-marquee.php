@@ -3,7 +3,7 @@
  * Plugin Name: نوار متحرک کارگزار
  * Plugin URI: https://kargozarr.ir/
  * Description: مدیریت مستقل پیام‌ها، ظاهر، فونت، رسانه و حرکت نوار اطلاع‌رسانی کارگزار.
- * Version: 1.1.0
+ * Version: 1.2.0
  * Requires at least: 6.2
  * Requires PHP: 7.4
  * Author: مجموعه کارگزار
@@ -15,7 +15,7 @@
  */
 if (!defined('ABSPATH')) exit;
 
-define('KG_MARQUEE_VERSION', '1.1.0');
+define('KG_MARQUEE_VERSION', '1.2.0');
 define('KG_MARQUEE_OPTION', 'kg_animated_marquee_pro');
 
 function kgm_defaults() {
@@ -24,7 +24,7 @@ function kgm_defaults() {
    array('text'=>'کارگزار؛ همراه مطمئن کسب‌وکار شما','media'=>'','url'=>''),
    array('text'=>'با کارگزار، از ایده تا توسعه','media'=>'','url'=>'')
   ),
-  'bg'=>'#241b36','color'=>'#ffffff','accent'=>'#e30613','border'=>'#4b0082',
+  'bg'=>'#241b36','color'=>'#ffffff','accent'=>'#e30613','border'=>'#4b0082','border_enabled'=>1,
   'height'=>48,'font'=>'inherit','size'=>14,'weight'=>'700','radius'=>8,'padding'=>16,
   'mode'=>'marquee','direction'=>'rtl','speed'=>45,'duration'=>23,'pause'=>0,'mobile_height'=>42,'mobile_size'=>12
  );
@@ -72,11 +72,13 @@ function kgm_admin() {
  <label>نشانی تصویر یا لوگو<input class="regular-text kgm-media-url" name="messages[<?php echo (int)$i; ?>][media]" value="<?php echo esc_attr($m['media']??''); ?>" placeholder="https://..."></label><button type="button" class="button kgm-pick">انتخاب از کتابخانه رسانه</button>
  <label>لینک پیام<input class="regular-text" name="messages[<?php echo (int)$i; ?>][url]" value="<?php echo esc_attr($m['url']??''); ?>" placeholder="https://..."></label></div>
  <?php endforeach; ?>
- </div><button type="button" class="button" id="kgm-add">افزودن پیام</button>
+ </div><button type="button" class="button" id="kgm-add">افزودن پیام بعدی</button><p class="description" id="kgm-message-limit">حداکثر ۶ پیام قابل ثبت است.</p>
  </section>
  <section class="kgm-panel" data-panel="design">
- <h2>طراحی و هویت بصری</h2><p class="kgm-help">کاربرد هر رنگ مشخص است. پالت رسمی کارگزار: سفید <code>#FFFFFF</code>، قرمز <code>#E30613</code> و بادمجانی <code>#4B0082</code>.</p><div class="kgm-grid">
- <?php kgm_color('۱. رنگ پس‌زمینه نوار','bg',$s,'رنگ اصلی سطح نوار؛ پیشنهاد: بادمجانی تیره'); kgm_color('۲. رنگ متن پیام‌ها','color',$s,'رنگ نوشته‌ها و آیکون‌های متنی؛ پیشنهاد: سفید'); kgm_color('۳. رنگ تأکیدی و نشانگرها','accent',$s,'برای نقطه جداکننده و جزئیات برجسته؛ پیشنهاد: قرمز سازمانی'); kgm_color('۴. رنگ کادر دور نوار','border',$s,'خط باریک پیرامون نوار؛ پیشنهاد: بادمجانی یا قرمز ملایم'); ?>
+ <h2>طراحی ظاهری نوار</h2><p class="kgm-help">رنگ پس‌زمینه و رنگ نوشته‌های پیام‌ها را مستقل انتخاب کنید. در صورت نیاز می‌توانید قاب دور نوار را نیز فعال کنید.</p><div class="kgm-grid">
+ <?php kgm_color('۱. رنگ پس‌زمینه نوار','bg',$s,'رنگ سطح اصلی نوار'); kgm_color('۲. رنگ متن پیام‌ها','color',$s,'رنگ نوشته و آیکون‌های متنی'); ?>
+ <label class="kgm-border-toggle"><span><input type="checkbox" name="border_enabled" value="1" <?php checked(!empty($s['border_enabled'])); ?>> نمایش قاب دور نوار</span><small>در صورت فعال‌سازی، رنگ قاب را انتخاب کنید.</small></label>
+ <?php kgm_color('۳. رنگ قاب دور نوار','border',$s,'رنگ خط پیرامونی نوار'); ?>
  <label>ارتفاع دسکتاپ (px)<input type="number" name="height" min="28" max="120" value="<?php echo esc_attr($s['height']); ?>"></label>
  <label>ارتفاع موبایل (px)<input type="number" name="mobile_height" min="28" max="100" value="<?php echo esc_attr($s['mobile_height']); ?>"></label>
  <label>اندازه فونت دسکتاپ (px)<input type="number" name="size" min="9" max="32" value="<?php echo esc_attr($s['size']); ?>"></label>
@@ -106,11 +108,11 @@ function kgm_admin() {
  jQuery(function($){
  $('.kgm-tabs button').on('click',function(){$('.kgm-tabs button,.kgm-panel').removeClass('active');$(this).addClass('active');$('.kgm-panel[data-panel="'+$(this).data('tab')+'"]').addClass('active');});
  function bind(card){card.find('.kgm-remove').on('click',()=>card.remove());card.find('.kgm-pick').on('click',function(){let input=card.find('.kgm-media-url');let frame=wp.media({title:'انتخاب تصویر یا لوگو',button:{text:'استفاده'},multiple:false});frame.on('select',()=>input.val(frame.state().get('selection').first().toJSON().url));frame.open();});}
- $('#kgm-messages .kgm-message').each(function(){bind($(this));});
+ $('#kgm-messages .kgm-message').each(function(){bind($(this));});\n function updateMessageLimit(){var n=$('#kgm-messages .kgm-message').length;$('#kgm-add').prop('disabled',n>=6);$('#kgm-message-limit').text(n>=6?'حداکثر ۶ پیام اضافه شده است.':'تعداد پیام‌ها: '+n+' از ۶');}\n updateMessageLimit();
  $('#kgm-messages').sortable({handle:'.kgm-drag',placeholder:'kgm-message-placeholder'});
  $('#kgm-form').on('submit',function(){ $('#kgm-messages .kgm-message').each(function(i){ $(this).find('textarea').attr('name','messages['+i+'][text]'); $(this).find('.kgm-media-url').attr('name','messages['+i+'][media]'); $(this).find('input[name$=\"[url]\"]').attr('name','messages['+i+'][url]'); }); });
- $('#kgm-add').on('click',function(){let i=$('#kgm-messages .kgm-message').length;let c=$('<div class="kgm-message"><div class="kgm-message-head"><span class="kgm-drag">↕ جابه‌جایی</span><strong>پیام جدید</strong><button type="button" class="button-link-delete kgm-remove">حذف</button></div><label>متن پیام<textarea rows="2" name="messages['+i+'][text]"></textarea></label><label>نشانی تصویر یا لوگو<input class="regular-text kgm-media-url" name="messages['+i+'][media]"></label><button type="button" class="button kgm-pick">انتخاب از کتابخانه رسانه</button><label>لینک پیام<input class="regular-text" name="messages['+i+'][url]"></label></div>');$('#kgm-messages').append(c);bind(c);});
- $('#kgm-form').on('input change','input,select,textarea',function(){let f=$('#kgm-form'),p=$('#kgm-preview');p.css({background:f.find('[name=bg]').val(),color:f.find('[name=color]').val(),height:f.find('[name=height]').val()+'px',fontFamily:f.find('[name=font]').val(),fontSize:f.find('[name=size]').val()+'px',fontWeight:f.find('[name=weight]').val(),borderRadius:f.find('[name=radius]').val()+'px'});let t=f.find('textarea[name$="[text]"]').first().val();if(t)p.text(t);});
+ $('#kgm-add').on('click',function(){let i=$('#kgm-messages .kgm-message').length;let c=$('<div class="kgm-message"><div class="kgm-message-head"><span class="kgm-drag">↕ جابه‌جایی</span><strong>پیام جدید</strong><button type="button" class="button-link-delete kgm-remove">حذف</button></div><label>متن پیام<textarea rows="2" name="messages['+i+'][text]"></textarea></label><label>نشانی تصویر یا لوگو<input class="regular-text kgm-media-url" name="messages['+i+'][media]"></label><button type="button" class="button kgm-pick">انتخاب از کتابخانه رسانه</button><label>لینک پیام<input class="regular-text" name="messages['+i+'][url]"></label></div>');$('#kgm-messages').append(c);bind(c);updateMessageLimit();});
+ $('#kgm-form').on('input change','input,select,textarea',function(){let f=$('#kgm-form'),p=$('#kgm-preview');p.css({background:f.find('[name=bg]').val(),color:f.find('[name=color]').val(),height:f.find('[name=height]').val()+'px',fontFamily:f.find('[name=font]').val(),fontSize:f.find('[name=size]').val()+'px',fontWeight:f.find('[name=weight]').val(),borderRadius:f.find('[name=radius]').val()+'px',border:f.find('[name=border_enabled]').is(':checked')?'1px solid '+f.find('[name=border]').val():'none'});let t=f.find('textarea[name$="[text]"]').first().val();if(t)p.text(t);});
  $('#kgm-form').trigger('change');
  });
  </script>
@@ -121,10 +123,10 @@ add_action('admin_footer','kgm_color_init');
 function kgm_color_init(){if(empty($_GET['page'])||$_GET['page']!=='kg-marquee-pro')return;echo '<script>jQuery(function($){$(".kgm-color").wpColorPicker();});</script>';}
 add_action('admin_post_kgm_save',function(){
  if(!current_user_can('manage_options'))wp_die('دسترسی غیرمجاز');check_admin_referer('kgm_save','kgm_nonce');
- $s=kgm_defaults();$s['enabled']=!empty($_POST['enabled'])?1:0;
+ $s=kgm_defaults();$s['enabled']=!empty($_POST['enabled'])?1:0;$s['border_enabled']=!empty($_POST['border_enabled'])?1:0;
  $raw=isset($_POST['messages'])?wp_unslash($_POST['messages']):array();$s['messages']=array();
- if(is_array($raw))foreach(array_slice($raw,0,20) as $m){if(!is_array($m))continue;$txt=isset($m['text'])?sanitize_text_field($m['text']):'';$media=isset($m['media'])?esc_url_raw($m['media']):'';$url=isset($m['url'])?esc_url_raw($m['url']):'';if($txt!==''||$media!=='')$s['messages'][]=array('text'=>$txt,'media'=>$media,'url'=>$url);}
- foreach(array('bg','color','accent','border') as $k)$s[$k]=isset($_POST[$k])?sanitize_hex_color(wp_unslash($_POST[$k])):$s[$k];
+ if(is_array($raw))foreach(array_slice($raw,0,6) as $m){if(!is_array($m))continue;$txt=isset($m['text'])?sanitize_text_field($m['text']):'';$media=isset($m['media'])?esc_url_raw($m['media']):'';$url=isset($m['url'])?esc_url_raw($m['url']):'';if($txt!==''||$media!=='')$s['messages'][]=array('text'=>$txt,'media'=>$media,'url'=>$url);}
+ foreach(array('bg','color','border') as $k)$s[$k]=isset($_POST[$k])?sanitize_hex_color(wp_unslash($_POST[$k])):$s[$k];
  foreach(array('height'=>array(28,120),'mobile_height'=>array(28,100),'size'=>array(9,32),'mobile_size'=>array(9,26),'padding'=>array(0,80),'radius'=>array(0,40),'speed'=>array(25,75)) as $k=>$range)$s[$k]=isset($_POST[$k])?max($range[0],min($range[1],absint($_POST[$k]))):$s[$k];
  $s['font']=isset($_POST['font'])&&in_array($_POST['font'],array('inherit','Tahoma','Arial','Vazirmatn','sans-serif'),true)?sanitize_text_field($_POST['font']):'inherit';
  $s['weight']=isset($_POST['weight'])&&in_array($_POST['weight'],array('400','500','600','700','800','900'),true)?$_POST['weight']:'700';
@@ -168,7 +170,7 @@ function kgm_render(){
  for($c=0;$c<$copies;$c++)foreach($items as $m){$inner='';if(!empty($m['media']))$inner.='<img src="'.esc_url($m['media']).'" alt="" loading="lazy">';$inner.='<span>'.esc_html($m['text']).'</span>';$unit='<span class="kgm-unit">'.$inner.'</span>';if(!empty($m['url']))$unit='<a class="kgm-unit" href="'.esc_url($m['url']).'">'.$inner.'</a>';echo $unit;}
  echo '</div></div>';
  static $assets=false;if(!$assets){$assets=true;echo '<style>
- .kgm-front{box-sizing:border-box;overflow:hidden;width:100%;height:var(--kgm-height);background:var(--kgm-bg);color:var(--kgm-color);border:1px solid var(--kgm-border);border-radius:var(--kgm-radius);font-family:var(--kgm-font);font-size:var(--kgm-size);font-weight:var(--kgm-weight);line-height:1.4;display:flex;align-items:center;padding-inline:var(--kgm-pad)}
+ .kgm-front{box-sizing:border-box;overflow:hidden;width:100%;height:var(--kgm-height);background:var(--kgm-bg);color:var(--kgm-color);border:'.(!empty($s['border_enabled'])?'1px solid var(--kgm-border)':'none').';border-radius:var(--kgm-radius);font-family:var(--kgm-font);font-size:var(--kgm-size);font-weight:var(--kgm-weight);line-height:1.4;display:flex;align-items:center;padding-inline:var(--kgm-pad)}
  .kgm-track{display:flex;align-items:center;gap:44px;white-space:nowrap;width:max-content;min-width:100%;animation:kgm-marquee var(--kgm-duration) linear infinite;will-change:transform}.kgm-track[data-direction=ltr]{animation-direction:reverse}.kgm-unit{display:inline-flex;align-items:center;gap:10px;color:inherit;text-decoration:none;flex:none}.kgm-unit img{width:24px;height:24px;object-fit:contain}.kgm-unit:after{content:"";width:6px;height:6px;background:var(--kgm-accent);border-radius:50%;margin-inline-start:20px}
  .kgm-pause:hover .kgm-track{animation-play-state:paused}@keyframes kgm-marquee{from{transform:translateX(0)}to{transform:translateX(-50%)}}
  .kgm-vertical .kgm-track,.kgm-slide .kgm-track,.kgm-fade .kgm-track,.kgm-type .kgm-track{animation:none;white-space:normal;justify-content:center;width:100%}
