@@ -1022,3 +1022,73 @@ body:has(.kg-reference-page-customer-info) .kg-site-footer,body:has(.kg-referenc
     margin-top:2px!important;
   }
 }
+
+
+/* Header revision: retain the logo on the right; place the larger tagline on the left. */
+.kg-reference-page .site-head{
+  direction:ltr!important;
+  position:relative!important;
+  height:58px!important;
+  min-height:58px!important;
+  padding-left:max(18px,calc((100vw - 1180px)/2))!important;
+  padding-right:max(18px,calc((100vw - 1180px)/2))!important;
+}
+.kg-reference-page .site-head .brand{
+  position:absolute!important;
+  right:max(18px,calc((100vw - 1180px)/2))!important;
+  left:auto!important;
+  top:50%!important;
+  transform:translateY(-50%)!important;
+  grid-column:auto!important;
+  justify-self:auto!important;
+}
+.kg-reference-page .site-head .header-brand-copy{
+  display:none!important;
+}
+.kg-reference-page .site-head .header-brand-tagline{
+  position:absolute!important;
+  left:max(18px,calc((100vw - 1180px)/2))!important;
+  right:auto!important;
+  top:50%!important;
+  transform:translateY(-50%)!important;
+  display:block!important;
+  visibility:visible!important;
+  opacity:1!important;
+  margin:0!important;
+  padding:0!important;
+  width:auto!important;
+  max-width:calc(100% - 125px)!important;
+  text-align:left!important;
+  direction:rtl!important;
+  font-size:22px!important;
+  font-weight:800!important;
+  line-height:1.25!important;
+  color:var(--muted)!important;
+  white-space:nowrap!important;
+  z-index:4!important;
+  pointer-events:none!important;
+}
+@media(max-width:600px){
+  .kg-reference-page .site-head{
+    height:48px!important;
+    min-height:48px!important;
+    padding-left:10px!important;
+    padding-right:10px!important;
+  }
+  .kg-reference-page .site-head .brand{
+    right:10px!important;
+    width:72px!important;
+    height:40px!important;
+  }
+  .kg-reference-page .site-head .brand-mark{
+    width:70px!important;
+    height:36px!important;
+  }
+  .kg-reference-page .site-head .header-brand-tagline{
+    left:10px!important;
+    max-width:calc(100% - 96px)!important;
+    font-size:16px!important;
+    line-height:1.2!important;
+    white-space:normal!important;
+  }
+}
