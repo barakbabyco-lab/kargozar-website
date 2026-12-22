@@ -1332,3 +1332,7 @@ body:has(.kg-reference-service-blank) .kg-site-footer,body:has(.kg-reference-ser
   .kg-doc-cert-page .kg-commercial-card-options{gap:6px}
   .kg-doc-cert-page .kg-commercial-card-options button{min-height:56px;padding:6px 4px;font-size:9px}
 }
+
+/* Direct entry from legal-contract page to the existing AI contract module. */
+.kg-contract-ai-link{box-sizing:border-box;text-decoration:none;color:inherit}
+.kg-contract-ai-link:hover,.kg-contract-ai-link:focus-visible{border-color:#E30613;background:#fff6f6}
