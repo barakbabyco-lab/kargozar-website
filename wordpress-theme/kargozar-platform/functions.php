@@ -16,7 +16,9 @@ function kargozar_platform_setup() {
 add_action('after_setup_theme', 'kargozar_platform_setup');
 
 function kargozar_platform_assets() {
-    wp_enqueue_style('kargozar-platform-style', get_stylesheet_uri(), array(), '1.3.0');
+    $style_file = get_stylesheet_directory() . '/style.css';
+    $style_version = file_exists($style_file) ? (string) filemtime($style_file) : (string) wp_get_theme()->get('Version');
+    wp_enqueue_style('kargozar-platform-style', get_stylesheet_uri(), array(), $style_version);
     wp_enqueue_script('kargozar-platform-script', get_template_directory_uri() . '/assets/js/theme.js', array(), '1.0.9', true);
 }
 add_action('wp_enqueue_scripts', 'kargozar_platform_assets');
