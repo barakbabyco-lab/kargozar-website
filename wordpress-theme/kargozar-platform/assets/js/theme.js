@@ -446,7 +446,7 @@
     back.disabled = path.length === 0;
     reset.hidden = path.length === 0;
     if (current && current.length) {
-      stage.innerHTML = '<div class="kg-explorer-stage-title">' + (breadcrumbLabels.length ? 'یک زیرگروه را انتخاب کنید' : 'نوع مجوز را انتخاب کنید') + '</div><div class="kg-explorer-options">' +
+      stage.innerHTML = (breadcrumbLabels.length ? '<div class="kg-explorer-stage-title">زیرشاخه‌ها</div>' : '') + '<div class="kg-explorer-options">' +
         current.map(function (item, index) {
           return '<button type="button" class="kg-explorer-option" data-option="' + index + '"><span class="kg-explorer-option-index">' + String(index + 1).padStart(2, '0') + '</span><span>' + item.title + '</span><span class="kg-explorer-chevron">‹</span></button>';
         }).join('') + '</div>';
