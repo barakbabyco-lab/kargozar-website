@@ -457,7 +457,7 @@
         jobs.map(function (job) {
           const length = String(job).length;
           const fontSize = length >  30 ? 8 : length > 24 ? 9 : length > 17 ? 10 : 11;
-          return '<button type="button" class="kg-explorer-job" style="--kg-job-font:' + fontSize + 'px"><strong>' + job + '</strong></button>';
+          return '<div class="kg-explorer-job" style="--kg-job-font:' + fontSize + 'px"><strong>' + job + '</strong></div>';
         }).join('') + '</div>';
     }
     stage.querySelectorAll('[data-option]').forEach(function (button) {
