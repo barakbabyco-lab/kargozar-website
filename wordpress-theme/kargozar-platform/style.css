@@ -525,3 +525,11 @@ body{font-family:Vazirmatn,Tahoma,sans-serif;background:#f7f7fa;color:#252333;pa
   .kg-reference-page .site-head .install-action{font-size:9px!important;padding:6px 7px!important;}
   .kg-reference-page .kgm-front{margin-top:8px!important;}
 }
+
+/* TEMPORARY: visual preview of the signed-in account dashboard.
+   Remove this block after the eight-card layout is reviewed and approved. */
+.kg-reference-page-account #accountPanel,
+.kg-reference-page-account #nameSetupPanel{display:none!important;}
+.kg-reference-page-account #accountWelcome{display:block!important;}
+.kg-reference-page-account #customerAccountSections{display:grid!important;}
+.kg-reference-page-account #accountUsername:empty::before{content:"پیش‌نمایش حساب کاربری";}
