@@ -1536,3 +1536,27 @@ body:has(.kg-reference-service-blank) .kg-site-footer,body:has(.kg-reference-ser
  .kg-site-footer-light{padding-bottom:5px!important}
  .kg-site-footer-light .kg-footer-site{margin-top:4px!important}
 }
+
+
+/* Dedicated Zohal identity-verification gateway catalog */
+.kg-reference-page-identity-verification{background:#f7f7fa!important;color:#252333!important}
+.kg-reference-page-identity-verification .kg-identity-heading{margin:8px 2px 14px!important}
+.kg-reference-page-identity-verification .kg-identity-heading h1{margin:0!important}
+.kg-reference-page-identity-verification .kg-identity-heading p{margin:3px 0 0!important}
+.kg-reference-page-identity-verification .kg-identity-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;width:100%;margin:0}
+.kg-reference-page-identity-verification .kg-identity-card{min-width:0;aspect-ratio:3/2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:8px 10px;overflow:hidden;border:1px solid rgba(75,0,130,.18);border-radius:14px;background:linear-gradient(145deg,#fff 0%,#f8f5fb 100%);box-shadow:0 5px 18px rgba(32,18,48,.08);text-align:center}
+.kg-reference-page-identity-verification .kg-identity-art{height:56%;width:100%;display:flex;align-items:center;justify-content:center}
+.kg-reference-page-identity-verification .kg-identity-art svg{display:block;width:min(78%,150px);height:100%;max-height:92px}
+.kg-reference-page-identity-verification .kg-identity-copy{display:grid;gap:2px;justify-items:center;min-width:0}
+.kg-reference-page-identity-verification .kg-identity-copy h2{margin:0;color:#30213f;font-size:clamp(11px,1.35vw,15px);font-weight:900;line-height:1.55}
+.kg-reference-page-identity-verification .kg-identity-copy p{margin:0;color:#6b6473;font-size:clamp(9px,1vw,11px);line-height:1.5}
+.kg-reference-page-identity-verification .kg-identity-copy span{color:#9a6b22;font-size:9px;font-weight:700}
+@media(max-width:600px){
+ .kg-reference-page-identity-verification .kg-identity-grid{gap:9px}
+ .kg-reference-page-identity-verification .kg-identity-card{padding:6px 5px;border-radius:11px}
+ .kg-reference-page-identity-verification .kg-identity-art{height:54%}
+ .kg-reference-page-identity-verification .kg-identity-art svg{width:85%;max-height:76px}
+ .kg-reference-page-identity-verification .kg-identity-copy h2{font-size:10px}
+ .kg-reference-page-identity-verification .kg-identity-copy p{font-size:8px}
+ .kg-reference-page-identity-verification .kg-identity-copy span{font-size:8px}
+}
