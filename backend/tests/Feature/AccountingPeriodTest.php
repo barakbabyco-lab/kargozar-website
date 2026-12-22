@@ -16,7 +16,7 @@ class AccountingPeriodTest extends TestCase
 
     private function ownerContext(): array
     {
-        $owner = Customer::create(['mobile' => '09127770001', 'status' => 'active']);
+        $owner = Customer::create(['mobile' => '09127770001', 'username' => 'test-' . md5((string) ('09127770001')), 'status' => 'active']);
         $business = Business::create(['owner_customer_id' => $owner->id, 'display_name' => 'دوره مالی', 'status' => 'active']);
         BusinessMembership::create(['business_id' => $business->id, 'customer_id' => $owner->id, 'role' => 'owner', 'status' => 'active', 'joined_at' => now()]);
 
@@ -66,7 +66,7 @@ class AccountingPeriodTest extends TestCase
     public function test_non_owner_cannot_manage_periods(): void
     {
         [$business] = $this->ownerContext();
-        $member = Customer::create(['mobile' => '09127770002', 'status' => 'active']);
+        $member = Customer::create(['mobile' => '09127770002', 'username' => 'test-' . md5((string) ('09127770002')), 'status' => 'active']);
         BusinessMembership::create(['business_id' => $business->id, 'customer_id' => $member->id, 'role' => 'accountant', 'status' => 'active', 'joined_at' => now()]);
         $token = $member->createToken('period-member')->plainTextToken;
 
