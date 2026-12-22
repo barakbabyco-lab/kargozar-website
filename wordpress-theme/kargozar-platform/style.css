@@ -1351,3 +1351,7 @@ body:has(.kg-reference-service-blank) .kg-site-footer,body:has(.kg-reference-ser
 .kg-studio-feature-card b{font-size:25px;font-weight:500}
 .kg-studio-feature-mark{display:grid;place-items:center;flex:0 0 38px;width:38px;height:38px;border-radius:10px;background:#fff;color:#4B0082;font-size:21px}
 @media(max-width:600px){.kg-studio-feature-card{gap:9px;padding:12px}.kg-studio-feature-card strong{font-size:11px}.kg-studio-feature-card small{font-size:9px}.kg-studio-feature-mark{flex-basis:34px;width:34px;height:34px}}
+
+/* Business companion page: compact title directly below the moving notice bar. */
+.kg-reference-page #page-companion .kg-companion-page-intro{margin:8px 2px 14px;align-items:center;justify-content:flex-start;gap:0}
+.kg-reference-page #page-companion .kg-companion-page-intro h1{margin:0;font-size:22px;font-weight:900}
