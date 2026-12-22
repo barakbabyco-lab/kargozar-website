@@ -434,34 +434,132 @@ function kg_marquee_render() {
 
 
 /**
- * Search the locally stored official National Licensing Portal catalogue.
- * Records are imported into the kg_official_permit_catalog option after source verification.
+ * Official permit catalogue schema and search API.
+ * The catalogue is populated only from verified official source records.
  */
+function kg_permit_catalog_tables() {
+    global $wpdb;
+    return array(
+        'permits' => $wpdb->prefix . 'kg_permits',
+        'terms'   => $wpdb->prefix . 'kg_permit_terms',
+    );
+}
+
+function kg_permit_catalog_install() {
+    $installed = get_option('kg_permit_catalog_schema_version', '');
+    if ($installed === '1.0.0') { return; }
+    global $wpdb;
+    require_once ABSPATH . 'wp-admin/includes/upgrade.php';
+    $tables = kg_permit_catalog_tables();
+    $charset = $wpdb->get_charset_collate();
+    $sql_permits = "CREATE TABLE {$tables['permits']} (
+        id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+        source_id varchar(190) NOT NULL,
+        official_title text NOT NULL,
+        normalized_title text NOT NULL,
+        official_group varchar(190) NOT NULL DEFAULT '',
+        display_group varchar(40) NOT NULL DEFAULT '',
+        activity_type varchar(100) NOT NULL DEFAULT '',
+        activity_scope text NULL,
+        sub_activity text NULL,
+        issuing_authority varchar(255) NOT NULL DEFAULT '',
+        source_url text NULL,
+        source_updated_at datetime NULL,
+        source_payload longtext NULL,
+        is_active tinyint(1) NOT NULL DEFAULT 1,
+        imported_at datetime NOT NULL,
+        updated_at datetime NOT NULL,
+        PRIMARY KEY  (id),
+        UNIQUE KEY source_id (source_id),
+        KEY display_group (display_group),
+        KEY is_active (is_active)
+    ) $charset;";
+    $sql_terms = "CREATE TABLE {$tables['terms']} (
+        id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+        permit_id bigint(20) unsigned NOT NULL,
+        term varchar(255) NOT NULL,
+        normalized_term varchar(255) NOT NULL,
+        term_type varchar(40) NOT NULL DEFAULT 'synonym',
+        locale varchar(12) NOT NULL DEFAULT 'fa',
+        PRIMARY KEY  (id),
+        KEY permit_id (permit_id),
+        KEY normalized_term (normalized_term(191)),
+        KEY term_type (term_type)
+    ) $charset;";
+    dbDelta($sql_permits);
+    dbDelta($sql_terms);
+    update_option('kg_permit_catalog_schema_version', '1.0.0', false);
+}
+add_action('admin_init', 'kg_permit_catalog_install');
+add_action('rest_api_init', 'kg_permit_catalog_install', 1);
+
+function kg_permit_normalize_query($value) {
+    $value = (string) $value;
+    $value = str_replace(array('ي','ى','ك','ۀ','ة','ؤ','إ','أ'), array('ی','ی','ک','ه','ه','و','ا','ا'), $value);
+    $value = str_replace(array("\\u{200c}", "\\u{200f}", "\\u{200e}", "\\u{0640}"), ' ', $value);
+    $value = preg_replace('/[\\x{200B}-\\x{200F}\\x{FEFF}]/u', ' ', $value);
+    $value = preg_replace('/[\\s\\p{P}]+/u', ' ', $value);
+    return trim(mb_strtolower($value, 'UTF-8'));
+}
+
 function kg_register_permit_catalog_search() {
     register_rest_route('kg/v1', '/permits', array(
         'methods' => 'GET',
         'permission_callback' => '__return_true',
         'args' => array('q' => array('required' => true, 'sanitize_callback' => 'sanitize_text_field')),
         'callback' => function ($request) {
-            $query = trim((string) $request->get_param('q'));
-            $catalog = get_option('kg_official_permit_catalog', array());
-            if (!is_array($catalog)) { $catalog = array(); }
+            global $wpdb;
+            $query = kg_permit_normalize_query($request->get_param('q'));
+            $tables = kg_permit_catalog_tables();
             $groups = array('صنفی' => array(), 'خانگی' => array(), 'دستگاهی و صنعتی' => array());
-            if (mb_strlen($query, 'UTF-8') < 2) {
-                return rest_ensure_response(array('count'=>0,'groups'=>$groups,'catalog_ready'=>!empty($catalog)));
+            $total = (int) $wpdb->get_var("SELECT COUNT(*) FROM {$tables['permits']} WHERE is_active = 1");
+            $base = array('count'=>0, 'groups'=>$groups, 'catalog_ready'=>$total > 0, 'structure_ready'=>true);
+            if (mb_strlen($query, 'UTF-8') < 2) { return rest_ensure_response($base); }
+
+            $tokens = array_values(array_unique(array_filter(explode(' ', $query), function($token) {
+                return mb_strlen($token, 'UTF-8') >= 2;
+            })));
+            if (!$tokens) { return rest_ensure_response($base); }
+
+            $where = array();
+            $params = array();
+            foreach ($tokens as $token) {
+                $like = '%' . $wpdb->esc_like($token) . '%';
+                $where[] = "(p.normalized_title LIKE %s OR p.activity_scope LIKE %s OR p.sub_activity LIKE %s OR EXISTS (
+                    SELECT 1 FROM {$tables['terms']} t
+                    WHERE t.permit_id = p.id AND t.normalized_term LIKE %s
+                ))";
+                array_push($params, $like, $like, $like, $like);
             }
-            $needle = mb_strtolower($query, 'UTF-8');
-            foreach ($catalog as $record) {
-                if (!is_array($record) || empty($record['title']) || empty($record['group'])) { continue; }
-                $haystack = mb_strtolower((string)$record['title'].' '.implode(' ', (array)($record['keywords'] ?? array())), 'UTF-8');
-                if (mb_strpos($haystack, $needle, 0, 'UTF-8') === false) { continue; }
-                $group = (string)$record['group'];
+            $sql = "SELECT p.id,p.official_title,p.official_group,p.display_group,p.activity_type,p.activity_scope,p.sub_activity,p.issuing_authority,p.source_url
+                FROM {$tables['permits']} p
+                WHERE p.is_active = 1 AND " . implode(' AND ', $where) . "
+                ORDER BY CASE WHEN p.normalized_title = %s THEN 0 WHEN p.normalized_title LIKE %s THEN 1 ELSE 2 END,
+                p.official_title ASC";
+            $params[] = $query;
+            $params[] = '%' . $wpdb->esc_like($query) . '%';
+            $prepared = $wpdb->prepare($sql, $params);
+            $records = $wpdb->get_results($prepared, ARRAY_A);
+            foreach ((array) $records as $record) {
+                $group = (string) $record['display_group'];
                 if (!isset($groups[$group])) { continue; }
-                $groups[$group][] = array('id'=>(string)($record['id'] ?? md5($group.'|'.$record['title'])),'title'=>(string)$record['title']);
+                $groups[$group][] = array(
+                    'id'=>(string)$record['id'],
+                    'title'=>(string)$record['official_title'],
+                    'official_group'=>(string)$record['official_group'],
+                    'activity_type'=>(string)$record['activity_type'],
+                    'activity_scope'=>(string)$record['activity_scope'],
+                    'sub_activity'=>(string)$record['sub_activity'],
+                    'issuing_authority'=>(string)$record['issuing_authority'],
+                    'source_url'=>(string)$record['source_url'],
+                );
             }
             $count = 0;
             foreach ($groups as $items) { $count += count($items); }
-            return rest_ensure_response(array('count'=>$count,'groups'=>$groups,'catalog_ready'=>!empty($catalog)));
+            return rest_ensure_response(array(
+                'count'=>$count, 'groups'=>$groups, 'catalog_ready'=>$total > 0,
+                'structure_ready'=>true, 'search_mode'=>'all_terms_synonym_aware'
+            ));
         }
     ));
 }
