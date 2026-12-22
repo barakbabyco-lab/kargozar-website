@@ -176,7 +176,7 @@
     if (token) headers.Authorization = 'Bearer ' + token;
     if (options && options.body && !(options.body instanceof FormData)) headers['Content-Type'] = 'application/json';
     const controller = new AbortController();
-    const timeout = window.setTimeout(function () { controller.abort(); }, 20000);
+    const timeout = window.setTimeout(function () { controller.abort(); }, 30000);
     let response;
     try {
       response = await fetch(apiBase + path, Object.assign(
@@ -186,7 +186,7 @@
       ));
     } catch (error) {
       if (error && error.name === 'AbortError') {
-        throw new Error('پاسخ سرویس حساب کاربری بیش از ۲۰ ثانیه طول کشید. اتصال API را بررسی کنید.');
+        throw new Error('پاسخ سرویس حساب کاربری بیش از ۳۰ ثانیه طول کشید. اتصال API را بررسی کنید.');
       }
       if (error instanceof TypeError) {
         throw new Error('ارتباط مرورگر با سرویس حساب کاربری برقرار نشد؛ احتمال اختلال شبکه یا تنظیم نبودن CORS در سرور وجود دارد.');
