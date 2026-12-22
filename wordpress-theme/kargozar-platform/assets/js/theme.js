@@ -138,7 +138,7 @@
   const loginMessage = document.getElementById('accountMessage');
   const sections = document.getElementById('customerAccountSections');
   const welcome = document.getElementById('accountWelcome');
-  const username = document.getElementById('accountUsername');
+  const accountHeading = document.getElementById('accountHeading');
   const profileCard = document.getElementById('accountUserInfo');
   const profileToggle = document.getElementById('accountUserInfoToggle');
   const profileForm = document.getElementById('kgCustomerProfileForm');
@@ -196,17 +196,18 @@
   }
 
   function renderCustomer(customer) {
-    if (profileForm) {
+    const displayName = String(customer.username || customer.full_name || 'کاربر').trim();
+    if (accountHeading) accountHeading.textContent = displayName;
+    if (welcome) welcome.classList.remove('hidden');
+    if (loginPanel) loginPanel.classList.add('hidden');
     if (profileForm) {
     const fields = ['first_name','last_name','father_name','birth_date','place_of_issue','identity_number','national_code','email','postal_address','postal_code','secondary_phone_1','secondary_phone_2'];
     fields.forEach(function (name) {
       const field = profileField(name);
       if (field) field.value = customer[name] || '';
     });
-    profileField('mobile').value = customer.mobile || '';
-    username.textContent = customer.username || customer.full_name || '';
-    if (welcome) welcome.classList.remove('hidden');
-    if (loginPanel) loginPanel.classList.add('hidden');
+    const mobileField = profileField('mobile');
+    if (mobileField) mobileField.value = customer.mobile || '';
     }
     if (profileForm && Number(customer.profile_schema_version) !== 1) {
       setProfileEnabled(false);
