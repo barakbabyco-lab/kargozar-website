@@ -120,6 +120,6 @@ if (!isset($kg_sections[$kg_slug])) { $kg_slug = 'services'; }
  <div class="head-actions"><button id="installAppBtn" class="install-action" type="button" aria-label="نصب وب‌اپلیکیشن کارگزار">نصب اپلیکیشن</button></div>
 </header>
 <?php kg_slider_render_shared_banner(); ?>
-<?php kg_marquee_render(); ?>
+<?php do_action('kg_kargozar_marquee_render'); ?>
 <?php echo str_replace('class="page active"', 'class="page active" style="display:block!important;visibility:visible!important;opacity:1!important;min-height:280px!important;background:#f7f7fa!important;color:#252333!important;"', $kg_sections[$kg_slug]); ?>
 </main>
