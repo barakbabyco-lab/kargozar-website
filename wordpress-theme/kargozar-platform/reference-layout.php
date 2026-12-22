@@ -297,7 +297,7 @@ $kg_sections['customer-info'] = '<section class="kg-profile-page" id="page-custo
   </form>
  </section>';
 
-if (!isset($kg_sections[$kg_slug])) { $kg_slug = 'services'; }
+if (!isset($kg_sections[$kg_slug]) && !in_array($kg_slug, array('documents-certifications','banking-services','legal-contractual','internet-commercial','property-contracts','business-development','other-specialized-services'), true)) { $kg_slug = 'services'; }
 $kg_service_blank_pages = array(
   'business-permits' => 'مجوزهای کسب‌وکار',
   'brand-ip' => 'ثبت برند و مالکیت فکری',
