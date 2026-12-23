@@ -1,0 +1,87 @@
+name: Set staging WordPress URLs to primary domain
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/set-staging-wordpress-site-urls.yml']
+permissions:
+  contents: read
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Update only WP_HOME and WP_SITEURL in staging wp-config.php
+        shell: bash
+        env:
+          CPANEL_HOST: wphost2.unitedhost.org
+          CPANEL_USERNAME: onnusrbl
+          CPANEL_API_TOKEN: ${{ secrets.CPANEL_API_TOKEN1 }}
+        run: |
+          set -euo pipefail
+          base="https://${CPANEL_HOST}:2083/execute"
+          dir="/home/${CPANEL_USERNAME}/kargozar-wp/website"
+          file="wp-config.php"
+          auth="Authorization: cpanel ${CPANEL_USERNAME}:${CPANEL_API_TOKEN}"
+          original="$RUNNER_TEMP/wp-config-before.php"
+          updated="$RUNNER_TEMP/wp-config-after.php"
+          response="$RUNNER_TEMP/cpanel-response.json"
+
+          curl --silent --show-error --connect-timeout 15 --max-time 60 --get --fail --output "$response" \
+            --header "$auth" "$base/Fileman/get_file_content" \
+            --data-urlencode "dir=$dir" --data-urlencode "file=$file" --data-urlencode "to_charset=utf-8"
+
+          python3 - "$response" "$original" "$updated" <<'PY'
+          import json,sys,re
+          o=json.load(open(sys.argv[1])); r=o.get("result",o)
+          if r.get("status") != 1: raise SystemExit("Could not read wp-config.php from cPanel")
+          d=r.get("data") or {}; s=d.get("content","") if isinstance(d,dict) else ""
+          if not s: raise SystemExit("wp-config.php content was empty")
+          open(sys.argv[2],"w",encoding="utf-8").write(s)
+          target="https://kargozarr.ir"
+          for key in ("WP_HOME","WP_SITEURL"):
+              pat=r"define\s*\(\s*(['\"])" + key + r"\1\s*,\s*(['\"])[^'\"]*\2\s*\)\s*;"
+              matches=list(re.finditer(pat,s))
+              replacement="define('" + key + "', '" + target + "');"
+              if len(matches)==1:
+                  m=matches[0]; s=s[:m.start()]+replacement+s[m.end():]
+              elif len(matches)>1:
+                  raise SystemExit("Multiple definitions found for "+key+"; refusing ambiguous edit")
+              else:
+                  marker="/* That's all, stop editing! Happy publishing. */"
+                  if marker not in s: raise SystemExit("WordPress config insertion marker not found")
+                  s=s.replace(marker, "define('" + key + "', '" + target + "');\n\n"+marker, 1)
+          open(sys.argv[3],"w",encoding="utf-8").write(s)
+          print("PRECHECK_OK: exactly two URL directives prepared; all other wp-config content preserved")
+          PY
+
+          content="$(cat "$updated")"
+          curl --silent --show-error --connect-timeout 15 --max-time 60 --get --fail --output "$response" \
+            --header "$auth" "$base/Fileman/save_file_content" \
+            --data-urlencode "dir=$dir" --data-urlencode "file=$file" \
+            --data-urlencode "content@$updated" --data-urlencode "from_charset=utf-8" \
+            --data-urlencode "to_charset=utf-8"
+
+          python3 - "$response" <<'PY'
+          import json,sys
+          o=json.load(open(sys.argv[1])); r=o.get("result",o)
+          if r.get("status") != 1:
+              print("SAVE_FAILED",json.dumps(r.get("errors") or r,ensure_ascii=False)); raise SystemExit(1)
+          print("CPANEL_SAVE_ACCEPTED")
+          PY
+
+          curl --silent --show-error --connect-timeout 15 --max-time 60 --get --fail --output "$response" \
+            --header "$auth" "$base/Fileman/get_file_content" \
+            --data-urlencode "dir=$dir" --data-urlencode "file=$file" --data-urlencode "to_charset=utf-8"
+
+          python3 - "$response" <<'PY'
+          import json,sys,re
+          o=json.load(open(sys.argv[1])); r=o.get("result",o)
+          if r.get("status") != 1: raise SystemExit("READBACK_FAILED")
+          d=r.get("data") or {}; s=d.get("content","") if isinstance(d,dict) else ""
+          expected="https://kargozarr.ir"
+          for key in ("WP_HOME","WP_SITEURL"):
+              vals=re.findall(r"define\s*\(\s*['\"]"+key+r"['\"]\s*,\s*['\"]([^'\"]*)['\"]\s*\)",s)
+              if vals != [expected]: raise SystemExit(key+" verification failed: "+repr(vals))
+              print(key+"_VERIFIED="+vals[0])
+          print("WORDPRESS_URLS_UPDATE_CONFIRMED")
+          PY
