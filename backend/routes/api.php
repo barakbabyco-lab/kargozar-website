@@ -80,6 +80,7 @@ Route::prefix('v1')->group(function (): void {
             Route::post('identity', [ZohalVerificationController::class, 'identity']);
             Route::post('company', [ZohalVerificationController::class, 'company']);
             Route::post('national-id-bank-card', [ZohalVerificationController::class, 'nationalIdBankCard']);
+            Route::post('bank-credit', [ZohalVerificationController::class, 'bankCredit']);
             Route::post('video/media', [ZohalVerificationController::class, 'uploadVideoMedia']);
             Route::post('video/liveness', [ZohalVerificationController::class, 'startVideoIdentity']);
             Route::get('video/result/{sessionId}', [ZohalVerificationController::class, 'videoIdentityResult']);
