@@ -48,7 +48,7 @@ jobs:
             python3 - "$out" "$2" <<'PY'
           import json,sys
           o=json.load(open(sys.argv[1])); r=o.get("result",{})
-          if r.get("status") != 1: raise SystemExit("cPanel read failed; response details withheld")
+          if r.get("status",o.get("status")) != 1: raise SystemExit("cPanel read failed; response details withheld")
           d=r.get("data",{}); s=d.get("content","") if isinstance(d,dict) else ""
           if not s: raise SystemExit("cPanel returned empty file content")
           open(sys.argv[2],"w",encoding="utf-8").write(s)
@@ -63,7 +63,7 @@ jobs:
             python3 - "$out" <<'PY'
           import json,sys
           o=json.load(open(sys.argv[1])); r=o.get("result",{})
-          if r.get("status") != 1: raise SystemExit("cPanel write failed; response details withheld")
+          if r.get("status",o.get("status")) != 1: raise SystemExit("cPanel write failed; response details withheld")
           print("cPanel save_file status: success")
           PY
           }
