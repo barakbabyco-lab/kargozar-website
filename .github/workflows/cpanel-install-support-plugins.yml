@@ -94,9 +94,9 @@ jobs:
           TOKEN="$(openssl rand -hex 24)"
           echo "::add-mask::$TOKEN"
           SCRIPT="kg-plugin-setup-$(openssl rand -hex 12).php"
-          cat > "$RUNNER_TEMP/activate.php" <<PHP
+          cat > "$RUNNER_TEMP/activate.php" <<'PHP'
           <?php
-          $expected = '$TOKEN';
+          $expected = '__TOKEN__';
           if (!isset($_GET['k']) || !hash_equals($expected, (string) $_GET['k'])) { http_response_code(404); exit; }
           require_once __DIR__ . '/wp-load.php';
           require_once ABSPATH . 'wp-admin/includes/plugin.php';
@@ -108,7 +108,7 @@ jobs:
               if (strpos($file, $slug . '/') === 0) {
                 $found = true;
                 $result = activate_plugin($file);
-                if (is_wp_error($result)) { http_response_code(500); echo 'activation_failed:' . $slug; exit; }
+                if (is_wp_error($result)) { http_response_code(500); echo 'activation_failed:' . $slug . ':' . $result->get_error_code(); exit; }
                 $done[$slug] = $file;
                 break;
               }
@@ -124,6 +124,7 @@ jobs:
           echo 'activated=' . implode(',', array_keys($done));
           @unlink(__FILE__);
           PHP
+          sed -i "s/__TOKEN__/$TOKEN/" "$RUNNER_TEMP/activate.php"
           UP="$RUNNER_TEMP/activator-upload.json"
           CODE="$(curl --silent --show-error --connect-timeout 15 --max-time 90 \
             --output "$UP" --write-out "%{http_code}" \
