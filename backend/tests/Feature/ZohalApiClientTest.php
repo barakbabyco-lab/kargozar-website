@@ -13,7 +13,7 @@ class ZohalApiClientTest extends TestCase
     {
         config([
             'zohal.base_url' => 'https://service.zohal.io',
-            'zohal.api_token' => 'test-token',
+            'zohal.gateways.mobile.token' => 'mobile-test-token',
         ]);
 
         Http::fake([
@@ -28,6 +28,7 @@ class ZohalApiClientTest extends TestCase
         ]);
 
         $response = app(ZohalApiClient::class)->post(
+            'mobile',
             '/api/v0/services/inquiry/shahkar',
             ['mobile' => '09123456789', 'national_code' => '0012345678'],
         );
@@ -36,7 +37,7 @@ class ZohalApiClientTest extends TestCase
 
         Http::assertSent(function ($request): bool {
             return $request->url() === 'https://service.zohal.io/api/v0/services/inquiry/shahkar'
-                && $request->hasHeader('Authorization', 'Bearer test-token')
+                && $request->hasHeader('Authorization', 'Bearer mobile-test-token')
                 && $request['mobile'] === '09123456789'
                 && $request['national_code'] === '0012345678';
         });
@@ -44,19 +45,19 @@ class ZohalApiClientTest extends TestCase
 
     public function test_it_refuses_to_call_zohal_without_a_server_side_token(): void
     {
-        config(['zohal.api_token' => '']);
+        config(['zohal.gateways.postal_code.token' => '']);
 
         $this->expectException(RuntimeException::class);
-        $this->expectExceptionMessage('Zohal API token is not configured');
+        $this->expectExceptionMessage('Zohal token is not configured for gateway: postal_code');
 
-        app(ZohalApiClient::class)->post('/api/v0/services/inquiry/shahkar', []);
+        app(ZohalApiClient::class)->post('postal_code', '/api/v0/services/inquiry/postal_code_inquiry', []);
     }
 
     public function test_it_sends_postal_code_inquiry_to_the_documented_zohal_endpoint(): void
     {
         config([
             'zohal.base_url' => 'https://service.zohal.io',
-            'zohal.api_token' => 'test-token',
+            'zohal.gateways.postal_code.token' => 'postal-test-token',
         ]);
 
         Http::fake([
@@ -71,6 +72,7 @@ class ZohalApiClientTest extends TestCase
         ]);
 
         $response = app(ZohalApiClient::class)->post(
+            'postal_code',
             '/api/v0/services/inquiry/postal_code_inquiry',
             ['postal_code' => '1234567890'],
         );
@@ -80,7 +82,7 @@ class ZohalApiClientTest extends TestCase
 
         Http::assertSent(function ($request): bool {
             return $request->url() === 'https://service.zohal.io/api/v0/services/inquiry/postal_code_inquiry'
-                && $request->hasHeader('Authorization', 'Bearer test-token')
+                && $request->hasHeader('Authorization', 'Bearer postal-test-token')
                 && $request->hasHeader('Content-Type', 'application/json')
                 && $request['postal_code'] === '1234567890';
         });
