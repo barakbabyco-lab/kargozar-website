@@ -107,8 +107,11 @@ jobs:
           if not s:
               print("No plugin source content returned"); raise SystemExit(1)
           for i,line in enumerate(s.splitlines(),1):
-              if re.search(r'Plugin Name:|Version:|KG_MARQUEE_VERSION|kgm-track|kgm-duration|scrollWidth|translateX|@keyframes kgm-marquee|data-direction',line,re.I):
+              if re.search(r'Plugin Name:|Version:|KG_MARQUEE_VERSION|kgm-track|kgm-duration|scrollWidth|translateX|@keyframes kgm-marquee|data-direction|kgm-unit:after|kgm_enable_auto_updates_by_default',line,re.I):
                   print(f"{i}: {line[:500]}")
+          print("PLUGIN_VERSION_1_5_0", "Version: 1.5.0" in s)
+          print("DECORATIVE_DOT_RULE_PRESENT", ".kgm-unit:after" in s)
+          print("AUTO_UPDATE_DEFAULT_HOOK_PRESENT", "kgm_enable_auto_updates_by_default" in s)
           print("Plugin source bytes:",len(s.encode()))
           PY
           echo
