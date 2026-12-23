@@ -1,0 +1,37 @@
+name: Inspect cPanel Trash for KarGozar API
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/inspect-cpanel-trash-api-folder.yml']
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Inspect cPanel trash entries only
+        shell: bash
+        env:
+          CPANEL_HOST: wphost2.unitedhost.org
+          CPANEL_USERNAME: onnusrbl
+          CPANEL_API_TOKEN: ${{ secrets.CPANEL_API_TOKEN1 }}
+        run: |
+          set -euo pipefail
+          base="https://${CPANEL_HOST}:2083/execute"; auth="Authorization: cpanel ${CPANEL_USERNAME}:${CPANEL_API_TOKEN}"; body="$RUNNER_TEMP/cpanel.json"
+          for d in "/home/${CPANEL_USERNAME}/.trash" "/home/${CPANEL_USERNAME}/.Trash" "/home/${CPANEL_USERNAME}/.cpanel/trash"; do
+            echo "=== $d ==="
+            code="$(curl -sS --connect-timeout 15 --max-time 45 --get -o "$body" -w '%{http_code}' -H "$auth" "$base/Fileman/list_files" --data-urlencode "dir=$d" || true)"
+            echo "HTTP=$code"
+            python3 - "$body" "$d" <<'PY'
+          import json,sys
+          try: o=json.load(open(sys.argv[1]))
+          except Exception as e: print("NOT_JSON",str(e)); raise SystemExit(0)
+          print("status",o.get("status"),"errors",o.get("errors"))
+          d=o.get("data",[])
+          if isinstance(d,dict): d=next((v for v in d.values() if isinstance(v,list)),[])
+          for x in d if isinstance(d,list) else []:
+              if isinstance(x,dict): print(x.get("file"),"type="+str(x.get("type")),"size="+str(x.get("size")),"fullpath="+str(x.get("fullpath")))
+          PY
+          done
+          echo "No restore or modification was performed."
