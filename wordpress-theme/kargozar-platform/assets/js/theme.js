@@ -774,7 +774,7 @@
     const help = card.querySelector('.kg-postal-help');
     const submit = card.querySelector('.kg-postal-submit');
     const config = window.KG_ACCOUNT_CONFIG || {};
-    const apiBase = String(config.apiBase || '').replace(/\\/$/, '');
+    const apiBase = String(config.apiBase || '').replace(/\/$/, '');
     const tokenKey = config.tokenKey || 'kg_customer_access_token';
     if (!form || !input || !result || !submit) return;
 
