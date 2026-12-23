@@ -1,0 +1,43 @@
+name: Inspect staging WordPress URL configuration v4
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/inspect-staging-wp-urls-v4.yml']
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Read URL directives through cPanel File Manager
+        shell: bash
+        env:
+          CPANEL_HOST: wphost2.unitedhost.org
+          CPANEL_USERNAME: onnusrbl
+          CPANEL_API_TOKEN: ${{ secrets.CPANEL_API_TOKEN1 }}
+        run: |
+          set -euo pipefail
+          base="https://${CPANEL_HOST}:2083/execute"
+          out="$RUNNER_TEMP/wp-config.json"
+          curl --silent --show-error --connect-timeout 15 --max-time 60 --get --output "$out" \
+            --header "Authorization: cpanel ${CPANEL_USERNAME}:${CPANEL_API_TOKEN}" \
+            "$base/Fileman/get_file_content" \
+            --data-urlencode "dir=/home/${CPANEL_USERNAME}/kargozar-wp/website" \
+            --data-urlencode "file=wp-config.php" \
+            --data-urlencode "to_charset=utf-8"
+          python3 - "$out" <<'PY'
+          import json,sys,re
+          o=json.load(open(sys.argv[1])); r=o.get("result",o)
+          if r.get("status") != 1:
+              print("READ_FAILED", "top_keys=",list(o.keys()), "status=",repr(r.get("status")), "errors=",json.dumps(r.get("errors"),ensure_ascii=False)); raise SystemExit(1)
+          d=r.get("data") or {}
+          s=d.get("content","") if isinstance(d,dict) else ""
+          if not s:
+              print("EMPTY_RESPONSE", "data_type=",type(d).__name__, "data_keys=",list(d.keys()) if isinstance(d,dict) else None); raise SystemExit(1)
+          print("CONFIG_FILE_READ_OK")
+          for key in ("WP_HOME","WP_SITEURL"):
+              matches=re.findall(r"define\s*\(\s*['\"]"+key+r"['\"]\s*,\s*['\"]([^'\"]*)['\"]\s*\)",s)
+              print(key+"="+(matches[-1] if matches else "NOT_DEFINED"))
+          print("CONFIG_CONTENT_NOT_PRINTED")
+          PY
