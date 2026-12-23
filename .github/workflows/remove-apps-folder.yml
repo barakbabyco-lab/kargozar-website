@@ -1,0 +1,47 @@
+name: Remove apps folder from cPanel
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/remove-apps-folder.yml"
+permissions:
+  contents: read
+jobs:
+  remove-apps:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Move the exact apps directory to cPanel Trash
+        shell: bash
+        env:
+          CPANEL_HOST: wphost2.unitedhost.org
+          CPANEL_USERNAME: onnusrbl
+          CPANEL_API_TOKEN: ${{ secrets.CPANEL_API_TOKEN1 }}
+        run: |
+          set -euo pipefail
+          [[ -n "$CPANEL_API_TOKEN" ]] || { echo "::error::Missing cPanel API token"; exit 1; }
+          base="https://${CPANEL_HOST}:2083/json-api/cpanel"
+          response="$RUNNER_TEMP/cpanel-apps-remove.json"
+          code="$(curl --silent --show-error --connect-timeout 15 --max-time 90 --get --output "$response" --write-out "%{http_code}" \
+            --header "Authorization: cpanel ${CPANEL_USERNAME}:${CPANEL_API_TOKEN}" \
+            "$base" \
+            --data-urlencode "cpanel_jsonapi_user=${CPANEL_USERNAME}" \
+            --data-urlencode "cpanel_jsonapi_apiversion=2" \
+            --data-urlencode "cpanel_jsonapi_module=Fileman" \
+            --data-urlencode "cpanel_jsonapi_func=fileop" \
+            --data-urlencode "op=trash" \
+            --data-urlencode "sourcefiles=apps" \
+            --data-urlencode "doubledecode=1")"
+          [[ "$code" == "200" ]] || { echo "::error::cPanel returned HTTP $code"; cat "$response"; exit 1; }
+          python3 - "$response" <<'PY'
+          import json,sys
+          o=json.load(open(sys.argv[1])).get("cpanelresult",{})
+          rows=o.get("data") or []
+          ok=o.get("event",{}).get("result")==1 and rows and all(str(x.get("result"))=="1" for x in rows)
+          if not ok:
+              print(json.dumps({"event":o.get("event"),"data":rows},ensure_ascii=False))
+              raise SystemExit("cPanel did not confirm moving apps to Trash")
+          for x in rows:
+              print("MOVED_TO_TRASH:",x.get("src"))
+          PY
+          echo "APPS_FOLDER_REMOVAL_CONFIRMED"
