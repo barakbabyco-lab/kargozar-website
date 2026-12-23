@@ -137,6 +137,8 @@ jobs:
 
           \$primary_pages = array(
             'account' => 'حساب کاربری',
+            'identity-verification' => 'احراز هویت',
+            'documents' => 'مدارک و مستندات',
             'customer-info' => 'اطلاعات کاربری',
             'services' => 'خدمات',
             'business-companion' => 'همراه کسب‌وکار',
@@ -195,7 +197,7 @@ jobs:
           PY
           RESULT="$(curl --fail --silent --show-error --location --connect-timeout 15 --max-time 90 \
             "https://${DOMAIN}/${ACTFILE}?k=${TOKEN}")"
-          [[ "$RESULT" == active=kargozar-platform\;pages=account,customer-info,services,business-companion,knowledge-media,business-permits,trade-license,home-business-license,establishment-license\;* ]] || { echo "::error::Theme/page provisioning was not confirmed."; echo "$RESULT"; exit 1; }
+          [[ "$RESULT" == active=kargozar-platform\;pages=account,identity-verification,documents,customer-info,services,business-companion,knowledge-media,business-permits,trade-license,home-business-license,establishment-license\;* ]] || { echo "::error::Theme/page provisioning was not confirmed."; echo "$RESULT"; exit 1; }
           echo "Theme activation and page writes confirmed; rewrite diagnostics: $RESULT"
 
           echo "Checking public homepage and services page responses..."
@@ -212,7 +214,7 @@ jobs:
           echo "Public homepage and Kargozar services page return HTTP 200; services content verified."
 
           echo "Checking the primary page URLs..."
-          for SLUG in account customer-info services business-companion knowledge-media login; do
+          for SLUG in account identity-verification documents customer-info services business-companion knowledge-media login; do
             PAGE_HTTP="$(curl --silent --show-error --location --connect-timeout 15 --max-time 60 --output /dev/null --write-out "%{http_code}" "https://${DOMAIN}/?pagename=${SLUG}")"
             echo "${SLUG}: HTTP ${PAGE_HTTP}"
             [[ "$PAGE_HTTP" == "200" ]] || { echo "::error::Primary page /${SLUG}/ returned HTTP ${PAGE_HTTP}"; exit 1; }
