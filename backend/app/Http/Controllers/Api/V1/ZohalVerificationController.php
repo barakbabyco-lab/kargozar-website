@@ -19,7 +19,7 @@ class ZohalVerificationController extends Controller
     public function postalCode(Request $request): JsonResponse
     {
         return $this->forward($request, '/api/v0/services/inquiry/postal_code_inquiry', [
-            'postal_code' => ['required', 'string', 'size:10'],
+            'postal_code' => ['required', 'string', 'regex:/^[0-9]{10}$/'],
         ]);
     }
 
