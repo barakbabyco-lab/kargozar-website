@@ -1,0 +1,85 @@
+name: Repair KarGozar OTP env from valid provider snapshot
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/repair-kargozar-otp-env-from-valid-provider-snapshot.yml']
+permissions:
+  contents: read
+jobs:
+  repair:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Restore complete FarazSMS provider settings while preserving current app and DB identity
+        shell: bash
+        env:
+          CPANEL_HOST: wphost2.unitedhost.org
+          CPANEL_USERNAME: onnusrbl
+          CPANEL_API_TOKEN: ${{ secrets.CPANEL_API_TOKEN1 }}
+        run: |
+          set -euo pipefail
+          base="https://$CPANEL_HOST:2083/execute"; auth="Authorization: cpanel $CPANEL_USERNAME:$CPANEL_API_TOKEN"; body="$RUNNER_TEMP/r.json"; app="/home/$CPANEL_USERNAME/apps/kargozar-api-new"
+          curl -sS --get -o "$body" -H "$auth" "$base/Fileman/get_file_content" --data-urlencode "dir=$app" --data-urlencode "file=.env"
+          cp "$body" "$RUNNER_TEMP/root-env-response.json"
+          curl -sS --get -o "$body" -H "$auth" "$base/Fileman/get_file_content" --data-urlencode "dir=$app/public/app" --data-urlencode "file=.env"
+          python3 - "$RUNNER_TEMP/root-env-response.json" "$body" "$RUNNER_TEMP/new.env" <<'PY'
+          import json,sys,re
+          def read(path):
+            o=json.load(open(path)); r=o.get("result",o); d=r.get("data") or {}; raw=d.get("content") if isinstance(d,dict) else None
+            if r.get("status") != 1 or not isinstance(raw,str) or len(raw)<100: raise SystemExit("ENV_SOURCE_NOT_READABLE")
+            return raw
+          root=read(sys.argv[1]); provider=read(sys.argv[2])
+          def get(raw,k):
+            m=re.search(r"^\s*"+re.escape(k)+r"\s*=(.*)\s*$",raw,re.M)
+            return m.group(1).strip() if m else ""
+          if not get(root,"APP_KEY") or not get(root,"DB_DATABASE") or not get(root,"DB_USERNAME") or not get(root,"DB_PASSWORD"):
+            raise SystemExit("ROOT_APP_OR_DATABASE_SETTINGS_INCOMPLETE")
+          if get(provider,"OTP_PROVIDER").strip('"').strip("'") != "farazsms":
+            raise SystemExit("PROVIDER_SNAPSHOT_NOT_FARAZSMS")
+          keys=("FARAZSMS_API_KEY","FARAZSMS_OTP_PATTERN_CODE","FARAZSMS_LINE_NUMBER")
+          vals={k:get(provider,k) for k in keys}
+          if not all(vals.values()): raise SystemExit("FARAZSMS_PROVIDER_SNAPSHOT_INCOMPLETE")
+          updates={
+            "APP_ENV":"production",
+            "APP_DEBUG":"false",
+            "APP_URL":"https://api.barakmod.ir",
+            "CORS_ALLOWED_ORIGINS":"https://kargozarr.ir,https://www.kargozarr.ir",
+            "OTP_PROVIDER":"farazsms",
+            **vals,
+          }
+          lines=root.splitlines(); seen=set(); out=[]
+          for line in lines:
+            m=re.match(r"^\s*([A-Z0-9_]+)\s*=",line)
+            if m and m.group(1) in updates:
+              k=m.group(1)
+              if k not in seen: out.append(k+"="+updates[k]); seen.add(k)
+            else: out.append(line)
+          for k,v in updates.items():
+            if k not in seen: out.append(k+"="+v)
+          open(sys.argv[3],"w").write("\n".join(out)+"\n")
+          print("VALIDATED: root APP_KEY and DB config preserved; complete FarazSMS provider snapshot selected.")
+          print("DATABASE_NAME_PRESERVED",get(root,"DB_DATABASE"))
+          PY
+          # Correct curl form reads the file and sends its contents as the content parameter.
+          curl -sS --get -o "$body" -H "$auth" "$base/Fileman/save_file_content" --data-urlencode "dir=$app" --data-urlencode "file=.env" --data-urlencode "content@$RUNNER_TEMP/new.env" --data-urlencode "from_charset=UTF-8" --data-urlencode "to_charset=UTF-8"
+          python3 - "$body" <<'PY'
+          import json,sys
+          o=json.load(open(sys.argv[1])); r=o.get("result",o)
+          print("SAVE_STATUS",r.get("status"),"ERRORS",r.get("errors"))
+          if r.get("status") != 1: raise SystemExit("ENV_SAVE_FAILED")
+          PY
+          curl -sS --get -o "$body" -H "$auth" "$base/Fileman/get_file_content" --data-urlencode "dir=$app" --data-urlencode "file=.env"
+          python3 - "$body" <<'PY'
+          import json,sys,re
+          o=json.load(open(sys.argv[1])); r=o.get("result",o); d=r.get("data") or {}; raw=d.get("content") if isinstance(d,dict) else None
+          if r.get("status") != 1 or not isinstance(raw,str) or len(raw)<100: raise SystemExit("ENV_READBACK_FAILED")
+          expected={"APP_ENV":"production","APP_DEBUG":"false","APP_URL":"https://api.barakmod.ir","CORS_ALLOWED_ORIGINS":"https://kargozarr.ir,https://www.kargozarr.ir","OTP_PROVIDER":"farazsms"}
+          for k,v in expected.items():
+            m=re.search(r"^"+re.escape(k)+r"\s*=(.*)$",raw,re.M); got=m.group(1).strip().strip('"').strip("'") if m else None
+            print(k+"="+str(got))
+            if got != v: raise SystemExit("ENV_READBACK_MISMATCH:"+k)
+          for k in ("FARAZSMS_API_KEY","FARAZSMS_OTP_PATTERN_CODE","FARAZSMS_LINE_NUMBER"):
+            m=re.search(r"^"+k+r"\s*=(.*)$",raw,re.M)
+            if not m or not m.group(1).strip(): raise SystemExit("PROVIDER_SETTING_MISSING:"+k)
+          print("COMPLETE_FARAZSMS_SETTINGS_CONFIRMED")
+          PY
