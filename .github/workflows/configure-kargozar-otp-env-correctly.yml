@@ -1,0 +1,87 @@
+name: Configure KarGozar OTP production env safely
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/configure-kargozar-otp-env-correctly.yml']
+permissions:
+  contents: read
+jobs:
+  configure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Update only production, CORS and selected OTP provider settings
+        shell: bash
+        env:
+          CPANEL_HOST: wphost2.unitedhost.org
+          CPANEL_USERNAME: onnusrbl
+          CPANEL_API_TOKEN: ${{ secrets.CPANEL_API_TOKEN1 }}
+        run: |
+          set -euo pipefail
+          base="https://$CPANEL_HOST:2083/execute"; auth="Authorization: cpanel $CPANEL_USERNAME:$CPANEL_API_TOKEN"; body="$RUNNER_TEMP/r.json"; app="/home/$CPANEL_USERNAME/apps/kargozar-api-new"
+          curl -sS --get -o "$body" -H "$auth" "$base/Fileman/get_file_content" --data-urlencode "dir=$app" --data-urlencode "file=.env"
+          python3 - "$body" "$RUNNER_TEMP/new.env" <<'PY'
+          import json,sys,re
+          o=json.load(open(sys.argv[1])); r=o.get("result",o); d=r.get("data") or {}; raw=d.get("content") if isinstance(d,dict) else None
+          if r.get("status") != 1 or not isinstance(raw,str) or len(raw)<100: raise SystemExit("RESTORED_ENV_NOT_READABLE")
+          def get(k):
+            m=re.search(r"^\s*"+re.escape(k)+r"\s*=(.*)\s*$",raw,re.M)
+            return m.group(1).strip().strip('"').strip("'") if m else ""
+          if not get("APP_KEY") or not get("DB_DATABASE") or not get("DB_USERNAME") or not get("DB_PASSWORD"):
+            raise SystemExit("CORE_ENV_SETTINGS_INCOMPLETE")
+          if all(get(k) for k in ("IPPANEL_API_KEY","IPPANEL_OTP_PATTERN_CODE","IPPANEL_FROM_NUMBER")):
+            provider="ippanel"
+          elif all(get(k) for k in ("FARAZSMS_API_KEY","FARAZSMS_OTP_PATTERN_CODE","FARAZSMS_LINE_NUMBER")):
+            provider="farazsms"
+          else:
+            raise SystemExit("NO_COMPLETE_SMS_PROVIDER_CONFIGURATION")
+          updates={
+            "APP_ENV":"production",
+            "APP_DEBUG":"false",
+            "APP_URL":"https://api.barakmod.ir",
+            "CORS_ALLOWED_ORIGINS":"https://kargozarr.ir,https://www.kargozarr.ir",
+            "OTP_PROVIDER":provider,
+          }
+          lines=raw.splitlines(); seen=set(); out=[]
+          for line in lines:
+            m=re.match(r"^\s*([A-Z0-9_]+)\s*=",line)
+            if m and m.group(1) in updates:
+              k=m.group(1)
+              if k not in seen: out.append(k+"="+updates[k]); seen.add(k)
+            else: out.append(line)
+          for k,v in updates.items():
+            if k not in seen: out.append(k+"="+v)
+          open(sys.argv[2],"w").write("\n".join(out)+"\n")
+          print("VALIDATED_CORE_CONFIG_AND_PROVIDER",provider)
+          print("DATABASE_NAME_PRESERVED",get("DB_DATABASE"))
+          PY
+          # Correct curl file upload syntax: content@<filename>, not content@=<filename>.
+          curl -sS --get -o "$body" -H "$auth" "$base/Fileman/save_file_content" --data-urlencode "dir=$app" --data-urlencode "file=.env" --data-urlencode "content@$RUNNER_TEMP/new.env" --data-urlencode "from_charset=UTF-8" --data-urlencode "to_charset=UTF-8"
+          python3 - "$body" <<'PY'
+          import json,sys
+          o=json.load(open(sys.argv[1])); r=o.get("result",o)
+          print("SAVE_STATUS",r.get("status"),"ERRORS",r.get("errors"))
+          if r.get("status") != 1: raise SystemExit("ENV_SAVE_FAILED")
+          PY
+          curl -sS --get -o "$body" -H "$auth" "$base/Fileman/get_file_content" --data-urlencode "dir=$app" --data-urlencode "file=.env"
+          python3 - "$body" <<'PY'
+          import json,sys,re
+          o=json.load(open(sys.argv[1])); r=o.get("result",o); d=r.get("data") or {}; raw=d.get("content") if isinstance(d,dict) else None
+          if r.get("status") != 1 or not isinstance(raw,str) or len(raw)<100: raise SystemExit("ENV_READBACK_FAILED")
+          expected={
+            "APP_ENV":"production",
+            "APP_DEBUG":"false",
+            "APP_URL":"https://api.barakmod.ir",
+            "CORS_ALLOWED_ORIGINS":"https://kargozarr.ir,https://www.kargozarr.ir",
+          }
+          for k,v in expected.items():
+            m=re.search(r"^"+re.escape(k)+r"\s*=(.*)$",raw,re.M)
+            got=m.group(1).strip().strip('"').strip("'") if m else None
+            print(k+"="+str(got))
+            if got != v: raise SystemExit("ENV_READBACK_MISMATCH:"+k)
+          m=re.search(r"^OTP_PROVIDER\s*=(.*)$",raw,re.M)
+          provider=m.group(1).strip().strip('"').strip("'") if m else ""
+          if provider not in ("ippanel","farazsms"): raise SystemExit("OTP_PROVIDER_READBACK_INVALID")
+          print("OTP_PROVIDER="+provider)
+          print("ENV_READBACK_CONFIRMED")
+          PY
