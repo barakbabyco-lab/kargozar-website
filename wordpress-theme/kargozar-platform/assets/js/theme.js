@@ -584,7 +584,7 @@
   if (!page) return;
 
   const config = window.KG_ACCOUNT_CONFIG || {};
-  const apiBase = String(config.apiBase || '').replace(/\\/$/, '');
+  const apiBase = String(config.apiBase || '').replace(/\/$/, '');
   const tokenKey = config.tokenKey || 'kg_customer_access_token';
   const token = window.sessionStorage.getItem(tokenKey) || '';
   const objectUrls = new Map();
@@ -609,7 +609,7 @@
     preview.disabled = false;
     preview.setAttribute('aria-label', 'نمایش ' + name.textContent);
 
-    if ((file.type || '').startsWith('image/') || /\\.(jpe?g|png|webp)$/i.test(file.name || '')) {
+    if ((file.type || '').startsWith('image/') || /\.(jpe?g|png|webp)$/i.test(file.name || '')) {
       const image = document.createElement('img');
       image.alt = name.textContent;
       image.src = url;
@@ -696,7 +696,7 @@
       const content = document.getElementById('kgDocumentViewerContent');
       if (!viewer || !content) return;
       content.innerHTML = '';
-      if (url.startsWith('blob:') && /\\.(pdf)$/i.test((preview.parentElement.querySelector('[data-file-name]') || {}).textContent || '')) {
+      if (url.startsWith('blob:') && /\.(pdf)$/i.test((preview.parentElement.querySelector('[data-file-name]') || {}).textContent || '')) {
         const frame = document.createElement('iframe');
         frame.src = url;
         frame.title = 'نمایش مدرک';
