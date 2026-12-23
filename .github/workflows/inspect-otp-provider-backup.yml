@@ -1,0 +1,28 @@
+name: Inspect OTP provider backup
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/inspect-otp-provider-backup.yml']
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check provider settings in archived environment
+        env:
+          CPANEL_HOST: wphost2.unitedhost.org
+          CPANEL_USERNAME: onnusrbl
+          CPANEL_API_TOKEN: ${{ secrets.CPANEL_API_TOKEN1 }}
+        run: |
+          set -euo pipefail
+          curl -sS --get -o result.json -H "Authorization: cpanel $CPANEL_USERNAME:$CPANEL_API_TOKEN" "https://$CPANEL_HOST:2083/execute/Fileman/get_file_content" --data-urlencode "dir=/home/$CPANEL_USERNAME/apps/kargozar-api-new/public/app" --data-urlencode "file=.env.backup-otp-provider-20261205T102400Z"
+          python3 - <<'PY'
+          import json,re
+          o=json.load(open("result.json")); r=o.get("result",o); d=r.get("data") or {}; raw=d.get("content") if isinstance(d,dict) else None
+          print("status",r.get("status"),"content_present",isinstance(raw,str) and len(raw)>100)
+          if isinstance(raw,str):
+            for line in raw.splitlines():
+              if re.match(r"^(OTP_PROVIDER|FARAZSMS_[A-Z_]+|IPPANEL_[A-Z_]+)\s*=",line):
+                k,v=line.split("=",1); print(k,"SET" if v.strip() else "EMPTY")
+          PY
