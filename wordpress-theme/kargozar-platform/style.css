@@ -1716,3 +1716,7 @@ body:has(.kg-reference-service-blank) .kg-site-footer,body:has(.kg-reference-ser
  .kg-support-contact-grid{grid-template-columns:1fr;gap:9px}
  .kg-support-contact-card{min-height:90px;padding:12px}
 }
+
+/* Match the 1100px content canvas used by customer-info and documents on all card subpages */
+.kg-reference-page:has(.kg-reference-service-blank){max-width:1100px!important;width:100%!important;margin-left:auto!important;margin-right:auto!important;padding-left:18px!important;padding-right:18px!important}
+@media(max-width:600px){.kg-reference-page:has(.kg-reference-service-blank){padding-left:10px!important;padding-right:10px!important}}
