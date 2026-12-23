@@ -1,0 +1,141 @@
+<?php
+
+namespace App\\Http\\Controllers\\Api\\V1;
+
+use App\\Http\\Controllers\\Controller;
+use App\\Services\\Zohal\\ZohalApiClient;
+use Illuminate\\Http\\JsonResponse;
+use Illuminate\\Http\\Request;
+use Illuminate\\Support\\Facades\\Log;
+use RuntimeException;
+use Throwable;
+
+class ZohalVerificationController extends Controller
+{
+    public function __construct(private readonly ZohalApiClient $zohal)
+    {
+    }
+
+    public function postalCode(Request $request): JsonResponse
+    {
+        return $this->forward($request, '/api/v0/services/inquiry/postal_code_inquiry', [
+            'postal_code' => ['required', 'string', 'size:10'],
+        ]);
+    }
+
+    public function mobile(Request $request): JsonResponse
+    {
+        return $this->forward($request, '/api/v0/services/inquiry/shahkar', [
+            'mobile' => ['required', 'string', 'size:11'],
+            'national_code' => ['required', 'string', 'size:10'],
+        ]);
+    }
+
+    public function bankCard(Request $request): JsonResponse
+    {
+        return $this->forward($request, '/api/v0/services/inquiry/card_inquiry', [
+            'card_number' => ['required', 'string', 'size:16'],
+        ]);
+    }
+
+    public function identity(Request $request): JsonResponse
+    {
+        return $this->forward($request, '/api/v0/services/inquiry/national_identity_inquiry', [
+            'national_code' => ['required', 'string', 'size:10'],
+            'birth_date' => ['required', 'string', 'regex:/^\\d{4}([\\/.-]?)\\d{2}\\1\\d{2}$|^\\d{8}$/'],
+            'gender' => ['sometimes', 'boolean'],
+        ]);
+    }
+
+    public function company(Request $request): JsonResponse
+    {
+        return $this->forward($request, '/api/v0/services/inquiry/company_inquiry', [
+            'national_id' => ['required', 'string', 'size:11'],
+        ]);
+    }
+
+    public function nationalIdBankCard(Request $request): JsonResponse
+    {
+        return $this->forward($request, '/api/v0/services/inquiry/check_card_with_national_code', [
+            'national_code' => ['required', 'string', 'size:10'],
+            'birth_date' => ['required', 'string', 'regex:/^\\d{4}([\\/.-]?)\\d{2}\\1\\d{2}$|^\\d{8}$/'],
+            'card_number' => ['required', 'string', 'size:16'],
+        ]);
+    }
+
+    public function uploadVideoMedia(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'type' => ['required', 'string'],
+            'file' => ['required', 'url'],
+        ]);
+
+        return $this->send(fn () => $this->zohal->postMultipart(
+            '/api/v0/services/biometric/media/',
+            $validated,
+        ));
+    }
+
+    public function startVideoIdentity(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'media' => ['required', 'array'],
+            'birth_date' => ['required', 'string'],
+            'national_code' => ['required', 'string', 'size:10'],
+            'national_card_serial' => ['required', 'string', 'size:10'],
+            'gender' => ['sometimes', 'string'],
+            'callback_url' => ['sometimes', 'url'],
+        ]);
+
+        return $this->forwardValidated('/api/v0/services/biometric/session/liveness/', $validated);
+    }
+
+    public function videoIdentityResult(string $sessionId): JsonResponse
+    {
+        return $this->send(fn () => $this->zohal->get(
+            '/api/v0/services/biometric/session/'.rawurlencode($sessionId).'/result/',
+        ));
+    }
+
+    private function forward(Request $request, string $path, array $rules): JsonResponse
+    {
+        return $this->forwardValidated($path, $request->validate($rules));
+    }
+
+    private function forwardValidated(string $path, array $payload): JsonResponse
+    {
+        return $this->send(fn () => $this->zohal->post($path, $payload));
+    }
+
+    private function send(callable $request): JsonResponse
+    {
+        try {
+            $response = $request();
+
+            return response()->json([
+                'provider' => 'zohal',
+                'http_status' => $response->status(),
+                'provider_response' => $response->json() ?? ['raw' => $response->body()],
+            ], $response->status());
+        } catch (RuntimeException $exception) {
+            return response()->json([
+                'error' => [
+                    'code' => 'ZOHAL_NOT_CONFIGURED',
+                    'message' => $exception->getMessage(),
+                ],
+            ], 503);
+        } catch (Throwable $exception) {
+            Log::warning('Zohal API request failed.', [
+                'exception' => $exception::class,
+                'message' => $exception->getMessage(),
+            ]);
+
+            return response()->json([
+                'error' => [
+                    'code' => 'ZOHAL_CONNECTION_FAILED',
+                    'message' => 'ارتباط با سرویس زحل برقرار نشد.',
+                ],
+            ], 502);
+        }
+    }
+}
