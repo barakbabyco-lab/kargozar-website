@@ -1,0 +1,28 @@
+name: Inspect cPanel file inventory
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/inspect-cpanel-files.yml']
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - name: List hidden account files
+        env:
+          CPANEL_HOST: wphost2.unitedhost.org
+          CPANEL_USERNAME: onnusrbl
+          CPANEL_API_TOKEN: ${{ secrets.CPANEL_API_TOKEN1 }}
+        run: |
+          set -euo pipefail
+          curl -sS --get -o result.json -H "Authorization: cpanel $CPANEL_USERNAME:$CPANEL_API_TOKEN" "https://$CPANEL_HOST:2083/execute/Fileman/list_files" --data-urlencode "dir=/home/$CPANEL_USERNAME/.trash"
+          python3 - <<'PY'
+          import json
+          o=json.load(open("result.json")); r=o.get("result",o)
+          print("status",r.get("status"),"errors",r.get("errors"))
+          d=r.get("data",[])
+          if isinstance(d,dict): d=next((v for v in d.values() if isinstance(v,list)),[])
+          for x in d if isinstance(d,list) else []:
+            if isinstance(x,dict): print(x.get("file"),x.get("type"))
+          PY
