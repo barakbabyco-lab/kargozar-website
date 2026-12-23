@@ -122,82 +122,104 @@ $kg_sections = array(
     <h2 class="kg-identity-card-title">درگاه استعلام کدپستی</h2>
     <article class="kg-identity-card kg-identity-postal-card" data-postal-gateway>
      <form class="kg-postal-form" novalidate>
-      <label class="kg-identity-field"><span>کدپستی ۱۰ رقمی</span><input id="kgPostalCode" class="kg-postal-input" name="postal_code" type="text" inputmode="numeric" pattern="[0-9]{10}" maxlength="10" autocomplete="off" dir="ltr" data-numeric-width="10" placeholder="کدپستی را وارد کنید" aria-describedby="kgPostalHelp"></label>
-      <small id="kgPostalHelp" class="kg-postal-help">کدپستی باید دقیقاً ۱۰ رقم باشد.</small>
-      <button class="kg-postal-submit" type="submit">استعلام کدپستی</button>
+      <label class="kg-identity-field"><span>کدپستی ۱۰ رقمی</span><input id="kgPostalCode" class="kg-postal-input" name="postal_code" type="text" inputmode="numeric" pattern="[0-9]{10}" maxlength="10" autocomplete="off" dir="ltr" data-numeric-width="10" placeholder="کدپستی را وارد کنید"></label>
+      <button class="kg-postal-submit" type="submit">استعلام</button>
      </form>
      <div class="kg-postal-result" role="status" aria-live="polite"></div>
     </article>
    </section>
    <section class="kg-identity-item">
     <h2 class="kg-identity-card-title">درگاه احراز شماره موبایل از طریق شاهکار</h2>
-    <article class="kg-identity-card" data-gateway-disabled>
-     <div class="kg-identity-fields">
-      <label class="kg-identity-field"><span>شماره تلفن همراه</span><input type="text" name="mobile" inputmode="numeric" maxlength="11" data-numeric-width="11" placeholder="09xxxxxxxxx" dir="ltr"></label>
-      <label class="kg-identity-field"><span>کد ملی صاحب سیم‌کارت</span><input type="text" name="national_code" inputmode="numeric" maxlength="10" data-numeric-width="10" placeholder="کد ملی ۱۰ رقمی" dir="ltr"></label>
-     </div>
-     <div class="kg-identity-card-foot"><span>ورودی‌ها مطابق درخواست شاهکار</span><button type="button" disabled>در انتظار فعال‌سازی</button></div>
+    <article class="kg-identity-card" data-unconnected-gateway>
+     <form class="kg-identity-gateway-form">
+      <div class="kg-identity-fields">
+       <label class="kg-identity-field"><span>شماره تلفن همراه</span><input type="text" name="mobile" inputmode="numeric" maxlength="11" data-numeric-width="11" placeholder="09xxxxxxxxx" dir="ltr"></label>
+       <label class="kg-identity-field"><span>کد ملی صاحب سیم‌کارت</span><input type="text" name="national_code" inputmode="numeric" maxlength="10" data-numeric-width="10" placeholder="کد ملی ۱۰ رقمی" dir="ltr"></label>
+      </div>
+      <button class="kg-identity-submit" type="submit">استعلام</button>
+     </form>
+     <div class="kg-identity-result" role="status" aria-live="polite"></div>
     </article>
    </section>
    <section class="kg-identity-item">
     <h2 class="kg-identity-card-title">درگاه استعلام کارت بانکی</h2>
-    <article class="kg-identity-card" data-gateway-disabled>
-     <div class="kg-identity-fields">
-      <label class="kg-identity-field kg-field-wide"><span>شماره ۱۶ رقمی کارت بانکی</span><input type="text" name="card_number" inputmode="numeric" maxlength="16" data-numeric-width="16" placeholder="شماره کارت بانکی" dir="ltr"></label>
-     </div>
-     <div class="kg-identity-card-foot"><span>استعلام اطلاعات کارت بانکی</span><button type="button" disabled>در انتظار فعال‌سازی</button></div>
+    <article class="kg-identity-card" data-unconnected-gateway>
+     <form class="kg-identity-gateway-form">
+      <div class="kg-identity-fields">
+       <label class="kg-identity-field kg-field-wide"><span>شماره ۱۶ رقمی کارت بانکی</span><input type="text" name="card_number" inputmode="numeric" maxlength="16" data-numeric-width="16" placeholder="شماره کارت بانکی" dir="ltr"></label>
+      </div>
+      <button class="kg-identity-submit" type="submit">استعلام</button>
+     </form>
+     <div class="kg-identity-result" role="status" aria-live="polite"></div>
     </article>
    </section>
    <section class="kg-identity-item">
     <h2 class="kg-identity-card-title">درگاه استعلام اطلاعات هویتی اشخاص حقیقی</h2>
-    <article class="kg-identity-card" data-gateway-disabled>
-     <div class="kg-identity-fields">
-      <label class="kg-identity-field"><span>کد ملی</span><input type="text" name="national_code" inputmode="numeric" maxlength="10" data-numeric-width="10" placeholder="کد ملی ۱۰ رقمی" dir="ltr"></label>
-      <label class="kg-identity-field"><span>تاریخ تولد</span><input type="text" name="birth_date" maxlength="10" placeholder="YYYY/MM/DD" dir="ltr"></label>
-      <label class="kg-identity-field kg-field-wide"><span>جنسیت (در صورت نیاز)</span><select name="gender"><option value="">انتخاب نشده</option><option value="1">مرد</option><option value="0">زن</option></select></label>
-     </div>
-     <div class="kg-identity-card-foot"><span>استعلام مشخصات هویتی</span><button type="button" disabled>در انتظار فعال‌سازی</button></div>
+    <article class="kg-identity-card" data-unconnected-gateway>
+     <form class="kg-identity-gateway-form">
+      <div class="kg-identity-fields">
+       <label class="kg-identity-field"><span>کد ملی</span><input type="text" name="national_code" inputmode="numeric" maxlength="10" data-numeric-width="10" placeholder="کد ملی ۱۰ رقمی" dir="ltr"></label>
+       <label class="kg-identity-field"><span>تاریخ تولد</span><input type="text" name="birth_date" maxlength="10" placeholder="YYYY/MM/DD" dir="ltr"></label>
+      </div>
+      <button class="kg-identity-submit" type="submit">استعلام</button>
+     </form>
+     <div class="kg-identity-result" role="status" aria-live="polite"></div>
     </article>
    </section>
    <section class="kg-identity-item">
     <h2 class="kg-identity-card-title">درگاه استعلام اطلاعات ثبتی شرکت</h2>
-    <article class="kg-identity-card" data-gateway-disabled>
-     <div class="kg-identity-fields">
-      <label class="kg-identity-field kg-field-wide"><span>شناسه ملی شرکت (۱۱ رقم)</span><input type="text" name="national_id" inputmode="numeric" maxlength="11" data-numeric-width="11" placeholder="شناسه ملی شرکت" dir="ltr"></label>
-     </div>
-     <div class="kg-identity-card-foot"><span>استعلام اطلاعات شخص حقوقی</span><button type="button" disabled>در انتظار فعال‌سازی</button></div>
+    <article class="kg-identity-card" data-unconnected-gateway>
+     <form class="kg-identity-gateway-form">
+      <div class="kg-identity-fields">
+       <label class="kg-identity-field kg-field-wide"><span>شناسه ملی شرکت (۱۱ رقم)</span><input type="text" name="national_id" inputmode="numeric" maxlength="11" data-numeric-width="11" placeholder="شناسه ملی شرکت" dir="ltr"></label>
+      </div>
+      <button class="kg-identity-submit" type="submit">استعلام</button>
+     </form>
+     <div class="kg-identity-result" role="status" aria-live="polite"></div>
     </article>
    </section>
    <section class="kg-identity-item">
     <h2 class="kg-identity-card-title">درگاه احراز هویت ویدیویی و زنده‌بودن (Liveness)</h2>
-    <article class="kg-identity-card" data-gateway-disabled>
-     <div class="kg-identity-fields">
-      <label class="kg-identity-field"><span>نوع رسانه (طبق مقدار مجاز زحل)</span><input type="text" name="type" placeholder="مقدار type" dir="ltr"></label>
-      <label class="kg-identity-field"><span>نشانی فایل رسانه</span><input type="url" name="file" placeholder="https://... " dir="ltr"></label>
-      <label class="kg-identity-field"><span>کد ملی</span><input type="text" name="national_code" inputmode="numeric" maxlength="10" data-numeric-width="10" placeholder="کد ملی ۱۰ رقمی" dir="ltr"></label>
-      <label class="kg-identity-field"><span>تاریخ تولد</span><input type="text" name="birth_date" maxlength="10" placeholder="YYYY/MM/DD" dir="ltr"></label>
-      <label class="kg-identity-field"><span>سریال کارت ملی (۱۰ رقم)</span><input type="text" name="national_card_serial" inputmode="numeric" maxlength="10" data-numeric-width="10" placeholder="سریال کارت ملی" dir="ltr"></label>
-      <label class="kg-identity-field"><span>جنسیت (اختیاری)</span><input type="text" name="gender" placeholder="مقدار مورد قبول سرویس" dir="ltr"></label>
-     </div>
-     <div class="kg-identity-card-foot"><span>فرایند چندمرحله‌ای بارگذاری رسانه و احراز زنده‌بودن</span><button type="button" disabled>در انتظار فعال‌سازی</button></div>
+    <article class="kg-identity-card" data-unconnected-gateway>
+     <form class="kg-identity-gateway-form">
+      <div class="kg-identity-fields">
+       <label class="kg-identity-field"><span>نوع رسانه</span><input type="text" name="type" dir="ltr"></label>
+       <label class="kg-identity-field"><span>نشانی فایل رسانه</span><input type="url" name="file" placeholder="https://..." dir="ltr"></label>
+       <label class="kg-identity-field"><span>کد ملی</span><input type="text" name="national_code" inputmode="numeric" maxlength="10" data-numeric-width="10" placeholder="کد ملی ۱۰ رقمی" dir="ltr"></label>
+       <label class="kg-identity-field"><span>تاریخ تولد</span><input type="text" name="birth_date" maxlength="10" placeholder="YYYY/MM/DD" dir="ltr"></label>
+       <label class="kg-identity-field"><span>سریال کارت ملی</span><input type="text" name="national_card_serial" inputmode="numeric" maxlength="10" data-numeric-width="10" dir="ltr"></label>
+       <label class="kg-identity-field"><span>جنسیت</span><input type="text" name="gender" dir="ltr"></label>
+      </div>
+      <button class="kg-identity-submit" type="submit">استعلام</button>
+     </form>
+     <div class="kg-identity-result" role="status" aria-live="polite"></div>
     </article>
    </section>
    <section class="kg-identity-item">
     <h2 class="kg-identity-card-title">درگاه استعلام اعتبارسنجی بانکی</h2>
-    <article class="kg-identity-card kg-identity-undocumented" data-gateway-disabled>
-     <div class="kg-identity-undocumented-message"><strong>فرم ورودی هنوز قابل تعیین نیست.</strong><p>در نسخه فعلی مستندات API زحل، مسیر درخواست و فیلدهای این سرویس تعریف نشده است. برای جلوگیری از ارسال درخواست اشتباه، ورودی حدسی اضافه نشده است.</p></div>
-     <div class="kg-identity-card-foot"><span>نیازمند تکمیل مستندات سرویس</span><button type="button" disabled>غیرفعال</button></div>
+    <article class="kg-identity-card" data-unconnected-gateway>
+     <form class="kg-identity-gateway-form">
+      <div class="kg-identity-fields">
+       <label class="kg-identity-field"><span>کد ملی</span><input type="text" name="national_code" inputmode="numeric" maxlength="10" data-numeric-width="10" dir="ltr"></label>
+       <label class="kg-identity-field"><span>شماره تلفن همراه</span><input type="text" name="mobile" inputmode="numeric" maxlength="11" data-numeric-width="11" dir="ltr"></label>
+      </div>
+      <button class="kg-identity-submit" type="submit">استعلام</button>
+     </form>
+     <div class="kg-identity-result" role="status" aria-live="polite"></div>
     </article>
    </section>
    <section class="kg-identity-item">
     <h2 class="kg-identity-card-title">درگاه تطبیق شماره ملی با کارت بانکی</h2>
-    <article class="kg-identity-card" data-gateway-disabled>
-     <div class="kg-identity-fields">
-      <label class="kg-identity-field"><span>کد ملی</span><input type="text" name="national_code" inputmode="numeric" maxlength="10" data-numeric-width="10" placeholder="کد ملی ۱۰ رقمی" dir="ltr"></label>
-      <label class="kg-identity-field"><span>تاریخ تولد</span><input type="text" name="birth_date" maxlength="10" placeholder="YYYY/MM/DD" dir="ltr"></label>
-      <label class="kg-identity-field kg-field-wide"><span>شماره ۱۶ رقمی کارت بانکی</span><input type="text" name="card_number" inputmode="numeric" maxlength="16" data-numeric-width="16" placeholder="شماره کارت بانکی" dir="ltr"></label>
-     </div>
-     <div class="kg-identity-card-foot"><span>تطبیق مالکیت کارت با کد ملی</span><button type="button" disabled>در انتظار فعال‌سازی</button></div>
+    <article class="kg-identity-card" data-unconnected-gateway>
+     <form class="kg-identity-gateway-form">
+      <div class="kg-identity-fields">
+       <label class="kg-identity-field"><span>کد ملی</span><input type="text" name="national_code" inputmode="numeric" maxlength="10" data-numeric-width="10" dir="ltr"></label>
+       <label class="kg-identity-field"><span>تاریخ تولد</span><input type="text" name="birth_date" maxlength="10" placeholder="YYYY/MM/DD" dir="ltr"></label>
+       <label class="kg-identity-field kg-field-wide"><span>شماره ۱۶ رقمی کارت بانکی</span><input type="text" name="card_number" inputmode="numeric" maxlength="16" data-numeric-width="16" dir="ltr"></label>
+      </div>
+      <button class="kg-identity-submit" type="submit">استعلام</button>
+     </form>
+     <div class="kg-identity-result" role="status" aria-live="polite"></div>
     </article>
    </section>
   </div>
