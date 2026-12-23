@@ -1782,3 +1782,58 @@ body:has(.kg-reference-service-blank) .kg-site-footer,body:has(.kg-reference-ser
  .kg-reference-page #page-account .account-welcome p{font-size:12px!important}
  .kg-reference-page #page-account .account-logout-card{height:43.5px!important;min-height:43.5px!important}
 }
+
+
+/* Account first-screen refinement: greeting immediately below username; match Services spacing. */
+.kg-reference-page #page-account .account-page-intro{
+  display:flex!important;
+  flex-direction:column!important;
+  align-items:flex-start!important;
+  justify-content:flex-start!important;
+  gap:3px!important;
+  margin:8px 2px 14px!important;
+  padding:0!important;
+  min-height:0!important;
+}
+.kg-reference-page #page-account .account-page-intro > div:first-child{margin:0!important;padding:0!important}
+.kg-reference-page #page-account .account-page-intro h1{margin:0!important}
+.kg-reference-page #page-account .account-page-intro .account-welcome,
+.kg-reference-page #page-account .account-page-intro .account-welcome:not(.hidden){
+  display:block!important;
+  margin:0!important;
+  padding:0!important;
+  border:0!important;
+  border-radius:0!important;
+  background:transparent!important;
+  box-shadow:none!important;
+  text-align:right!important;
+  line-height:1.35!important;
+}
+.kg-reference-page #page-account .account-page-intro .account-welcome.hidden{display:none!important}
+.kg-reference-page #page-account .account-page-intro .account-welcome p{
+  margin:0!important;
+  padding:0!important;
+  font-size:12px!important;
+  line-height:1.4!important;
+  font-weight:800!important;
+}
+.kg-reference-page #page-account .account-sections{margin-top:0!important}
+@media(max-width:600px){
+  .kg-reference-page #page-account .account-page-intro{margin:8px 2px 14px!important;gap:3px!important}
+  .kg-reference-page #page-account .account-page-intro .account-welcome p{font-size:11px!important}
+}
+
+/* Companion page title: force true left alignment in both RTL and mobile layouts. */
+.kg-reference-page #page-companion .kg-companion-page-intro{
+  direction:ltr!important;
+  display:flex!important;
+  width:100%!important;
+  justify-content:flex-start!important;
+  align-items:center!important;
+  text-align:left!important;
+}
+.kg-reference-page #page-companion .kg-companion-page-intro h1{
+  width:100%!important;
+  text-align:left!important;
+  direction:ltr!important;
+}
