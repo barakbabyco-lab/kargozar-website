@@ -116,7 +116,6 @@ $kg_sections = array(
   </div>
  </section>',
   'identity-verification' => '<section class="page active kg-identity-page" id="page-identity-verification">
-  <div class="page-intro kg-identity-heading"><h1>احراز هویت</h1></div>
   <div class="kg-identity-grid" aria-label="درگاه‌های احراز هویت">
    <section class="kg-identity-item">
     <h2 class="kg-identity-card-title">درگاه استعلام کدپستی</h2>
