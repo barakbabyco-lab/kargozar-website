@@ -1,11 +1,11 @@
 <?php
 
-namespace Tests\\Feature;
+namespace Tests\Feature;
 
-use App\\Services\\Zohal\\ZohalApiClient;
-use Illuminate\\Support\\Facades\\Http;
+use App\Services\Zohal\ZohalApiClient;
+use Illuminate\Support\Facades\Http;
 use RuntimeException;
-use Tests\\TestCase;
+use Tests\TestCase;
 
 class ZohalApiClientTest extends TestCase
 {
