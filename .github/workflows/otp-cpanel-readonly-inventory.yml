@@ -1,0 +1,75 @@
+name: OTP cPanel read-only inventory
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/otp-cpanel-readonly-inventory.yml']
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Inspect cPanel domain mapping and candidate API files (read-only)
+        shell: bash
+        env:
+          CPANEL_HOST: wphost2.unitedhost.org
+          CPANEL_USERNAME: onnusrbl
+          CPANEL_API_TOKEN: ${{ secrets.CPANEL_API_TOKEN1 }}
+        run: |
+          set -euo pipefail
+          base="https://${CPANEL_HOST}:2083/execute"
+          auth="Authorization: cpanel ${CPANEL_USERNAME}:${CPANEL_API_TOKEN}"
+          body="$RUNNER_TEMP/cpanel.json"
+          call(){ curl -sS --connect-timeout 15 --max-time 40 --get -o "$body" -H "$auth" "$base/$1" "${@:2}"; }
+          echo "=== API SUBDOMAIN MAPPING ==="
+          call DomainInfo/single_domain_data --data-urlencode "domain=api.barakmod.ir" || true
+          python3 - "$body" <<'PY'
+          import json,sys
+          try:
+            o=json.load(open(sys.argv[1])); print(json.dumps(o.get("data",o.get("errors",o)),ensure_ascii=False)[:5000])
+          except Exception as e: print("JSON_ERROR",e)
+          PY
+          echo "=== DOMAIN INVENTORY FILTERED ==="
+          call DomainInfo/list_domains || true
+          python3 - "$body" <<'PY'
+          import json,sys
+          try:
+            o=json.load(open(sys.argv[1]))
+            def walk(x):
+              if isinstance(x,dict):
+                if any(k in x for k in ("domain","documentroot","docroot")):
+                  s={k:x.get(k) for k in ("domain","documentroot","docroot","type","rootdomain") if k in x}
+                  if any("api.barakmod.ir" in str(v) or "kargozarr.ir" in str(v) for v in s.values()): print(s)
+                for v in x.values(): walk(v)
+              elif isinstance(x,list):
+                for v in x: walk(v)
+            walk(o.get("data",o))
+          except Exception as e: print("JSON_ERROR",e)
+          PY
+          echo "=== HOME DIRECTORY ENTRIES ==="
+          call Fileman/list_files --data-urlencode "dir=/home/${CPANEL_USERNAME}" || true
+          python3 - "$body" <<'PY'
+          import json,sys
+          try:
+            o=json.load(open(sys.argv[1]))
+            for x in o.get("data",[]) if isinstance(o.get("data"),list) else []:
+              print({k:x.get(k) for k in ("file","filename","type","permissions") if k in x})
+          except Exception as e: print("JSON_ERROR",e)
+          PY
+          for p in public_html api api.barakmod.ir kargozar-wp/website kargozar-wp; do
+            echo "=== DIRECTORY /home/${CPANEL_USERNAME}/$p ==="
+            call Fileman/list_files --data-urlencode "dir=/home/${CPANEL_USERNAME}/$p" || true
+            python3 - "$body" <<'PY'
+          import json,sys
+          try:
+            o=json.load(open(sys.argv[1]))
+            if o.get("status")==1:
+              for x in o.get("data",[]) if isinstance(o.get("data"),list) else []:
+                n=x.get("file") or x.get("filename") or ""
+                print(n, x.get("type",""))
+            else: print("NOT_FOUND_OR_DENIED",o.get("errors"))
+          except Exception as e: print("JSON_ERROR",e)
+          PY
+          done
+          echo "=== READ-ONLY COMPLETE ==="
