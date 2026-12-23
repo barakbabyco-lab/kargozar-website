@@ -765,18 +765,101 @@
 })();
 
 
-/* Postal identity gateway: local input validation only; no Zohal API call is made. */
+/* Postal identity gateway: authenticated server-side Zohal inquiry. */
 (function () {
   document.querySelectorAll('[data-postal-gateway]').forEach(function (card) {
     const form = card.querySelector('.kg-postal-form');
     const input = card.querySelector('.kg-postal-input');
     const result = card.querySelector('.kg-postal-result');
     const help = card.querySelector('.kg-postal-help');
-    if (!form || !input || !result) return;
+    const submit = card.querySelector('.kg-postal-submit');
+    const config = window.KG_ACCOUNT_CONFIG || {};
+    const apiBase = String(config.apiBase || '').replace(/\\/$/, '');
+    const tokenKey = config.tokenKey || 'kg_customer_access_token';
+    if (!form || !input || !result || !submit) return;
 
-    const hint = 'درج کدپستی';
+    function showMessage(message, isError) {
+      result.replaceChildren();
+      result.classList.toggle('is-error', !!isError);
+      result.classList.toggle('is-success', !!message && !isError);
+      if (message) {
+        const node = document.createElement('div');
+        node.className = 'kg-postal-result-message';
+        node.textContent = message;
+        result.appendChild(node);
+      }
+    }
+
+    function fieldLabel(key) {
+      const labels = {
+        address: 'نشانی کامل',
+        full_address: 'نشانی کامل',
+        postal_address: 'نشانی',
+        province: 'استان',
+        province_name: 'استان',
+        city: 'شهر',
+        city_name: 'شهر',
+        town: 'شهرستان',
+        district: 'منطقه',
+        street: 'خیابان',
+        street_name: 'خیابان',
+        alley: 'کوچه',
+        house_number: 'پلاک',
+        building_number: 'شماره ساختمان',
+        unit: 'واحد',
+        postal_code: 'کدپستی',
+        message: 'پیام سرویس'
+      };
+      if (labels[key]) return labels[key];
+      return String(key || 'اطلاعات').replace(/_/g, ' ');
+    }
+
+    function renderData(data) {
+      result.replaceChildren();
+      result.classList.remove('is-error');
+      result.classList.add('is-success');
+      if (typeof data === 'string' || typeof data === 'number') {
+        showMessage(String(data), false);
+        return;
+      }
+      const rows = [];
+      function collect(value, key, depth) {
+        if (value === null || value === undefined || depth > 3) return;
+        if (Array.isArray(value)) {
+          if (value.every(function (item) { return item === null || ['string','number','boolean'].includes(typeof item); })) {
+            if (value.length) rows.push([fieldLabel(key), value.join('، ')]);
+          } else {
+            value.forEach(function (item, index) { collect(item, String(index + 1), depth + 1); });
+          }
+          return;
+        }
+        if (typeof value === 'object') {
+          Object.keys(value).forEach(function (childKey) { collect(value[childKey], childKey, depth + 1); });
+          return;
+        }
+        rows.push([fieldLabel(key), String(value)]);
+      }
+      if (data && typeof data === 'object') {
+        Object.keys(data).forEach(function (key) { collect(data[key], key, 0); });
+      }
+      if (!rows.length) {
+        showMessage('استعلام با موفقیت انجام شد.', false);
+        return;
+      }
+      rows.forEach(function (row) {
+        const line = document.createElement('div');
+        line.className = 'kg-postal-result-row';
+        const label = document.createElement('strong');
+        label.textContent = row[0];
+        const value = document.createElement('span');
+        value.textContent = row[1];
+        line.append(label, value);
+        result.appendChild(line);
+      });
+    }
+
     input.addEventListener('focus', function () { input.placeholder = ''; });
-    input.addEventListener('blur', function () { if (!input.value) input.placeholder = hint; });
+    input.addEventListener('blur', function () { if (!input.value) input.placeholder = 'درج کدپستی'; });
     input.addEventListener('input', function () {
       const persian = '۰۱۲۳۴۵۶۷۸۹';
       const arabic = '٠١٢٣٤٥٦٧٨٩';
@@ -788,17 +871,65 @@
       input.setCustomValidity(input.value.length === 10 ? '' : 'کدپستی باید دقیقاً ۱۰ رقم باشد.');
       if (help) help.textContent = input.value.length === 10 ? 'کدپستی ۱۰ رقمی و آماده ارسال است.' : 'کدپستی باید دقیقاً ۱۰ رقم باشد.';
     });
-    form.addEventListener('submit', function (event) {
+
+    form.addEventListener('submit', async function (event) {
       event.preventDefault();
-      result.classList.remove('is-error');
-      if (!/^[0-9]{10}$/.test(input.value)) {
-        result.classList.add('is-error');
-        result.textContent = 'کدپستی نامعتبر است؛ لطفاً دقیقاً ۱۰ رقم وارد کنید.';
+      const postalCode = input.value;
+      if (!/^[0-9]{10}$/.test(postalCode)) {
+        showMessage('کدپستی نامعتبر است؛ دقیقاً ۱۰ رقم وارد کنید.', true);
         input.focus();
         return;
       }
-      result.classList.add('is-error');
-      result.textContent = 'درگاه هنوز به سرویس زحل متصل نشده است؛ درخواست ارسال نشد.';
+      const token = window.sessionStorage.getItem(tokenKey) || '';
+      if (!token) {
+        showMessage('برای انجام استعلام، ابتدا وارد حساب کاربری شوید.', true);
+        return;
+      }
+      if (!apiBase) {
+        showMessage('اتصال به سامانه کارگزار تنظیم نشده است.', true);
+        return;
+      }
+
+      submit.disabled = true;
+      submit.textContent = 'در حال استعلام…';
+      showMessage('در حال دریافت پاسخ سرویس زحل…', false);
+      try {
+        const response = await window.fetch(apiBase + '/identity-verification/zohal/postal-code', {
+          method: 'POST',
+          headers: {
+            Authorization: 'Bearer ' + token,
+            Accept: 'application/json',
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({ postal_code: postalCode })
+        });
+        let body = {};
+        try { body = await response.json(); } catch (_) {}
+        if (response.status === 401) {
+          window.sessionStorage.removeItem(tokenKey);
+          throw new Error('نشست ورود منقضی شده است؛ دوباره وارد حساب کاربری شوید.');
+        }
+        if (!response.ok) {
+          const message = body && body.error && body.error.message
+            ? body.error.message
+            : 'استعلام انجام نشد. لطفاً دوباره تلاش کنید.';
+          throw new Error(message);
+        }
+        const provider = body.provider_response || {};
+        const envelope = provider.response_body || {};
+        const apiResult = Number(provider.result);
+        if (apiResult !== 1) {
+          const detail = envelope.message || provider.message || 'سرویس زحل درخواست را نپذیرفت.';
+          const code = envelope.error_code || provider.error_code;
+          throw new Error(code ? detail + ' (' + code + ')' : detail);
+        }
+        renderData(envelope.data !== undefined ? envelope.data : provider.data);
+      } catch (error) {
+        showMessage(error.message || 'ارتباط با سرویس زحل برقرار نشد.', true);
+      } finally {
+        submit.disabled = false;
+        submit.textContent = 'ارسال';
+      }
     });
   });
 })();
