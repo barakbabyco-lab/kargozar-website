@@ -54,6 +54,16 @@ class ZohalVerificationController extends Controller
         ]);
     }
 
+    public function bankCredit(): JsonResponse
+    {
+        return response()->json([
+            'error' => [
+                'code' => 'ZOHAL_ENDPOINT_NOT_DOCUMENTED',
+                'message' => 'مسیر وب‌سرویس اعتبارسنجی بانکی در مستندات API بارگذاری‌شده وجود ندارد؛ برای جلوگیری از فراخوانی اشتباه، این سرویس غیرفعال است.',
+            ],
+        ], 501);
+    }
+
     public function nationalIdBankCard(Request $request): JsonResponse
     {
         return $this->forward($request, '/api/v0/services/inquiry/check_card_with_national_code', [
