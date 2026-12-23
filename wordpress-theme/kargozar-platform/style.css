@@ -1670,3 +1670,17 @@ body:has(.kg-reference-service-blank) .kg-site-footer,body:has(.kg-reference-ser
 .kg-reference-page-identity-verification .kg-postal-result-row span{flex:1;overflow-wrap:anywhere;}
 .kg-reference-page-identity-verification .kg-identity-card-title{margin:0 0 8px;text-align:right;}
 @media(max-width:600px){.kg-reference-page-identity-verification .kg-identity-card{padding:9px!important;}}
+
+
+/* Unified title-card treatment for service subpages */
+.kg-reference-page #kg-service-page-title{
+  display:flex!important;align-items:center!important;justify-content:center!important;
+  box-sizing:border-box!important;width:100%!important;min-height:68px!important;
+  margin:0 0 18px!important;padding:14px 18px!important;
+  border:1px solid #e9e5ef!important;border-radius:12px!important;background:#fff!important;
+  color:#211d39!important;box-shadow:0 3px 12px rgba(35,24,55,.045)!important;
+  text-align:center!important;font-size:19px!important;font-weight:900!important;line-height:1.6!important;
+}
+@media(max-width:600px){
+  .kg-reference-page #kg-service-page-title{min-height:60px!important;margin-bottom:14px!important;padding:12px 14px!important;font-size:16px!important;border-radius:10px!important}
+}
