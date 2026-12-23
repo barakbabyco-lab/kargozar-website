@@ -17,31 +17,31 @@ return [
         ],
         'mobile' => [
             'title' => 'احراز شماره موبایل',
-            'activation_code' => env('ZOHAL_GATEWAY_MOBILE', ''),
+            'token' => env('ZOHAL_GATEWAY_MOBILE', ''),
         ],
         'bank_card' => [
             'title' => 'استعلام کارت بانکی',
-            'activation_code' => env('ZOHAL_GATEWAY_BANK_CARD', ''),
+            'token' => env('ZOHAL_GATEWAY_BANK_CARD', ''),
         ],
         'identity' => [
             'title' => 'احراز اطلاعات هویتی',
-            'activation_code' => env('ZOHAL_GATEWAY_IDENTITY', ''),
+            'token' => env('ZOHAL_GATEWAY_IDENTITY', ''),
         ],
         'company' => [
             'title' => 'استعلام شرکت',
-            'activation_code' => env('ZOHAL_GATEWAY_COMPANY', ''),
+            'token' => env('ZOHAL_GATEWAY_COMPANY', ''),
         ],
         'video_identity' => [
             'title' => 'احراز هویت ویدیویی',
-            'activation_code' => env('ZOHAL_GATEWAY_VIDEO_IDENTITY', ''),
+            'token' => env('ZOHAL_GATEWAY_VIDEO_IDENTITY', ''),
         ],
         'bank_credit' => [
             'title' => 'استعلام اعتبارسنجی بانکی',
-            'activation_code' => env('ZOHAL_GATEWAY_BANK_CREDIT', ''),
+            'token' => env('ZOHAL_GATEWAY_BANK_CREDIT', ''),
         ],
         'national_id_bank_card' => [
             'title' => 'تطابق شماره ملی و کارت بانکی',
-            'activation_code' => env('ZOHAL_GATEWAY_NATIONAL_ID_BANK_CARD', ''),
+            'token' => env('ZOHAL_GATEWAY_NATIONAL_ID_BANK_CARD', ''),
         ],
     ],
 ];
