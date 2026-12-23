@@ -1,0 +1,60 @@
+name: Read-only check of previous API host configuration
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/cpanel-api-host-readonly-check.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Check domain mapping and database names only
+        shell: bash
+        env:
+          CPANEL_HOST: wphost2.unitedhost.org
+          CPANEL_USERNAME: onnusrbl
+          CPANEL_API_TOKEN: ${{ secrets.CPANEL_API_TOKEN1 }}
+        run: |
+          set -euo pipefail
+          set +x
+          base="https://${CPANEL_HOST}:2083/execute"
+          auth="Authorization: cpanel ${CPANEL_USERNAME}:${CPANEL_API_TOKEN}"
+          tmp="$RUNNER_TEMP/uapi.json"
+          call() {
+            local fn="$1"; shift
+            local code
+            code="$(curl -sS --connect-timeout 6 --max-time 15 --get --output "$tmp" --write-out "%{http_code}" -H "$auth" "$base/$fn" "$@")"
+            echo "=== $fn HTTP $code ==="
+            [[ "$code" == "200" ]] || { echo "UNAVAILABLE"; return 0; }
+            python3 - "$tmp" "$fn" <<'PY'
+          import json,sys
+          o=json.load(open(sys.argv[1]));r=o.get("result",o)
+          if r.get("status")!=1:
+              print("UAPI_ERROR",r.get("errors"));raise SystemExit(0)
+          d=r.get("data",[])
+          if isinstance(d,dict):
+              for k,v in d.items():
+                  if k.lower() in ("ip","ip_address","server_ip","documentroot","document_root","domain","domains","homedir","user"):
+                      print(k,str(v)[:300])
+                  elif isinstance(v,list):
+                      for x in v:
+                          if isinstance(x,dict):
+                              keep={a:x.get(a) for a in ("domain","documentroot","document_root","ip","ip_address","servername","server_name") if a in x}
+                              if keep: print(keep)
+              if not d: print("EMPTY")
+          elif isinstance(d,list):
+              for x in d:
+                  if isinstance(x,dict):
+                      keep={a:x.get(a) for a in ("domain","documentroot","document_root","ip","ip_address","servername","server_name") if a in x}
+                      if keep: print(keep)
+          else: print(str(d)[:1000])
+          PY
+          }
+          call DomainInfo/single_domain_data --data-urlencode "domain=api.barakmod.ir"
+          call DomainInfo/list_domains
+          call Mysql/list_databases
+          call Fileman/list_files --data-urlencode "dir=/home/${CPANEL_USERNAME}/apps"
