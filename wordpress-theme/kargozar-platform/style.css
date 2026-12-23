@@ -1642,3 +1642,13 @@ body:has(.kg-reference-service-blank) .kg-site-footer,body:has(.kg-reference-ser
  .kg-reference-page-identity-verification .kg-identity-field input,.kg-reference-page-identity-verification .kg-identity-field select{height:44px;font-size:13px}
 }
 @media(max-width:380px){.kg-reference-page-identity-verification .kg-identity-fields{grid-template-columns:minmax(0,1fr)}.kg-reference-page-identity-verification .kg-field-wide{grid-column:auto}}
+
+
+/* Fix: gateway inputs must begin at the top of each card, not vertically centered. */
+.kg-reference-page-identity-verification .kg-identity-item>.kg-identity-card{justify-content:flex-start!important;}
+.kg-reference-page-identity-verification .kg-identity-fields{margin:0!important;align-content:start!important;}
+.kg-reference-page-identity-verification .kg-postal-form{margin:0!important;align-content:start!important;}
+.kg-reference-page-identity-verification .kg-identity-card-foot{margin-top:auto!important;}
+.kg-reference-page-identity-verification .kg-identity-undocumented-message{margin:0!important;}
+.kg-reference-page-identity-verification .kg-identity-postal-card{justify-content:flex-start!important;}
+.kg-reference-page-identity-verification .kg-postal-result{flex:1 1 auto!important;}
