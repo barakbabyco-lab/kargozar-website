@@ -369,7 +369,8 @@
 
   const logout = document.getElementById('accountLogout');
   if (logout) {
-    logout.addEventListener('click', async function () {
+    logout.addEventListener('click', async function (event) {
+      if (event.target && event.target.closest('a')) return;
       if (token) {
         try { await request('/auth/logout', { method: 'POST' }); } catch (_) {}
       }
@@ -990,4 +991,30 @@
     spread(field);
   });
   window.addEventListener('resize', function () { fields.forEach(spread); }, { passive: true });
+})();
+
+
+/* Dedicated account logout confirmation page. */
+(function () {
+  const button = document.getElementById('kgConfirmLogout');
+  if (!button) return;
+  button.addEventListener('click', async function () {
+    const config = window.KG_ACCOUNT_CONFIG || {};
+    const apiBase = String(config.apiBase || '').replace(/\/$/, '');
+    const tokenKey = config.tokenKey || 'kg_customer_access_token';
+    const token = window.sessionStorage.getItem(tokenKey) || '';
+    button.disabled = true;
+    button.textContent = 'در حال خروج…';
+    if (token && apiBase) {
+      try {
+        await window.fetch(apiBase + '/auth/logout', {
+          method: 'POST',
+          headers: { Authorization: 'Bearer ' + token, Accept: 'application/json' },
+          credentials: 'omit'
+        });
+      } catch (_) {}
+    }
+    window.sessionStorage.removeItem(tokenKey);
+    window.location.href = '/?pagename=account';
+  });
 })();
