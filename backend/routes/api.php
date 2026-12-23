@@ -73,19 +73,6 @@ Route::prefix('v1')->group(function (): void {
     Route::middleware(['auth:sanctum', 'staff.role:admin,supervisor,expert,finance,support'])
         ->prefix('staff')
         ->group(function (): void {
-            Route::prefix('identity-verification/zohal')->middleware('throttle:20,1')->group(function (): void {
-            Route::post('postal-code', [ZohalVerificationController::class, 'postalCode']);
-            Route::post('mobile', [ZohalVerificationController::class, 'mobile']);
-            Route::post('bank-card', [ZohalVerificationController::class, 'bankCard']);
-            Route::post('identity', [ZohalVerificationController::class, 'identity']);
-            Route::post('company', [ZohalVerificationController::class, 'company']);
-            Route::post('national-id-bank-card', [ZohalVerificationController::class, 'nationalIdBankCard']);
-            Route::post('bank-credit', [ZohalVerificationController::class, 'bankCredit']);
-            Route::post('video/media', [ZohalVerificationController::class, 'uploadVideoMedia']);
-            Route::post('video/liveness', [ZohalVerificationController::class, 'startVideoIdentity']);
-            Route::get('video/result/{sessionId}', [ZohalVerificationController::class, 'videoIdentityResult']);
-        });
-
         Route::post('auth/logout', LogoutController::class);
             Route::get('catalog/categories', [StaffCatalogController::class, 'categories']);
             Route::get('catalog/services', [StaffCatalogController::class, 'services']);
@@ -291,6 +278,19 @@ Route::prefix('v1')->group(function (): void {
             Route::post('{kind}-invoices/{invoice}/post', [InvoiceController::class, 'post'])->whereIn('kind', ['sales', 'purchase']);
             Route::post('{kind}-invoices/{invoice}/reverse', [InvoiceController::class, 'reverse'])->whereIn('kind', ['sales', 'purchase']);
             Route::delete('{kind}-invoices/{invoice}', [InvoiceController::class, 'destroy'])->whereIn('kind', ['sales', 'purchase']);
+        });
+
+        Route::prefix('identity-verification/zohal')->middleware('throttle:20,1')->group(function (): void {
+            Route::post('postal-code', [ZohalVerificationController::class, 'postalCode']);
+            Route::post('mobile', [ZohalVerificationController::class, 'mobile']);
+            Route::post('bank-card', [ZohalVerificationController::class, 'bankCard']);
+            Route::post('identity', [ZohalVerificationController::class, 'identity']);
+            Route::post('company', [ZohalVerificationController::class, 'company']);
+            Route::post('national-id-bank-card', [ZohalVerificationController::class, 'nationalIdBankCard']);
+            Route::post('bank-credit', [ZohalVerificationController::class, 'bankCredit']);
+            Route::post('video/media', [ZohalVerificationController::class, 'uploadVideoMedia']);
+            Route::post('video/liveness', [ZohalVerificationController::class, 'startVideoIdentity']);
+            Route::get('video/result/{sessionId}', [ZohalVerificationController::class, 'videoIdentityResult']);
         });
 
         Route::post('auth/logout', LogoutController::class);
