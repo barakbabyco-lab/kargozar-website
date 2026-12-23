@@ -1,0 +1,36 @@
+name: OTP cPanel restore state check
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/otp-cpanel-restore-state-check.yml']
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Read exact API path and trash state
+        shell: bash
+        env:
+          CPANEL_HOST: wphost2.unitedhost.org
+          CPANEL_USERNAME: onnusrbl
+          CPANEL_API_TOKEN: ${{ secrets.CPANEL_API_TOKEN1 }}
+        run: |
+          set -euo pipefail
+          base="https://${CPANEL_HOST}:2083/execute"; auth="Authorization: cpanel ${CPANEL_USERNAME}:${CPANEL_API_TOKEN}"; body="$RUNNER_TEMP/cpanel.json"
+          for d in "/home/${CPANEL_USERNAME}/apps" "/home/${CPANEL_USERNAME}/apps/kargozar-api-new" "/home/${CPANEL_USERNAME}/.trash/apps" "/home/${CPANEL_USERNAME}/.trash/apps/kargozar-api-new"; do
+            echo "=== $d ==="
+            curl -sS --connect-timeout 15 --max-time 40 --get -o "$body" -H "$auth" "$base/Fileman/list_files" --data-urlencode "dir=$d" || true
+            python3 - "$body" <<'PY'
+          import json,sys
+          try:
+            o=json.load(open(sys.argv[1])); print("status",o.get("status"),"errors",o.get("errors"))
+            d=o.get("data",[])
+            if isinstance(d,dict): d=next((v for v in d.values() if isinstance(v,list)),[])
+            for x in d if isinstance(d,list) else []:
+              if isinstance(x,dict): print(x.get("file"),x.get("type"))
+          except Exception as e: print("NOT_JSON",e)
+          PY
+          done
+          echo "=== RESTORE UAPI RESPONSE SHAPE (NO WRITE) NOT APPLICABLE ==="
