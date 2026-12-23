@@ -18,7 +18,7 @@ jobs:
     env:
       CPANEL_HOST: wphost2.unitedhost.org
       CPANEL_USERNAME: onnusrbl
-      DOMAIN: staging.kargozarr.ir
+      DOMAIN: kargozarr.ir
       ROOT: /home/onnusrbl/kargozar-wp/website
       CPANEL_API_TOKEN: ${{ secrets.CPANEL_API_TOKEN1 }}
     steps:
@@ -217,7 +217,7 @@ jobs:
           grep -q "مجوزهای کسب‌وکار" "$SERVICE_PAGE" || { echo "::error::Expected business-permit service card was not found."; exit 1; }
           echo "Public homepage and Kargozar services page return HTTP 200; services content verified."
 
-          echo "Verifying the exact eight Zohal identity gateway cards on staging..."
+          echo "Verifying the exact eight Zohal identity gateway cards on the active primary site..."
           IDENTITY_PAGE="$TMP/identity-verification.html"
           IDENTITY_HTTP="$(curl --silent --show-error --location --connect-timeout 15 --max-time 60 \
             --output "$IDENTITY_PAGE" --write-out "%{http_code}" "https://${DOMAIN}/?pagename=identity-verification&kg_cards_check=1")"
