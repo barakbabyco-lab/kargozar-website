@@ -1652,3 +1652,21 @@ body:has(.kg-reference-service-blank) .kg-site-footer,body:has(.kg-reference-ser
 .kg-reference-page-identity-verification .kg-identity-undocumented-message{margin:0!important;}
 .kg-reference-page-identity-verification .kg-identity-postal-card{justify-content:flex-start!important;}
 .kg-reference-page-identity-verification .kg-postal-result{flex:1 1 auto!important;}
+
+/* Identity verification cards: compact input, action button and empty response panel. */
+.kg-reference-page-identity-verification .kg-identity-card{justify-content:flex-start!important;align-items:stretch!important;gap:10px!important;padding:12px!important;text-align:right!important;}
+.kg-reference-page-identity-verification .kg-identity-gateway-form{display:flex;flex-direction:column;align-items:stretch;gap:10px;width:100%;margin:0;}
+.kg-reference-page-identity-verification .kg-identity-fields{margin:0!important;align-content:start!important;gap:10px!important;}
+.kg-reference-page-identity-verification .kg-identity-submit,
+.kg-reference-page-identity-verification .kg-postal-submit{width:100%;min-height:38px;border:0;border-radius:8px;background:#4B0082;color:#fff;font:inherit;font-size:12px;font-weight:800;cursor:pointer;}
+.kg-reference-page-identity-verification .kg-identity-result,
+.kg-reference-page-identity-verification .kg-postal-result{width:100%;min-height:54px;flex:1 1 auto;box-sizing:border-box;padding:8px;border:1px solid rgba(75,0,130,.12);border-radius:8px;background:transparent;color:#30213f;text-align:right;overflow:auto;}
+.kg-reference-page-identity-verification .kg-identity-result:empty,
+.kg-reference-page-identity-verification .kg-postal-result:empty{border-color:rgba(75,0,130,.10);}
+.kg-reference-page-identity-verification .kg-postal-form{gap:10px!important;margin:0!important;}
+.kg-reference-page-identity-verification .kg-postal-result-row{display:flex;justify-content:space-between;gap:10px;padding:3px 0;border-bottom:1px solid rgba(75,0,130,.08);font-size:11px;}
+.kg-reference-page-identity-verification .kg-postal-result-row:last-child{border-bottom:0;}
+.kg-reference-page-identity-verification .kg-postal-result-row strong{flex:0 0 34%;font-weight:800;}
+.kg-reference-page-identity-verification .kg-postal-result-row span{flex:1;overflow-wrap:anywhere;}
+.kg-reference-page-identity-verification .kg-identity-card-title{margin:0 0 8px;text-align:right;}
+@media(max-width:600px){.kg-reference-page-identity-verification .kg-identity-card{padding:9px!important;}}
