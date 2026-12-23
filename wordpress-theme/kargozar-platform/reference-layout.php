@@ -68,7 +68,7 @@ $kg_sections = array(
    <a class="account-menu-card icon-row account-section" id="accountDocuments" href="/?pagename=documents" aria-label="ورود به صفحه مدارک و مستندات">
     <div class="icon-main account-card-main"><span class="simple-ico" aria-hidden="true">▤</span><span class="copy"><strong>مدارک و مستندات</strong></span></div><span class="icon-expand account-card-arrow" aria-hidden="true">‹</span>
    </a>
-   <a class="account-menu-card icon-row account-section" id="accountVerification" href="/?pagename=identity-verification" aria-label="ورود به صفحه احراز هویت">
+   <a class="account-menu-card icon-row account-section" id="accountVerification" href="/?pagename=identity-verification" aria-label="ورود به صفحه احراز هویت؛ شامل هشت درگاه زحل">
     <div class="icon-main account-card-main"><span class="simple-ico" aria-hidden="true">✓</span><span class="copy"><strong>احراز هویت</strong><small>۸ درگاه استعلام و احراز هویت زحل</small></span></div><span class="icon-expand account-card-arrow" aria-hidden="true">‹</span>
    </a>
    <section class="account-menu-card icon-row account-section" id="accountRequests">
