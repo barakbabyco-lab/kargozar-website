@@ -51,4 +51,39 @@ class ZohalApiClientTest extends TestCase
 
         app(ZohalApiClient::class)->post('/api/v0/services/inquiry/shahkar', []);
     }
+
+    public function test_it_sends_postal_code_inquiry_to_the_documented_zohal_endpoint(): void
+    {
+        config([
+            'zohal.base_url' => 'https://service.zohal.io',
+            'zohal.api_token' => 'test-token',
+        ]);
+
+        Http::fake([
+            'service.zohal.io/api/v0/services/inquiry/postal_code_inquiry' => Http::response([
+                'result' => 1,
+                'response_body' => [
+                    'data' => ['address' => 'تهران، خیابان نمونه'],
+                    'message' => 'موفق',
+                    'error_code' => null,
+                ],
+            ], 200),
+        ]);
+
+        $response = app(ZohalApiClient::class)->post(
+            '/api/v0/services/inquiry/postal_code_inquiry',
+            ['postal_code' => '1234567890'],
+        );
+
+        $this->assertSame(1, $response->json('result'));
+        $this->assertSame('تهران، خیابان نمونه', $response->json('response_body.data.address'));
+
+        Http::assertSent(function ($request): bool {
+            return $request->url() === 'https://service.zohal.io/api/v0/services/inquiry/postal_code_inquiry'
+                && $request->hasHeader('Authorization', 'Bearer test-token')
+                && $request->hasHeader('Content-Type', 'application/json')
+                && $request['postal_code'] === '1234567890';
+        });
+    }
+
 }
