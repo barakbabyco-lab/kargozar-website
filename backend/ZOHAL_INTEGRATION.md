@@ -1,41 +1,14 @@
 # Zohal API integration
 
-The Zohal API client is configured through the server environment only.
+Each Zohal service uses the dedicated Bearer token issued for that service in the Zohal dashboard. The backend must never use a shared/global API token for these calls.
 
 - Base URL: `https://service.zohal.io`
-- Authentication documented by `components.securitySchemes`: HTTP Bearer token.
-- Requests use JSON unless the biometric media-upload endpoint requires multipart form data.
-- The API token must be stored as `ZOHAL_API_TOKEN` in the backend server environment. It must never be committed or returned to the browser.
+- Authentication: HTTP Bearer token, selected by the Kargozar gateway.
+- Tokens are read only from the backend server environment and must never be committed or returned to the browser.
+- Environment variables: `ZOHAL_GATEWAY_POSTAL_CODE`, `ZOHAL_GATEWAY_MOBILE`, `ZOHAL_GATEWAY_BANK_CARD`, `ZOHAL_GATEWAY_IDENTITY`, `ZOHAL_GATEWAY_COMPANY`, `ZOHAL_GATEWAY_VIDEO_IDENTITY`, `ZOHAL_GATEWAY_BANK_CREDIT`, `ZOHAL_GATEWAY_NATIONAL_ID_BANK_CARD`.
 
-## Implemented authenticated Kargozar routes
+Each request selects the matching gateway token and sends it as `Authorization: Bearer <service-token>`. No shared `ZOHAL_API_TOKEN` is used. IP allowlisting is optional and must only be configured if Zohal explicitly requires it.
 
-All routes below are under `/api/v1/identity-verification/zohal` and inherit the existing Sanctum customer authentication middleware.
+Automated tests use Laravel HTTP fakes; they verify the gateway-specific Bearer header and JSON payload without contacting Zohal or consuming a paid service call. A live test remains pending until the revised backend is deployed to the verified API runtime and the existing postal-code token is configured there.
 
-| Kargozar route | Zohal endpoint | Required request fields |
-| --- | --- | --- |
-| `POST postal-code` | `POST /api/v0/services/inquiry/postal_code_inquiry` | `postal_code` (10 digits) |
-| `POST mobile` | `POST /api/v0/services/inquiry/shahkar` | `mobile` (11 digits), `national_code` (10 digits) |
-| `POST bank-card` | `POST /api/v0/services/inquiry/card_inquiry` | `card_number` (16 digits) |
-| `POST identity` | `POST /api/v0/services/inquiry/national_identity_inquiry` | `national_code`, `birth_date`; optional `gender` |
-| `POST company` | `POST /api/v0/services/inquiry/company_inquiry` | `national_id` (11 digits) |
-| `POST national-id-bank-card` | `POST /api/v0/services/inquiry/check_card_with_national_code` | `national_code`, `birth_date`, `card_number` |
-| `POST video/media` | `POST /api/v0/services/biometric/media/` | `type`, `file` URI |
-| `POST video/liveness` | `POST /api/v0/services/biometric/session/liveness/` | `media`, `birth_date`, `national_code`, `national_card_serial`; optional `gender`, `callback_url` |
-| `GET video/result/{sessionId}` | `GET /api/v0/services/biometric/session/{session_id}/result/` | session ID in path |
-
-## Not yet callable
-
-The uploaded OpenAPI document does not define an endpoint for the requested bank-credit/credit-scoring service. The Kargozar route `POST bank-credit` intentionally returns HTTP 501 with `ZOHAL_ENDPOINT_NOT_DOCUMENTED` rather than guessing an endpoint or sending a paid request.
-
-## Activation identifiers
-
-The eight `ZOHAL_GATEWAY_*` environment values are retained as server-side configuration. The uploaded OpenAPI request schemas do not define a field for these identifiers, so the client does not send them until Zohal confirms how they must be used. Do not substitute them for the Bearer API token without confirmation.
-
-## Verification status
-
-Automated tests use Laravel HTTP fakes; they verify request URL, Bearer header and JSON payload without contacting Zohal or consuming a paid service call. A live test remains pending until the server-side API token is configured and the credit-scoring endpoint is clarified.
-
-
-## Uploaded source specification
-
-The user's original Zohal OpenAPI JSON is stored on the cPanel Laravel application under `public/zohal/api-1` (home-relative application path: `apps/kargozar-api-new/public/zohal/api-1`). Preserve the original file and derive any provider-facing gateway labels from its OpenAPI metadata; do not substitute paraphrased labels.
+The bank-credit endpoint remains disabled until its exact provider endpoint and request schema are confirmed from Zohal's OpenAPI specification.
