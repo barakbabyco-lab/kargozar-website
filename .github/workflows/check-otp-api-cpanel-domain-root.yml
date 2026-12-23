@@ -1,0 +1,58 @@
+name: Verify OTP API hosting root on cPanel only
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/check-otp-api-cpanel-domain-root.yml']
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check api.barakmod.ir domain mapping and expected app paths via cPanel
+        shell: bash
+        env:
+          CPANEL_HOST: wphost2.unitedhost.org
+          CPANEL_USERNAME: onnusrbl
+          CPANEL_API_TOKEN: ${{ secrets.CPANEL_API_TOKEN1 }}
+        run: |
+          set -euo pipefail
+          base="https://${CPANEL_HOST}:2083/execute"; auth="Authorization: cpanel ${CPANEL_USERNAME}:${CPANEL_API_TOKEN}"; body="$RUNNER_TEMP/cpanel.json"
+          call(){ curl -sS --connect-timeout 15 --max-time 45 --get --fail -o "$body" -H "$auth" "$base/$1" "${@:2}"; }
+          echo "=== CPANEL DOMAIN INVENTORY (filtered to API and KarGozar) ==="
+          for ep in DomainInfo/list_domains DomainInfo/domains_data; do
+            if call "$ep"; then
+              python3 - "$body" "$ep" <<'PY'
+          import json,sys
+          o=json.load(open(sys.argv[1])); print("ENDPOINT",sys.argv[2],"status",o.get("status"))
+          d=o.get("data")
+          def walk(x):
+              if isinstance(x,dict):
+                  dom=str(x.get("domain",""))
+                  if "barakmod" in dom or "kargozarr" in dom:
+                      print({k:x.get(k) for k in ("domain","documentroot","docroot","type","servername","rootdomain") if k in x})
+                  for v in x.values(): walk(v)
+              elif isinstance(x,list):
+                  for v in x: walk(v)
+          walk(d)
+          PY
+            fi
+          done
+          echo "=== SINGLE DOMAIN DATA FOR API SUBDOMAIN ==="
+          call DomainInfo/single_domain_data --data-urlencode "domain=api.barakmod.ir" || true
+          python3 - "$body" <<'PY'
+          import json,sys
+          o=json.load(open(sys.argv[1])); print(json.dumps(o.get("data",o.get("errors")),ensure_ascii=False)[:5000])
+          PY
+          echo "=== CHECK EXACT EXPECTED PATHS IN THIS CPANEL ACCOUNT ==="
+          for p in apps apps/kargozar-api apps/kargozar-api-new apps/kargozar-api-new/public public_html; do
+            call Fileman/list_files --data-urlencode "dir=/home/${CPANEL_USERNAME}/$p" || true
+            python3 - "$body" "$p" <<'PY'
+          import json,sys
+          o=json.load(open(sys.argv[1])); print(sys.argv[2], "exists" if o.get("status")==1 else "not-readable/not-found")
+          if o.get("status")==1:
+              d=o.get("data",[]); print("entries",len(d) if isinstance(d,list) else "listed")
+          PY
+          done
+          echo "=== No files modified ==="
