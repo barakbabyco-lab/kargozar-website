@@ -83,9 +83,9 @@ $kg_sections = array(
    <section class="account-menu-card icon-row account-section" id="accountInbox">
     <a class="icon-main account-card-main" href="/?pagename=account-inbox"><span class="simple-ico" aria-hidden="true">▥</span><span class="copy"><strong>صندوق پیام‌ها</strong></span></a><a class="icon-expand account-card-arrow" href="/?pagename=account-inbox" aria-label="ورود به صندوق پیام‌ها">‹</a>
    </section>
-   <section class="account-menu-card icon-row account-section account-logout-card" id="accountLogout">
-    <a class="icon-main account-card-main" href="/?pagename=account-logout"><span class="simple-ico" aria-hidden="true">↪</span><span class="copy"><strong>خروج از حساب کاربری</strong></span></a><a class="icon-expand account-card-arrow" href="/?pagename=account-logout" aria-label="صفحه خروج از حساب">‹</a>
-   </section>
+   <button type="button" class="account-menu-card icon-row account-section account-logout-card" id="accountLogout" aria-label="خروج از حساب کاربری">
+    <span class="icon-main account-card-main"><span class="simple-ico" aria-hidden="true">↪</span><span class="copy"><strong>خروج از حساب کاربری</strong></span></span><span class="icon-expand account-card-arrow" aria-hidden="true">‹</span>
+   </button>
   </div>
  </section>',
   'login' => '<section class="page active" id="page-account">
@@ -424,12 +424,11 @@ $kg_sections['customer-info'] = '<section class="kg-profile-page" id="page-custo
 
 
 $kg_card_detail_pages = array(
- 'account-requests' => array('title'=>'درخواست‌های کاربر','parent'=>'account','parent_title'=>'حساب کاربری من','description'=>'در این بخش، درخواست‌های ثبت‌شده شما برای دریافت خدمات کارگزار، وضعیت پیگیری و آخرین به‌روزرسانی هر پرونده نمایش داده می‌شود.','items'=>array('مشاهده درخواست‌های ثبت‌شده','پیگیری وضعیت بررسی و انجام خدمات','مشاهده سوابق و پاسخ‌های مربوط به هر درخواست')),
+ 'account-requests' => array('title'=>'درخواست‌های کاربر','parent'=>'account','parent_title'=>'حساب کاربری من','description'=>'','items'=>array()),
  'account-support' => array('title'=>'تماس و پشتیبانی','parent'=>'account','parent_title'=>'حساب کاربری من','description'=>'راه‌های ارتباط مستقیم با کارگزار.','items'=>array()),
- 'account-ticket' => array('title'=>'ثبت تیکت','parent'=>'account','parent_title'=>'حساب کاربری من','description'=>'برای ثبت و پیگیری درخواست‌های پشتیبانی، پیام خود را در قالب تیکت ارسال کنید.','items'=>array('ثبت موضوع و شرح درخواست','پیوست مستندات مرتبط','پیگیری پاسخ و وضعیت تیکت')),
- 'account-inbox' => array('title'=>'صندوق پیام‌ها','parent'=>'account','parent_title'=>'حساب کاربری من','description'=>'پیام‌های خصوصی، اطلاعیه‌ها و پیام‌های سیستمی مربوط به حساب و درخواست‌های شما در این بخش قرار می‌گیرند.','items'=>array('پیام‌های خصوصی','اطلاعیه‌های کارگزار','پیام‌ها و اعلان‌های سیستمی')),
- 'account-logout' => array('title'=>'خروج از حساب کاربری','parent'=>'account','parent_title'=>'حساب کاربری من','description'=>'برای پایان‌دادن به نشست فعلی و خروج امن از فضای اختصاصی کاربری، اقدام خروج را تأیید کنید.','items'=>array('پایان نشست فعلی','پاک‌سازی توکن ورود از این مرورگر')),
- 'design-studio' => array('title'=>'استودیو طراحی کارگزار','parent'=>'business-companion','parent_title'=>'همراه کسب‌وکار','description'=>'خدمات طراحی لوگو، هویت بصری و اقلام سازمانی برای ایجاد تصویری منسجم و حرفه‌ای از برند.','items'=>array('طراحی لوگو و نشانه تجاری','تدوین هویت بصری و پالت رنگ','طراحی ست اداری و اقلام سازمانی','طراحی بسته‌بندی و محتوای تبلیغاتی')),
+ 'account-ticket' => array('title'=>'ثبت تیکت','parent'=>'account','parent_title'=>'حساب کاربری من','description'=>'','items'=>array()),
+ 'account-inbox' => array('title'=>'صندوق پیام‌ها','parent'=>'account','parent_title'=>'حساب کاربری من','description'=>'','items'=>array()),
+  'design-studio' => array('title'=>'استودیو طراحی کارگزار','parent'=>'business-companion','parent_title'=>'همراه کسب‌وکار','description'=>'خدمات طراحی لوگو، هویت بصری و اقلام سازمانی برای ایجاد تصویری منسجم و حرفه‌ای از برند.','items'=>array('طراحی لوگو و نشانه تجاری','تدوین هویت بصری و پالت رنگ','طراحی ست اداری و اقلام سازمانی','طراحی بسته‌بندی و محتوای تبلیغاتی')),
  'accounting-software' => array('title'=>'نرم‌افزار حسابداری','parent'=>'business-companion','parent_title'=>'همراه کسب‌وکار','description'=>'راهکار حسابداری کارگزار برای مدیریت عملیات مالی، خرید و فروش، انبار و گزارش‌های مدیریتی کسب‌وکار.','items'=>array('ثبت اسناد و عملیات مالی','مدیریت خرید، فروش و دریافت‌وپرداخت','مدیریت کالا و موجودی انبار','گزارش‌ها و خلاصه‌های مالی')),
  'payroll-software' => array('title'=>'نرم‌افزار حقوق و دستمزد','parent'=>'business-companion','parent_title'=>'همراه کسب‌وکار','description'=>'سامانه مدیریت اطلاعات پرسنلی، محاسبه حقوق و مزایا و تهیه خروجی‌های حقوقی کارکنان.','items'=>array('پرونده و اطلاعات کارکنان','محاسبه حقوق، مزایا و کسورات','فیش حقوقی و احکام پرسنلی','گزارش‌های حقوق و دستمزد')),
  'customer-relationship-management' => array('title'=>'مدیریت ارتباط با مشتری (CRM)','parent'=>'business-companion','parent_title'=>'همراه کسب‌وکار','description'=>'سامان‌دهی اطلاعات مشتریان، فرصت‌های فروش و سوابق ارتباط برای بهبود پیگیری و حفظ مشتری.','items'=>array('پرونده و دسته‌بندی مشتریان','ثبت تماس‌ها و سوابق ارتباط','پیگیری سرنخ‌ها و فرصت‌های فروش','گزارش عملکرد ارتباط با مشتری')),
@@ -678,19 +677,23 @@ $kg_internet_nested = ($kg_internet_category === 'graphic' && $kg_internet_selec
  <?php if ($kg_slug === 'account-support') : ?>
  <h1 id="kg-service-page-title"><?php echo esc_html($kg_detail['title']); ?></h1>
  <div class="kg-support-contact-grid" aria-label="راه‌های تماس و پشتیبانی">
-  <div class="kg-support-contact-card is-pending"><span class="simple-ico" aria-hidden="true">☎</span><strong>تماس تلفنی</strong><small>شماره تماس پشتیبانی هنوز ثبت نشده است</small></div>
-  <div class="kg-support-contact-card is-pending"><span class="simple-ico" aria-hidden="true">◉</span><strong>تماس واتساپ</strong><small>شماره واتساپ پشتیبانی هنوز ثبت نشده است</small></div>
-  <a class="kg-support-contact-card" href="https://mail.google.com/mail/?view=cm&amp;fs=1&amp;to=info%40kargozarr.ir" target="_blank" rel="noopener"><span class="simple-ico" aria-hidden="true">✉</span><strong>ارسال ایمیل</strong><small>ارسال پیام از طریق Gmail</small></a>
-  <div class="kg-support-contact-card is-pending"><span class="simple-ico" aria-hidden="true">☏</span><strong>چت‌بات بله</strong><small>شناسه یا لینک ربات هنوز ثبت نشده است</small></div>
+  <div class="kg-support-contact-card is-pending"><span class="simple-ico" aria-hidden="true">☎</span><strong>تماس تلفنی</strong></div>
+  <div class="kg-support-contact-card is-pending"><span class="simple-ico" aria-hidden="true">◉</span><strong>تماس واتساپ</strong></div>
+  <a class="kg-support-contact-card" href="https://mail.google.com/mail/?view=cm&amp;fs=1&amp;to=info%40kargozarr.ir" target="_blank" rel="noopener"><span class="simple-ico" aria-hidden="true">✉</span><strong>ارسال ایمیل</strong></a>
+  <div class="kg-support-contact-card is-pending"><span class="simple-ico" aria-hidden="true">☏</span><strong>چت‌بات بله</strong></div>
  </div>
+ <?php elseif ($kg_slug === 'account-requests') : ?>
+ <h1 id="kg-service-page-title"><?php echo esc_html($kg_detail['title']); ?></h1>
+ <div id="kg-account-requests-list" class="kg-account-requests-list" aria-live="polite"></div>
+ <?php elseif ($kg_slug === 'account-ticket' || $kg_slug === 'account-inbox') : ?>
+ <h1 id="kg-service-page-title"><?php echo esc_html($kg_detail['title']); ?></h1>
+ <div id="<?php echo $kg_slug === 'account-ticket' ? 'kg-account-ticket-root' : 'kg-account-inbox-root'; ?>" class="kg-account-plugin-root"></div>
  <?php else : ?>
  <h1 id="kg-service-page-title"><?php echo esc_html($kg_detail['title']); ?></h1>
- <p class="kg-internet-description"><?php echo esc_html($kg_detail['description']); ?></p>
  <div class="kg-service-catalog-grid" aria-label="<?php echo esc_attr($kg_detail['title']); ?>">
  <?php foreach ($kg_detail['items'] as $kg_detail_item) : ?><div class="kg-service-catalog-card kg-internet-leaf-card"><strong><?php echo esc_html($kg_detail_item); ?></strong></div><?php endforeach; ?>
  </div>
  <?php endif; ?>
- <?php if ($kg_slug === 'account-logout') : ?><button type="button" class="kg-card-detail-action" id="kgConfirmLogout">خروج از حساب کاربری</button><?php endif; ?>
  <a class="kg-internet-back kg-card-detail-back" href="<?php echo esc_url(home_url('/?pagename=' . $kg_detail['parent'])); ?>">‹ بازگشت به <?php echo esc_html($kg_detail['parent_title']); ?></a>
 </section>
 <?php elseif ($kg_is_service_blank_page) : ?>
