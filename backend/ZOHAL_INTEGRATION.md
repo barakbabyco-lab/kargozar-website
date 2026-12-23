@@ -34,3 +34,8 @@ The eight `ZOHAL_GATEWAY_*` environment values are retained as server-side confi
 ## Verification status
 
 Automated tests use Laravel HTTP fakes; they verify request URL, Bearer header and JSON payload without contacting Zohal or consuming a paid service call. A live test remains pending until the server-side API token is configured and the credit-scoring endpoint is clarified.
+
+
+## Uploaded source specification
+
+The user's original Zohal OpenAPI JSON is stored on the cPanel Laravel application under `public/zohal/api-1` (home-relative application path: `apps/kargozar-api-new/public/zohal/api-1`). Preserve the original file and derive any provider-facing gateway labels from its OpenAPI metadata; do not substitute paraphrased labels.
