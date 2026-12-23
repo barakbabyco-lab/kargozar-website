@@ -244,6 +244,7 @@ jobs:
           php artisan view:clear
           test -d "$deploy_root/shared/storage/framework/views"
           php artisan config:cache
+          php artisan tinker --execute='$token = trim((string) config("zohal.api_token")); $serviceCode = trim((string) config("zohal.gateways.postal_code.activation_code")); echo "Zohal postal readiness: API token ".($token !== "" ? "configured" : "missing")."; postal service code ".($serviceCode !== "" ? "configured" : "missing").PHP_EOL;'
           chmod 644 "$release/bootstrap/cache/config.php"
           test -r "$release/bootstrap/cache/config.php"
           php artisan tinker --execute="if (! is_dir(config('view.compiled'))) { throw new RuntimeException('Blade compiled view path is invalid: '.config('view.compiled')); }"
