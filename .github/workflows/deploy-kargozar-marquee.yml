@@ -92,17 +92,20 @@ jobs:
           \$result=activate_plugin(\$plugin);
           if (is_wp_error(\$result)) { http_response_code(500); echo \$result->get_error_message(); exit; }
           if (!is_plugin_active(\$plugin)) { http_response_code(500); echo 'not_active'; exit; }
+          if (function_exists('kgm_enable_auto_updates_by_default')) { kgm_enable_auto_updates_by_default(); }
+          \$auto=(array)get_site_option('auto_update_plugins',array());
+          if (!in_array(\$plugin,\$auto,true)) { http_response_code(500); echo 'auto_update_not_enabled'; exit; }
           if (function_exists('opcache_reset')) { @opcache_reset(); }
           if (function_exists('wp_cache_flush')) { wp_cache_flush(); }
           @unlink(__FILE__);
           header('Content-Type:text/plain; charset=utf-8');
-          echo 'plugin_active='.\$plugin.';version='.KG_MARQUEE_VERSION;
+          echo 'plugin_active='.\$plugin.';version='.KG_MARQUEE_VERSION.';auto_update=enabled';
           PHP
           ACTUP="$TMP/act-upload.json"
           CODE="$(curl --silent --show-error --connect-timeout 15 --max-time 90 --output "$ACTUP" --write-out "%{http_code}" --header "Authorization: cpanel ${CPANEL_USERNAME}:${CPANEL_API_TOKEN}" -F "dir=$ROOT" -F "overwrite=1" -F "file-0=@$TMP/activate.php;filename=$ACTFILE" "$HOST/execute/Fileman/upload_files")"
           [[ "$CODE" == "200" ]] || { echo "::error::Activator upload failed HTTP $CODE"; exit 1; }
           RESULT="$(curl --fail --silent --show-error --location --connect-timeout 15 --max-time 90 "https://${DOMAIN}/$ACTFILE?k=$TOKEN")"
-          [[ "$RESULT" == "plugin_active=kargozar-marquee/kargozar-marquee.php;version=$PLUGIN_VERSION" ]] || { echo "::error::Plugin activation not confirmed: $RESULT"; exit 1; }
+          [[ "$RESULT" == "plugin_active=kargozar-marquee/kargozar-marquee.php;version=$PLUGIN_VERSION;auto_update=enabled" ]] || { echo "::error::Plugin activation not confirmed: $RESULT"; exit 1; }
           VERIFY="$TMP/plugin-files.json"
           CODE="$(curl --silent --show-error --connect-timeout 15 --max-time 60 --get --output "$VERIFY" --write-out "%{http_code}" --header "Authorization: cpanel ${CPANEL_USERNAME}:${CPANEL_API_TOKEN}" "$HOST/execute/Fileman/list_files" --data-urlencode "dir=$ROOT/wp-content/plugins/kargozar-marquee")"
           [[ "$CODE" == "200" ]] || { echo "::error::Cannot verify plugin files"; exit 1; }
