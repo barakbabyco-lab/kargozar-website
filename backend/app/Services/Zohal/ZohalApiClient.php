@@ -1,9 +1,9 @@
 <?php
 
-namespace App\\Services\\Zohal;
+namespace App\Services\Zohal;
 
-use Illuminate\\Http\\Client\\PendingRequest;
-use Illuminate\\Support\\Facades\\Http;
+use Illuminate\Http\Client\PendingRequest;
+use Illuminate\Support\Facades\Http;
 use RuntimeException;
 
 class ZohalApiClient
