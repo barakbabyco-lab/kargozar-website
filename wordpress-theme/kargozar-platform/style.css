@@ -1717,6 +1717,12 @@ body:has(.kg-reference-service-blank) .kg-site-footer,body:has(.kg-reference-ser
  .kg-support-contact-card{min-height:90px;padding:12px}
 }
 
-/* Match the 1100px content canvas used by customer-info and documents on all card subpages */
-.kg-reference-page:has(.kg-reference-service-blank){max-width:1100px!important;width:100%!important;margin-left:auto!important;margin-right:auto!important;padding-left:18px!important;padding-right:18px!important}
-@media(max-width:600px){.kg-reference-page:has(.kg-reference-service-blank){padding-left:10px!important;padding-right:10px!important}}
+/* Match the 1100px title canvas without shrinking the full-width site header */
+.kg-reference-page:has(.kg-reference-service-blank){max-width:1180px!important;width:100%!important;margin-left:auto!important;margin-right:auto!important;padding-left:18px!important;padding-right:18px!important}
+.kg-reference-page .kg-reference-service-blank{box-sizing:border-box!important;max-width:1100px!important;width:100%!important;margin:0 auto!important;padding:0 18px 18px!important}
+.kg-reference-page .kg-reference-service-blank > h1#kg-service-page-title{width:calc(100% + 36px)!important;margin:0 -18px 18px!important}
+@media(max-width:600px){
+ .kg-reference-page:has(.kg-reference-service-blank){padding-left:11px!important;padding-right:11px!important}
+ .kg-reference-page .kg-reference-service-blank{padding:0 12px 18px!important}
+ .kg-reference-page .kg-reference-service-blank > h1#kg-service-page-title{width:calc(100% + 24px)!important;margin:0 -12px 14px!important}
+}
