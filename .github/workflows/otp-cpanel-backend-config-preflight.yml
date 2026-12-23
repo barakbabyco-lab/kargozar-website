@@ -1,0 +1,66 @@
+name: OTP cPanel backend safe config preflight
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/otp-cpanel-backend-config-preflight.yml']
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check backend payload and safe OTP settings without exposing secrets
+        shell: bash
+        env:
+          CPANEL_HOST: wphost2.unitedhost.org
+          CPANEL_USERNAME: onnusrbl
+          CPANEL_API_TOKEN: ${{ secrets.CPANEL_API_TOKEN1 }}
+        run: |
+          set -euo pipefail
+          base="https://${CPANEL_HOST}:2083/execute"
+          auth="Authorization: cpanel ${CPANEL_USERNAME}:${CPANEL_API_TOKEN}"
+          body="$RUNNER_TEMP/cpanel.json"
+          call(){ curl -sS --connect-timeout 15 --max-time 40 --get -o "$body" -H "$auth" "$base/$1" "${@:2}"; }
+          root="/home/${CPANEL_USERNAME}/.trash/apps/kargozar-api-new"
+          echo "=== BACKEND CRITICAL FILES ==="
+          for f in artisan composer.json vendor/autoload.php public/index.php routes/api.php config/cors.php .env; do
+            d="$root"
+            case "$f" in vendor/*) d="$root/vendor"; f="${f#vendor/}";; public/*) d="$root/public"; f="${f#public/}";; routes/*) d="$root/routes"; f="${f#routes/}";; config/*) d="$root/config"; f="${f#config/}";; esac
+            call Fileman/get_file_content --data-urlencode "dir=$d" --data-urlencode "file=$f" || true
+            python3 - "$body" "$f" <<'PY'
+          import json,sys
+          try:
+            o=json.load(open(sys.argv[1])); ok=o.get("status")==1 and bool(o.get("data"))
+            print(sys.argv[2], "PRESENT" if ok else "MISSING_OR_UNREADABLE")
+          except Exception as e: print(sys.argv[2], "CHECK_ERROR",str(e))
+          PY
+          done
+          echo "=== SAFE ENV SETTINGS (NO SECRET VALUES) ==="
+          call Fileman/get_file_content --data-urlencode "dir=$root" --data-urlencode "file=.env" || true
+          python3 - "$body" <<'PY'
+          import json,sys,re
+          try:
+            o=json.load(open(sys.argv[1]))
+            d=o.get("data",{})
+            raw=d.get("content","") if isinstance(d,dict) else ""
+            if isinstance(raw,list): raw="\n".join(map(str,raw))
+            if not isinstance(raw,str): raw=str(raw)
+            keys=("APP_ENV","APP_DEBUG","APP_URL","OTP_PROVIDER","CORS_ALLOWED_ORIGINS","DB_CONNECTION","DB_HOST","DB_PORT","DB_DATABASE","FARAZSMS_API_KEY","FARAZSMS_OTP_PATTERN_CODE","FARAZSMS_LINE_NUMBER","IPPANEL_API_KEY","IPPANEL_OTP_PATTERN_CODE","IPPANEL_FROM_NUMBER")
+            for key in keys:
+              m=re.search(r"^\s*"+re.escape(key)+r"\s*=\s*(.*)\s*$",raw,re.M)
+              if not m: print(key+"=UNSET")
+              elif key.endswith("_KEY") or "PATTERN_CODE" in key or key.endswith("_LINE_NUMBER") or key.endswith("_FROM_NUMBER"):
+                print(key+"="+("SET" if m.group(1).strip().strip('"').strip("'") else "EMPTY"))
+              else: print(key+"="+m.group(1)[:180])
+          except Exception as e: print("ENV_CHECK_ERROR",str(e))
+          PY
+          echo "=== DESTINATION PARENT STATE ==="
+          call Fileman/list_files --data-urlencode "dir=/home/${CPANEL_USERNAME}" || true
+          python3 - "$body" <<'PY'
+          import json,sys
+          o=json.load(open(sys.argv[1])); d=o.get("data",[])
+          names=[x.get("file") for x in d if isinstance(x,dict)] if isinstance(d,list) else []
+          print("apps_directory_exists=", "apps" in names)
+          PY
+          echo "=== PREFLIGHT COMPLETE; NO FILES CHANGED ==="
