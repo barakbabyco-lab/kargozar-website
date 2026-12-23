@@ -425,7 +425,7 @@ $kg_sections['customer-info'] = '<section class="kg-profile-page" id="page-custo
 
 $kg_card_detail_pages = array(
  'account-requests' => array('title'=>'درخواست‌های کاربر','parent'=>'account','parent_title'=>'حساب کاربری من','description'=>'در این بخش، درخواست‌های ثبت‌شده شما برای دریافت خدمات کارگزار، وضعیت پیگیری و آخرین به‌روزرسانی هر پرونده نمایش داده می‌شود.','items'=>array('مشاهده درخواست‌های ثبت‌شده','پیگیری وضعیت بررسی و انجام خدمات','مشاهده سوابق و پاسخ‌های مربوط به هر درخواست')),
- 'account-support' => array('title'=>'تماس با پشتیبانی','parent'=>'account','parent_title'=>'حساب کاربری من','description'=>'راه‌های ارتباط با پشتیبانی کارگزار برای دریافت راهنمایی درباره حساب کاربری، خدمات و پیگیری درخواست‌ها.','items'=>array('راهنمایی درباره خدمات و فرایندها','پیگیری مشکلات حساب کاربری','ارتباط با واحد پشتیبانی')),
+ 'account-support' => array('title'=>'تماس و پشتیبانی','parent'=>'account','parent_title'=>'حساب کاربری من','description'=>'راه‌های ارتباط مستقیم با کارگزار.','items'=>array()),
  'account-ticket' => array('title'=>'ثبت تیکت','parent'=>'account','parent_title'=>'حساب کاربری من','description'=>'برای ثبت و پیگیری درخواست‌های پشتیبانی، پیام خود را در قالب تیکت ارسال کنید.','items'=>array('ثبت موضوع و شرح درخواست','پیوست مستندات مرتبط','پیگیری پاسخ و وضعیت تیکت')),
  'account-inbox' => array('title'=>'صندوق پیام‌ها','parent'=>'account','parent_title'=>'حساب کاربری من','description'=>'پیام‌های خصوصی، اطلاعیه‌ها و پیام‌های سیستمی مربوط به حساب و درخواست‌های شما در این بخش قرار می‌گیرند.','items'=>array('پیام‌های خصوصی','اطلاعیه‌های کارگزار','پیام‌ها و اعلان‌های سیستمی')),
  'account-logout' => array('title'=>'خروج از حساب کاربری','parent'=>'account','parent_title'=>'حساب کاربری من','description'=>'برای پایان‌دادن به نشست فعلی و خروج امن از فضای اختصاصی کاربری، اقدام خروج را تأیید کنید.','items'=>array('پایان نشست فعلی','پاک‌سازی توکن ورود از این مرورگر')),
@@ -657,11 +657,20 @@ $kg_internet_nested = ($kg_internet_category === 'graphic' && $kg_internet_selec
 <?php elseif (isset($kg_card_detail_pages[$kg_slug])) : ?>
 <?php $kg_detail = $kg_card_detail_pages[$kg_slug]; ?>
 <section class="kg-reference-service-blank kg-service-catalog-page kg-card-detail-page" aria-labelledby="kg-service-page-title">
+ <?php if ($kg_slug === 'account-support') : ?>
+ <div class="kg-support-contact-grid" aria-label="راه‌های تماس و پشتیبانی">
+  <div class="kg-support-contact-card is-pending"><span class="simple-ico" aria-hidden="true">☎</span><strong>تماس تلفنی</strong><small>شماره تماس پشتیبانی هنوز ثبت نشده است</small></div>
+  <div class="kg-support-contact-card is-pending"><span class="simple-ico" aria-hidden="true">◉</span><strong>تماس واتساپ</strong><small>شماره واتساپ پشتیبانی هنوز ثبت نشده است</small></div>
+  <a class="kg-support-contact-card" href="https://mail.google.com/mail/?view=cm&amp;fs=1&amp;to=info%40kargozarr.ir" target="_blank" rel="noopener"><span class="simple-ico" aria-hidden="true">✉</span><strong>ارسال ایمیل</strong><small>ارسال پیام از طریق Gmail</small></a>
+  <div class="kg-support-contact-card is-pending"><span class="simple-ico" aria-hidden="true">☏</span><strong>چت‌بات بله</strong><small>شناسه یا لینک ربات هنوز ثبت نشده است</small></div>
+ </div>
+ <?php else : ?>
  <h1 id="kg-service-page-title"><?php echo esc_html($kg_detail['title']); ?></h1>
  <p class="kg-internet-description"><?php echo esc_html($kg_detail['description']); ?></p>
  <div class="kg-service-catalog-grid" aria-label="<?php echo esc_attr($kg_detail['title']); ?>">
  <?php foreach ($kg_detail['items'] as $kg_detail_item) : ?><div class="kg-service-catalog-card kg-internet-leaf-card"><strong><?php echo esc_html($kg_detail_item); ?></strong></div><?php endforeach; ?>
  </div>
+ <?php endif; ?>
  <?php if ($kg_slug === 'account-logout') : ?><button type="button" class="kg-card-detail-action" id="kgConfirmLogout">خروج از حساب کاربری</button><?php endif; ?>
  <a class="kg-internet-back kg-card-detail-back" href="<?php echo esc_url(home_url('/?pagename=' . $kg_detail['parent'])); ?>">‹ بازگشت به <?php echo esc_html($kg_detail['parent_title']); ?></a>
 </section>
