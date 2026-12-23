@@ -213,6 +213,18 @@ jobs:
           grep -q "مجوزهای کسب‌وکار" "$SERVICE_PAGE" || { echo "::error::Expected business-permit service card was not found."; exit 1; }
           echo "Public homepage and Kargozar services page return HTTP 200; services content verified."
 
+          echo "Verifying the exact eight Zohal identity gateway cards on staging..."
+          IDENTITY_PAGE="$TMP/identity-verification.html"
+          IDENTITY_HTTP="$(curl --silent --show-error --location --connect-timeout 15 --max-time 60 \
+            --output "$IDENTITY_PAGE" --write-out "%{http_code}" "https://\${DOMAIN}/?pagename=identity-verification&kg_cards_check=1")"
+          [[ "$IDENTITY_HTTP" == "200" ]] || { echo "::error::Identity verification page returned HTTP $IDENTITY_HTTP"; exit 1; }
+          IDENTITY_CARD_COUNT="$(grep -o 'class="kg-identity-card"' "$IDENTITY_PAGE" | wc -l | tr -d ' ')"
+          [[ "$IDENTITY_CARD_COUNT" == "8" ]] || { echo "::error::Expected exactly 8 identity gateway cards; found $IDENTITY_CARD_COUNT"; exit 1; }
+          for EXPECTED in "احراز کدپستی" "احراز شماره موبایل" "استعلام کارت بانکی" "احراز اطلاعات هویتی" "استعلام شرکت" "احراز هویت ویدیویی" "استعلام اعتبارسنجی بانکی" "تطابق شماره ملی و کارت بانکی"; do
+            grep -Fq "$EXPECTED" "$IDENTITY_PAGE" || { echo "::error::Identity gateway card missing: $EXPECTED"; exit 1; }
+          done
+          echo "Staging identity page verified: all eight original gateway cards and titles are present."
+
           echo "Checking the primary page URLs..."
           for SLUG in account identity-verification documents customer-info services business-companion knowledge-media login; do
             PAGE_HTTP="$(curl --silent --show-error --location --connect-timeout 15 --max-time 60 --output /dev/null --write-out "%{http_code}" "https://${DOMAIN}/?pagename=${SLUG}")"
