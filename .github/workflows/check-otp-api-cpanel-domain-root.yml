@@ -52,7 +52,21 @@ jobs:
           \$ip = trim((string) \$ip);
           if (!filter_var(\$ip, FILTER_VALIDATE_IP)) { http_response_code(502); echo 'EGRESS_LOOKUP_FAILED'; exit; }
           header('Content-Type: text/plain');
-          echo \$ip;
+          echo 'OUTBOUND_IP=' . \$ip . chr(10);
+          \$autoload = __DIR__ . '/app/vendor/autoload.php';
+          \$bootstrap = __DIR__ . '/app/bootstrap/app.php';
+          if (is_file(\$autoload) && is_file(\$bootstrap)) {
+              require_once \$autoload;
+              \$app = require \$bootstrap;
+              \$kernel = \$app->make(Illuminate\\Contracts\\Console\\Kernel::class);
+              \$kernel->bootstrap();
+              \$postalToken = (string) config('zohal.gateways.postal_code.token', '');
+              \$serverIp = (string) config('zohal.server_ip', '');
+              echo 'POSTAL_GATEWAY_TOKEN=' . (\$postalToken !== '' ? 'SET' : 'EMPTY') . chr(10);
+              echo 'SERVER_IP_CONFIG=' . (\$serverIp !== '' ? 'SET' : 'EMPTY') . chr(10);
+          } else {
+              echo 'LARAVEL_CONFIG=UNAVAILABLE' . chr(10);
+          }
           ?>"
           curl -sS --connect-timeout 15 --max-time 30 --get --fail -o "$body" \
             -H "$auth" "$base/Fileman/save_file_content" \
@@ -77,9 +91,15 @@ jobs:
           egress="$(curl -sS --connect-timeout 10 --max-time 25 --fail "https://api.barakmod.ir/$probe?k=$key")"
           python3 - "$egress" <<'PY'
           import ipaddress,sys
-          value=sys.argv[1].strip()
-          try: print("PHP outbound public IP:",ipaddress.ip_address(value))
-          except ValueError: raise SystemExit("PHP outbound-IP probe returned an invalid response")
+          values={}
+          for line in sys.argv[1].splitlines():
+              if "=" in line:
+                  k,v=line.strip().split("=",1); values[k]=v
+          try: print("PHP outbound public IP:",ipaddress.ip_address(values["OUTBOUND_IP"]))
+          except Exception: raise SystemExit("PHP outbound-IP probe returned an invalid response")
+          print("Laravel postal gateway token:",values.get("POSTAL_GATEWAY_TOKEN","UNKNOWN"))
+          print("Laravel server IP config:",values.get("SERVER_IP_CONFIG","UNKNOWN"))
+          print("Laravel config bootstrap:",values.get("LARAVEL_CONFIG","AVAILABLE"))
           PY
 
           echo "=== ZOHAL ENVIRONMENT PRESENCE (VALUES WITHHELD) ==="
