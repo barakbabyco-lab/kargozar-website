@@ -1,0 +1,43 @@
+name: Inspect staging WordPress URL configuration
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/inspect-staging-wp-urls.yml']
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Read wp-config URL directives without exposing credentials
+        shell: bash
+        env:
+          CPANEL_HOST: wphost2.unitedhost.org
+          CPANEL_USERNAME: onnusrbl
+          CPANEL_API_TOKEN: ${{ secrets.CPANEL_API_TOKEN1 }}
+        run: |
+          set -euo pipefail
+          base="https://${CPANEL_HOST}:2083/execute"
+          out="$RUNNER_TEMP/wp-config.json"
+          curl --silent --show-error --connect-timeout 15 --max-time 60 --get --fail --output "$out" \
+            --header "Authorization: cpanel ${CPANEL_USERNAME}:${CPANEL_API_TOKEN}" \
+            "$base/Fileman/get_file_content" \
+            --data-urlencode "file=/home/${CPANEL_USERNAME}/kargozar-wp/website/wp-config.php"
+          python3 - "$out" <<'PY'
+          import json,sys,re
+          o=json.load(open(sys.argv[1])); r=o.get("result",{})
+          if r.get("status") != 1:
+              print("READ_FAILED", json.dumps(r.get("errors") or r,ensure_ascii=False)); raise SystemExit(1)
+          d=r.get("data")
+          if isinstance(d,dict): s=d.get("content") or d.get("data") or ""
+          elif isinstance(d,list) and d and isinstance(d[0],dict): s=d[0].get("content") or ""
+          else: s=str(d or "")
+          if not s:
+              print("EMPTY_OR_UNEXPECTED_RESPONSE",json.dumps(r,ensure_ascii=False)[:2000]); raise SystemExit(1)
+          print("CONFIG_FILE_READ_OK")
+          for key in ("WP_HOME","WP_SITEURL"):
+              matches=re.findall(r"define\s*\(\s*['\"]"+key+r"['\"]\s*,\s*['\"]([^'\"]*)['\"]\s*\)",s)
+              print(key+"="+(matches[-1] if matches else "NOT_DEFINED"))
+          print("CONFIG_CONTENT_NOT_PRINTED")
+          PY
