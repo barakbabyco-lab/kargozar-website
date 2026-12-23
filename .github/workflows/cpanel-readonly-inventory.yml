@@ -93,6 +93,25 @@ jobs:
           call_uapi Mysql list_databases
           call_uapi Mysql list_users
           echo
+          echo "=== ACTIVE KARGozAR MARQUEE PLUGIN (READ-ONLY) ==="
+          plugin_dir="/home/${CPANEL_USERNAME}/kargozar-wp/website/wp-content/plugins/kargozar-marquee"
+          code="$(curl --silent --show-error --connect-timeout 15 --max-time 45 --get --output "$body" --write-out "%{http_code}" --header "Authorization: cpanel ${CPANEL_USERNAME}:${CPANEL_API_TOKEN}" "$base/Fileman/get_file_content" --data-urlencode "dir=$plugin_dir" --data-urlencode "file=kargozar-marquee.php" --data-urlencode "to_charset=utf-8")"
+          echo "Plugin file read HTTP: $code"
+          [[ "$code" == "200" ]] || { echo "Plugin file could not be read; response omitted."; exit 1; }
+          python3 - "$body" <<'PY'
+          import json,sys,re
+          o=json.load(open(sys.argv[1])); r=o.get("result",{}); d=r.get("data",o.get("data",{}))
+          if r.get("status",o.get("status")) != 1:
+              print("cPanel UAPI did not return a successful file read"); raise SystemExit(1)
+          s=d.get("content","") if isinstance(d,dict) else ""
+          if not s:
+              print("No plugin source content returned"); raise SystemExit(1)
+          for i,line in enumerate(s.splitlines(),1):
+              if re.search(r'Plugin Name:|Version:|KG_MARQUEE_VERSION|kgm-track|kgm-duration|scrollWidth|translateX|@keyframes kgm-marquee|data-direction',line,re.I):
+                  print(f"{i}: {line[:500]}")
+          print("Plugin source bytes:",len(s.encode()))
+          PY
+          echo
           echo "Read-only inventory complete. No files, databases, permissions, or settings were changed."
 
 # Audit trigger: read-only host inventory refresh.
