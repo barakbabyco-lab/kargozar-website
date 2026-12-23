@@ -771,7 +771,6 @@
     const form = card.querySelector('.kg-postal-form');
     const input = card.querySelector('.kg-postal-input');
     const result = card.querySelector('.kg-postal-result');
-    const help = card.querySelector('.kg-postal-help');
     const submit = card.querySelector('.kg-postal-submit');
     const config = window.KG_ACCOUNT_CONFIG || {};
     const apiBase = String(config.apiBase || '').replace(/\/$/, '');
@@ -876,7 +875,6 @@
         .replace(/[^0-9]/g, '')
         .slice(0, 10);
       input.setCustomValidity(input.value.length === 10 ? '' : 'کدپستی باید دقیقاً ۱۰ رقم باشد.');
-      if (help) help.textContent = input.value.length === 10 ? 'کدپستی ۱۰ رقمی و آماده ارسال است.' : 'کدپستی باید دقیقاً ۱۰ رقم باشد.';
     });
 
     form.addEventListener('submit', async function (event) {
@@ -899,7 +897,6 @@
 
       submit.disabled = true;
       submit.textContent = 'در حال استعلام…';
-      showMessage('در حال دریافت پاسخ سرویس زحل…', false);
       try {
         const response = await window.fetch(apiBase + '/identity-verification/zohal/postal-code', {
           method: 'POST',
@@ -935,8 +932,26 @@
         showMessage(error.message || 'ارتباط با سرویس زحل برقرار نشد.', true);
       } finally {
         submit.disabled = false;
-        submit.textContent = 'ارسال';
+        submit.textContent = 'استعلام';
       }
+    });
+  });
+})();
+
+/* Other identity cards keep a blank result area until their Zohal API is connected. */
+(function () {
+  document.querySelectorAll('[data-unconnected-gateway]').forEach(function (card) {
+    const form = card.querySelector('.kg-identity-gateway-form');
+    const result = card.querySelector('.kg-identity-result');
+    if (!form || !result) return;
+    form.addEventListener('submit', function (event) {
+      event.preventDefault();
+      result.replaceChildren();
+      result.classList.add('is-error');
+      const message = document.createElement('div');
+      message.className = 'kg-postal-result-message';
+      message.textContent = 'این درگاه هنوز به سرویس زحل متصل نشده است.';
+      result.appendChild(message);
     });
   });
 })();
