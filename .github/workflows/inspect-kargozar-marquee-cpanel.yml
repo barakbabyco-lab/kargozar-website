@@ -1,0 +1,62 @@
+name: Inspect Kargozar marquee plugin on cPanel
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/inspect-kargozar-marquee-cpanel.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Read active marquee plugin from the confirmed cPanel WordPress path
+        shell: bash
+        env:
+          CPANEL_HOST: wphost2.unitedhost.org
+          CPANEL_USERNAME: onnusrbl
+          CPANEL_API_TOKEN: ${{ secrets.CPANEL_API_TOKEN1 }}
+        run: |
+          set -euo pipefail
+          [[ -n "$CPANEL_API_TOKEN" ]] || { echo "::error::Missing cPanel API token"; exit 1; }
+          base="https://${CPANEL_HOST}:2083/execute"
+          auth="Authorization: cpanel ${CPANEL_USERNAME}:${CPANEL_API_TOKEN}"
+          body="$RUNNER_TEMP/cpanel.json"
+          call() {
+            curl --silent --show-error --connect-timeout 15 --max-time 45 --get --fail --output "$body" --header "$auth" "$base/$1" "${@:2}"
+            python3 - "$body" <<'PY'
+          import json,sys
+          o=json.load(open(sys.argv[1]))
+          r=o.get("result",{})
+          if r.get("status",o.get("status")) != 1:
+              print("UAPI returned non-success; details withheld")
+              raise SystemExit(1)
+          PY
+          }
+          root="/home/${CPANEL_USERNAME}/kargozar-wp/website/wp-content/plugins/kargozar-marquee"
+          echo "=== ACTIVE PLUGIN DIRECTORY ==="
+          call Fileman/list_files --data-urlencode "dir=$root"
+          python3 - "$body" <<'PY'
+          import json,sys
+          o=json.load(open(sys.argv[1])); d=o.get("result",{}).get("data",o.get("data",[]))
+          if isinstance(d,dict): d=next((v for v in d.values() if isinstance(v,list)),[])
+          for x in d if isinstance(d,list) else []:
+              if isinstance(x,dict): print({k:x.get(k) for k in ("file","type","size","mtime","permissions") if k in x})
+          PY
+          echo "=== MAIN PLUGIN FILE METADATA AND ANIMATION IMPLEMENTATION ==="
+          call Fileman/get_file_content --data-urlencode "dir=$root" --data-urlencode "file=kargozar-marquee.php" --data-urlencode "to_charset=utf-8"
+          python3 - "$body" <<'PY'
+          import json,sys,re
+          o=json.load(open(sys.argv[1])); r=o.get("result",{}); d=r.get("data",o.get("data",{}))
+          s=d.get("content","") if isinstance(d,dict) else ""
+          if not s:
+              print("No file content returned; response shape:",list(o.keys()))
+              raise SystemExit(1)
+          for i,line in enumerate(s.splitlines(),1):
+              if re.search(r'Plugin Name:|Version:|KG_MARQUEE_VERSION|kgm-marquee|kgm-track|kgm-sequence|kgm-duration|scrollWidth|translateX|@keyframes kgm-marquee|kgm-render',line,re.I):
+                  print(f"{i}: {line[:500]}")
+          print("FILE_BYTES",len(s.encode()))
+          PY
+          echo "=== Read-only inspection complete; no files or settings changed. ==="
