@@ -87,6 +87,7 @@ function kargozar_platform_ensure_primary_pages() {
         'account-support' => 'تماس با پشتیبانی',
         'account-ticket' => 'ثبت تیکت',
         'account-inbox' => 'صندوق پیام‌ها',
+        'account-logout' => 'خروج از حساب کاربری',
         'design-studio' => 'استودیو طراحی کارگزار',
         'accounting-software' => 'نرم‌افزار حسابداری',
         'payroll-software' => 'نرم‌افزار حقوق و دستمزد',
