@@ -69,7 +69,7 @@ $kg_sections = array(
     <div class="icon-main account-card-main"><span class="simple-ico" aria-hidden="true">▤</span><span class="copy"><strong>مدارک و مستندات</strong></span></div><span class="icon-expand account-card-arrow" aria-hidden="true">‹</span>
    </a>
    <a class="account-menu-card icon-row account-section" id="accountVerification" href="/?pagename=identity-verification" aria-label="ورود به صفحه احراز هویت">
-    <div class="icon-main account-card-main"><span class="simple-ico" aria-hidden="true">✓</span><span class="copy"><strong>احراز هویت</strong></span></div><span class="icon-expand account-card-arrow" aria-hidden="true">‹</span>
+    <div class="icon-main account-card-main"><span class="simple-ico" aria-hidden="true">✓</span><span class="copy"><strong>احراز هویت</strong><small>۸ درگاه استعلام و احراز هویت زحل</small></span></div><span class="icon-expand account-card-arrow" aria-hidden="true">‹</span>
    </a>
    <section class="account-menu-card icon-row account-section" id="accountRequests">
     <div class="icon-main account-card-main"><span class="simple-ico" aria-hidden="true">▧</span><span class="copy"><strong>درخواست‌های کاربر</strong></span></div><span class="icon-expand account-card-arrow" aria-hidden="true">‹</span><div class="account-card-details"><div id="myServicesList" class="request-list"><div class="muted">هنوز خدمتی برای این حساب ثبت نشده است.</div></div></div>
