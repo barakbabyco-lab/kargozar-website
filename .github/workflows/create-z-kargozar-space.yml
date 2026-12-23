@@ -1,6 +1,7 @@
 name: Create Z-Kargozar hosting space
 
 on:
+  workflow_dispatch:
   push:
     branches: [main]
     paths:
@@ -53,19 +54,30 @@ jobs:
           then
             echo "Directory already exists; no duplicate created."
           else
-            code="$(curl --silent --show-error --connect-timeout 15 --max-time 45 --output "$body" --write-out "%{http_code}" \
+            api2="https://${CPANEL_HOST}:2083/json-api/cpanel"
+            code="$(curl --silent --show-error --connect-timeout 15 --max-time 45 --get --output "$body" --write-out "%{http_code}" \
               --header "Authorization: cpanel ${CPANEL_USERNAME}:${CPANEL_API_TOKEN}" \
-              --request POST "$base/Fileman/mkdir" \
+              "$api2" \
+              --data-urlencode "cpanel_jsonapi_user=${CPANEL_USERNAME}" \
+              --data-urlencode "cpanel_jsonapi_apiversion=2" \
+              --data-urlencode "cpanel_jsonapi_module=Fileman" \
+              --data-urlencode "cpanel_jsonapi_func=mkdir" \
               --data-urlencode "path=$home" \
               --data-urlencode "name=$name" \
               --data-urlencode "permissions=0755")"
-            [[ "$code" == "200" ]] || { echo "::error::cPanel mkdir failed (HTTP $code)"; cat "$body"; exit 1; }
+            [[ "$code" == "200" ]] || { echo "::error::cPanel API 2 mkdir failed (HTTP $code)"; cat "$body"; exit 1; }
             python3 - "$body" <<'PY'
           import json,sys
-          obj=json.load(open(sys.argv[1]))
-          print("cPanel UAPI status:", obj.get("status"))
-          if obj.get("status") != 1:
-              print("Errors:", obj.get("errors"))
+          obj=json.load(open(sys.argv[1])).get("cpanelresult",{})
+          data=obj.get("data",[])
+          ok=False
+          if isinstance(data,list) and data and isinstance(data[0],dict):
+              ok=str(data[0].get("result","0"))=="1"
+          if isinstance(obj.get("event"),dict):
+              ok=ok or str(obj["event"].get("result","0"))=="1"
+          print("cPanel API 2 result:", "success" if ok else "failure")
+          if not ok:
+              print("Response:", json.dumps(obj.get("data",obj.get("error")),ensure_ascii=False))
               raise SystemExit(1)
           print("Directory creation accepted by cPanel.")
           PY
