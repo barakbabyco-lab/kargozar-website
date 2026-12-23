@@ -626,6 +626,24 @@ $kg_internet_nested = ($kg_internet_category === 'graphic' && $kg_internet_selec
   <button type="button" class="kg-service-catalog-card" aria-pressed="false"><strong>صدور کد رهگیری اجاره‌نامه</strong></button>
  </div>
 </section>
+<?php elseif ($kg_slug === 'banking-services') : ?>
+<section class="kg-reference-service-blank kg-service-catalog-page kg-banking-service-page" aria-labelledby="kg-service-page-title" data-kg-catalog="banking-services">
+ <h1 id="kg-service-page-title">خدمات بانکی</h1>
+ <div class="kg-service-catalog-grid kg-banking-service-grid" aria-label="فهرست خدمات بانکی">
+  <div class="kg-service-catalog-card kg-banking-account-card">
+   <strong>افتتاح حساب جاری</strong>
+   <small>افتتاح حساب جاری اشخاص حقیقی و حقوقی و پیگیری خدمات مرتبط با دسته‌چک</small>
+   <div class="kg-banking-subservices" aria-label="خدمات مرتبط با حساب جاری">
+    <span>دریافت دسته‌چک</span>
+    <span>رفع سوءاثر چک</span>
+   </div>
+  </div>
+  <div class="kg-service-catalog-card"><strong>اخذ تسهیلات بانکی</strong><small>بررسی و پیگیری درخواست انواع تسهیلات و تأمین مالی بانکی</small></div>
+  <div class="kg-service-catalog-card"><strong>دریافت دستگاه کارت‌خوان (پوز)</strong><small>درخواست و پیگیری دریافت و راه‌اندازی دستگاه کارت‌خوان فروشگاهی</small></div>
+  <div class="kg-service-catalog-card"><strong>دریافت دستگاه کشلس</strong><small>درخواست و پیگیری دریافت و راه‌اندازی دستگاه خودپرداز غیرنقدی</small></div>
+  <div class="kg-service-catalog-card"><strong>ضامن بانکی</strong><small>معرفی و پیگیری خدمات مرتبط با تأمین ضامن برای پرونده‌های بانکی</small></div>
+ </div>
+</section>
 <?php elseif ($kg_slug === 'property-contracts') : ?>
 <section class="kg-reference-service-blank kg-service-catalog-page kg-property-service-page" aria-labelledby="kg-service-page-title" data-kg-catalog="property-contracts">
  <h1 id="kg-service-page-title">خدمات ملکی</h1>
