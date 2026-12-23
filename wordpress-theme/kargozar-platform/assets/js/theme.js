@@ -940,3 +940,39 @@
     });
   });
 })();
+
+/* Identity gateway numeric fields: normalize Persian/Arabic digits and distribute them across the usable width. */
+(function () {
+  const fields = Array.from(document.querySelectorAll('.kg-reference-page-identity-verification [data-numeric-width]'));
+  if (!fields.length) return;
+  const persian = '۰۱۲۳۴۵۶۷۸۹';
+  const arabic = '٠١٢٣٤٥٦٧٨٩';
+  function normalize(field) {
+    const max = Number(field.dataset.numericWidth || field.maxLength || 0);
+    field.value = field.value
+      .replace(/[۰-۹]/g, function (digit) { return String(persian.indexOf(digit)); })
+      .replace(/[٠-٩]/g, function (digit) { return String(arabic.indexOf(digit)); })
+      .replace(/[^0-9]/g, '')
+      .slice(0, max || undefined);
+    field.setAttribute('dir', 'ltr');
+    field.style.fontVariantNumeric = 'tabular-nums';
+    field.setCustomValidity(field.value.length === max ? '' : 'تعداد ارقام واردشده کامل نیست.');
+    spread(field);
+  }
+  function spread(field) {
+    const count = Number(field.dataset.numericWidth || field.maxLength || 10);
+    const width = field.clientWidth;
+    if (!width || count < 2) return;
+    const style = window.getComputedStyle(field);
+    const fontSize = parseFloat(style.fontSize) || 14;
+    const digitWidth = fontSize * 0.62;
+    const available = width - (parseFloat(style.paddingLeft) || 0) - (parseFloat(style.paddingRight) || 0) - digitWidth * count;
+    field.style.letterSpacing = Math.max(0, Math.min(24, available / (count - 1))) + 'px';
+  }
+  fields.forEach(function (field) {
+    field.addEventListener('input', function () { normalize(field); });
+    field.addEventListener('blur', function () { if (!field.value) field.style.letterSpacing = 'normal'; });
+    spread(field);
+  });
+  window.addEventListener('resize', function () { fields.forEach(spread); }, { passive: true });
+})();
