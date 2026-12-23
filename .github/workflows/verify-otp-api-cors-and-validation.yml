@@ -1,0 +1,41 @@
+name: Verify OTP API CORS and validation
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/verify-otp-api-cors-and-validation.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Verify CORS preflight and invalid-mobile validation without sending SMS
+        shell: bash
+        run: |
+          set -euo pipefail
+          origin="https://kargozarr.ir"
+          url="https://api.barakmod.ir/api/v1/auth/otp/request"
+          code="$(curl -sS --connect-timeout 15 --max-time 30 -X OPTIONS -D "$RUNNER_TEMP/options.headers" -o "$RUNNER_TEMP/options.body" -w '%{http_code}' \
+            -H "Origin: $origin" \
+            -H "Access-Control-Request-Method: POST" \
+            -H "Access-Control-Request-Headers: content-type,accept" "$url")"
+          echo "CORS_PREFLIGHT_HTTP=$code"
+          tr -d '\r' < "$RUNNER_TEMP/options.headers" | grep -iE '^(HTTP/|access-control-allow-origin:|access-control-allow-methods:|access-control-allow-headers:)' || true
+          grep -qi "^access-control-allow-origin: $origin$" <(tr -d '\r' < "$RUNNER_TEMP/options.headers") || { echo "::error::CORS origin header missing"; exit 1; }
+          [[ "$code" == "204" || "$code" == "200" ]] || { echo "::error::Unexpected CORS preflight status"; exit 1; }
+          code="$(curl -sS --connect-timeout 15 --max-time 30 -X POST -D "$RUNNER_TEMP/post.headers" -o "$RUNNER_TEMP/post.body" -w '%{http_code}' \
+            -H "Origin: $origin" -H "Accept: application/json" -H "Content-Type: application/json" \
+            --data '{"mobile":"000"}' "$url")"
+          echo "INVALID_MOBILE_HTTP=$code"
+          cat "$RUNNER_TEMP/post.body"
+          grep -qi "^access-control-allow-origin: $origin$" <(tr -d '\r' < "$RUNNER_TEMP/post.headers") || { echo "::error::CORS header missing on API response"; exit 1; }
+          [[ "$code" == "422" ]] || { echo "::error::Invalid mobile did not return expected validation status"; exit 1; }
+          curl -sS --connect-timeout 15 --max-time 30 -o "$RUNNER_TEMP/services.json" -w 'SERVICES_HTTP=%{http_code}\n' -H "Origin: $origin" -H "Accept: application/json" https://api.barakmod.ir/api/v1/services
+          python3 - "$RUNNER_TEMP/services.json" <<'PY'
+          import json,sys
+          o=json.load(open(sys.argv[1]))
+          if not isinstance(o,dict) or not isinstance(o.get("data"),list): raise SystemExit("SERVICES_API_RESPONSE_INVALID")
+          print("SERVICES_API_JSON_VALID", "items",len(o["data"]))
+          PY
+          echo "CORS_AND_ROUTE_VALIDATION_CONFIRMED_NO_SMS_SENT"
