@@ -1,0 +1,68 @@
+name: Read-only inventory of active Kargozar WordPress
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/cpanel-wordpress-live-inventory.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  inventory:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Inventory active WordPress paths without reading secrets
+        shell: bash
+        env:
+          CPANEL_HOST: wphost2.unitedhost.org
+          CPANEL_USERNAME: onnusrbl
+          CPANEL_API_TOKEN: ${{ secrets.CPANEL_API_TOKEN1 }}
+        run: |
+          set -euo pipefail
+          set +x
+          [[ -n "$CPANEL_API_TOKEN" ]] || { echo "::error::Missing cPanel API token"; exit 1; }
+          base="https://${CPANEL_HOST}:2083/execute"
+          auth="Authorization: cpanel ${CPANEL_USERNAME}:${CPANEL_API_TOKEN}"
+          root="/home/${CPANEL_USERNAME}/kargozar-wp/website"
+          tmp="$RUNNER_TEMP/cpanel-inventory.json"
+          list_dir() {
+            local dir="$1" code
+            code="$(curl --silent --show-error --connect-timeout 15 --max-time 40 --get --output "$tmp" --write-out "%{http_code}" -H "$auth" "$base/Fileman/list_files" --data-urlencode "dir=$dir")"
+            echo "=== DIRECTORY: $dir (HTTP $code) ==="
+            [[ "$code" == "200" ]] || { echo "READ_FAILED"; return 0; }
+            python3 - "$tmp" <<'PY'
+          import json,sys
+          try:
+              o=json.load(open(sys.argv[1])); r=o.get("result",o)
+              if r.get("status") != 1:
+                  print("UAPI_STATUS_ERROR",r.get("errors") or "")
+                  raise SystemExit(0)
+              rows=r.get("data",[])
+              if isinstance(rows,dict):
+                  rows=next((v for v in rows.values() if isinstance(v,list)),[])
+              for x in rows if isinstance(rows,list) else []:
+                  if isinstance(x,dict):
+                      print("ENTRY",x.get("file",""),"TYPE",x.get("type",""),"SIZE",x.get("size",""),"MODIFIED",x.get("mtime",""))
+          except Exception as e:
+              print("PARSE_ERROR",type(e).__name__)
+          PY
+          }
+          for dir in "$root" "$root/wp-content" "$root/wp-content/plugins" "$root/wp-content/mu-plugins" "$root/wp-content/themes"; do
+            list_dir "$dir"
+          done
+          echo "=== SENSITIVE FILE PRESENCE ONLY ==="
+          for file in "$root/wp-config.php" "$root/.env"; do
+            parent="${file%/*}"; name="${file##*/}"
+            code="$(curl --silent --show-error --connect-timeout 15 --max-time 40 --get --output "$tmp" --write-out "%{http_code}" -H "$auth" "$base/Fileman/list_files" --data-urlencode "dir=$parent")"
+            if [[ "$code" != "200" ]]; then echo "$name=UNKNOWN"; continue; fi
+            python3 - "$tmp" "$name" <<'PY'
+          import json,sys
+          o=json.load(open(sys.argv[1])); r=o.get("result",o)
+          rows=r.get("data",[])
+          if isinstance(rows,dict): rows=next((v for v in rows.values() if isinstance(v,list)),[])
+          found=any(isinstance(x,dict) and x.get("file")==sys.argv[2] for x in rows if isinstance(rows,list))
+          print(sys.argv[2] + ("=PRESENT" if found else "=NOT_LISTED"))
+          PY
+          done
+          echo "Inventory completed. No file contents, credentials, database settings, or customer uploads were read."
