@@ -1,4 +1,4 @@
-name: Verify OTP API hosting root on cPanel only
+name: Read-only audit of the live Zohal API host on cPanel
 on:
   push:
     branches: [main]
@@ -10,7 +10,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Check api.barakmod.ir domain mapping and expected app paths via cPanel
+      - name: Resolve API subdomain document root and inspect its contents
         shell: bash
         env:
           CPANEL_HOST: wphost2.unitedhost.org
@@ -18,41 +18,50 @@ jobs:
           CPANEL_API_TOKEN: ${{ secrets.CPANEL_API_TOKEN1 }}
         run: |
           set -euo pipefail
-          base="https://${CPANEL_HOST}:2083/execute"; auth="Authorization: cpanel ${CPANEL_USERNAME}:${CPANEL_API_TOKEN}"; body="$RUNNER_TEMP/cpanel.json"
+          base="https://${CPANEL_HOST}:2083/execute"
+          auth="Authorization: cpanel ${CPANEL_USERNAME}:${CPANEL_API_TOKEN}"
+          body="$RUNNER_TEMP/cpanel.json"
           call(){ curl -sS --connect-timeout 15 --max-time 45 --get --fail -o "$body" -H "$auth" "$base/$1" "${@:2}"; }
-          echo "=== CPANEL DOMAIN INVENTORY (filtered to API and KarGozar) ==="
-          for ep in DomainInfo/list_domains DomainInfo/domains_data; do
-            if call "$ep"; then
-              python3 - "$body" "$ep" <<'PY'
+          echo "=== API DOMAIN MAPPING ==="
+          call DomainInfo/single_domain_data --data-urlencode "domain=api.barakmod.ir"
+          python3 - "$body" <<'PY'
           import json,sys
-          o=json.load(open(sys.argv[1])); print("ENDPOINT",sys.argv[2],"status",o.get("status"))
-          d=o.get("data")
+          o=json.load(open(sys.argv[1]))
+          print("status",o.get("status"))
+          d=o.get("data",{})
+          print(json.dumps(d,ensure_ascii=False)[:5000])
+          root=None
           def walk(x):
+              global root
               if isinstance(x,dict):
-                  dom=str(x.get("domain",""))
-                  if "barakmod" in dom or "kargozarr" in dom:
-                      print({k:x.get(k) for k in ("domain","documentroot","docroot","type","servername","rootdomain") if k in x})
-                  for v in x.values(): walk(v)
+                  for k,v in x.items():
+                      if str(k).lower() in ("documentroot","docroot","document_root") and isinstance(v,str) and v.startswith("/"):
+                          root=v
+                      walk(v)
               elif isinstance(x,list):
                   for v in x: walk(v)
           walk(d)
+          if root:
+              open(sys.argv[1]+".root","w").write(root)
+              print("RESOLVED_DOCUMENT_ROOT",root)
+          else:
+              print("NO_CPANEL_DOCUMENT_ROOT_FOUND")
           PY
-            fi
-          done
-          echo "=== SINGLE DOMAIN DATA FOR API SUBDOMAIN ==="
-          call DomainInfo/single_domain_data --data-urlencode "domain=api.barakmod.ir" || true
-          python3 - "$body" <<'PY'
+          if [ -f "$body.root" ]; then
+            root="$(cat "$body.root")"
+            echo "=== CONTENT INVENTORY OF RESOLVED DOCUMENT ROOT ==="
+            call Fileman/list_files --data-urlencode "dir=$root"
+            python3 - "$body" <<'PY'
           import json,sys
-          o=json.load(open(sys.argv[1])); print(json.dumps(o.get("data",o.get("errors")),ensure_ascii=False)[:5000])
+          o=json.load(open(sys.argv[1]))
+          print("status",o.get("status"))
+          d=o.get("data",[])
+          if isinstance(d,list):
+              for x in d:
+                  if isinstance(x,dict):
+                      print({k:x.get(k) for k in ("file","filename","type","size","mtime") if k in x})
+          else:
+              print(json.dumps(d,ensure_ascii=False)[:4000])
           PY
-          echo "=== CHECK EXACT EXPECTED PATHS IN THIS CPANEL ACCOUNT ==="
-          for p in apps apps/kargozar-api apps/kargozar-api-new apps/kargozar-api-new/public public_html; do
-            call Fileman/list_files --data-urlencode "dir=/home/${CPANEL_USERNAME}/$p" || true
-            python3 - "$body" "$p" <<'PY'
-          import json,sys
-          o=json.load(open(sys.argv[1])); print(sys.argv[2], "exists" if o.get("status")==1 else "not-readable/not-found")
-          if o.get("status")==1:
-              d=o.get("data",[]); print("entries",len(d) if isinstance(d,list) else "listed")
-          PY
-          done
-          echo "=== No files modified ==="
+          fi
+          echo "=== READ ONLY: NO FILES MODIFIED ==="
