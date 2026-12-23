@@ -1,16 +1,20 @@
 name: Read-only audit of the live Zohal API host on cPanel
+
 on:
   push:
     branches: [main]
     paths: ['.github/workflows/check-otp-api-cpanel-domain-root.yml']
+  workflow_dispatch:
+
 permissions:
   contents: read
+
 jobs:
   inspect:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Inspect verified Laravel storage and environment safely
+      - name: Verify PHP outbound IP and Zohal environment presence
         shell: bash
         env:
           CPANEL_HOST: wphost2.unitedhost.org
@@ -18,37 +22,99 @@ jobs:
           CPANEL_API_TOKEN: ${{ secrets.CPANEL_API_TOKEN1 }}
         run: |
           set -euo pipefail
+          [[ -n "${CPANEL_API_TOKEN}" ]] || { echo "::error::Missing cPanel API token"; exit 1; }
           base="https://${CPANEL_HOST}:2083/execute"
           auth="Authorization: cpanel ${CPANEL_USERNAME}:${CPANEL_API_TOKEN}"
           body="$RUNNER_TEMP/cpanel.json"
-          call(){ curl -sS --connect-timeout 15 --max-time 45 --get --fail -o "$body" -H "$auth" "$base/$1" "${@:2}"; }
-          root="/home/${CPANEL_USERNAME}/apps/kargozar-api-new/public"
-          app="$root/app"
-          echo "=== STORAGE DIRECTORY STATUS ==="
-          for d in "$app/storage" "$app/storage/app" "$app/storage/app/private" "$app/bootstrap/cache"; do
-            call Fileman/list_files --data-urlencode "dir=$d" || true
-            python3 - "$body" "$d" <<'PY'
-          import json,sys
-          o=json.load(open(sys.argv[1])); print("DIR",sys.argv[2],"status",o.get("status"))
-          for x in o.get("data",[]) if isinstance(o.get("data"),list) else []:
-              if isinstance(x,dict): print({k:x.get(k) for k in ("file","type","size") if k in x})
-          PY
-          done
-          echo "=== ENVIRONMENT KEYS ONLY; SECRET VALUES NEVER PRINTED ==="
-          call Fileman/get_file_content --data-urlencode "dir=$app" --data-urlencode "file=.env" || true
+          app="/home/${CPANEL_USERNAME}/apps/kargozar-api-new/public/app"
+          public="/home/${CPANEL_USERNAME}/apps/kargozar-api-new/public"
+          probe=".__zohal-egress-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}.php"
+          key="$(openssl rand -hex 24)"
+          cleanup() {
+            curl -sS --connect-timeout 10 --max-time 20 --get -o "$body" \
+              -H "$auth" "$base/Fileman/delete_file" \
+              --data-urlencode "path=$public/$probe" >/dev/null 2>&1 || true
+          }
+          trap cleanup EXIT
+
+          echo "=== API DOCUMENT ROOT CHECK ==="
+          curl -sS --connect-timeout 15 --max-time 30 --get --fail -o "$body" \
+            -H "$auth" "$base/DomainInfo/list_domains"
           python3 - "$body" <<'PY'
-          import json,sys,re
-          o=json.load(open(sys.argv[1])); strings=[]
+          import json,sys
+          o=json.load(open(sys.argv[1])); r=o.get("result",{})
+          if r.get("status") != 1: raise SystemExit("cPanel DomainInfo failed")
+          data=r.get("data",[])
+          found=False
           def walk(x):
-              if isinstance(x,str): strings.append(x)
-              elif isinstance(x,dict):
+              global found
+              if isinstance(x,dict):
+                  domain=str(x.get("domain","")).lower()
+                  root=str(x.get("documentroot",x.get("docroot","")))
+                  if domain=="api.barakmod.ir":
+                      print("api.barakmod.ir DocumentRoot:",root)
+                      found=True
                   for v in x.values(): walk(v)
               elif isinstance(x,list):
                   for v in x: walk(v)
-          walk(o.get("data",{})); s="\n".join(strings)
-          keys=("ZOHAL_BASE_URL","ZOHAL_API_TOKEN","ZOHAL_SERVER_IP","ZOHAL_GATEWAY_POSTAL_CODE","ZOHAL_GATEWAY_MOBILE","ZOHAL_GATEWAY_BANK_CARD","ZOHAL_GATEWAY_IDENTITY","ZOHAL_GATEWAY_COMPANY","ZOHAL_GATEWAY_VIDEO_IDENTITY","ZOHAL_GATEWAY_BANK_CREDIT","ZOHAL_GATEWAY_NATIONAL_ID_BANK_CARD")
-          for k in keys:
-              m=re.search(r"(?m)^"+re.escape(k)+r"=(.*)$",s)
-              print(k,"SET" if m and m.group(1).strip() else "EMPTY/NOT_FOUND")
+          walk(data)
+          if not found: raise SystemExit("API domain was not found in cPanel domain inventory")
           PY
-          echo "=== READ ONLY: NO FILES MODIFIED ==="
+
+          echo "=== TEMPORARY PHP OUTBOUND-IP PROBE ==="
+          php_source="<?php
+          \$expected = '$key';
+          \$provided = (string) (\$_GET['k'] ?? '');
+          if (!hash_equals(\$expected, \$provided)) { http_response_code(404); exit; }
+          \$ip = @file_get_contents('https://api.ipify.org');
+          if (!\$ip && function_exists('curl_init')) {
+              \$ch = curl_init('https://checkip.amazonaws.com');
+              curl_setopt_array(\$ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_CONNECTTIMEOUT => 8, CURLOPT_TIMEOUT => 15]);
+              \$ip = curl_exec(\$ch);
+              curl_close(\$ch);
+          }
+          \$ip = trim((string) \$ip);
+          if (!filter_var(\$ip, FILTER_VALIDATE_IP)) { http_response_code(502); echo 'EGRESS_LOOKUP_FAILED'; exit; }
+          header('Content-Type: text/plain');
+          echo \$ip;
+          ?>"
+          curl -sS --connect-timeout 15 --max-time 30 --get --fail -o "$body" \
+            -H "$auth" "$base/Fileman/save_file_content" \
+            --data-urlencode "dir=$public" \
+            --data-urlencode "file=$probe" \
+            --data-urlencode "content=$php_source" \
+            --data-urlencode "from_charset=UTF-8" \
+            --data-urlencode "to_charset=UTF-8"
+          python3 - "$body" <<'PY'
+          import json,sys
+          o=json.load(open(sys.argv[1])); r=o.get("result",{})
+          if r.get("status") != 1: raise SystemExit("Could not create temporary probe; details withheld")
+          print("Temporary probe file created")
+          PY
+          egress="$(curl -sS --connect-timeout 10 --max-time 25 --fail "https://api.barakmod.ir/$probe?k=$key")"
+          python3 - "$egress" <<'PY'
+          import ipaddress,sys
+          value=sys.argv[1].strip()
+          try: print("PHP outbound public IP:",ipaddress.ip_address(value))
+          except ValueError: raise SystemExit("PHP outbound-IP probe returned an invalid response")
+          PY
+
+          echo "=== ZOHAL ENVIRONMENT PRESENCE (VALUES WITHHELD) ==="
+          curl -sS --connect-timeout 15 --max-time 30 --get --fail -o "$body" \
+            -H "$auth" "$base/Fileman/get_file_content" \
+            --data-urlencode "dir=$app" --data-urlencode "file=.env" \
+            --data-urlencode "to_charset=utf-8"
+          python3 - "$body" <<'PY'
+          import json,sys,re
+          o=json.load(open(sys.argv[1])); r=o.get("result",{})
+          if r.get("status") != 1: raise SystemExit("Could not read Laravel environment file")
+          d=r.get("data",{}); s=d.get("content","") if isinstance(d,dict) else ""
+          keys=("ZOHAL_SERVER_IP","ZOHAL_GATEWAY_POSTAL_CODE")
+          for key in keys:
+              m=re.search(r"(?m)^"+re.escape(key)+r"=(.*)$",s)
+              print(key, "SET" if m and m.group(1).strip() else "EMPTY/NOT_FOUND")
+          PY
+
+          cleanup
+          trap - EXIT
+          echo "Probe removed. No permanent application files or settings were changed."
