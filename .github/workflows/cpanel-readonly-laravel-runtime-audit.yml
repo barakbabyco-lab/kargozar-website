@@ -68,6 +68,32 @@ jobs:
           public="/home/${CPANEL_USERNAME}/apps/kargozar-api-new/public"
           app="$public/app"
           list_dir "$public"
+          list_dir "$public/zohal"
+          for docfile in api-1 api-1.json api-1.yaml; do
+            echo "=== ZOHAL OPENAPI METADATA: $docfile ==="
+            code="$(curl --silent --show-error --connect-timeout 15 --max-time 45 --get --output "$body" --write-out "%{http_code}" --header "Authorization: cpanel ${CPANEL_USERNAME}:${CPANEL_API_TOKEN}" "$base/Fileman/get_file_content" --data-urlencode "dir=$public/zohal" --data-urlencode "file=$docfile" --data-urlencode "to_charset=utf-8")"
+            [[ "$code" == "200" ]] || { echo "HTTP $code; trying next filename"; continue; }
+            python3 - "$body" <<'PY'
+          import json,sys
+          outer=json.load(open(sys.argv[1]))
+          if outer.get("status") != 1:
+              print("UAPI read error:",outer.get("errors")); raise SystemExit(0)
+          raw=outer.get("data",{}).get("content","")
+          try:
+              spec=json.loads(raw)
+          except Exception as e:
+              print("Content is not JSON:",str(e))
+              print(raw[:1200])
+              raise SystemExit(0)
+          print("OPENAPI INFO:",json.dumps(spec.get("info",{}),ensure_ascii=False))
+          print("TOP-LEVEL TAGS:",json.dumps(spec.get("tags",[]),ensure_ascii=False))
+          for path,item in spec.get("paths",{}).items():
+              for method,op in item.items():
+                  if method.lower() not in ("get","post","put","patch","delete"): continue
+                  print(json.dumps({"path":path,"method":method.upper(),"summary":op.get("summary"),"operationId":op.get("operationId"),"tags":op.get("tags"),"description":op.get("description","")[:500]},ensure_ascii=False))
+          PY
+            break
+          done
           list_dir "$app"
           call_file "$app/routes" "web.php"
           call_file "$app/routes" "api.php"
