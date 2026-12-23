@@ -31,7 +31,7 @@ function kargozar_platform_assets() {
     $kg_script_file = get_template_directory() . '/assets/js/theme.js';
     $kg_script_version = file_exists($kg_script_file) ? (string) filemtime($kg_script_file) : (string) wp_get_theme()->get('Version');
     wp_enqueue_script('kargozar-platform-script', get_template_directory_uri() . '/assets/js/theme.js', $kg_script_dependencies, $kg_script_version, true);
-    if ($kg_page_slug === 'account' || is_page('account') || $kg_is_customer_info_page) {
+    if ($kg_page_slug === 'account' || is_page('account') || $kg_is_customer_info_page || $kg_is_documents_page) {
         wp_localize_script('kargozar-platform-script', 'KG_ACCOUNT_CONFIG', array(
             'apiBase' => 'https://api.barakmod.ir/api/v1',
             'tokenKey' => 'kg_customer_access_token',
