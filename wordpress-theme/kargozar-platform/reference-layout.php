@@ -658,6 +658,7 @@ $kg_internet_nested = ($kg_internet_category === 'graphic' && $kg_internet_selec
 <?php $kg_detail = $kg_card_detail_pages[$kg_slug]; ?>
 <section class="kg-reference-service-blank kg-service-catalog-page kg-card-detail-page" aria-labelledby="kg-service-page-title">
  <?php if ($kg_slug === 'account-support') : ?>
+ <h1 id="kg-service-page-title"><?php echo esc_html($kg_detail['title']); ?></h1>
  <div class="kg-support-contact-grid" aria-label="راه‌های تماس و پشتیبانی">
   <div class="kg-support-contact-card is-pending"><span class="simple-ico" aria-hidden="true">☎</span><strong>تماس تلفنی</strong><small>شماره تماس پشتیبانی هنوز ثبت نشده است</small></div>
   <div class="kg-support-contact-card is-pending"><span class="simple-ico" aria-hidden="true">◉</span><strong>تماس واتساپ</strong><small>شماره واتساپ پشتیبانی هنوز ثبت نشده است</small></div>
