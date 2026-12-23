@@ -3,7 +3,7 @@
  * Plugin Name: نوار متحرک کارگزار
  * Plugin URI: https://kargozarr.ir/
  * Description: مدیریت مستقل پیام‌ها، ظاهر، فونت، رسانه و حرکت نوار اطلاع‌رسانی کارگزار.
- * Version: 1.4.0
+ * Version: 1.5.0
  * Requires at least: 6.2
  * Requires PHP: 7.4
  * Author: مجموعه کارگزار
@@ -15,8 +15,28 @@
  */
 if (!defined('ABSPATH')) exit;
 
-define('KG_MARQUEE_VERSION', '1.4.0');
+define('KG_MARQUEE_VERSION', '1.5.0');
 define('KG_MARQUEE_OPTION', 'kg_animated_marquee_pro');
+/**
+ * Enable WordPress core automatic updates by default on first activation.
+ * The standard Plugins screen toggle remains authoritative afterwards.
+ */
+function kgm_enable_auto_updates_by_default() {
+ $file=plugin_basename(__FILE__);
+ $enabled=(array)get_site_option('auto_update_plugins',array());
+ if(!in_array($file,$enabled,true)){
+  $enabled[]=$file;
+  update_site_option('auto_update_plugins',array_values(array_unique($enabled)));
+ }
+}
+register_activation_hook(__FILE__,'kgm_enable_auto_updates_by_default');
+add_action('admin_init',function(){
+ if(!get_option('kgm_auto_update_default_initialized')){
+  kgm_enable_auto_updates_by_default();
+  update_option('kgm_auto_update_default_initialized',1,false);
+ }
+},20);
+
 
 function kgm_defaults() {
  return array(
@@ -180,7 +200,7 @@ function kgm_render(){
  echo '</div></div>';
  static $assets=false;if(!$assets){$assets=true;echo '<style>
  .kgm-front{box-sizing:border-box;overflow:hidden;width:100%;height:var(--kgm-height);background:var(--kgm-bg);color:var(--kgm-color);border:'.(!empty($s['border_enabled'])?'1px solid var(--kgm-border)':'none').';border-radius:var(--kgm-radius);font-family:var(--kgm-font);font-size:var(--kgm-size);font-weight:var(--kgm-weight);line-height:1.4;display:flex;align-items:center;padding-inline:var(--kgm-pad)}
- .kgm-track{display:flex;align-items:center;gap:44px;white-space:nowrap;width:max-content;min-width:0;animation:kgm-marquee var(--kgm-duration) linear infinite;will-change:transform}.kgm-sequence{display:flex;align-items:center;gap:44px;white-space:nowrap;width:max-content;flex:none}.kgm-track[data-direction=ltr]{animation-direction:reverse}.kgm-unit{display:inline-flex;align-items:center;gap:10px;color:inherit;text-decoration:none;flex:none}.kgm-unit img{width:24px;height:24px;object-fit:contain}.kgm-unit:after{content:"";width:6px;height:6px;background:var(--kgm-accent);border-radius:50%;margin-inline-start:20px}.kgm-separator-logo{width:28px;height:28px;object-fit:contain;flex:none;vertical-align:middle}.kgm-logo-blink{animation:kgm-logo-blink 1.1s steps(2,start) infinite}.kgm-logo-pulse{animation:kgm-logo-pulse 1.15s ease-in-out infinite}.kgm-logo-bounce{animation:kgm-logo-bounce 1s ease-in-out infinite}.kgm-logo-zigzag{animation:kgm-logo-zigzag 1.4s ease-in-out infinite}@keyframes kgm-logo-blink{50%{opacity:.12}}@keyframes kgm-logo-pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.28)}}@keyframes kgm-logo-bounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}@keyframes kgm-logo-zigzag{0%,100%{transform:translate(0,0)}25%{transform:translate(5px,-5px)}50%{transform:translate(0,0)}75%{transform:translate(-5px,5px)}}
+ .kgm-track{display:flex;align-items:center;gap:44px;white-space:nowrap;width:max-content;min-width:0;animation:kgm-marquee var(--kgm-duration) linear infinite;will-change:transform}.kgm-sequence{display:flex;align-items:center;gap:44px;white-space:nowrap;width:max-content;flex:none}.kgm-track[data-direction=ltr]{animation-direction:reverse}.kgm-unit{display:inline-flex;align-items:center;gap:10px;color:inherit;text-decoration:none;flex:none}.kgm-unit img{width:24px;height:24px;object-fit:contain}.kgm-separator-logo{width:28px;height:28px;object-fit:contain;flex:none;vertical-align:middle}.kgm-logo-blink{animation:kgm-logo-blink 1.1s steps(2,start) infinite}.kgm-logo-pulse{animation:kgm-logo-pulse 1.15s ease-in-out infinite}.kgm-logo-bounce{animation:kgm-logo-bounce 1s ease-in-out infinite}.kgm-logo-zigzag{animation:kgm-logo-zigzag 1.4s ease-in-out infinite}@keyframes kgm-logo-blink{50%{opacity:.12}}@keyframes kgm-logo-pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.28)}}@keyframes kgm-logo-bounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}@keyframes kgm-logo-zigzag{0%,100%{transform:translate(0,0)}25%{transform:translate(5px,-5px)}50%{transform:translate(0,0)}75%{transform:translate(-5px,5px)}}
  .kgm-pause:hover .kgm-track{animation-play-state:paused}@keyframes kgm-marquee{from{transform:translateX(0)}to{transform:translateX(calc(-1 * var(--kgm-distance, 0px)))}}
  .kgm-vertical .kgm-track,.kgm-slide .kgm-track,.kgm-fade .kgm-track,.kgm-type .kgm-track{animation:none;white-space:normal;justify-content:center;width:100%}
  .kgm-vertical .kgm-unit:not(.kgm-active),.kgm-slide .kgm-unit:not(.kgm-active),.kgm-fade .kgm-unit:not(.kgm-active),.kgm-type .kgm-unit:not(.kgm-active){display:none}.kgm-slide .kgm-unit,.kgm-fade .kgm-unit,.kgm-type .kgm-unit,.kgm-vertical .kgm-unit{transition:opacity .45s ease,transform .45s ease}.kgm-fade .kgm-unit{animation:kgm-fade-in .7s ease}.kgm-slide .kgm-unit{animation:kgm-slide-in .5s ease}.kgm-type .kgm-unit.kgm-active span{overflow:hidden;display:inline-block;white-space:nowrap;animation:kgm-type-in 1.8s steps(28,end)}@keyframes kgm-fade-in{from{opacity:0}to{opacity:1}}@keyframes kgm-slide-in{from{opacity:0;transform:translateX(18px)}to{opacity:1;transform:translateX(0)}}@keyframes kgm-type-in{from{max-width:0}to{max-width:100vw}}
