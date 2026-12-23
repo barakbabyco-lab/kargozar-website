@@ -31,6 +31,9 @@ jobs:
           test -f wordpress-theme/kargozar-platform/style.css
           test -f wordpress-theme/kargozar-platform/functions.php
           test -f wordpress-theme/kargozar-platform/front-page.php
+          node --check wordpress-theme/kargozar-platform/assets/js/theme.js
+          php -l wordpress-theme/kargozar-platform/functions.php
+          php -l wordpress-theme/kargozar-platform/reference-layout.php
           mkdir -p "$RUNNER_TEMP/kg-theme"
           cp -a wordpress-theme/kargozar-platform "$RUNNER_TEMP/kg-theme/"
           (cd "$RUNNER_TEMP/kg-theme" && zip -qr "$RUNNER_TEMP/kargozar-theme.zip" kargozar-platform)
@@ -220,7 +223,7 @@ jobs:
           [[ "$IDENTITY_HTTP" == "200" ]] || { echo "::error::Identity verification page returned HTTP $IDENTITY_HTTP"; exit 1; }
           IDENTITY_CARD_COUNT="$(grep -o 'class="[^"]*kg-identity-card[^"]*"' "$IDENTITY_PAGE" | wc -l | tr -d ' ')"
           [[ "$IDENTITY_CARD_COUNT" == "8" ]] || { echo "::error::Expected exactly 8 identity gateway cards; found $IDENTITY_CARD_COUNT"; exit 1; }
-          for EXPECTED in "احراز کدپستی" "احراز شماره موبایل" "استعلام کارت بانکی" "احراز اطلاعات هویتی" "استعلام شرکت" "احراز هویت ویدیویی" "استعلام اعتبارسنجی بانکی" "تطابق شماره ملی و کارت بانکی"; do
+          for EXPECTED in "درگاه استعلام کدپستی" "احراز شماره موبایل" "استعلام کارت بانکی" "احراز اطلاعات هویتی" "استعلام شرکت" "احراز هویت ویدیویی" "استعلام اعتبارسنجی بانکی" "تطابق شماره ملی و کارت بانکی"; do
             grep -Fq "$EXPECTED" "$IDENTITY_PAGE" || { echo "::error::Identity gateway card missing: $EXPECTED"; exit 1; }
           done
           echo "Staging identity page verified: all eight original gateway cards and titles are present."
