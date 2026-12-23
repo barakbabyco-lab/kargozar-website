@@ -94,6 +94,81 @@ jobs:
           PY
             break
           done
+          call_file "$app/config" "zohal.php"
+          echo "=== ZOHAL TOKEN CONFIGURATION CHECK (values are never printed) ==="
+          for envdir in "$app" "/home/${CPANEL_USERNAME}/apps/kargozar-api-new"; do
+            code="$(curl --silent --show-error --connect-timeout 15 --max-time 45 --get --output "$body" --write-out "%{http_code}" --header "Authorization: cpanel ${CPANEL_USERNAME}:${CPANEL_API_TOKEN}" "$base/Fileman/get_file_content" --data-urlencode "dir=$envdir" --data-urlencode "file=.env" --data-urlencode "to_charset=utf-8")"
+            if [[ "$code" == "200" ]]; then
+              python3 - "$body" "$envdir" <<'PY'
+          import json,sys,re
+          outer=json.load(open(sys.argv[1]))
+          raw=outer.get("data",{}).get("content","") if outer.get("status")==1 else ""
+          found=False
+          for line in raw.splitlines():
+              m=re.match(r'^\\s*(?:export\\s+)?ZOHAL_API_TOKEN\\s*=\\s*(.*?)\\s*          call_file "$app/routes" "web.php"
+          call_file "$app/routes" "api.php"
+          call_file "$app/app/Http/Controllers/Api/V1" "SupportChatController.php"
+          call_file "$app/app/Services/Support" "SupportAssistant.php"
+          call_file "$app/app/Services/Support" "GuidedSupportAssistant.php"
+          call_file "$app/app/Services/Support" "GuidedServiceFlowEngine.php"
+          call_file "$app/resources/knowledge" "guided_service_flows.json"
+          call_file "$app/config" "support_assistant.php"
+          call_file "$app/resources/views" "welcome.blade.php"
+          call_file "$app/bootstrap" "app.php"
+          list_dir "$app/Modules"
+          list_dir "$app/app/Http/Controllers/Api/V1"
+          list_dir "$app/app/Http/Controllers/Api/V1/Accounting"
+          list_dir "$app/app/Http/Controllers/Api/V1/AccountingV2"
+          list_dir "$app/app/Models"
+          list_dir "$app/app/Models/AccountingV2"
+          list_dir "$app/app/Services"
+          list_dir "$app/app/Services/Accounting"
+          list_dir "$app/app/Services/AccountingV2"
+          list_dir "$app/resources/views/accounting"
+          list_dir "$app/database/migrations"
+          list_dir "$app/storage/app/backups"
+          list_dir "$app/bootstrap/cache"
+          list_dir "$app/storage/logs"
+          call_file "$app/storage/logs" "accounting-backend-deploy.log"
+          call_file "$app/storage/logs" "laravel.log"
+          call_file "$app/storage/logs" "customer-account-migration-47519297629.log"
+          call_file "$app/storage/logs" "customer-account-migration-47520320187.log"
+          call_file "$app/storage/logs" "customer-account-migration-51165678628.log"
+          call_file "$app/storage/logs" "otp-network-probe-51152019301.log"
+          call_file "$app/storage/logs" "otp-network-probe-51152323401.log"
+          call_file "$app/app/Http/Controllers/Api/V1" "CustomerAccountController.php"
+          call_file "$app/app/Models" "Customer.php"
+          call_file "$app/app/Http/Middleware" "EnsureCustomerUsername.php"
+          call_file "$app/database/migrations" "2026_12_23_000001_add_username_to_customers_table.php"
+          list_dir "$app/storage/framework/views"
+          echo "=== PUBLIC API CONNECTIVITY PROBE ==="
+          probe_api() {
+            local label="$1" method="$2" url="$3" payload="${4:-}" code
+            if [[ "$method" == "POST" ]]; then
+              code="$(curl --silent --show-error --connect-timeout 10 --max-time 25 --output "$body" --write-out "%{http_code}" -X POST -H "Accept: application/json" -H "Content-Type: application/json" --data "$payload" "$url" || true)"
+            else
+              code="$(curl --silent --show-error --connect-timeout 10 --max-time 25 --output "$body" --write-out "%{http_code}" "$url" || true)"
+            fi
+            echo "--- $label HTTP=${code:-curl-error} ---"
+            head -c 2000 "$body" || true
+            echo
+          }
+          probe_api "Laravel health" GET "https://api.barakmod.ir/up"
+          probe_api "Public services endpoint" GET "https://api.barakmod.ir/api/v1/services"
+          probe_api "OTP request route validation (invalid test mobile; must not send SMS)" POST "https://api.barakmod.ir/api/v1/auth/otp/request" '{"mobile":"000"}'
+          echo "Read-only runtime audit complete."
+,line)
+              if m:
+                  value=m.group(1).strip()
+                  if len(value)>=2 and value[0]==value[-1] and value[0] in ("'",'"'): value=value[1:-1]
+                  found=bool(value and value not in ("null","None"))
+                  break
+          print("ENV FILE:",sys.argv[2]+"/.env","ZOHAL_API_TOKEN_CONFIGURED:", "yes" if found else "no")
+          PY
+            else
+              echo "ENV FILE: $envdir/.env HTTP=$code (not readable)"
+            fi
+          done
           list_dir "$app"
           call_file "$app/routes" "web.php"
           call_file "$app/routes" "api.php"
