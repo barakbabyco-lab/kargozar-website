@@ -75,7 +75,7 @@ $kg_sections = array(
     <a class="icon-main account-card-main" href="/?pagename=account-requests"><span class="simple-ico" aria-hidden="true">▧</span><span class="copy"><strong>درخواست‌های کاربر</strong></span></a><a class="icon-expand account-card-arrow" href="/?pagename=account-requests" aria-label="ورود به درخواست‌های کاربر">‹</a><div class="account-card-details"><div id="myServicesList" class="request-list"><div class="muted">هنوز خدمتی برای این حساب ثبت نشده است.</div></div></div>
    </section>
    <section class="account-menu-card icon-row account-section" id="accountSupport">
-    <a class="icon-main account-card-main" href="/?pagename=account-support"><span class="simple-ico" aria-hidden="true">☎</span><span class="copy"><strong>تماس با پشتیبانی</strong></span></a><a class="icon-expand account-card-arrow" href="/?pagename=account-support" aria-label="ورود به تماس با پشتیبانی">‹</a>
+    <a class="icon-main account-card-main" href="/?pagename=account-support"><span class="simple-ico" aria-hidden="true">☎</span><span class="copy"><strong>تماس و پشتیبانی</strong></span></a><a class="icon-expand account-card-arrow" href="/?pagename=account-support" aria-label="ورود به تماس و پشتیبانی">‹</a>
    </section>
    <section class="account-menu-card icon-row account-section" id="accountTicket">
     <a class="icon-main account-card-main" href="/?pagename=account-ticket"><span class="simple-ico" aria-hidden="true">✉</span><span class="copy"><strong>ثبت تیکت</strong></span></a><a class="icon-expand account-card-arrow" href="/?pagename=account-ticket" aria-label="ورود به ثبت تیکت">‹</a>
@@ -452,7 +452,7 @@ $kg_service_blank_pages = array(
   'company-registration' => 'ثبت شرکت',
   'documents-certifications' => 'مدارک و تأییدیه‌ها',
   'banking-services' => 'خدمات بانکی',
-  'legal-contractual' => 'مدیریت قراردادها',
+  'legal-contractual' => 'خدمات حقوقی و قراردادی',
   'internet-commercial' => 'خدمات اینترنتی و تجاری',
   'property-contracts' => 'خدمات ملکی',
   'business-development' => 'توسعه کسب‌وکار',
