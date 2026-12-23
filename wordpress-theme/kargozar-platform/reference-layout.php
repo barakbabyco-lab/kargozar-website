@@ -172,12 +172,12 @@ $kg_sections = array(
     <h2 class="kg-identity-card-title">درگاه احراز هویت ویدیویی و زنده‌بودن (Liveness)</h2>
     <article class="kg-identity-card" data-gateway-disabled>
      <div class="kg-identity-fields">
-      <label class="kg-identity-field"><span>نوع رسانه</span><select name="type"><option value="">انتخاب نوع رسانه</option><option value="video">ویدئو</option><option value="image">تصویر</option></select></label>
+      <label class="kg-identity-field"><span>نوع رسانه (طبق مقدار مجاز زحل)</span><input type="text" name="type" placeholder="مقدار type" dir="ltr"></label>
       <label class="kg-identity-field"><span>نشانی فایل رسانه</span><input type="url" name="file" placeholder="https://... " dir="ltr"></label>
       <label class="kg-identity-field"><span>کد ملی</span><input type="text" name="national_code" inputmode="numeric" maxlength="10" data-numeric-width="10" placeholder="کد ملی ۱۰ رقمی" dir="ltr"></label>
       <label class="kg-identity-field"><span>تاریخ تولد</span><input type="text" name="birth_date" maxlength="10" placeholder="YYYY/MM/DD" dir="ltr"></label>
       <label class="kg-identity-field"><span>سریال کارت ملی (۱۰ رقم)</span><input type="text" name="national_card_serial" inputmode="numeric" maxlength="10" data-numeric-width="10" placeholder="سریال کارت ملی" dir="ltr"></label>
-      <label class="kg-identity-field"><span>جنسیت (اختیاری)</span><select name="gender"><option value="">انتخاب نشده</option><option value="male">مرد</option><option value="female">زن</option></select></label>
+      <label class="kg-identity-field"><span>جنسیت (اختیاری)</span><input type="text" name="gender" placeholder="مقدار مورد قبول سرویس" dir="ltr"></label>
      </div>
      <div class="kg-identity-card-foot"><span>فرایند چندمرحله‌ای بارگذاری رسانه و احراز زنده‌بودن</span><button type="button" disabled>در انتظار فعال‌سازی</button></div>
     </article>
