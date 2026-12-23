@@ -422,7 +422,29 @@ $kg_sections['customer-info'] = '<section class="kg-profile-page" id="page-custo
   </form>
  </section>';
 
-if (!isset($kg_sections[$kg_slug]) && !in_array($kg_slug, array('identity-verification','documents-certifications','banking-services','legal-contractual','internet-commercial','property-contracts','business-development','other-specialized-services'), true)) { $kg_slug = 'services'; }
+
+$kg_card_detail_pages = array(
+ 'account-requests' => array('title'=>'درخواست‌های کاربر','parent'=>'account','parent_title'=>'حساب کاربری من','description'=>'در این بخش، درخواست‌های ثبت‌شده شما برای دریافت خدمات کارگزار، وضعیت پیگیری و آخرین به‌روزرسانی هر پرونده نمایش داده می‌شود.','items'=>array('مشاهده درخواست‌های ثبت‌شده','پیگیری وضعیت بررسی و انجام خدمات','مشاهده سوابق و پاسخ‌های مربوط به هر درخواست')),
+ 'account-support' => array('title'=>'تماس با پشتیبانی','parent'=>'account','parent_title'=>'حساب کاربری من','description'=>'راه‌های ارتباط با پشتیبانی کارگزار برای دریافت راهنمایی درباره حساب کاربری، خدمات و پیگیری درخواست‌ها.','items'=>array('راهنمایی درباره خدمات و فرایندها','پیگیری مشکلات حساب کاربری','ارتباط با واحد پشتیبانی')),
+ 'account-ticket' => array('title'=>'ثبت تیکت','parent'=>'account','parent_title'=>'حساب کاربری من','description'=>'برای ثبت و پیگیری درخواست‌های پشتیبانی، پیام خود را در قالب تیکت ارسال کنید.','items'=>array('ثبت موضوع و شرح درخواست','پیوست مستندات مرتبط','پیگیری پاسخ و وضعیت تیکت')),
+ 'account-inbox' => array('title'=>'صندوق پیام‌ها','parent'=>'account','parent_title'=>'حساب کاربری من','description'=>'پیام‌های خصوصی، اطلاعیه‌ها و پیام‌های سیستمی مربوط به حساب و درخواست‌های شما در این بخش قرار می‌گیرند.','items'=>array('پیام‌های خصوصی','اطلاعیه‌های کارگزار','پیام‌ها و اعلان‌های سیستمی')),
+ 'design-studio' => array('title'=>'استودیو طراحی کارگزار','parent'=>'business-companion','parent_title'=>'همراه کسب‌وکار','description'=>'خدمات طراحی لوگو، هویت بصری و اقلام سازمانی برای ایجاد تصویری منسجم و حرفه‌ای از برند.','items'=>array('طراحی لوگو و نشانه تجاری','تدوین هویت بصری و پالت رنگ','طراحی ست اداری و اقلام سازمانی','طراحی بسته‌بندی و محتوای تبلیغاتی')),
+ 'accounting-software' => array('title'=>'نرم‌افزار حسابداری','parent'=>'business-companion','parent_title'=>'همراه کسب‌وکار','description'=>'راهکار حسابداری کارگزار برای مدیریت عملیات مالی، خرید و فروش، انبار و گزارش‌های مدیریتی کسب‌وکار.','items'=>array('ثبت اسناد و عملیات مالی','مدیریت خرید، فروش و دریافت‌وپرداخت','مدیریت کالا و موجودی انبار','گزارش‌ها و خلاصه‌های مالی')),
+ 'payroll-software' => array('title'=>'نرم‌افزار حقوق و دستمزد','parent'=>'business-companion','parent_title'=>'همراه کسب‌وکار','description'=>'سامانه مدیریت اطلاعات پرسنلی، محاسبه حقوق و مزایا و تهیه خروجی‌های حقوقی کارکنان.','items'=>array('پرونده و اطلاعات کارکنان','محاسبه حقوق، مزایا و کسورات','فیش حقوقی و احکام پرسنلی','گزارش‌های حقوق و دستمزد')),
+ 'customer-relationship-management' => array('title'=>'مدیریت ارتباط با مشتری (CRM)','parent'=>'business-companion','parent_title'=>'همراه کسب‌وکار','description'=>'سامان‌دهی اطلاعات مشتریان، فرصت‌های فروش و سوابق ارتباط برای بهبود پیگیری و حفظ مشتری.','items'=>array('پرونده و دسته‌بندی مشتریان','ثبت تماس‌ها و سوابق ارتباط','پیگیری سرنخ‌ها و فرصت‌های فروش','گزارش عملکرد ارتباط با مشتری')),
+ 'contract-management' => array('title'=>'مدیریت قراردادها','parent'=>'business-companion','parent_title'=>'همراه کسب‌وکار','description'=>'مدیریت چرخه قراردادهای تجاری، پیمانکاری و پرسنلی؛ از آماده‌سازی متن تا ثبت و پیگیری تعهدات.','items'=>array('دسته‌بندی و نگهداری قراردادها','مدیریت طرفین و تعهدات','یادآوری تاریخ‌ها و سررسیدها','کمک هوش مصنوعی در تنظیم پیش‌نویس قرارداد')),
+ 'product-passport' => array('title'=>'شناسنامه محصول','parent'=>'business-companion','parent_title'=>'همراه کسب‌وکار','description'=>'ثبت مشخصات فنی و عملیاتی محصول و مستندسازی مراحل تولید و منابع مصرفی.','items'=>array('مشخصات و ویژگی‌های محصول','روش و مراحل تولید','مواد اولیه و نهاده‌ها','هزینه‌ها و راندمان تولید')),
+ 'point-of-sale' => array('title'=>'صندوق فروشگاهی (POS)','parent'=>'business-companion','parent_title'=>'همراه کسب‌وکار','description'=>'راهکار ثبت فروش حضوری و صدور فاکتور برای فروشگاه‌ها، با قابلیت توسعه و اتصال به سامانه حسابداری.','items'=>array('ثبت سریع اقلام و فروش','صدور فاکتور و رسید','مدیریت شیفت و عملیات صندوق','ارتباط با موجودی و حسابداری')),
+ 'website-app-management' => array('title'=>'مدیریت وب‌سایت و اپلیکیشن','parent'=>'business-companion','parent_title'=>'همراه کسب‌وکار','description'=>'خدمات مدیریت و نگهداری محتوای وب‌سایت و اپلیکیشن و رسیدگی به امور روزمره کانال‌های دیجیتال کسب‌وکار.','items'=>array('مدیریت محتوا و صفحات','مدیریت محصولات و سفارش‌ها','به‌روزرسانی و نگهداری فنی','پایش و رسیدگی به درخواست‌ها')),
+ 'marketing-advertising' => array('title'=>'بازاریابی و تبلیغات','parent'=>'business-companion','parent_title'=>'همراه کسب‌وکار','description'=>'طراحی مسیر بازاریابی و برنامه‌های تبلیغاتی متناسب با بازار هدف، نوع فعالیت و بودجه کسب‌وکار.','items'=>array('شناخت بازار و مخاطب هدف','برنامه‌ریزی بازاریابی','طراحی و اجرای کمپین تبلیغاتی','ارزیابی نتایج و عملکرد کمپین')),
+ 'kargozar-packages' => array('title'=>'پکیج‌های کارگزار','parent'=>'business-companion','parent_title'=>'همراه کسب‌وکار','description'=>'بسته‌های ترکیبی خدمات و راهکارهای کارگزار برای پاسخ به نیازهای رایج راه‌اندازی، اداره و توسعه کسب‌وکار.','items'=>array('بسته خدمات شروع کسب‌وکار','بسته سامان‌دهی و مدیریت کسب‌وکار','بسته توسعه فروش و بازاریابی','بسته خدمات دیجیتال و فناوری')),
+ 'specialized-articles' => array('title'=>'مقالات و مطالب تخصصی','parent'=>'knowledge-media','parent_title'=>'دانش، آموزش و رسانه کارگزار','description'=>'مجموعه مطالب و مقالات تخصصی برای افزایش آگاهی در زمینه مدیریت، راه‌اندازی و توسعه کسب‌وکار.','items'=>array('مقالات مدیریت و راهبری کسب‌وکار','مطالب راه‌اندازی و امور اجرایی','دانش مالی، حقوقی و اداری','مطالعه و منابع تخصصی')),
+ 'kargozar-academy' => array('title'=>'آکادمی آموزشی کارگزار','parent'=>'knowledge-media','parent_title'=>'دانش، آموزش و رسانه کارگزار','description'=>'محیط آموزش کاربردی کارگزار برای دسترسی به محتوای آموزشی در قالب‌های متنی، فایل و رسانه.','items'=>array('آموزش‌های متنی','دوره‌ها و جزوه‌های PDF','آموزش‌های صوتی و تصویری','دوره‌ها و آموزش‌های ویدئویی')),
+ 'business-media' => array('title'=>'رسانه و محتوای کسب‌وکار','parent'=>'knowledge-media','parent_title'=>'دانش، آموزش و رسانه کارگزار','description'=>'محتوای شنیداری و دیداری با موضوع کسب‌وکار، تجربه‌های اجرایی و موضوعات تخصصی.','items'=>array('پادکست‌های تخصصی','کتاب‌های صوتی','فیلم‌ها و ویدئوهای آموزشی','کلیپ‌ها و محتوای کوتاه')),
+ 'business-showcase' => array('title'=>'ویترین و تجربه‌های کسب‌وکار','parent'=>'knowledge-media','parent_title'=>'دانش، آموزش و رسانه کارگزار','description'=>'نمایش نمونه‌کارها، پروژه‌ها و تجربه‌های واقعی برای آشنایی با شیوه اجرا و دستاوردهای کسب‌وکارها.','items'=>array('نمونه‌کارها و پروژه‌های انجام‌شده','مطالعات موردی و تجربه‌های اجرایی','تجربه مشتریان','دستاوردها و روایت‌های کسب‌وکار'))
+);
+
+if (!isset($kg_sections[$kg_slug]) && !isset($kg_card_detail_pages[$kg_slug]) && !in_array($kg_slug, array('identity-verification','documents-certifications','banking-services','legal-contractual','internet-commercial','property-contracts','business-development','other-specialized-services'), true)) { $kg_slug = 'services'; }
 $kg_service_blank_pages = array(
   'business-permits' => 'مجوزهای کسب‌وکار',
   'brand-ip' => 'ثبت برند و مالکیت فکری',
@@ -630,6 +652,16 @@ $kg_internet_nested = ($kg_internet_category === 'graphic' && $kg_internet_selec
   <button type="button" class="kg-service-catalog-card" aria-pressed="false"><strong>قراردادهای آماده</strong><small>دسترسی به نمونه قراردادهای آماده برای مطالعه، چاپ و دانلود نسخه‌های قابل ویرایش</small></button>
   <a class="kg-service-catalog-card kg-contract-ai-link" href="/?pagename=business-companion#kg-contract-management"><strong>تنظیم قرارداد با هوش مصنوعی</strong><small>ورود مستقیم به ماژول مدیریت قراردادها در صفحه همراه کسب‌وکار کارگزار</small></a>
  </div>
+</section>
+<?php elseif (isset($kg_card_detail_pages[$kg_slug])) : ?>
+<?php $kg_detail = $kg_card_detail_pages[$kg_slug]; ?>
+<section class="kg-reference-service-blank kg-service-catalog-page kg-card-detail-page" aria-labelledby="kg-service-page-title">
+ <h1 id="kg-service-page-title"><?php echo esc_html($kg_detail['title']); ?></h1>
+ <p class="kg-internet-description"><?php echo esc_html($kg_detail['description']); ?></p>
+ <div class="kg-service-catalog-grid" aria-label="<?php echo esc_attr($kg_detail['title']); ?>">
+ <?php foreach ($kg_detail['items'] as $kg_detail_item) : ?><div class="kg-service-catalog-card kg-internet-leaf-card"><strong><?php echo esc_html($kg_detail_item); ?></strong></div><?php endforeach; ?>
+ </div>
+ <a class="kg-internet-back kg-card-detail-back" href="<?php echo esc_url(home_url('/?pagename=' . $kg_detail['parent'])); ?>">‹ بازگشت به <?php echo esc_html($kg_detail['parent_title']); ?></a>
 </section>
 <?php elseif ($kg_is_service_blank_page) : ?>
 <section class="kg-reference-service-blank" aria-labelledby="kg-service-page-title"><h1 id="kg-service-page-title"><?php echo esc_html($kg_service_blank_pages[$kg_slug]); ?></h1></section>
