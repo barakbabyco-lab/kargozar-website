@@ -18,14 +18,14 @@ class ZohalVerificationController extends Controller
 
     public function postalCode(Request $request): JsonResponse
     {
-        return $this->forward($request, '/api/v0/services/inquiry/postal_code_inquiry', [
+        return $this->forward($request, 'postal_code', '/api/v0/services/inquiry/postal_code_inquiry', [
             'postal_code' => ['required', 'string', 'regex:/^[0-9]{10}$/'],
         ]);
     }
 
     public function mobile(Request $request): JsonResponse
     {
-        return $this->forward($request, '/api/v0/services/inquiry/shahkar', [
+        return $this->forward($request, 'mobile', '/api/v0/services/inquiry/shahkar', [
             'mobile' => ['required', 'string', 'size:11'],
             'national_code' => ['required', 'string', 'size:10'],
         ]);
@@ -33,14 +33,14 @@ class ZohalVerificationController extends Controller
 
     public function bankCard(Request $request): JsonResponse
     {
-        return $this->forward($request, '/api/v0/services/inquiry/card_inquiry', [
+        return $this->forward($request, 'bank_card', '/api/v0/services/inquiry/card_inquiry', [
             'card_number' => ['required', 'string', 'size:16'],
         ]);
     }
 
     public function identity(Request $request): JsonResponse
     {
-        return $this->forward($request, '/api/v0/services/inquiry/national_identity_inquiry', [
+        return $this->forward($request, 'identity', '/api/v0/services/inquiry/national_identity_inquiry', [
             'national_code' => ['required', 'string', 'size:10'],
             'birth_date' => ['required', 'string', 'regex:/^\d{4}([\/.-]?)\d{2}\1\d{2}$|^\d{8}$/'],
             'gender' => ['sometimes', 'boolean'],
@@ -49,7 +49,7 @@ class ZohalVerificationController extends Controller
 
     public function company(Request $request): JsonResponse
     {
-        return $this->forward($request, '/api/v0/services/inquiry/company_inquiry', [
+        return $this->forward($request, 'company', '/api/v0/services/inquiry/company_inquiry', [
             'national_id' => ['required', 'string', 'size:11'],
         ]);
     }
@@ -66,7 +66,7 @@ class ZohalVerificationController extends Controller
 
     public function nationalIdBankCard(Request $request): JsonResponse
     {
-        return $this->forward($request, '/api/v0/services/inquiry/check_card_with_national_code', [
+        return $this->forward($request, 'national_id_bank_card', '/api/v0/services/inquiry/check_card_with_national_code', [
             'national_code' => ['required', 'string', 'size:10'],
             'birth_date' => ['required', 'string', 'regex:/^\d{4}([\/.-]?)\d{2}\1\d{2}$|^\d{8}$/'],
             'card_number' => ['required', 'string', 'size:16'],
@@ -81,6 +81,7 @@ class ZohalVerificationController extends Controller
         ]);
 
         return $this->send(fn () => $this->zohal->postMultipart(
+            'video_identity',
             '/api/v0/services/biometric/media/',
             $validated,
         ));
@@ -97,24 +98,25 @@ class ZohalVerificationController extends Controller
             'callback_url' => ['sometimes', 'url'],
         ]);
 
-        return $this->forwardValidated('/api/v0/services/biometric/session/liveness/', $validated);
+        return $this->forwardValidated('video_identity', '/api/v0/services/biometric/session/liveness/', $validated);
     }
 
     public function videoIdentityResult(string $sessionId): JsonResponse
     {
         return $this->send(fn () => $this->zohal->get(
+            'video_identity',
             '/api/v0/services/biometric/session/'.rawurlencode($sessionId).'/result/',
         ));
     }
 
-    private function forward(Request $request, string $path, array $rules): JsonResponse
+    private function forward(Request $request, string $service, string $path, array $rules): JsonResponse
     {
-        return $this->forwardValidated($path, $request->validate($rules));
+        return $this->forwardValidated($service, $path, $request->validate($rules));
     }
 
-    private function forwardValidated(string $path, array $payload): JsonResponse
+    private function forwardValidated(string $service, string $path, array $payload): JsonResponse
     {
-        return $this->send(fn () => $this->zohal->post($path, $payload));
+        return $this->send(fn () => $this->zohal->post($service, $path, $payload));
     }
 
     private function send(callable $request): JsonResponse
