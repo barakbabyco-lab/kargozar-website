@@ -116,7 +116,7 @@ $kg_sections = array(
   </div>
  </section>',
   'identity-verification' => '<section class="page active kg-identity-page" id="page-identity-verification">
-  <div class="page-intro kg-identity-heading"><h1>احراز هویت</h1><p>درگاه‌های استعلام و احراز هویت کارگزار</p></div>
+  <div class="page-intro kg-identity-heading"><h1>احراز هویت</h1></div>
   <div class="kg-identity-grid" aria-label="درگاه‌های احراز هویت">
    <article class="kg-identity-card kg-identity-postal-card" data-postal-gateway>
     <div class="kg-identity-postal-title"><h2>درگاه استعلام کدپستی</h2></div>
@@ -126,7 +126,7 @@ $kg_sections = array(
      <small id="kgPostalHelp" class="kg-postal-help">کدپستی باید دقیقاً ۱۰ رقم باشد.</small>
      <button class="kg-postal-submit" type="submit">ارسال</button>
     </form>
-    <div class="kg-postal-result" role="status" aria-live="polite">نتیجه استعلام یا پیام خطای درگاه در این قسمت نمایش داده می‌شود.</div>
+    <div class="kg-postal-result" role="status" aria-live="polite"></div>
    </article>
    <article class="kg-identity-card"><div class="kg-identity-art" aria-hidden="true"><svg viewBox="0 0 120 90"><rect x="39" y="7" width="42" height="76" rx="8" fill="#f3edf8" stroke="#4B0082" stroke-width="4"/><rect x="45" y="17" width="30" height="48" rx="3" fill="#d8c8e8"/><path d="M51 31q9-12 18 0M51 41q9-12 18 0" fill="none" stroke="#4B0082" stroke-width="3"/><circle cx="60" cy="74" r="3" fill="#C62828"/></svg></div><div class="kg-identity-copy"><h2>احراز شماره موبایل</h2><p>تطبیق شماره همراه با اطلاعات هویتی</p><span>در انتظار اتصال فنی</span></div></article>
    <article class="kg-identity-card"><div class="kg-identity-art" aria-hidden="true"><svg viewBox="0 0 120 90"><rect x="9" y="20" width="102" height="50" rx="8" fill="#f4eff8" stroke="#4B0082" stroke-width="3"/><rect x="18" y="30" width="25" height="18" rx="3" fill="#d5c6e4"/><path d="M18 57h35M65 36h34M65 47h25" stroke="#4B0082" stroke-width="3" stroke-linecap="round"/><path d="M84 61l7 6 13-16" fill="none" stroke="#C62828" stroke-width="4" stroke-linecap="round"/></svg></div><div class="kg-identity-copy"><h2>استعلام کارت بانکی</h2><p>استعلام مشخصات کارت بانکی</p><span>در انتظار اتصال فنی</span></div></article>
