@@ -1692,3 +1692,27 @@ body:has(.kg-reference-service-blank) .kg-site-footer,body:has(.kg-reference-ser
  font-size:14px;font-weight:900;cursor:pointer
 }
 .kg-card-detail-action:disabled{opacity:.65;cursor:wait}
+
+
+/* Unified title panel: match the customer-info/documents title bar on every card detail page */
+.kg-reference-page .kg-reference-service-blank > h1#kg-service-page-title,
+.kg-reference-page .kg-card-detail-page > h1#kg-service-page-title{
+ box-sizing:border-box!important;width:100%!important;height:68px!important;min-height:68px!important;
+ display:flex!important;align-items:center!important;justify-content:center!important;
+ margin:0 0 18px!important;padding:0 18px!important;background:#fff!important;
+ border:0!important;border-bottom:1px solid #e9e5ef!important;border-radius:0!important;
+ color:#211d39!important;font-size:19px!important;font-weight:900!important;text-align:center!important;
+}
+.kg-reference-page .kg-card-detail-page{padding-top:0!important}
+.kg-support-contact-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:0 0 18px}
+.kg-support-contact-card{box-sizing:border-box;min-height:112px;padding:16px 14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;text-align:center;text-decoration:none;background:#fff;border:1px solid #e5e0eb;border-radius:13px;color:#211d39;box-shadow:0 5px 17px rgba(35,24,55,.055)}
+.kg-support-contact-card .simple-ico{font-size:25px;line-height:1;color:#4b0082}
+.kg-support-contact-card strong{font-size:13px;font-weight:900}
+.kg-support-contact-card small{font-size:10px;line-height:1.7;color:#716b7d}
+.kg-support-contact-card.is-pending{opacity:.72;cursor:not-allowed}
+@media(max-width:600px){
+ .kg-reference-page .kg-reference-service-blank > h1#kg-service-page-title,
+ .kg-reference-page .kg-card-detail-page > h1#kg-service-page-title{height:58px!important;min-height:58px!important;margin-bottom:14px!important;padding:0 12px!important;font-size:16px!important}
+ .kg-support-contact-grid{grid-template-columns:1fr;gap:9px}
+ .kg-support-contact-card{min-height:90px;padding:12px}
+}
