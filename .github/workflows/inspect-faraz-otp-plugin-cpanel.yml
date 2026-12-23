@@ -1,0 +1,69 @@
+name: Inspect Faraz OTP plugin on cPanel
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/inspect-faraz-otp-plugin-cpanel.yml']
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Read Faraz SMS plugin source metadata and relevant code only
+        shell: bash
+        env:
+          CPANEL_HOST: wphost2.unitedhost.org
+          CPANEL_USERNAME: onnusrbl
+          CPANEL_API_TOKEN: ${{ secrets.CPANEL_API_TOKEN1 }}
+        run: |
+          set -euo pipefail
+          base="https://${CPANEL_HOST}:2083/execute"
+          auth="Authorization: cpanel ${CPANEL_USERNAME}:${CPANEL_API_TOKEN}"
+          body="$RUNNER_TEMP/cpanel.json"
+          call() {
+            curl --silent --show-error --connect-timeout 15 --max-time 45 --get --fail --output "$body" --header "$auth" "$base/$1" "${@:2}"
+          }
+          root="/home/${CPANEL_USERNAME}/kargozar-wp/website/wp-content/plugins/faraz-sms"
+          echo "=== PLUGIN FILES ==="
+          call Fileman/list_files --data-urlencode "dir=$root"
+          python3 - "$body" <<'PY'
+          import json,sys
+          o=json.load(open(sys.argv[1])); d=o.get("data",[])
+          if isinstance(d,dict): d=next((v for v in d.values() if isinstance(v,list)),[])
+          for x in d if isinstance(d,list) else []:
+              if isinstance(x,dict): print(x.get("file"),"type="+str(x.get("type")),"size="+str(x.get("size")))
+          PY
+          for sub in includes assets/js js; do
+            echo "=== $sub ==="
+            call Fileman/list_files --data-urlencode "dir=$root/$sub" || continue
+            python3 - "$body" <<'PY'
+          import json,sys
+          o=json.load(open(sys.argv[1])); d=o.get("data",[])
+          if isinstance(d,dict): d=next((v for v in d.values() if isinstance(v,list)),[])
+          for x in d if isinstance(d,list) else []:
+              if isinstance(x,dict): print(x.get("file"),"type="+str(x.get("type")),"size="+str(x.get("size")))
+          PY
+          done
+          echo "=== MAIN PHP ENTRY AND OTP/URL/CORS REFERENCES ==="
+          call Fileman/list_files --data-urlencode "dir=$root"
+          python3 - "$body" "$root" <<'PY'
+          import json,sys,subprocess,os
+          o=json.load(open(sys.argv[1])); d=o.get("data",[])
+          if isinstance(d,dict): d=next((v for v in d.values() if isinstance(v,list)),[])
+          names=[x.get("file") for x in d if isinstance(x,dict) and x.get("type")=="file" and str(x.get("file","")).endswith(".php")]
+          print("ROOT_PHP_FILES",names)
+          PY
+          for f in faraz-sms.php plugin.php; do
+            call Fileman/get_file_content --data-urlencode "dir=$root" --data-urlencode "file=$f" --data-urlencode "to_charset=utf-8" || continue
+            python3 - "$body" "$f" <<'PY'
+          import json,sys,re
+          o=json.load(open(sys.argv[1])); s=(o.get("data") or {}).get("content","")
+          if not s: raise SystemExit(0)
+          print("--- "+sys.argv[2]+" ---")
+          for i,line in enumerate(s.splitlines(),1):
+              if re.search(r'otp|ajax|rest_api|wp_remote|curl|https?://|nonce|wp_localize_script|admin_url|wp_ajax|cors|origin|fetch\(|axios|xmlhttprequest',line,re.I):
+                  print(f"{i}: {line[:400]}")
+          PY
+          done
+          echo "=== End read-only inspection; no settings changed, no OTP sent ==="
