@@ -10,7 +10,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Resolve API subdomain and inspect Laravel runtime safely
+      - name: Inspect verified Laravel storage and environment safely
         shell: bash
         env:
           CPANEL_HOST: wphost2.unitedhost.org
@@ -22,48 +22,33 @@ jobs:
           auth="Authorization: cpanel ${CPANEL_USERNAME}:${CPANEL_API_TOKEN}"
           body="$RUNNER_TEMP/cpanel.json"
           call(){ curl -sS --connect-timeout 15 --max-time 45 --get --fail -o "$body" -H "$auth" "$base/$1" "${@:2}"; }
-          echo "=== API DOMAIN MAPPING ==="
-          call DomainInfo/single_domain_data --data-urlencode "domain=api.barakmod.ir"
+          root="/home/${CPANEL_USERNAME}/apps/kargozar-api-new/public"
+          app="$root/app"
+          echo "=== STORAGE DIRECTORY STATUS ==="
+          for d in "$app/storage" "$app/storage/app" "$app/storage/app/private" "$app/bootstrap/cache"; do
+            call Fileman/list_files --data-urlencode "dir=$d" || true
+            python3 - "$body" "$d" <<'PY'
+          import json,sys
+          o=json.load(open(sys.argv[1])); print("DIR",sys.argv[2],"status",o.get("status"))
+          for x in o.get("data",[]) if isinstance(o.get("data"),list) else []:
+              if isinstance(x,dict): print({k:x.get(k) for k in ("file","type","size") if k in x})
+          PY
+          done
+          echo "=== ENVIRONMENT KEYS ONLY; SECRET VALUES NEVER PRINTED ==="
+          call Fileman/get_file_content --data-urlencode "dir=$app" --data-urlencode "file=.env" || true
           python3 - "$body" <<'PY'
-          import json,sys
-          o=json.load(open(sys.argv[1])); d=o.get("data",{})
-          print("status",o.get("status"))
-          print(json.dumps(d,ensure_ascii=False)[:3000])
-          root=d.get("documentroot") if isinstance(d,dict) else None
-          if root and root.startswith("/home/"):
-              open(sys.argv[1]+".root","w").write(root)
-              print("RESOLVED_DOCUMENT_ROOT",root)
-          else: print("NO_CPANEL_DOCUMENT_ROOT_FOUND")
-          PY
-          if [ -f "$body.root" ]; then
-            root="$(cat "$body.root")"
-            echo "=== DOCUMENT ROOT CONTENTS ==="
-            call Fileman/list_files --data-urlencode "dir=$root"
-            python3 - "$body" <<'PY'
-          import json,sys
-          o=json.load(open(sys.argv[1])); print("status",o.get("status"))
-          for x in o.get("data",[]) if isinstance(o.get("data"),list) else []:
-              if isinstance(x,dict): print({k:x.get(k) for k in ("file","type","size") if k in x})
-          PY
-            app="$root/app"
-            echo "=== LARAVEL APP DIRECTORY CONTENTS ==="
-            call Fileman/list_files --data-urlencode "dir=$app"
-            python3 - "$body" <<'PY'
-          import json,sys
-          o=json.load(open(sys.argv[1])); print("status",o.get("status"))
-          for x in o.get("data",[]) if isinstance(o.get("data"),list) else []:
-              if isinstance(x,dict): print({k:x.get(k) for k in ("file","type","size") if k in x})
-          PY
-            echo "=== ENVIRONMENT KEY PRESENCE ONLY; VALUES NEVER PRINTED ==="
-            call Fileman/get_file_content --data-urlencode "dir=$app" --data-urlencode "file=.env" || true
-            python3 - "$body" <<'PY'
           import json,sys,re
-          o=json.load(open(sys.argv[1])); d=o.get("data",{})
-          s=d if isinstance(d,str) else json.dumps(d,ensure_ascii=False)
+          o=json.load(open(sys.argv[1])); strings=[]
+          def walk(x):
+              if isinstance(x,str): strings.append(x)
+              elif isinstance(x,dict):
+                  for v in x.values(): walk(v)
+              elif isinstance(x,list):
+                  for v in x: walk(v)
+          walk(o.get("data",{})); s="\n".join(strings)
           keys=("ZOHAL_BASE_URL","ZOHAL_API_TOKEN","ZOHAL_SERVER_IP","ZOHAL_GATEWAY_POSTAL_CODE","ZOHAL_GATEWAY_MOBILE","ZOHAL_GATEWAY_BANK_CARD","ZOHAL_GATEWAY_IDENTITY","ZOHAL_GATEWAY_COMPANY","ZOHAL_GATEWAY_VIDEO_IDENTITY","ZOHAL_GATEWAY_BANK_CREDIT","ZOHAL_GATEWAY_NATIONAL_ID_BANK_CARD")
           for k in keys:
               m=re.search(r"(?m)^"+re.escape(k)+r"=(.*)$",s)
               print(k,"SET" if m and m.group(1).strip() else "EMPTY/NOT_FOUND")
           PY
-          fi
           echo "=== READ ONLY: NO FILES MODIFIED ==="
