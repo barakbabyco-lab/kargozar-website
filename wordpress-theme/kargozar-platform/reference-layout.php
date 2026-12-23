@@ -42,7 +42,9 @@ $kg_sections = array(
   </div>
  </section>',
   'account' => '<section class="page active" id="page-account">
-  <div class="page-intro"><div><h1 id="accountHeading">حساب کاربری من</h1></div></div>
+  <div class="page-intro account-page-intro"><div><h1 id="accountHeading">حساب کاربری من</h1></div>
+   <div class="account-welcome hidden" id="accountWelcome"><p>به سامانه کارگزار خوش آمدید.</p></div>
+  </div>
   <div class="account-grid">
    <div class="panel" id="accountPanel">
     <h2 id="accountTitle">ورود به حساب کاربری</h2><p id="accountDescription">شماره موبایل خود را وارد کنید تا کد یک‌بارمصرف برای ورود ارسال شود.</p>
@@ -57,9 +59,6 @@ $kg_sections = array(
     <button class="primary" id="usernameSubmit" type="button">ثبت نام کاربری و ورود</button>
     <div id="usernameSetupMessage" class="muted" style="font-size:11px;margin-top:12px"></div>
    </div>
-  </div>
-  <div class="account-welcome hidden" id="accountWelcome">
-   <p>به سامانه کارگزار خوش آمدید.</p>
   </div>
   <div class="account-sections hidden" id="customerAccountSections">
    <a class="account-menu-card icon-row account-section" id="accountUserInfo" href="/?pagename=customer-info" aria-label="ورود به صفحه اطلاعات کاربری">
