@@ -1,0 +1,47 @@
+name: Inspect production bundle for environment backup
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/inspect-production-bundle-for-env.yml']
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - name: Extract deployment bundle into a private temporary directory and look for env files
+        shell: bash
+        env:
+          CPANEL_HOST: wphost2.unitedhost.org
+          CPANEL_USERNAME: onnusrbl
+          CPANEL_API_TOKEN: ${{ secrets.CPANEL_API_TOKEN1 }}
+        run: |
+          set -euo pipefail
+          base="https://$CPANEL_HOST:2083/execute"; api2="https://$CPANEL_HOST:2083/json-api/cpanel"; auth="Authorization: cpanel $CPANEL_USERNAME:$CPANEL_API_TOKEN"; body="$RUNNER_TEMP/r.json"
+          # Create isolated recovery workspace outside all web document roots.
+          curl -sS --get -o "$body" -H "$auth" "$api2" --data-urlencode "cpanel_jsonapi_user=$CPANEL_USERNAME" --data-urlencode "cpanel_jsonapi_apiversion=2" --data-urlencode "cpanel_jsonapi_module=Fileman" --data-urlencode "cpanel_jsonapi_func=mkdir" --data-urlencode "path=/home/$CPANEL_USERNAME" --data-urlencode "name=otp-recovery-temp" --data-urlencode "permissions=0700"
+          python3 - "$body" <<'PY'
+          import json,sys
+          o=json.load(open(sys.argv[1])).get("cpanelresult",{})
+          if o.get("event",{}).get("result") != 1: raise SystemExit("TEMP_DIRECTORY_CREATE_FAILED")
+          PY
+          curl -sS --get -o "$body" -H "$auth" "$base/Fileman/extract_file" --data-urlencode "source=apps/kargozar-api-new/kargozar-laravel-production-bundle.zip" --data-urlencode "destination=otp-recovery-temp" --data-urlencode "ignore_unicode_names=0"
+          python3 - "$body" <<'PY'
+          import json,sys
+          o=json.load(open(sys.argv[1])); r=o.get("result",o)
+          print("EXTRACT_STATUS",r.get("status"),"ERRORS",r.get("errors"))
+          if r.get("status") != 1: raise SystemExit("BUNDLE_EXTRACTION_FAILED")
+          out=(r.get("data") or {}).get("output","")
+          print("ENV_PATH_CANDIDATES",[x for x in out.splitlines() if ".env" in x][:20])
+          PY
+          curl -sS --get -o "$body" -H "$auth" "$base/Fileman/list_files" --data-urlencode "dir=/home/$CPANEL_USERNAME/otp-recovery-temp" --data-urlencode "show_hidden=1"
+          python3 - "$body" <<'PY'
+          import json,sys
+          o=json.load(open(sys.argv[1])); r=o.get("result",o)
+          print("TEMP_LIST_STATUS",r.get("status"),"ERRORS",r.get("errors"))
+          d=r.get("data",[])
+          if isinstance(d,dict): d=next((v for v in d.values() if isinstance(v,list)),[])
+          for x in d if isinstance(d,list) else []:
+            if isinstance(x,dict): print(x.get("file"),x.get("type"))
+          PY
