@@ -540,6 +540,8 @@ $kg_internet_nested = ($kg_internet_category === 'graphic' && $kg_internet_selec
 <section class="kg-reference-service-blank" aria-labelledby="kg-service-page-title"><h1 id="kg-service-page-title"><?php echo esc_html($kg_service_blank_pages[$kg_slug]); ?></h1></section>
 <?php elseif (in_array($kg_slug, array('documents','customer-info','trade-license','home-business-license','commercial-card','establishment-license'), true)) : ?>
 <header class="kg-documents-topbar"><a href="<?php echo esc_url(home_url('/?pagename=account')); ?>" class="kg-documents-back">‹ <span>بازگشت</span></a><h1><?php echo esc_html(array('documents'=>'مدارک و مستندات','customer-info'=>'اطلاعات کاربری','business-permits'=>'مجوزهای کسب‌وکار','trade-license'=>'جواز کسب‌وکار صنفی','home-business-license'=>'جواز کسب‌وکار خانگی','commercial-card'=>'کارت بازرگانی','establishment-license'=>'جوازهای تأسیس','brand-ip'=>'ثبت برند و مالکیت فکری','company-registration'=>'ثبت شرکت')[$kg_slug] ?? ''); ?></h1><span class="kg-documents-topbar-spacer"></span></header>
+<?php elseif ($kg_slug === 'identity-verification') : ?>
+<?php /* صفحه درگاه‌های احراز هویت بدون اسلایدر و نوار متحرک */ ?>
 <?php else : ?>
 <?php kg_slider_render_shared_banner(); ?>
 <?php do_action('kg_kargozar_marquee_render'); ?>
