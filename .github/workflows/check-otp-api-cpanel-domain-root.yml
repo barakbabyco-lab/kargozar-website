@@ -10,7 +10,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Resolve API subdomain document root and inspect its contents
+      - name: Resolve API subdomain and inspect Laravel runtime safely
         shell: bash
         env:
           CPANEL_HOST: wphost2.unitedhost.org
@@ -26,42 +26,44 @@ jobs:
           call DomainInfo/single_domain_data --data-urlencode "domain=api.barakmod.ir"
           python3 - "$body" <<'PY'
           import json,sys
-          o=json.load(open(sys.argv[1]))
+          o=json.load(open(sys.argv[1])); d=o.get("data",{})
           print("status",o.get("status"))
-          d=o.get("data",{})
-          print(json.dumps(d,ensure_ascii=False)[:5000])
-          root=None
-          def walk(x):
-              global root
-              if isinstance(x,dict):
-                  for k,v in x.items():
-                      if str(k).lower() in ("documentroot","docroot","document_root") and isinstance(v,str) and v.startswith("/"):
-                          root=v
-                      walk(v)
-              elif isinstance(x,list):
-                  for v in x: walk(v)
-          walk(d)
-          if root:
+          print(json.dumps(d,ensure_ascii=False)[:3000])
+          root=d.get("documentroot") if isinstance(d,dict) else None
+          if root and root.startswith("/home/"):
               open(sys.argv[1]+".root","w").write(root)
               print("RESOLVED_DOCUMENT_ROOT",root)
-          else:
-              print("NO_CPANEL_DOCUMENT_ROOT_FOUND")
+          else: print("NO_CPANEL_DOCUMENT_ROOT_FOUND")
           PY
           if [ -f "$body.root" ]; then
             root="$(cat "$body.root")"
-            echo "=== CONTENT INVENTORY OF RESOLVED DOCUMENT ROOT ==="
+            echo "=== DOCUMENT ROOT CONTENTS ==="
             call Fileman/list_files --data-urlencode "dir=$root"
             python3 - "$body" <<'PY'
           import json,sys
-          o=json.load(open(sys.argv[1]))
-          print("status",o.get("status"))
-          d=o.get("data",[])
-          if isinstance(d,list):
-              for x in d:
-                  if isinstance(x,dict):
-                      print({k:x.get(k) for k in ("file","filename","type","size","mtime") if k in x})
-          else:
-              print(json.dumps(d,ensure_ascii=False)[:4000])
+          o=json.load(open(sys.argv[1])); print("status",o.get("status"))
+          for x in o.get("data",[]) if isinstance(o.get("data"),list) else []:
+              if isinstance(x,dict): print({k:x.get(k) for k in ("file","type","size") if k in x})
+          PY
+            app="$root/app"
+            echo "=== LARAVEL APP DIRECTORY CONTENTS ==="
+            call Fileman/list_files --data-urlencode "dir=$app"
+            python3 - "$body" <<'PY'
+          import json,sys
+          o=json.load(open(sys.argv[1])); print("status",o.get("status"))
+          for x in o.get("data",[]) if isinstance(o.get("data"),list) else []:
+              if isinstance(x,dict): print({k:x.get(k) for k in ("file","type","size") if k in x})
+          PY
+            echo "=== ENVIRONMENT KEY PRESENCE ONLY; VALUES NEVER PRINTED ==="
+            call Fileman/get_file_content --data-urlencode "dir=$app" --data-urlencode "file=.env" || true
+            python3 - "$body" <<'PY'
+          import json,sys,re
+          o=json.load(open(sys.argv[1])); d=o.get("data",{})
+          s=d if isinstance(d,str) else json.dumps(d,ensure_ascii=False)
+          keys=("ZOHAL_BASE_URL","ZOHAL_API_TOKEN","ZOHAL_SERVER_IP","ZOHAL_GATEWAY_POSTAL_CODE","ZOHAL_GATEWAY_MOBILE","ZOHAL_GATEWAY_BANK_CARD","ZOHAL_GATEWAY_IDENTITY","ZOHAL_GATEWAY_COMPANY","ZOHAL_GATEWAY_VIDEO_IDENTITY","ZOHAL_GATEWAY_BANK_CREDIT","ZOHAL_GATEWAY_NATIONAL_ID_BANK_CARD")
+          for k in keys:
+              m=re.search(r"(?m)^"+re.escape(k)+r"=(.*)$",s)
+              print(k,"SET" if m and m.group(1).strip() else "EMPTY/NOT_FOUND")
           PY
           fi
           echo "=== READ ONLY: NO FILES MODIFIED ==="
