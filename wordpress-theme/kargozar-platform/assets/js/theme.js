@@ -967,7 +967,7 @@
     const fontSize = parseFloat(style.fontSize) || 14;
     const digitWidth = fontSize * 0.62;
     const available = width - (parseFloat(style.paddingLeft) || 0) - (parseFloat(style.paddingRight) || 0) - digitWidth * count;
-    field.style.letterSpacing = Math.max(0, Math.min(24, available / (count - 1))) + 'px';
+    field.style.letterSpacing = Math.max(0, Math.min(64, available / (count - 1))) + 'px';
   }
   fields.forEach(function (field) {
     field.addEventListener('input', function () { normalize(field); });
