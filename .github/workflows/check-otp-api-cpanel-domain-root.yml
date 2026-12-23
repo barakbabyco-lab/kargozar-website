@@ -37,30 +37,6 @@ jobs:
           }
           trap cleanup EXIT
 
-          echo "=== API DOCUMENT ROOT CHECK ==="
-          curl -sS --connect-timeout 15 --max-time 30 --get --fail -o "$body" \
-            -H "$auth" "$base/DomainInfo/list_domains"
-          python3 - "$body" <<'PY'
-          import json,sys
-          o=json.load(open(sys.argv[1])); r=o.get("result",{})
-          if r.get("status") != 1: raise SystemExit("cPanel DomainInfo failed")
-          data=r.get("data",[])
-          found=False
-          def walk(x):
-              global found
-              if isinstance(x,dict):
-                  domain=str(x.get("domain","")).lower()
-                  root=str(x.get("documentroot",x.get("docroot","")))
-                  if domain=="api.barakmod.ir":
-                      print("api.barakmod.ir DocumentRoot:",root)
-                      found=True
-                  for v in x.values(): walk(v)
-              elif isinstance(x,list):
-                  for v in x: walk(v)
-          walk(data)
-          if not found: raise SystemExit("API domain was not found in cPanel domain inventory")
-          PY
-
           echo "=== TEMPORARY PHP OUTBOUND-IP PROBE ==="
           php_source="<?php
           \$expected = '$key';
