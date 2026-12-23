@@ -1,0 +1,54 @@
+<?php
+
+namespace Tests\\Feature;
+
+use App\\Services\\Zohal\\ZohalApiClient;
+use Illuminate\\Support\\Facades\\Http;
+use RuntimeException;
+use Tests\\TestCase;
+
+class ZohalApiClientTest extends TestCase
+{
+    public function test_it_sends_json_requests_to_zohal_with_bearer_authentication(): void
+    {
+        config([
+            'zohal.base_url' => 'https://service.zohal.io',
+            'zohal.api_token' => 'test-token',
+        ]);
+
+        Http::fake([
+            'service.zohal.io/api/v0/services/inquiry/shahkar' => Http::response([
+                'result' => 1,
+                'response_body' => [
+                    'data' => ['matched' => true],
+                    'message' => 'موفق',
+                    'error_code' => null,
+                ],
+            ], 200),
+        ]);
+
+        $response = app(ZohalApiClient::class)->post(
+            '/api/v0/services/inquiry/shahkar',
+            ['mobile' => '09123456789', 'national_code' => '0012345678'],
+        );
+
+        $this->assertSame(1, $response->json('result'));
+
+        Http::assertSent(function ($request): bool {
+            return $request->url() === 'https://service.zohal.io/api/v0/services/inquiry/shahkar'
+                && $request->hasHeader('Authorization', 'Bearer test-token')
+                && $request['mobile'] === '09123456789'
+                && $request['national_code'] === '0012345678';
+        });
+    }
+
+    public function test_it_refuses_to_call_zohal_without_a_server_side_token(): void
+    {
+        config(['zohal.api_token' => '']);
+
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('Zohal API token is not configured');
+
+        app(ZohalApiClient::class)->post('/api/v0/services/inquiry/shahkar', []);
+    }
+}
