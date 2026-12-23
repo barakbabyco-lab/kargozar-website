@@ -63,12 +63,14 @@ jobs:
             --data-urlencode "to_charset=UTF-8"
           python3 - "$body" <<'PY'
           import json,sys
-          o=json.load(open(sys.argv[1])); r=o.get("result",{})
-          if r.get("status") != 1:
-              print("cPanel save-file status:",r.get("status"))
-              print("cPanel save-file errors:",r.get("errors",[]))
-              d=r.get("data",{})
+          o=json.load(open(sys.argv[1])); r=o.get("result",o)
+          status=r.get("status",o.get("status"))
+          if status != 1:
+              print("cPanel save-file status:",status)
+              print("cPanel save-file errors:",r.get("errors",o.get("errors",[])))
+              d=r.get("data",o.get("data",{}))
               if isinstance(d,dict): print("cPanel save-file reason:",d.get("reason","not provided"))
+              print("Response keys:",list(o.keys()))
               raise SystemExit("Could not create temporary probe")
           print("Temporary probe file created")
           PY
@@ -87,9 +89,9 @@ jobs:
             --data-urlencode "to_charset=utf-8"
           python3 - "$body" <<'PY'
           import json,sys,re
-          o=json.load(open(sys.argv[1])); r=o.get("result",{})
-          if r.get("status") != 1: raise SystemExit("Could not read Laravel environment file")
-          d=r.get("data",{}); s=d.get("content","") if isinstance(d,dict) else ""
+          o=json.load(open(sys.argv[1])); r=o.get("result",o)
+          if r.get("status",o.get("status")) != 1: raise SystemExit("Could not read Laravel environment file")
+          d=r.get("data",o.get("data",{})); s=d.get("content","") if isinstance(d,dict) else ""
           keys=("ZOHAL_SERVER_IP","ZOHAL_GATEWAY_POSTAL_CODE")
           for key in keys:
               m=re.search(r"(?m)^"+re.escape(key)+r"=(.*)$",s)
