@@ -576,3 +576,190 @@
     if (text.includes('حقوق و دستمزد')) row.id = 'kg-payroll';
   });
 })();
+
+
+/* Customer document cards: immediate preview, private upload and saved-document restore. */
+(function () {
+  const page = document.querySelector('.kg-documents-page');
+  if (!page) return;
+
+  const config = window.KG_ACCOUNT_CONFIG || {};
+  const apiBase = String(config.apiBase || '').replace(/\\/$/, '');
+  const tokenKey = config.tokenKey || 'kg_customer_access_token';
+  const token = window.sessionStorage.getItem(tokenKey) || '';
+  const objectUrls = new Map();
+  const allowedExtensions = ['pdf', 'jpg', 'jpeg', 'png', 'webp'];
+  const maxBytes = 10 * 1024 * 1024;
+
+  function setStatus(card, message, isError) {
+    const history = card.querySelector('.kg-document-history');
+    if (!history) return;
+    history.textContent = message || '';
+    history.style.color = isError ? '#b42318' : '#287a43';
+  }
+
+  function showFile(card, file, url) {
+    const type = card.dataset.docType;
+    const preview = card.querySelector('[data-preview="' + type + '"]');
+    const name = card.querySelector('[data-file-name="' + type + '"]');
+    if (!preview || !name) return;
+
+    name.textContent = file.name || 'مدرک بارگذاری‌شده';
+    preview.innerHTML = '';
+    preview.disabled = false;
+    preview.setAttribute('aria-label', 'نمایش ' + name.textContent);
+
+    if ((file.type || '').startsWith('image/') || /\\.(jpe?g|png|webp)$/i.test(file.name || '')) {
+      const image = document.createElement('img');
+      image.alt = name.textContent;
+      image.src = url;
+      preview.appendChild(image);
+    } else {
+      const label = document.createElement('span');
+      label.className = 'kg-document-pdf';
+      label.textContent = 'PDF';
+      preview.appendChild(label);
+    }
+  }
+
+  async function request(path, options) {
+    const response = await window.fetch(apiBase + path, Object.assign({
+      headers: { Authorization: 'Bearer ' + token, Accept: 'application/json' }
+    }, options || {}));
+    if (!response.ok) {
+      let message = 'عملیات بارگذاری مدرک انجام نشد.';
+      try {
+        const body = await response.json();
+        message = body && body.error && body.error.message ? body.error.message : message;
+      } catch (error) {}
+      if (response.status === 401) message = 'نشست ورود منقضی شده است؛ دوباره وارد حساب کاربری شوید.';
+      throw new Error(message);
+    }
+    return response;
+  }
+
+  async function upload(input) {
+    const card = input.closest('.kg-document-card');
+    const file = input.files && input.files[0];
+    if (!card || !file) return;
+
+    const type = card.dataset.docType;
+    const extension = (file.name.split('.').pop() || '').toLowerCase();
+    if (!allowedExtensions.includes(extension)) {
+      setStatus(card, 'فرمت فایل مجاز نیست؛ فقط PDF، JPG، PNG و WebP پذیرفته می‌شود.', true);
+      input.value = '';
+      return;
+    }
+    if (file.size > maxBytes) {
+      setStatus(card, 'حجم فایل بیشتر از ۱۰ مگابایت است.', true);
+      input.value = '';
+      return;
+    }
+
+    const oldUrl = objectUrls.get(type);
+    if (oldUrl) URL.revokeObjectURL(oldUrl);
+    const previewUrl = URL.createObjectURL(file);
+    objectUrls.set(type, previewUrl);
+    showFile(card, file, previewUrl);
+
+    if (!token || !apiBase) {
+      setStatus(card, 'برای ذخیره مدرک ابتدا وارد حساب کاربری شوید.', true);
+      input.value = '';
+      return;
+    }
+
+    setStatus(card, 'در حال بارگذاری امن مدرک…', false);
+    const formData = new FormData();
+    formData.append('document', file, file.name);
+    formData.append('document_type', type);
+
+    try {
+      await request('/me/documents', { method: 'POST', body: formData });
+      setStatus(card, 'مدرک با موفقیت بارگذاری و ذخیره شد.', false);
+    } catch (error) {
+      setStatus(card, error.message || 'خطا در بارگذاری مدرک.', true);
+    } finally {
+      input.value = '';
+    }
+  }
+
+  page.querySelectorAll('.kg-document-input').forEach(function (input) {
+    input.addEventListener('change', function () { upload(input); });
+  });
+
+  page.querySelectorAll('.kg-document-preview').forEach(function (preview) {
+    preview.addEventListener('click', function () {
+      const type = preview.dataset.preview;
+      const url = objectUrls.get(type);
+      if (!url) return;
+      const viewer = document.getElementById('kgDocumentViewer');
+      const content = document.getElementById('kgDocumentViewerContent');
+      if (!viewer || !content) return;
+      content.innerHTML = '';
+      if (url.startsWith('blob:') && /\\.(pdf)$/i.test((preview.parentElement.querySelector('[data-file-name]') || {}).textContent || '')) {
+        const frame = document.createElement('iframe');
+        frame.src = url;
+        frame.title = 'نمایش مدرک';
+        content.appendChild(frame);
+      } else {
+        const image = document.createElement('img');
+        image.src = url;
+        image.alt = 'نمایش مدرک';
+        content.appendChild(image);
+      }
+      viewer.hidden = false;
+    });
+  });
+
+  const viewer = document.getElementById('kgDocumentViewer');
+  const closeViewer = document.getElementById('kgCloseViewer');
+  if (closeViewer && viewer) closeViewer.addEventListener('click', function () { viewer.hidden = true; });
+
+  async function restoreSavedDocuments() {
+    if (!token || !apiBase) {
+      page.querySelectorAll('.kg-document-card').forEach(function (card) {
+        setStatus(card, 'برای بارگذاری و مشاهده مدارک، ابتدا از حساب کاربری وارد شوید.', true);
+      });
+      return;
+    }
+
+    try {
+      const response = await request('/me/documents');
+      const body = await response.json();
+      const documents = body && Array.isArray(body.data) ? body.data : [];
+      const latestByType = new Map();
+      documents.forEach(function (item) {
+        if (item && item.document_type && !latestByType.has(item.document_type)) latestByType.set(item.document_type, item);
+      });
+
+      await Promise.all(Array.from(latestByType.entries()).map(async function (entry) {
+        const type = entry[0];
+        const item = entry[1];
+        const card = page.querySelector('.kg-document-card[data-doc-type="' + type + '"]');
+        if (!card) return;
+        try {
+          const fileResponse = await window.fetch(apiBase + '/me/documents/' + encodeURIComponent(item.id), {
+            headers: { Authorization: 'Bearer ' + token }
+          });
+          if (!fileResponse.ok) throw new Error('دریافت فایل ذخیره‌شده ناموفق بود.');
+          const blob = await fileResponse.blob();
+          const url = URL.createObjectURL(blob);
+          objectUrls.set(type, url);
+          showFile(card, { name: item.name, type: item.mime_type }, url);
+          setStatus(card, 'آخرین نسخه ذخیره‌شده', false);
+        } catch (error) {
+          setStatus(card, 'نام فایل ثبت شده، اما دریافت پیش‌نمایش ممکن نشد.', true);
+        }
+      }));
+    } catch (error) {
+      page.querySelectorAll('.kg-document-card').forEach(function (card) {
+        setStatus(card, error.message || 'دریافت مدارک ذخیره‌شده ممکن نشد.', true);
+      });
+    }
+  }
+
+  restoreSavedDocuments();
+  window.addEventListener('beforeunload', function () {
+    objectUrls.forEach(function (url) { URL.revokeObjectURL(url); });
+  });
+})();
