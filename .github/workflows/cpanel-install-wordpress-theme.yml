@@ -221,12 +221,12 @@ jobs:
           IDENTITY_HTTP="$(curl --silent --show-error --location --connect-timeout 15 --max-time 60 \
             --output "$IDENTITY_PAGE" --write-out "%{http_code}" "https://${DOMAIN}/?pagename=identity-verification&kg_cards_check=1")"
           [[ "$IDENTITY_HTTP" == "200" ]] || { echo "::error::Identity verification page returned HTTP $IDENTITY_HTTP"; exit 1; }
-          IDENTITY_CARD_COUNT="$(grep -o 'class="[^"]*kg-identity-card[^"]*"' "$IDENTITY_PAGE" | wc -l | tr -d ' ')"
+          IDENTITY_CARD_COUNT="$(grep -o '<article class="kg-identity-card' "$IDENTITY_PAGE" | wc -l | tr -d ' ')"
           [[ "$IDENTITY_CARD_COUNT" == "8" ]] || { echo "::error::Expected exactly 8 identity gateway cards; found $IDENTITY_CARD_COUNT"; exit 1; }
-          for EXPECTED in "درگاه استعلام کدپستی" "احراز شماره موبایل" "استعلام کارت بانکی" "احراز اطلاعات هویتی" "استعلام شرکت" "احراز هویت ویدیویی" "استعلام اعتبارسنجی بانکی" "تطابق شماره ملی و کارت بانکی"; do
-            grep -Fq "$EXPECTED" "$IDENTITY_PAGE" || { echo "::error::Identity gateway card missing: $EXPECTED"; exit 1; }
+          for EXPECTED in "درگاه استعلام کدپستی" "درگاه احراز شماره موبایل از طریق شاهکار" "درگاه استعلام کارت بانکی" "درگاه استعلام اطلاعات هویتی اشخاص حقیقی" "درگاه استعلام اطلاعات ثبتی شرکت" "درگاه احراز هویت ویدیویی" "درگاه استعلام اعتبارسنجی بانکی" "درگاه تطبیق شماره ملی با کارت بانکی" 'name="mobile"' 'name="national_code"' 'name="card_number"' 'name="birth_date"' 'name="national_id"' 'name="national_card_serial"'; do
+            grep -Fq "$EXPECTED" "$IDENTITY_PAGE" || { echo "::error::Identity gateway card field or title missing: $EXPECTED"; exit 1; }
           done
-          echo "Staging identity page verified: all eight original gateway cards and titles are present."
+          echo "Staging identity page verified: exactly eight cards, full titles and documented request fields are present."
 
           echo "Checking the primary page URLs..."
           for SLUG in account identity-verification documents customer-info services business-companion knowledge-media login; do
