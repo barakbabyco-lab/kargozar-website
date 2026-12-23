@@ -1,0 +1,43 @@
+name: Audit Kargozar domain and staging
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/audit-kargozar-domain-staging.yml']
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Read cPanel domains and staging folder
+        shell: bash
+        env:
+          CPANEL_HOST: wphost2.unitedhost.org
+          CPANEL_USERNAME: onnusrbl
+          CPANEL_API_TOKEN: ${{ secrets.CPANEL_API_TOKEN1 }}
+        run: |
+          set -euo pipefail
+          base="https://${CPANEL_HOST}:2083/execute"
+          tmp="$RUNNER_TEMP/audit.json"
+          curl --silent --show-error --connect-timeout 15 --max-time 60 --get --output "$tmp" --write-out 'HTTP %{http_code}\n' --header "Authorization: cpanel ${CPANEL_USERNAME}:${CPANEL_API_TOKEN}" "$base/DomainInfo/list_domains"
+          python3 - "$tmp" <<'PY'
+          import json,sys
+          o=json.load(open(sys.argv[1])); r=o.get('result',o)
+          if r.get('status') != 1: print(r.get('errors')); raise SystemExit(1)
+          d=r.get('data',{})
+          for k,v in d.items() if isinstance(d,dict) else []:
+              if k in ('main_domain','addon_domains','parked_domains','sub_domains','domains','document_roots'): print(k,json.dumps(v,ensure_ascii=False))
+          PY
+          for dir in "/home/${CPANEL_USERNAME}/public_html" "/home/${CPANEL_USERNAME}/kargozar-wp" "/home/${CPANEL_USERNAME}/kargozar-wp/website"; do
+            echo "=== $dir ==="
+            curl --silent --show-error --connect-timeout 15 --max-time 60 --get --output "$tmp" --write-out 'HTTP %{http_code}\n' --header "Authorization: cpanel ${CPANEL_USERNAME}:${CPANEL_API_TOKEN}" "$base/Fileman/list_files" --data-urlencode "dir=$dir"
+            python3 - "$tmp" <<'PY'
+          import json,sys
+          o=json.load(open(sys.argv[1])); r=o.get('result',o)
+          if r.get('status') != 1: print(r.get('errors')); raise SystemExit(1)
+          for x in r.get('data',[]):
+              if isinstance(x,dict): print(x.get('file'),x.get('type'),x.get('size'))
+          PY
+          done
+          echo AUDIT_COMPLETE
