@@ -10,7 +10,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Move only the API backend directory from Trash into its confirmed path
+      - name: Restore only the recorded API backend path
         shell: bash
         env:
           CPANEL_HOST: wphost2.unitedhost.org
@@ -19,48 +19,17 @@ jobs:
         run: |
           set -euo pipefail
           base="https://${CPANEL_HOST}:2083/execute"
-          api2="https://${CPANEL_HOST}:2083/json-api/cpanel"
           auth="Authorization: cpanel ${CPANEL_USERNAME}:${CPANEL_API_TOKEN}"
           body="$RUNNER_TEMP/cpanel.json"
-          # Verify parent and source state before moving anything.
-          curl -sS --connect-timeout 15 --max-time 40 --get -o "$body" -H "$auth" "$base/Fileman/list_files" --data-urlencode "dir=/home/${CPANEL_USERNAME}"
-          python3 - "$body" <<'PY'
-          import json,sys
-          o=json.load(open(sys.argv[1])); names={x.get("file") for x in o.get("data",[]) if isinstance(x,dict)}
-          if o.get("status") != 1: raise SystemExit("HOME_DIRECTORY_READ_FAILED")
-          print("APPS_PARENT_EXISTS", "apps" in names)
-          PY
-          # Create the empty parent only if absent. Do not restore the full apps directory.
-          if ! python3 - "$body" <<'PY'
-          import json,sys
-          o=json.load(open(sys.argv[1])); names={x.get("file") for x in o.get("data",[]) if isinstance(x,dict)}
-          raise SystemExit(0 if "apps" in names else 1)
-          PY
-          then
-            code="$(curl -sS --connect-timeout 15 --max-time 45 --get -o "$body" -w '%{http_code}' -H "$auth" "$api2" \
-              --data-urlencode "cpanel_jsonapi_user=${CPANEL_USERNAME}" \
-              --data-urlencode "cpanel_jsonapi_apiversion=2" \
-              --data-urlencode "cpanel_jsonapi_module=Fileman" \
-              --data-urlencode "cpanel_jsonapi_func=mkdir" \
-              --data-urlencode "path=/home/${CPANEL_USERNAME}" \
-              --data-urlencode "name=apps" \
-              --data-urlencode "permissions=0755")"
-            python3 - "$body" "$code" <<'PY'
-          import json,sys
-          o=json.load(open(sys.argv[1])).get("cpanelresult",{})
-          if sys.argv[2] != "200" or o.get("event",{}).get("result") != 1:
-            raise SystemExit("APPS_PARENT_CREATE_FAILED")
-          print("APPS_PARENT_CREATED")
-          PY
-          fi
-          # Move only the exact folder matching the live API subdomain's Document Root.
-          curl -sS --connect-timeout 15 --max-time 60 --get -o "$body" -H "$auth" "$base/Fileman/move_file" --data-urlencode "source=.trash/apps/kargozar-api-new" --data-urlencode "destination=apps"
-          python3 - "$body" <<'PY'
+          # apps parent now exists. Restore only the original child path; the other trashed apps stay untouched.
+          code="$(curl -sS --connect-timeout 15 --max-time 60 --get -o "$body" -w '%{http_code}' -H "$auth" "$base/Fileman/restore_from_trash" --data-urlencode "path=apps/kargozar-api-new")"
+          echo "RESTORE_HTTP=$code"
+          python3 - "$body" "$code" <<'PY'
           import json,sys
           o=json.load(open(sys.argv[1])); r=o.get("result",o)
           if isinstance(r,list): r=r[0] if r else {}
-          print("MOVE_RESULT",json.dumps(r,ensure_ascii=False)[:1200])
-          if r.get("status") != 1: raise SystemExit("API_BACKEND_MOVE_FAILED")
+          print("RESTORE_RESULT",json.dumps(r,ensure_ascii=False)[:1500])
+          if sys.argv[2] != "200" or r.get("status") != 1: raise SystemExit("RESTORE_FAILED")
           PY
           echo "=== VERIFY RESTORED BACKEND ==="
           curl -sS --connect-timeout 15 --max-time 40 --get -o "$body" -H "$auth" "$base/Fileman/list_files" --data-urlencode "dir=/home/${CPANEL_USERNAME}/apps/kargozar-api-new"
