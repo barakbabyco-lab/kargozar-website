@@ -1,12 +1,12 @@
 <?php
 
-namespace App\\Http\\Controllers\\Api\\V1;
+namespace App\Http\Controllers\Api\V1;
 
-use App\\Http\\Controllers\\Controller;
-use App\\Services\\Zohal\\ZohalApiClient;
-use Illuminate\\Http\\JsonResponse;
-use Illuminate\\Http\\Request;
-use Illuminate\\Support\\Facades\\Log;
+use App\Http\Controllers\Controller;
+use App\Services\Zohal\ZohalApiClient;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 use RuntimeException;
 use Throwable;
 
@@ -42,7 +42,7 @@ class ZohalVerificationController extends Controller
     {
         return $this->forward($request, '/api/v0/services/inquiry/national_identity_inquiry', [
             'national_code' => ['required', 'string', 'size:10'],
-            'birth_date' => ['required', 'string', 'regex:/^\\d{4}([\\/.-]?)\\d{2}\\1\\d{2}$|^\\d{8}$/'],
+            'birth_date' => ['required', 'string', 'regex:/^\d{4}([\/.-]?)\d{2}\1\d{2}$|^\d{8}$/'],
             'gender' => ['sometimes', 'boolean'],
         ]);
     }
@@ -68,7 +68,7 @@ class ZohalVerificationController extends Controller
     {
         return $this->forward($request, '/api/v0/services/inquiry/check_card_with_national_code', [
             'national_code' => ['required', 'string', 'size:10'],
-            'birth_date' => ['required', 'string', 'regex:/^\\d{4}([\\/.-]?)\\d{2}\\1\\d{2}$|^\\d{8}$/'],
+            'birth_date' => ['required', 'string', 'regex:/^\d{4}([\/.-]?)\d{2}\1\d{2}$|^\d{8}$/'],
             'card_number' => ['required', 'string', 'size:16'],
         ]);
     }
