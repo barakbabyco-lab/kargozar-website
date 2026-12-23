@@ -10,7 +10,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Restore only the backend folder required by api.barakmod.ir
+      - name: Create only required parent and move only the API backend directory
         shell: bash
         env:
           CPANEL_HOST: wphost2.unitedhost.org
@@ -18,36 +18,48 @@ jobs:
           CPANEL_API_TOKEN: ${{ secrets.CPANEL_API_TOKEN1 }}
         run: |
           set -euo pipefail
+          [[ -n "$CPANEL_API_TOKEN" ]] || { echo "::error::Missing cPanel API token"; exit 1; }
+          api2="https://${CPANEL_HOST}:2083/json-api/cpanel"
           base="https://${CPANEL_HOST}:2083/execute"
           auth="Authorization: cpanel ${CPANEL_USERNAME}:${CPANEL_API_TOKEN}"
           body="$RUNNER_TEMP/cpanel.json"
-          # The verified api.barakmod.ir Document Root is /home/onnusrbl/apps/kargozar-api-new/public.
-          # The exact Laravel folder is in .trash/apps; do not restore other apps/trash entries.
-          curl -sS --connect-timeout 15 --max-time 40 --get -o "$body" -H "$auth" "$base/Fileman/mkdir" --data-urlencode "path=/home/${CPANEL_USERNAME}" --data-urlencode "name=apps" --data-urlencode "permissions=0755"
-          python3 - "$body" <<'PY'
+          # Create an empty apps parent only; do not restore other items from the trashed apps directory.
+          code="$(curl -sS --connect-timeout 15 --max-time 45 --get -o "$body" -w '%{http_code}' -H "$auth" "$api2" \
+            --data-urlencode "cpanel_jsonapi_user=${CPANEL_USERNAME}" \
+            --data-urlencode "cpanel_jsonapi_apiversion=2" \
+            --data-urlencode "cpanel_jsonapi_module=Fileman" \
+            --data-urlencode "cpanel_jsonapi_func=mkdir" \
+            --data-urlencode "path=/home/${CPANEL_USERNAME}" \
+            --data-urlencode "name=apps" \
+            --data-urlencode "permissions=0755")"
+          echo "MKDIR_HTTP=$code"
+          python3 - "$body" "$code" <<'PY'
           import json,sys
-          o=json.load(open(sys.argv[1])); r=o.get("result",o)
-          if isinstance(r,list): r=r[0] if r else {}
-          print("MKDIR_RESPONSE",json.dumps(r,ensure_ascii=False)[:1200])
-          if r.get("status") not in (1,"1") and not (isinstance(r.get("data"),list) and r.get("data")):
-            # Directory may already exist only if another operation created it; verify below.
-            if not any("File exists" in str(e) for e in (r.get("errors") or [])): raise SystemExit("APPS_PARENT_CREATE_FAILED")
+          o=json.load(open(sys.argv[1])).get("cpanelresult",{})
+          rows=o.get("data") or []
+          ok=sys.argv[2]=="200" and o.get("event",{}).get("result")==1 and rows and str(rows[0].get("result"))=="1"
+          if not ok:
+            # Existing directory is acceptable only if independently confirmed in the next step.
+            print("MKDIR_RESULT",json.dumps({"event":o.get("event"),"data":rows},ensure_ascii=False)[:1000])
+            if not any("File exists" in str(x) for x in rows): raise SystemExit("APPS_PARENT_CREATE_FAILED")
+          else: print("APPS_PARENT_CREATED")
           PY
+          # Move only the verified Laravel backend directory out of Trash into its confirmed parent.
           curl -sS --connect-timeout 15 --max-time 60 --get -o "$body" -H "$auth" "$base/Fileman/move_file" --data-urlencode "source=.trash/apps/kargozar-api-new" --data-urlencode "destination=apps"
           python3 - "$body" <<'PY'
           import json,sys
           o=json.load(open(sys.argv[1])); r=o.get("result",o)
           if isinstance(r,list): r=r[0] if r else {}
-          print("MOVE_RESPONSE",json.dumps(r,ensure_ascii=False)[:1500])
-          if r.get("status") not in (1,"1"): raise SystemExit("API_BACKEND_MOVE_FAILED")
+          print("MOVE_RESULT",json.dumps(r,ensure_ascii=False)[:1500])
+          if r.get("status") != 1: raise SystemExit("API_BACKEND_MOVE_FAILED")
           PY
-          echo "=== VERIFY API DOCUMENT ROOT CONTENTS ==="
+          echo "=== VERIFY RESTORED BACKEND ==="
           curl -sS --connect-timeout 15 --max-time 40 --get -o "$body" -H "$auth" "$base/Fileman/list_files" --data-urlencode "dir=/home/${CPANEL_USERNAME}/apps/kargozar-api-new"
           python3 - "$body" <<'PY'
           import json,sys
           o=json.load(open(sys.argv[1])); r=o.get("result",o)
           if isinstance(r,list): r=r[0] if r else {}
-          if r.get("status") not in (1,"1"): raise SystemExit("RESTORED_BACKEND_NOT_READABLE")
+          if r.get("status") != 1: raise SystemExit("RESTORED_BACKEND_NOT_READABLE")
           d=r.get("data",[])
           if isinstance(d,dict): d=next((v for v in d.values() if isinstance(v,list)),[])
           names={x.get("file") for x in d if isinstance(x,dict)}
@@ -55,7 +67,7 @@ jobs:
           print("BACKEND_ENTRIES",sorted(required & names))
           if required-names: raise SystemExit("BACKEND_FILES_MISSING")
           PY
-          echo "=== VERIFY HTTP API ROUTING ==="
+          echo "=== VERIFY API HTTP ==="
           for path in /up /api/v1/services; do
             code="$(curl -sS --connect-timeout 15 --max-time 30 -o "$RUNNER_TEMP/response" -w '%{http_code}' "https://api.barakmod.ir$path" || true)"
             echo "API_PATH=$path HTTP=$code"
