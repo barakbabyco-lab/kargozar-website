@@ -1,0 +1,94 @@
+name: Restore only KarGozar API folder
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/restore-only-kargozar-api-folder.yml']
+permissions:
+  contents: read
+jobs:
+  restore:
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    steps:
+      - name: Restore apps parent then re-trash unrelated siblings
+        shell: bash
+        env:
+          CPANEL_HOST: wphost2.unitedhost.org
+          CPANEL_USERNAME: onnusrbl
+          CPANEL_API_TOKEN: ${{ secrets.CPANEL_API_TOKEN1 }}
+        run: |
+          set -euo pipefail
+          base="https://${CPANEL_HOST}:2083/execute"
+          auth="Authorization: cpanel ${CPANEL_USERNAME}:${CPANEL_API_TOKEN}"
+          body="$RUNNER_TEMP/cpanel.json"
+          # The only existing apps directory is the empty parent created during this recovery.
+          curl -sS --connect-timeout 15 --max-time 40 --get -o "$body" -H "$auth" "$base/Fileman/list_files" --data-urlencode "dir=/home/${CPANEL_USERNAME}/apps"
+          python3 - "$body" <<'PY'
+          import json,sys
+          o=json.load(open(sys.argv[1])); r=o.get("result",o)
+          if r.get("status") != 1: raise SystemExit("APPS_PARENT_NOT_READABLE")
+          d=r.get("data",[])
+          if isinstance(d,dict): d=next((v for v in d.values() if isinstance(v,list)),[])
+          names=[x.get("file") for x in d if isinstance(x,dict)]
+          print("PRE_RESTORE_APPS_CONTENTS",names)
+          if names: raise SystemExit("APPS_PARENT_NOT_EMPTY; REFUSE_DELETE")
+          PY
+          # Remove only that empty, newly-created parent so cPanel can restore the recorded original apps folder.
+          curl -sS --connect-timeout 15 --max-time 40 --get -o "$body" -H "$auth" "$base/Fileman/delete_file" --data-urlencode "path=apps"
+          python3 - "$body" <<'PY'
+          import json,sys
+          o=json.load(open(sys.argv[1])); r=o.get("result",o)
+          if r.get("status") != 1: raise SystemExit("EMPTY_TEMP_APPS_DIRECTORY_NOT_REMOVED")
+          print("EMPTY_TEMP_PARENT_REMOVED")
+          PY
+          # Restore the original apps folder as recorded in cPanel Trash.
+          curl -sS --connect-timeout 15 --max-time 60 --get -o "$body" -H "$auth" "$base/Fileman/restore_from_trash" --data-urlencode "path=apps"
+          python3 - "$body" <<'PY'
+          import json,sys
+          o=json.load(open(sys.argv[1])); r=o.get("result",o)
+          print("RESTORE_PARENT_RESULT",json.dumps(r,ensure_ascii=False)[:1200])
+          if r.get("status") != 1: raise SystemExit("APPS_PARENT_RESTORE_FAILED")
+          PY
+          # Read back and move only the known unrelated siblings back into Trash.
+          curl -sS --connect-timeout 15 --max-time 40 --get -o "$body" -H "$auth" "$base/Fileman/list_files" --data-urlencode "dir=/home/${CPANEL_USERNAME}/apps"
+          python3 - "$body" <<'PY'
+          import json,sys
+          o=json.load(open(sys.argv[1])); r=o.get("result",o)
+          if r.get("status") != 1: raise SystemExit("RESTORED_APPS_NOT_READABLE")
+          d=r.get("data",[])
+          if isinstance(d,dict): d=next((v for v in d.values() if isinstance(v,list)),[])
+          names={x.get("file") for x in d if isinstance(x,dict)}
+          expected={"kargozar-api-new","kargozar-api","kargozar-bundel-check","logs","kargozar-laravel-production-bundle.zip"}
+          print("RESTORED_APPS_ENTRIES",sorted(names))
+          if "kargozar-api-new" not in names: raise SystemExit("API_BACKEND_MISSING_AFTER_RESTORE")
+          for n in expected-{"kargozar-api-new"}:
+            if n not in names: print("UNRELATED_ENTRY_ALREADY_ABSENT",n)
+          PY
+          for n in kargozar-api kargozar-bundel-check logs kargozar-laravel-production-bundle.zip; do
+            curl -sS --connect-timeout 15 --max-time 60 --get -o "$body" -H "$auth" "$base/Fileman/trash_file" --data-urlencode "path=apps/$n"
+            python3 - "$body" "$n" <<'PY'
+          import json,sys
+          o=json.load(open(sys.argv[1])); r=o.get("result",o)
+          print("RETRASH",sys.argv[2],json.dumps(r,ensure_ascii=False)[:700])
+          if r.get("status") != 1: raise SystemExit("RETRASH_FAILED:"+sys.argv[2])
+          PY
+          done
+          echo "=== VERIFY ONLY API BACKEND REMAINS IN APPS ==="
+          curl -sS --connect-timeout 15 --max-time 40 --get -o "$body" -H "$auth" "$base/Fileman/list_files" --data-urlencode "dir=/home/${CPANEL_USERNAME}/apps"
+          python3 - "$body" <<'PY'
+          import json,sys
+          o=json.load(open(sys.argv[1])); r=o.get("result",o)
+          if r.get("status") != 1: raise SystemExit("APPS_FINAL_READ_FAILED")
+          d=r.get("data",[])
+          if isinstance(d,dict): d=next((v for v in d.values() if isinstance(v,list)),[])
+          names={x.get("file") for x in d if isinstance(x,dict)}
+          print("FINAL_APPS_ENTRIES",sorted(names))
+          if names != {"kargozar-api-new"}: raise SystemExit("APPS_DIRECTORY_NOT_CLEAN")
+          PY
+          echo "=== VERIFY API ROUTING ==="
+          for path in /up /api/v1/services; do
+            code="$(curl -sS --connect-timeout 15 --max-time 30 -o "$RUNNER_TEMP/response" -w '%{http_code}' "https://api.barakmod.ir$path" || true)"
+            echo "API_PATH=$path HTTP=$code"
+            head -c 250 "$RUNNER_TEMP/response" | tr '\n' ' '; echo
+          done
+          echo "ONLY_REQUIRED_API_BACKEND_RESTORED"
