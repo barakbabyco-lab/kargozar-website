@@ -1560,3 +1560,39 @@ body:has(.kg-reference-service-blank) .kg-site-footer,body:has(.kg-reference-ser
  .kg-reference-page-identity-verification .kg-identity-copy p{font-size:8px}
  .kg-reference-page-identity-verification .kg-identity-copy span{font-size:8px}
 }
+
+
+/* Postal gateway card: square full-width input and response workspace. */
+.kg-reference-page-identity-verification .kg-identity-grid>.kg-identity-postal-card{
+  grid-column:1/-1;box-sizing:border-box;width:100%;aspect-ratio:1/1;min-height:0;
+  display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;
+  gap:12px;padding:clamp(12px,2.4vw,22px);text-align:right;
+  background:#fff;border:1px solid rgba(75,0,130,.22);border-radius:14px;
+}
+.kg-reference-page-identity-verification .kg-identity-postal-title h2{
+  margin:0;color:#30213f;font-size:clamp(14px,1.8vw,18px);font-weight:900;line-height:1.6;text-align:center
+}
+.kg-reference-page-identity-verification .kg-postal-form{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;width:100%}
+.kg-reference-page-identity-verification .kg-postal-input{
+  box-sizing:border-box;width:100%;height:40px;padding:0 12px;border:1px solid #d8cde3;
+  border-radius:8px;background:#fff;color:#252333;font:inherit;font-size:14px;text-align:center;letter-spacing:2px;outline:none
+}
+.kg-reference-page-identity-verification .kg-postal-input:focus{border-color:#4B0082;box-shadow:0 0 0 3px rgba(75,0,130,.1)}
+.kg-reference-page-identity-verification .kg-postal-help{color:#766d80;font-size:10px;line-height:1.5;text-align:right}
+.kg-reference-page-identity-verification .kg-postal-submit{
+  justify-self:center;min-width:118px;min-height:38px;margin-top:3px;padding:7px 22px;
+  border:0;border-radius:8px;background:#4B0082;color:#fff;font:inherit;font-size:12px;font-weight:850;cursor:pointer
+}
+.kg-reference-page-identity-verification .kg-postal-submit:disabled{opacity:.55;cursor:not-allowed}
+.kg-reference-page-identity-verification .kg-postal-result{
+  flex:1;min-height:0;width:100%;box-sizing:border-box;display:flex;align-items:center;justify-content:center;
+  padding:14px;border:1px dashed #d8cde3;border-radius:10px;background:#faf9fc;
+  color:#756d7c;font-size:11px;line-height:1.9;text-align:center;overflow:auto
+}
+.kg-reference-page-identity-verification .kg-postal-result.is-error{border-color:#e5b7b7;background:#fff8f8;color:#a52a2a}
+@media(max-width:600px){
+ .kg-reference-page-identity-verification .kg-identity-grid>.kg-identity-postal-card{gap:9px;padding:11px;border-radius:11px}
+ .kg-reference-page-identity-verification .kg-postal-input{height:39px;font-size:13px}
+ .kg-reference-page-identity-verification .kg-postal-submit{min-height:36px}
+ .kg-reference-page-identity-verification .kg-postal-result{padding:9px;font-size:10px}
+}
