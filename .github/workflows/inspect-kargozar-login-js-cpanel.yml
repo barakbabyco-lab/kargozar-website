@@ -1,0 +1,62 @@
+name: Trace KarGozar OTP login frontend on cPanel
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/inspect-kargozar-login-js-cpanel.yml']
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Read active theme login scripts and Faraz OTP implementation
+        shell: bash
+        env:
+          CPANEL_HOST: wphost2.unitedhost.org
+          CPANEL_USERNAME: onnusrbl
+          CPANEL_API_TOKEN: ${{ secrets.CPANEL_API_TOKEN1 }}
+        run: |
+          set -euo pipefail
+          base="https://${CPANEL_HOST}:2083/execute"; auth="Authorization: cpanel ${CPANEL_USERNAME}:${CPANEL_API_TOKEN}"; body="$RUNNER_TEMP/cpanel.json"
+          call(){ curl -sS --connect-timeout 15 --max-time 45 --get --fail -o "$body" -H "$auth" "$base/$1" "${@:2}"; }
+          wp="/home/${CPANEL_USERNAME}/kargozar-wp/website/wp-content"
+          getfile(){
+            local dir="$1" file="$2"
+            call Fileman/get_file_content --data-urlencode "dir=$dir" --data-urlencode "file=$file" --data-urlencode "to_charset=utf-8"
+            python3 - "$body" "$file" <<'PY'
+          import json,sys,re
+          o=json.load(open(sys.argv[1])); s=(o.get("data") or {}).get("content","")
+          print("\n=== "+sys.argv[2]+" ===")
+          for i,line in enumerate(s.splitlines(),1):
+              if re.search(r'otp|ajax|rest_api|wp_remote|https?://|nonce|wp_localize_script|admin_url|wp_ajax|cors|origin|fetch\(|axios|xmlhttprequest|account|login|phone|mobile|endpoint|url:',line,re.I):
+                  print(f"{i}: {line[:500]}")
+          PY
+          }
+          getfile "$wp/plugins/faraz-sms/assets/js" farazsms-account-button.js
+          getfile "$wp/plugins/faraz-sms/assets/js" farazsms-core.js
+          getfile "$wp/plugins/faraz-sms" core-init.php
+          theme="$wp/themes/kargozar-platform"
+          echo "=== THEME ROOT FILES ==="
+          call Fileman/list_files --data-urlencode "dir=$theme"
+          python3 - "$body" <<'PY'
+          import json,sys
+          o=json.load(open(sys.argv[1])); d=o.get("data",[])
+          if isinstance(d,dict): d=next((v for v in d.values() if isinstance(v,list)),[])
+          for x in d if isinstance(d,list) else []:
+              if isinstance(x,dict): print(x.get("file"),x.get("type"),x.get("size"))
+          PY
+          for sub in assets assets/js js inc includes; do
+            echo "=== THEME $sub ==="
+            call Fileman/list_files --data-urlencode "dir=$theme/$sub" || continue
+            python3 - "$body" <<'PY'
+          import json,sys
+          o=json.load(open(sys.argv[1])); d=o.get("data",[])
+          if isinstance(d,dict): d=next((v for v in d.values() if isinstance(v,list)),[])
+          for x in d if isinstance(d,list) else []:
+              if isinstance(x,dict): print(x.get("file"),x.get("type"),x.get("size"))
+          PY
+          done
+          echo "=== Active theme PHP login/ajax references ==="
+          for f in functions.php; do getfile "$theme" "$f"; done
+          echo "=== no files modified; no OTP sent ==="
