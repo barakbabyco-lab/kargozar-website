@@ -64,7 +64,12 @@ jobs:
           python3 - "$body" <<'PY'
           import json,sys
           o=json.load(open(sys.argv[1])); r=o.get("result",{})
-          if r.get("status") != 1: raise SystemExit("Could not create temporary probe; details withheld")
+          if r.get("status") != 1:
+              print("cPanel save-file status:",r.get("status"))
+              print("cPanel save-file errors:",r.get("errors",[]))
+              d=r.get("data",{})
+              if isinstance(d,dict): print("cPanel save-file reason:",d.get("reason","not provided"))
+              raise SystemExit("Could not create temporary probe")
           print("Temporary probe file created")
           PY
           egress="$(curl -sS --connect-timeout 10 --max-time 25 --fail "https://api.barakmod.ir/$probe?k=$key")"
