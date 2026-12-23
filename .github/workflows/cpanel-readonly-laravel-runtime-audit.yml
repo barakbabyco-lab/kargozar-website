@@ -120,17 +120,7 @@ jobs:
             break
           done
           call_file "$app/config" "zohal.php"
-          echo "=== ZOHAL TOKEN CONFIGURATION CHECK (values are never printed) ==="
-          for envdir in "$app" "/home/${CPANEL_USERNAME}/apps/kargozar-api-new"; do
-            code="$(curl --silent --show-error --connect-timeout 15 --max-time 45 --get --output "$body" --write-out "%{http_code}" --header "Authorization: cpanel ${CPANEL_USERNAME}:${CPANEL_API_TOKEN}" "$base/Fileman/get_file_content" --data-urlencode "dir=$envdir" --data-urlencode "file=.env" --data-urlencode "to_charset=utf-8")"
-            if [[ "$code" == "200" ]]; then
-              python3 - "$body" "$envdir" <<'PY'
-          import json,sys,re
-          outer=json.load(open(sys.argv[1]))
-          raw=outer.get("data",{}).get("content","") if outer.get("status")==1 else ""
-          found=False
-          for line in raw.splitlines():
-              m=re.match(r'^\\s*(?:export\\s+)?ZOHAL_API_TOKEN\\s*=\\s*(.*?)\\s*          call_file "$app/routes" "web.php"
+          call_file "$app/routes" "web.php"
           call_file "$app/routes" "api.php"
           call_file "$app/app/Http/Controllers/Api/V1" "SupportChatController.php"
           call_file "$app/app/Services/Support" "SupportAssistant.php"
