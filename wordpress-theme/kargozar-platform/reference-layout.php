@@ -657,7 +657,7 @@ $kg_internet_nested = ($kg_internet_category === 'graphic' && $kg_internet_selec
 </section>
 <?php elseif ($kg_slug === 'legal-contractual') : ?>
 <section class="kg-reference-service-blank kg-service-catalog-page kg-legal-contract-page" aria-labelledby="kg-service-page-title" data-kg-catalog="legal-contractual">
- <h1 id="kg-service-page-title">مدیریت قراردادها</h1>
+ <h1 id="kg-service-page-title">خدمات حقوقی و قراردادی</h1>
  <div class="kg-service-catalog-grid" aria-label="دسته‌بندی انواع قراردادها">
   <button type="button" class="kg-service-catalog-card" aria-pressed="false"><strong>قراردادهای کاری و استخدامی</strong><small>استخدام، همکاری، کار موقت و دائم و توافق‌های پرسنلی</small></button>
   <button type="button" class="kg-service-catalog-card" aria-pressed="false"><strong>قراردادهای پیمانکاری و اجرای پروژه</strong><small>پیمانکاری عمومی، اجرای پروژه، ساخت و نصب</small></button>
