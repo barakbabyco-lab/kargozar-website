@@ -763,3 +763,42 @@
     objectUrls.forEach(function (url) { URL.revokeObjectURL(url); });
   });
 })();
+
+
+/* Postal identity gateway: local input validation only; no Zohal API call is made. */
+(function () {
+  document.querySelectorAll('[data-postal-gateway]').forEach(function (card) {
+    const form = card.querySelector('.kg-postal-form');
+    const input = card.querySelector('.kg-postal-input');
+    const result = card.querySelector('.kg-postal-result');
+    const help = card.querySelector('.kg-postal-help');
+    if (!form || !input || !result) return;
+
+    const hint = 'درج کدپستی';
+    input.addEventListener('focus', function () { input.placeholder = ''; });
+    input.addEventListener('blur', function () { if (!input.value) input.placeholder = hint; });
+    input.addEventListener('input', function () {
+      const persian = '۰۱۲۳۴۵۶۷۸۹';
+      const arabic = '٠١٢٣٤٥٦٧٨٩';
+      input.value = input.value
+        .replace(/[۰-۹]/g, function (d) { return String(persian.indexOf(d)); })
+        .replace(/[٠-٩]/g, function (d) { return String(arabic.indexOf(d)); })
+        .replace(/[^0-9]/g, '')
+        .slice(0, 10);
+      input.setCustomValidity(input.value.length === 10 ? '' : 'کدپستی باید دقیقاً ۱۰ رقم باشد.');
+      if (help) help.textContent = input.value.length === 10 ? 'کدپستی ۱۰ رقمی و آماده ارسال است.' : 'کدپستی باید دقیقاً ۱۰ رقم باشد.';
+    });
+    form.addEventListener('submit', function (event) {
+      event.preventDefault();
+      result.classList.remove('is-error');
+      if (!/^[0-9]{10}$/.test(input.value)) {
+        result.classList.add('is-error');
+        result.textContent = 'کدپستی نامعتبر است؛ لطفاً دقیقاً ۱۰ رقم وارد کنید.';
+        input.focus();
+        return;
+      }
+      result.classList.add('is-error');
+      result.textContent = 'درگاه هنوز به سرویس زحل متصل نشده است؛ درخواست ارسال نشد.';
+    });
+  });
+})();
