@@ -1,0 +1,64 @@
+name: Inspect KarGozar OTP on cPanel only
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/inspect-kargozar-otp-cpanel-only.yml']
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Inspect staging WordPress plugin files and safe URL settings
+        shell: bash
+        env:
+          CPANEL_HOST: wphost2.unitedhost.org
+          CPANEL_USERNAME: onnusrbl
+          CPANEL_API_TOKEN: ${{ secrets.CPANEL_API_TOKEN1 }}
+        run: |
+          set -euo pipefail
+          base="https://${CPANEL_HOST}:2083/execute"
+          auth="Authorization: cpanel ${CPANEL_USERNAME}:${CPANEL_API_TOKEN}"
+          body="$RUNNER_TEMP/cpanel.json"
+          call() {
+            local endpoint="$1"; shift
+            curl --silent --show-error --connect-timeout 15 --max-time 45 --get --fail --output "$body" --header "$auth" "$base/$endpoint" "$@"
+          }
+          dir="/home/${CPANEL_USERNAME}/kargozar-wp/website"
+          for sub in wp-content/plugins wp-content/mu-plugins wp-content/themes; do
+            echo "=== $sub ==="
+            call Fileman/list_files --data-urlencode "dir=$dir/$sub"
+            python3 - "$body" <<'PY'
+          import json,sys
+          o=json.load(open(sys.argv[1]))
+          if o.get("status") != 1:
+              print("LIST_ERROR",o.get("errors")); raise SystemExit(0)
+          d=o.get("data",[])
+          if isinstance(d,dict):
+              d=next((v for v in d.values() if isinstance(v,list)),[])
+          for x in d if isinstance(d,list) else []:
+              if isinstance(x,dict):
+                  print(x.get("file"),"type="+str(x.get("type")),"size="+str(x.get("size")))
+          PY
+          done
+          echo "=== WordPress URL overrides (only these two values) ==="
+          call Fileman/get_file_content --data-urlencode "dir=$dir" --data-urlencode "file=wp-config.php" --data-urlencode "to_charset=utf-8"
+          python3 - "$body" <<'PY'
+          import json,sys,re
+          o=json.load(open(sys.argv[1])); s=(o.get("data") or {}).get("content","")
+          for k in ("WP_HOME","WP_SITEURL"):
+              m=re.findall(r"define\s*\(\s*['\"]"+k+r"['\"]\s*,\s*['\"]([^'\"]+)['\"]",s)
+              print(k+"="+(m[-1] if m else "NOT_DEFINED"))
+          PY
+          echo "=== WordPress debug log metadata only ==="
+          call Fileman/list_files --data-urlencode "dir=$dir/wp-content"
+          python3 - "$body" <<'PY'
+          import json,sys
+          o=json.load(open(sys.argv[1])); d=o.get("data",[])
+          if isinstance(d,dict): d=next((v for v in d.values() if isinstance(v,list)),[])
+          for x in d if isinstance(d,list) else []:
+              if isinstance(x,dict) and x.get("file") in ("debug.log","error_log"):
+                  print(x.get("file"),"size="+str(x.get("size")))
+          PY
+          echo "=== No files modified; no OTP sent ==="
