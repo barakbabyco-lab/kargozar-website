@@ -1,0 +1,47 @@
+name: Verify live WordPress Zohal wiring
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/cpanel-wordpress-zohal-runtime-check.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Read exact live theme entrypoints and extract only integration references
+        shell: bash
+        env:
+          CPANEL_HOST: wphost2.unitedhost.org
+          CPANEL_USERNAME: onnusrbl
+          CPANEL_API_TOKEN: ${{ secrets.CPANEL_API_TOKEN1 }}
+        run: |
+          set -euo pipefail
+          set +x
+          base="https://${CPANEL_HOST}:2083/execute"
+          auth="Authorization: cpanel ${CPANEL_USERNAME}:${CPANEL_API_TOKEN}"
+          root="/home/${CPANEL_USERNAME}/kargozar-wp/website/wp-content/themes/kargozar-platform"
+          tmp="$RUNNER_TEMP/live-file.json"
+          for spec in "functions.php" "assets/js/theme.js"; do
+            dir="$root/${spec%/*}"; name="${spec##*/}"
+            [[ "$dir" == "$root/assets/js" ]] || dir="$root"
+            code="$(curl -sS --connect-timeout 6 --max-time 15 --get --output "$tmp" --write-out "%{http_code}" -H "$auth" "$base/Fileman/get_file_content" --data-urlencode "dir=$dir" --data-urlencode "file=$name" --data-urlencode "to_charset=utf-8")"
+            echo "FILE $spec HTTP $code"
+            [[ "$code" == "200" ]] || { echo "READ_FAILED"; continue; }
+            python3 - "$tmp" "$spec" <<'PY'
+          import json,sys,re,hashlib
+          o=json.load(open(sys.argv[1]));r=o.get("result",o);d=r.get("data",{})
+          s=d.get("content","") if isinstance(d,dict) else ""
+          if isinstance(s,dict):s=s.get("content","")
+          if not isinstance(s,str):print("CONTENT_UNAVAILABLE");raise SystemExit(0)
+          print("BYTES",len(s.encode()),"SHA256",hashlib.sha256(s.encode()).hexdigest())
+          patterns=re.compile(r"KG_ACCOUNT_CONFIG|apiBase|api\.barakmod\.ir|identity-verification/zohal|data-postal-gateway|data-unconnected-gateway|register_rest_route",re.I)
+          for n,line in enumerate(s.splitlines(),1):
+              if patterns.search(line):
+                  if re.search(r"token|secret|password|authorization|bearer|api[_-]?key",line,re.I): line="[REDACTED]"
+                  print("LINE",n,line.strip()[:260])
+          PY
+          done
