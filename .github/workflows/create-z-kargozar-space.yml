@@ -1,0 +1,86 @@
+name: Create Z-Kargozar hosting space
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/create-z-kargozar-space.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  create-space:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Create and verify the dedicated directory through cPanel UAPI
+        shell: bash
+        env:
+          CPANEL_HOST: wphost2.unitedhost.org
+          CPANEL_USERNAME: onnusrbl
+          CPANEL_API_TOKEN: ${{ secrets.CPANEL_API_TOKEN1 }}
+        run: |
+          set -euo pipefail
+          [[ -n "${CPANEL_API_TOKEN}" ]] || { echo "::error::Missing cPanel API token"; exit 1; }
+          base="https://${CPANEL_HOST}:2083/execute"
+          home="/home/${CPANEL_USERNAME}"
+          name="Z-Kargozar"
+          body="$(mktemp)"
+          trap 'rm -f "$body"' EXIT
+
+          code="$(curl --silent --show-error --connect-timeout 15 --max-time 45 --get --output "$body" --write-out "%{http_code}" \
+            --header "Authorization: cpanel ${CPANEL_USERNAME}:${CPANEL_API_TOKEN}" \
+            "$base/Fileman/list_files" --data-urlencode "dir=$home")"
+          [[ "$code" == "200" ]] || { echo "::error::Could not inspect cPanel home directory (HTTP $code)"; exit 1; }
+
+          if python3 - "$body" "$name" <<'PY'
+          import json,sys
+          obj=json.load(open(sys.argv[1]))
+          if obj.get("status") != 1:
+              print("cPanel list_files error:", obj.get("errors"))
+              raise SystemExit(2)
+          data=obj.get("data",[])
+          if isinstance(data,dict):
+              data=data.get("files", data.get("list", []))
+          found=False
+          for item in data if isinstance(data,list) else []:
+              if isinstance(item,dict) and item.get("file")==sys.argv[2] and item.get("type") in ("dir","directory"):
+                  found=True
+          print("DIRECTORY_ALREADY_EXISTS" if found else "DIRECTORY_NOT_FOUND")
+          raise SystemExit(0 if found else 1)
+          PY
+          then
+            echo "Directory already exists; no duplicate created."
+          else
+            code="$(curl --silent --show-error --connect-timeout 15 --max-time 45 --output "$body" --write-out "%{http_code}" \
+              --header "Authorization: cpanel ${CPANEL_USERNAME}:${CPANEL_API_TOKEN}" \
+              --request POST "$base/Fileman/mkdir" \
+              --data-urlencode "path=$home" \
+              --data-urlencode "name=$name" \
+              --data-urlencode "permissions=0755")"
+            [[ "$code" == "200" ]] || { echo "::error::cPanel mkdir failed (HTTP $code)"; cat "$body"; exit 1; }
+            python3 - "$body" <<'PY'
+          import json,sys
+          obj=json.load(open(sys.argv[1]))
+          print("cPanel UAPI status:", obj.get("status"))
+          if obj.get("status") != 1:
+              print("Errors:", obj.get("errors"))
+              raise SystemExit(1)
+          print("Directory creation accepted by cPanel.")
+          PY
+          fi
+
+          code="$(curl --silent --show-error --connect-timeout 15 --max-time 45 --get --output "$body" --write-out "%{http_code}" \
+            --header "Authorization: cpanel ${CPANEL_USERNAME}:${CPANEL_API_TOKEN}" \
+            "$base/Fileman/get_file_information" --data-urlencode "path=$home/$name")"
+          [[ "$code" == "200" ]] || { echo "::error::Directory verification request failed (HTTP $code)"; exit 1; }
+          python3 - "$body" "$home/$name" <<'PY'
+          import json,sys
+          obj=json.load(open(sys.argv[1]))
+          if obj.get("status") != 1:
+              print("Verification error:",obj.get("errors"))
+              raise SystemExit(1)
+          print("VERIFIED_DIRECTORY_PATH="+sys.argv[2])
+          print("VERIFIED=YES")
+          PY
