@@ -800,12 +800,18 @@
         city: 'شهر',
         city_name: 'شهر',
         town: 'شهرستان',
-        district: 'منطقه',
+        district: 'محله',
         street: 'خیابان',
         street_name: 'خیابان',
+        street2: 'کوچه',
         alley: 'کوچه',
+        number: 'پلاک',
         house_number: 'پلاک',
         building_number: 'شماره ساختمان',
+        floor: 'طبقه',
+        side_floor: 'سمت طبقه',
+        building_name: 'نام ساختمان',
+        description: 'توضیحات',
         unit: 'واحد',
         postal_code: 'کدپستی',
         message: 'پیام سرویس'
@@ -825,6 +831,7 @@
       const rows = [];
       function collect(value, key, depth) {
         if (value === null || value === undefined || depth > 3) return;
+        if (typeof value === 'string' && (!value.trim() || value.trim().toLowerCase() === 'null')) return;
         if (Array.isArray(value)) {
           if (value.every(function (item) { return item === null || ['string','number','boolean'].includes(typeof item); })) {
             if (value.length) rows.push([fieldLabel(key), value.join('، ')]);
