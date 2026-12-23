@@ -1,0 +1,35 @@
+name: Identify trashed KarGozar API backend
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/inspect-trashed-api-backend.yml']
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: List only the previously trashed apps directory and API backend metadata
+        shell: bash
+        env:
+          CPANEL_HOST: wphost2.unitedhost.org
+          CPANEL_USERNAME: onnusrbl
+          CPANEL_API_TOKEN: ${{ secrets.CPANEL_API_TOKEN1 }}
+        run: |
+          set -euo pipefail
+          base="https://${CPANEL_HOST}:2083/execute"; auth="Authorization: cpanel ${CPANEL_USERNAME}:${CPANEL_API_TOKEN}"; body="$RUNNER_TEMP/cpanel.json"
+          call(){ curl -sS --connect-timeout 15 --max-time 45 --get --fail -o "$body" -H "$auth" "$base/Fileman/list_files" --data-urlencode "dir=$1"; }
+          for d in "/home/${CPANEL_USERNAME}/.trash/apps" "/home/${CPANEL_USERNAME}/.trash/apps/kargozar-api-new" "/home/${CPANEL_USERNAME}/.trash/apps/kargozar-api-new/public"; do
+            echo "=== $d ==="
+            call "$d" || true
+            python3 - "$body" <<'PY'
+          import json,sys
+          o=json.load(open(sys.argv[1])); print("status",o.get("status"),"errors",o.get("errors"))
+          d=o.get("data",[])
+          if isinstance(d,dict): d=next((v for v in d.values() if isinstance(v,list)),[])
+          for x in d if isinstance(d,list) else []:
+              if isinstance(x,dict): print(x.get("file"),"type="+str(x.get("type")),"size="+str(x.get("size")))
+          PY
+          done
+          echo "No restore or modification was performed."
