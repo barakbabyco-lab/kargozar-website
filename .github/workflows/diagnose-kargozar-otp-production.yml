@@ -1,0 +1,49 @@
+name: Diagnose KarGozar production OTP connectivity
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/diagnose-kargozar-otp-production.yml']
+permissions:
+  contents: read
+jobs:
+  diagnose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check production API, DNS, CORS and safe OTP validation
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "=== API DNS ==="
+          getent ahosts api.barakmod.ir | head -n 8 || true
+          echo "=== API health and services ==="
+          for path in /up /api/v1/services; do
+            f="$(mktemp)"
+            code="$(curl -sS --connect-timeout 12 --max-time 30 -o "$f" -w '%{http_code}' "https://api.barakmod.ir$path")" || { echo "CURL_FAILED path=$path"; cat "$f"; exit 1; }
+            echo "GET $path HTTP=$code"
+            head -c 800 "$f"; echo
+            rm -f "$f"
+          done
+          echo "=== CORS preflight for production domain ==="
+          for origin in https://kargozarr.ir https://www.kargozarr.ir; do
+            f="$(mktemp)"
+            code="$(curl -sS --connect-timeout 12 --max-time 30 -X OPTIONS -o "$f" -D "$f.headers" -w '%{http_code}' \
+              -H "Origin: $origin" \
+              -H 'Access-Control-Request-Method: POST' \
+              -H 'Access-Control-Request-Headers: content-type,accept' \
+              https://api.barakmod.ir/api/v1/auth/otp/request)"
+            echo "OPTIONS origin=$origin HTTP=$code"
+            tr -d '\r' < "$f.headers" | grep -iE '^(HTTP/|access-control-|vary:)' || true
+            rm -f "$f" "$f.headers"
+          done
+          echo "=== Invalid mobile validation (must not send SMS) ==="
+          f="$(mktemp)"; h="$(mktemp)"
+          code="$(curl -sS --connect-timeout 12 --max-time 30 -X POST -o "$f" -D "$h" -w '%{http_code}' \
+            -H 'Origin: https://kargozarr.ir' -H 'Accept: application/json' -H 'Content-Type: application/json' \
+            --data '{"mobile":"000"}' https://api.barakmod.ir/api/v1/auth/otp/request)"
+          echo "POST invalid mobile HTTP=$code"
+          tr -d '\r' < "$h" | grep -iE '^(HTTP/|access-control-|content-type:)' || true
+          head -c 1200 "$f"; echo
+          rm -f "$f" "$h"
+          test "$code" = "422" || { echo "Unexpected invalid-mobile response"; exit 1; }
+          echo "SAFE_DIAGNOSTIC_COMPLETE: no valid phone number used; no OTP/SMS requested."
