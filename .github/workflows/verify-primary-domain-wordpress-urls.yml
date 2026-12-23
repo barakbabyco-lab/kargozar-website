@@ -1,0 +1,21 @@
+name: Verify primary domain WordPress routing
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/verify-primary-domain-wordpress-urls.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check public site and wp-admin redirect destinations
+        shell: bash
+        run: |
+          set -euo pipefail
+          for url in "https://kargozarr.ir/" "https://www.kargozarr.ir/" "https://kargozarr.ir/wp-admin/"; do
+            echo "=== $url ==="
+            curl --silent --show-error --connect-timeout 15 --max-time 60 --location --max-redirs 10 \
+              --output /dev/null --write-out 'HTTP=%{http_code}\nFINAL_URL=%{url_effective}\nREDIRECTS=%{num_redirects}\n' "$url" || true
+          done
