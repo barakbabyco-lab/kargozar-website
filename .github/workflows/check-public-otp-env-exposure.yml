@@ -1,0 +1,21 @@
+name: Check public OTP env file exposure
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/check-public-otp-env-exposure.yml']
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check HTTP status only for environment backup paths
+        shell: bash
+        run: |
+          set -euo pipefail
+          for p in "/app/.env" "/app/.env.backup-otp-provider-20261205T102400Z" "/app/.env.backup-farazsms-otp-20261205T101156Z" "/app/.env.pre-cors-otp-51148892967" "/app/.env.pre-cors-otp-51150098598"; do
+            code="$(curl -sS --connect-timeout 15 --max-time 25 -o /dev/null -w '%{http_code}' "https://api.barakmod.ir$p" || true)"
+            echo "PATH=$p HTTP=$code"
+            if [[ "$code" == "200" ]]; then echo "::error::Potentially public environment file detected"; exit 1; fi
+          done
+          echo "NO_ENV_BACKUP_RETURNED_HTTP_200"
