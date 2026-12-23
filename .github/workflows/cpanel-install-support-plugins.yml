@@ -1,0 +1,150 @@
+name: Install Kargozar support and chatbot plugins
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/cpanel-install-support-plugins.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  install:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      CPANEL_HOST: wphost2.unitedhost.org
+      CPANEL_USERNAME: onnusrbl
+      DOMAIN: kargozarr.ir
+      ROOT: /home/onnusrbl/kargozar-wp/website
+      CPANEL_API_TOKEN: ${{ secrets.CPANEL_API_TOKEN1 }}
+    steps:
+      - name: Download official WordPress.org plugin packages
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/kg-plugins"
+          for slug in supportcandy bp-better-messages raya-ai; do
+            curl --fail --location --silent --show-error --retry 2 \
+              "https://downloads.wordpress.org/plugin/${slug}.latest-stable.zip" \
+              -o "$RUNNER_TEMP/kg-plugins/${slug}.zip"
+            unzip -t "$RUNNER_TEMP/kg-plugins/${slug}.zip" >/dev/null
+            echo "${slug}: archive downloaded and integrity-checked"
+          done
+
+      - name: Upload packages to private cPanel staging directory
+        shell: bash
+        run: |
+          set -euo pipefail
+          HOST="https://${CPANEL_HOST}:2083"
+          UP="$RUNNER_TEMP/upload.json"
+          CODE="$(curl --silent --show-error --connect-timeout 20 --max-time 180 \
+            --output "$UP" --write-out "%{http_code}" \
+            --header "Authorization: cpanel ${CPANEL_USERNAME}:${CPANEL_API_TOKEN}" \
+            -F "dir=/home/${CPANEL_USERNAME}/kargozar-wp" -F "overwrite=1" \
+            -F "file-0=@$RUNNER_TEMP/kg-plugins/supportcandy.zip" \
+            -F "file-1=@$RUNNER_TEMP/kg-plugins/bp-better-messages.zip" \
+            -F "file-2=@$RUNNER_TEMP/kg-plugins/raya-ai.zip" \
+            "$HOST/execute/Fileman/upload_files")"
+          [[ "$CODE" == "200" ]] || { echo "::error::Plugin archive upload failed (HTTP $CODE)"; exit 1; }
+          python3 - "$UP" <<'PY'
+          import json,sys
+          obj=json.load(open(sys.argv[1])); r=obj.get("result",obj)
+          if r.get("status") != 1:
+              print("Upload failed; details withheld from secrets:", json.dumps(obj,ensure_ascii=False)); raise SystemExit(1)
+          print("All plugin archives uploaded.")
+          PY
+
+      - name: Extract plugins into active WordPress installation
+        shell: bash
+        run: |
+          set -euo pipefail
+          HOST="https://${CPANEL_HOST}:2083"
+          for slug in supportcandy bp-better-messages raya-ai; do
+            SRC="/home/${CPANEL_USERNAME}/kargozar-wp/${slug}.zip"
+            OUT="$RUNNER_TEMP/extract-${slug}.json"
+            CODE="$(curl --silent --show-error --connect-timeout 20 --max-time 180 --get \
+              --output "$OUT" --write-out "%{http_code}" \
+              --header "Authorization: cpanel ${CPANEL_USERNAME}:${CPANEL_API_TOKEN}" \
+              "$HOST/json-api/cpanel" \
+              --data-urlencode "cpanel_jsonapi_user=${CPANEL_USERNAME}" \
+              --data-urlencode "cpanel_jsonapi_apiversion=2" \
+              --data-urlencode "cpanel_jsonapi_module=Fileman" \
+              --data-urlencode "cpanel_jsonapi_func=fileop" \
+              --data-urlencode "op=extract" \
+              --data-urlencode "sourcefiles=$SRC" \
+              --data-urlencode "destfiles=$ROOT/wp-content/plugins")"
+            [[ "$CODE" == "200" ]] || { echo "::error::Extraction request failed for $slug (HTTP $CODE)"; exit 1; }
+            python3 - "$OUT" "$slug" <<'PY'
+          import json,sys
+          obj=json.load(open(sys.argv[1])); rows=[x for x in obj.get("cpanelresult",{}).get("data",[]) if isinstance(x,dict)]
+          if not rows or any(x.get("result") != 1 for x in rows):
+              print("Extraction failed for",sys.argv[2]); raise SystemExit(1)
+          print("Extracted:",sys.argv[2])
+          PY
+          done
+
+      - name: Activate plugins and verify WordPress state
+        shell: bash
+        run: |
+          set -euo pipefail
+          HOST="https://${CPANEL_HOST}:2083"
+          TOKEN="$(openssl rand -hex 24)"
+          echo "::add-mask::$TOKEN"
+          SCRIPT="kg-plugin-setup-$(openssl rand -hex 12).php"
+          cat > "$RUNNER_TEMP/activate.php" <<PHP
+          <?php
+          $expected = '$TOKEN';
+          if (!isset($_GET['k']) || !hash_equals($expected, (string) $_GET['k'])) { http_response_code(404); exit; }
+          require_once __DIR__ . '/wp-load.php';
+          require_once ABSPATH . 'wp-admin/includes/plugin.php';
+          $targets = array('supportcandy', 'bp-better-messages', 'raya-ai');
+          $done = array();
+          foreach ($targets as $slug) {
+            $found = false;
+            foreach (get_plugins() as $file => $data) {
+              if (strpos($file, $slug . '/') === 0) {
+                $found = true;
+                $result = activate_plugin($file);
+                if (is_wp_error($result)) { http_response_code(500); echo 'activation_failed:' . $slug; exit; }
+                $done[$slug] = $file;
+                break;
+              }
+            }
+            if (!$found) { http_response_code(500); echo 'plugin_missing:' . $slug; exit; }
+          }
+          $active = (array) get_option('active_plugins', array());
+          foreach ($done as $slug => $file) {
+            if (!in_array($file, $active, true)) { http_response_code(500); echo 'not_active:' . $slug; exit; }
+          }
+          if (function_exists('wp_cache_flush')) { wp_cache_flush(); }
+          header('Content-Type: text/plain; charset=utf-8');
+          echo 'activated=' . implode(',', array_keys($done));
+          @unlink(__FILE__);
+          PHP
+          UP="$RUNNER_TEMP/activator-upload.json"
+          CODE="$(curl --silent --show-error --connect-timeout 15 --max-time 90 \
+            --output "$UP" --write-out "%{http_code}" \
+            --header "Authorization: cpanel ${CPANEL_USERNAME}:${CPANEL_API_TOKEN}" \
+            -F "dir=$ROOT" -F "overwrite=1" \
+            -F "file-0=@$RUNNER_TEMP/activate.php;filename=$SCRIPT" \
+            "$HOST/execute/Fileman/upload_files")"
+          [[ "$CODE" == "200" ]] || { echo "::error::Could not upload temporary plugin activator (HTTP $CODE)"; exit 1; }
+          RESULT="$(curl --fail --silent --show-error --location --connect-timeout 15 --max-time 90 "https://${DOMAIN}/${SCRIPT}?k=${TOKEN}")"
+          [[ "$RESULT" == "activated=supportcandy,bp-better-messages,raya-ai" ]] || { echo "::error::Plugin activation was not confirmed"; echo "$RESULT"; exit 1; }
+          echo "WordPress confirms all three plugins are installed and active."
+
+      - name: Remove temporary ZIP archives
+        if: always()
+        shell: bash
+        run: |
+          set +e
+          HOST="https://${CPANEL_HOST}:2083"
+          for slug in supportcandy bp-better-messages raya-ai; do
+            curl --silent --show-error --connect-timeout 10 --max-time 30 --get \
+              --header "Authorization: cpanel ${CPANEL_USERNAME}:${CPANEL_API_TOKEN}" \
+              "$HOST/execute/Fileman/delete_file" \
+              --data-urlencode "path=/home/${CPANEL_USERNAME}/kargozar-wp/${slug}.zip" >/dev/null
+          done
