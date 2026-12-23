@@ -8,13 +8,13 @@ use RuntimeException;
 
 class ZohalApiClient
 {
-    private function request(): PendingRequest
+    private function request(string $service): PendingRequest
     {
-        $token = (string) config('zohal.api_token', '');
+        $token = (string) config("zohal.gateways.{$service}.activation_code", '');
         $baseUrl = rtrim((string) config('zohal.base_url', 'https://service.zohal.io'), '/');
 
         if ($token === '') {
-            throw new RuntimeException('Zohal API token is not configured on the server.');
+            throw new RuntimeException("Zohal service token is not configured for {$service}.");
         }
 
         return Http::baseUrl($baseUrl)
@@ -24,18 +24,18 @@ class ZohalApiClient
             ->connectTimeout(10);
     }
 
-    public function post(string $path, array $payload)
+    public function post(string $service, string $path, array $payload)
     {
-        return $this->request()->asJson()->post(ltrim($path, '/'), $payload);
+        return $this->request($service)->asJson()->post(ltrim($path, '/'), $payload);
     }
 
-    public function postMultipart(string $path, array $payload)
+    public function postMultipart(string $service, string $path, array $payload)
     {
-        return $this->request()->asMultipart()->post(ltrim($path, '/'), $payload);
+        return $this->request($service)->asMultipart()->post(ltrim($path, '/'), $payload);
     }
 
-    public function get(string $path)
+    public function get(string $service, string $path)
     {
-        return $this->request()->get(ltrim($path, '/'));
+        return $this->request($service)->get(ltrim($path, '/'));
     }
 }
