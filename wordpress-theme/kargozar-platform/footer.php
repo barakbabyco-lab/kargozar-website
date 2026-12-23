@@ -6,7 +6,9 @@ $kg_brand_url = home_url('/?pagename=brand-ip');
 $kg_companion_url = home_url('/?pagename=business-companion');
 $kg_accounting_url = home_url('/accounting/');
 $kg_is_reference_page = is_front_page() || is_page(array('account', 'services', 'business-companion', 'knowledge-media'));
-$kg_footer_class = $kg_is_reference_page ? 'kg-site-footer kg-site-footer-light' : 'kg-site-footer';
+$kg_requested_footer_slug = isset($_GET['pagename']) && is_string($_GET['pagename']) ? sanitize_title(wp_unslash($_GET['pagename'])) : '';
+$kg_is_light_footer_page = $kg_is_reference_page || is_page('identity-verification') || $kg_requested_footer_slug === 'identity-verification';
+$kg_footer_class = $kg_is_light_footer_page ? 'kg-site-footer kg-site-footer-light' : 'kg-site-footer';
 ?>
 <?php if ($kg_is_reference_page) : ?>
   <section class="kg-trust-strip" aria-label="نمادها و درگاه‌های پرداخت">
