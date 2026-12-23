@@ -65,6 +65,7 @@ function kargozar_platform_ensure_primary_pages() {
         'account' => 'حساب کاربری',
         'customer-info' => 'اطلاعات کاربری',
         'documents' => 'مدارک و مستندات',
+        'identity-verification' => 'احراز هویت',
         'services' => 'خدمات',
         'business-permits' => 'مجوزهای کسب‌وکار',
         'brand-ip' => 'ثبت برند و مالکیت فکری',
