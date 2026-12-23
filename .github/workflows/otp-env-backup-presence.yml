@@ -1,0 +1,31 @@
+name: OTP env backup presence
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/otp-env-backup-presence.yml']
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check legacy environment file presence only
+        shell: bash
+        env:
+          CPANEL_HOST: wphost2.unitedhost.org
+          CPANEL_USERNAME: onnusrbl
+          CPANEL_API_TOKEN: ${{ secrets.CPANEL_API_TOKEN1 }}
+        run: |
+          set -euo pipefail
+          base="https://${CPANEL_HOST}:2083/execute"
+          auth="Authorization: cpanel ${CPANEL_USERNAME}:${CPANEL_API_TOKEN}"
+          body="$RUNNER_TEMP/r.json"
+          for spec in ".trash/kargozar-api|.env" ".trash/apps/kargozar-api|.env" "apps/kargozar-api-new/kargozar-api-backup|.env"; do
+            d="/home/${CPANEL_USERNAME}/${spec%%|*}"; f="${spec#*|}"
+            curl -sS --get -o "$body" -H "$auth" "$base/Fileman/get_file_content" --data-urlencode "dir=$d" --data-urlencode "file=$f" || true
+            python3 - "$body" "$d" <<'PY'
+          import json,sys
+          o=json.load(open(sys.argv[1])); r=o.get("result",o); data=r.get("data") or {}; content=data.get("content") if isinstance(data,dict) else None
+          print("CANDIDATE",sys.argv[2],"status",r.get("status"),"content_present",isinstance(content,str) and len(content)>100,"length",len(content) if isinstance(content,str) else -1)
+          PY
+          done
