@@ -476,6 +476,24 @@ $kg_sections['modules'] = '<section class="kg-modules-page" aria-label="ماژو
  .kg-trust-logo.kg-trust-logo-enamad img{max-width:54px;max-height:60px}
  .kg-trust-logo.kg-trust-logo-mojavez img{max-width:78px;max-height:58px}
  @media(max-width:640px){.kg-knowledge-section{margin:26px 0 32px}.kg-knowledge-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.kg-knowledge-card{min-height:118px;padding:11px 9px;border-radius:11px;gap:8px}.kg-knowledge-card-title{font-size:12px}.kg-knowledge-card-copy{font-size:9.5px;line-height:1.7}.kg-knowledge-card-link{font-size:9px}.kg-trust-logos{gap:6px;margin-top:20px;padding:12px 4px 0}.kg-trust-logo{height:52px}.kg-trust-logo img{max-width:58px;max-height:46px}.kg-trust-logo.kg-trust-logo-kargozar img{max-width:48px;max-height:48px}.kg-trust-logo.kg-trust-logo-enamad img{max-width:42px;max-height:48px}.kg-trust-logo.kg-trust-logo-mojavez img{max-width:60px;max-height:44px}}
+ /* Normalize vertical rhythm across all homepage sections to match the Modules heading/card spacing */
+ .kg-modules-page{padding-top:10px!important;padding-bottom:32px!important}
+ .kg-tool-section{margin:0 0 32px!important;padding:0!important}
+ .kg-tool-section-title{position:static!important;top:auto!important;margin:0 0 10px!important;padding:0!important;line-height:1.6!important}
+ .kg-tool-section[aria-labelledby="kg-services-title"]{margin-bottom:32px!important;padding:0!important}
+ .kg-tool-section[aria-labelledby="kg-services-title"] .kg-tool-section-title{position:static!important;top:auto!important;margin:0 0 10px!important}
+ .kg-services-bottom-poster{margin:12px 0 0!important}
+ .kg-design-studio-section{margin:0 0 32px!important;padding:0!important}
+ .kg-knowledge-section{margin:0 0 32px!important;padding:0!important}
+ @media(max-width:640px){
+  .kg-modules-page{padding-top:8px!important;padding-bottom:28px!important}
+  .kg-tool-section{margin-bottom:28px!important}
+  .kg-tool-section-title{margin-bottom:10px!important}
+  .kg-tool-section[aria-labelledby="kg-services-title"]{margin-bottom:28px!important}
+  .kg-tool-section[aria-labelledby="kg-services-title"] .kg-tool-section-title{margin-bottom:10px!important}
+  .kg-services-bottom-poster{margin-top:10px!important}
+  .kg-design-studio-section,.kg-knowledge-section{margin-bottom:28px!important}
+ }
 
 </style>
 <img class="kg-modules-poster" src="https://kargozarr.ir/wp-content/uploads/2026/12/Poster.png" alt="" loading="eager" decoding="async" width="2172" height="446">
