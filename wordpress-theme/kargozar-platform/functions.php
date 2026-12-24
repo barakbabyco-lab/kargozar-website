@@ -8,6 +8,10 @@ function kargozar_platform_setup() {
     add_theme_support('custom-logo', array('height' => 80, 'width' => 220, 'flex-height' => true, 'flex-width' => true));
     add_theme_support('html5', array('search-form', 'comment-form', 'comment-list', 'gallery', 'caption', 'style', 'script'));
     add_theme_support('responsive-embeds');
+    add_theme_support('woocommerce');
+    add_theme_support('wc-product-gallery-zoom');
+    add_theme_support('wc-product-gallery-lightbox');
+    add_theme_support('wc-product-gallery-slider');
     register_nav_menus(array(
         'primary' => __('منوی اصلی', 'kargozar-platform'),
         'footer' => __('منوی پایین صفحه', 'kargozar-platform'),
