@@ -478,7 +478,7 @@ $kg_sections['modules'] = '<section class="kg-modules-page" aria-label="ماژو
   <a class="kg-tool-card" href="/?pagename=identity-verification"><span class="kg-tool-icon-box"><span class="kg-tool-icon" aria-hidden="true">✓</span></span><span class="kg-tool-name">ماژول ۱۱</span></a>
   <a class="kg-tool-card" href="/?pagename=documents"><span class="kg-tool-icon-box"><span class="kg-tool-icon" aria-hidden="true">▤</span></span><span class="kg-tool-name">ماژول ۱۲</span></a>
  </div>
- <div class="kg-modules-banner" aria-hidden="true"><img src="https://kargozarr.ir/wp-content/uploads/2026/12/wide-modern-corporate-tech-themed-office-scene-in-f2e6eb03.png" alt="" loading="lazy" decoding="async"></div>
+ <div class="kg-modules-banner" aria-hidden="true"><img src="https://kargozarr.ir/wp-content/uploads/2026/12/a-sleek-modern-office-tech-desktop-scene-with-a-la-4e030533.png" alt="" loading="lazy" decoding="async"></div>
 </div>
 </section>';
 
