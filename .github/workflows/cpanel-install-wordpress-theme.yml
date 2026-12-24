@@ -247,6 +247,31 @@ jobs:
           grep -q "مجوزهای کسب‌وکار" "$SERVICE_PAGE" || { echo "::error::Expected business-permit service card was not found."; exit 1; }
           echo "Public homepage and Kargozar services page return HTTP 200; services content verified."
 
+          echo "Checking the WooCommerce shop and a live product detail page..."
+          SHOP_PAGE="$TMP/woocommerce-shop.html"
+          SHOP_HTTP="$(curl --silent --show-error --location --connect-timeout 15 --max-time 60 \
+            --output "$SHOP_PAGE" --write-out "%{http_code}" "https://${DOMAIN}/shop/?kg_wc_check=1")"
+          [[ "$SHOP_HTTP" == "200" ]] || { echo "::error::Shop page returned HTTP $SHOP_HTTP"; exit 1; }
+          grep -qi "woocommerce" "$SHOP_PAGE" || { echo "::error::WooCommerce markup missing on /shop/"; exit 1; }
+          PRODUCT_URL="$(python3 - "$SHOP_PAGE" <<'PY'
+          import html,re,sys
+          source=open(sys.argv[1],encoding="utf-8",errors="replace").read()
+          for tag in re.findall(r'<a\\b[^>]*>', source, re.I):
+              if re.search(r'class=["\'][^"\']*woocommerce-loop-product__link', tag, re.I):
+                  match=re.search(r'href=["\']([^"\']+)', tag, re.I)
+                  if match:
+                      print(html.unescape(match.group(1)))
+                      break
+          PY
+          )"
+          [[ -n "$PRODUCT_URL" ]] || { echo "::error::No product detail link found on /shop/"; exit 1; }
+          PRODUCT_PAGE="$TMP/woocommerce-product.html"
+          PRODUCT_HTTP="$(curl --silent --show-error --location --connect-timeout 15 --max-time 60 \
+            --output "$PRODUCT_PAGE" --write-out "%{http_code}" "$PRODUCT_URL")"
+          [[ "$PRODUCT_HTTP" == "200" ]] || { echo "::error::Product detail returned HTTP $PRODUCT_HTTP ($PRODUCT_URL)"; exit 1; }
+          grep -qi "single-product" "$PRODUCT_PAGE" || { echo "::error::WooCommerce single-product template missing."; exit 1; }
+          echo "/shop/: HTTP 200; product detail page: HTTP 200; native WooCommerce templates verified."
+
           echo "Checking WooCommerce cart, checkout and account pages..."
           for SLUG in cart checkout my-account; do
             WC_PAGE="$TMP/woocommerce-$SLUG.html"
