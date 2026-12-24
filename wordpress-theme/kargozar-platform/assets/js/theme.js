@@ -89,7 +89,7 @@
   window.addEventListener('beforeinstallprompt', function (event) {
     event.preventDefault();
     deferredPrompt = event;
-    if (!document.querySelector('.kg-reference-page-account') || accountAuthenticated) button.hidden = false;
+    if (!document.querySelector('.kg-reference-page-account') || document.body.classList.contains('kg-account-authenticated')) button.hidden = false;
   });
 
   window.addEventListener('appinstalled', function () {
@@ -238,6 +238,7 @@
       if (welcome) welcome.classList.add('hidden');
       if (nameSetupPanel) nameSetupPanel.classList.remove('hidden');
       accountAuthenticated = false;
+      document.body.classList.remove('kg-account-authenticated');
       if (installButton) installButton.hidden = true;
       if (accountHeading) accountHeading.textContent = 'تعیین نام کاربری';
       if (usernameInput) usernameInput.focus();
@@ -246,6 +247,7 @@
     if (nameSetupPanel) nameSetupPanel.classList.add('hidden');
     if (sections) sections.classList.remove('hidden');
     accountAuthenticated = true;
+    document.body.classList.add('kg-account-authenticated');
     if (installButton) installButton.hidden = false;
     if (accountHeading) accountHeading.textContent = username;
     if (welcome) welcome.classList.remove('hidden');
