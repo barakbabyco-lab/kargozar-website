@@ -445,15 +445,17 @@ $kg_card_detail_pages = array(
 
 $kg_sections['modules'] = '<section class="kg-modules-page" aria-label="ماژول‌های کارگزار">
 <style>
-.kg-modules-page{--kg-tool-ink:#282832;--kg-tool-tile:#f3f4f6;background:#fff;color:var(--kg-tool-ink);padding:24px 0 64px;min-height:60vh}
+.kg-modules-page{--kg-tool-ink:#f2f0f5;--kg-tool-tile:#24242b;background:#0b0b0e;color:var(--kg-tool-ink);padding:24px 0 64px;min-height:60vh}
 .kg-tool-section{margin:0 0 48px}
 .kg-tool-section-title{font-size:clamp(19px,2vw,24px);font-weight:700;line-height:1.6;text-align:right;margin:0 0 22px;padding:0}
 .kg-tools-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:22px 18px;max-width:760px;margin:0 auto 0 0}
 .kg-tool-card{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:8px;min-width:0;text-align:center;text-decoration:none;color:inherit;padding:0 2px}
-.kg-tool-icon-box{width:100%;max-width:112px;aspect-ratio:1.18/1;display:flex;align-items:center;justify-content:center;background:var(--kg-tool-tile);border-radius:13px;color:#30313a}
+.kg-tool-icon-box{width:100%;max-width:112px;aspect-ratio:1.18/1;display:flex;align-items:center;justify-content:center;background:var(--kg-tool-tile);border:1px solid #393941;border-radius:13px;color:#f2f0f5}
 .kg-tool-icon{display:flex;align-items:center;justify-content:center;width:32px;height:32px;font-size:28px;line-height:1;font-weight:400}
 .kg-tool-icon svg{display:block;width:29px;height:29px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .kg-tool-name{font-size:13px;font-weight:500;line-height:1.55;color:var(--kg-tool-ink);overflow-wrap:anywhere}
+.kg-reference-page{background:#0b0b0e!important}
+.kg-reference-page-documents{background:#0b0b0e!important}
 .kg-tool-section{container-type:inline-size}
 .kg-modules-poster{display:block;width:100%;height:auto;aspect-ratio:2172/446;object-fit:contain;margin:0 0 24px;border-radius:8px}
 @media(min-width:900px){.kg-tools-grid{gap:26px 22px}.kg-tool-icon-box{max-width:116px}}
