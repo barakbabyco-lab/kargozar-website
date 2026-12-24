@@ -524,7 +524,7 @@ $kg_is_service_blank_page = isset($kg_service_blank_pages[$kg_slug]);
 <div class="kg-account-drawer" id="kgAccountDrawer" hidden>
  <button type="button" class="kg-account-drawer-backdrop" data-kg-account-close aria-label="بستن پنل حساب کاربری"></button>
  <section class="kg-account-drawer-panel" role="dialog" aria-modal="true" aria-label="حساب کاربری">
-  <div class="kg-account-drawer-heading"><strong>حساب کاربری</strong><button type="button" data-kg-account-close aria-label="بستن">×</button></div>
+  <div class="kg-account-drawer-heading"><strong id="kgAccountDrawerUsername">حساب کاربری</strong><button type="button" data-kg-account-close aria-label="بستن">×</button></div>
   <iframe title="پنل حساب کاربری کارگزار" src="<?php echo esc_url(home_url('/?pagename=account&kg_account_panel=1')); ?>" loading="lazy"></iframe>
  </section>
 </div>
@@ -536,6 +536,20 @@ $kg_is_service_blank_page = isset($kg_service_blank_pages[$kg_slug]);
  drawer.dataset.bound='1';
  const panel=drawer.querySelector('.kg-account-drawer-panel');
  const accountFrame=panel?panel.querySelector('iframe'):null;
+ const drawerUsername=drawer.querySelector('#kgAccountDrawerUsername');
+ if(accountFrame){
+  window.addEventListener('message',event=>{
+   if(event.source!==accountFrame.contentWindow||event.origin!==window.location.origin)return;
+   const data=event.data||{};
+   if(data.type==='kg-account-auth'&&typeof data.username==='string'){
+    drawer.classList.add('kg-account-drawer-authenticated');
+    if(drawerUsername)drawerUsername.textContent=data.username;
+   }else if(data.type==='kg-account-guest'){
+    drawer.classList.remove('kg-account-drawer-authenticated');
+    if(drawerUsername)drawerUsername.textContent='حساب کاربری';
+   }
+  });
+ }
  let subpage=null;
  const closeSubpage=()=>{if(subpage){subpage.remove();subpage=null;}};
  const close=()=>{closeSubpage();if(panel)panel.classList.remove('is-open');trigger.setAttribute('aria-expanded','false');document.body.classList.remove('kg-account-drawer-open');window.setTimeout(()=>{drawer.hidden=true;trigger.focus();},290);};
