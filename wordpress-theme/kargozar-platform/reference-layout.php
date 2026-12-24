@@ -1,5 +1,15 @@
 <?php
 if (!defined('ABSPATH')) { exit; }
+
+// WooCommerce's shop page is a product archive, not one of the custom
+// slug-driven Kargozar content pages. Render the native WooCommerce loop
+// before the legacy slug fallback can incorrectly default to "services".
+if (function_exists('is_shop') && is_shop() && function_exists('woocommerce_content')) {
+    echo '<main id="kg-main" class="kg-content kg-woocommerce-shop"><div class="kg-container">';
+    woocommerce_content();
+    echo '</div></main>';
+    return;
+}
 $kg_account_panel_mode = isset($_GET['kg_account_panel']) && (string) $_GET['kg_account_panel'] === '1';
 $kg_account_subpage_mode = isset($_GET['kg_account_subpage']) && (string) $_GET['kg_account_subpage'] === '1';
 $kg_requested_slug = (isset($_GET['pagename']) && is_string($_GET['pagename'])) ? sanitize_title(wp_unslash($_GET['pagename'])) : get_query_var('pagename');
