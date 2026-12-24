@@ -490,7 +490,7 @@ $kg_sections['modules'] = '<section class="kg-modules-page" aria-label="ماژو
   <a class="kg-tool-card" href="/?pagename=legal-contractual"><span class="kg-tool-icon-box kg-tool-icon-box-image"><img class="kg-tool-card-image" src="https://kargozarr.ir/wp-content/uploads/2026/12/IMG_20261217_215604_896.jpg" alt="ثبت برند" loading="lazy" decoding="async"></span><span class="kg-tool-name">ثبت برند</span></a>
   <a class="kg-tool-card" href="/?pagename=internet-commercial"><span class="kg-tool-icon-box"><span class="kg-tool-icon" aria-hidden="true">◇</span></span><span class="kg-tool-name">ثبت طرح صنعتی</span></a>
   <a class="kg-tool-card" href="/?pagename=property-contracts"><span class="kg-tool-icon-box"><span class="kg-tool-icon" aria-hidden="true">✧</span></span><span class="kg-tool-name">ثبت اختراع</span></a>
-  <a class="kg-tool-card" href="/?pagename=business-development"><span class="kg-tool-icon-box"><span class="kg-tool-icon" aria-hidden="true">▧</span></span><span class="kg-tool-name">کارت بازرگانی</span></a>
+  <a class="kg-tool-card" href="/?pagename=business-development"><span class="kg-tool-icon-box kg-tool-icon-box-image"><img class="kg-tool-card-image" src="https://kargozarr.ir/wp-content/uploads/2026/12/IMG_20261217_215623_947.jpg" alt="کارت بازرگانی" loading="lazy" decoding="async"></span><span class="kg-tool-name">کارت بازرگانی</span></a>
   <a class="kg-tool-card" href="/?pagename=other-specialized-services"><span class="kg-tool-icon-box"><span class="kg-tool-icon" aria-hidden="true">✚</span></span><span class="kg-tool-name">کارت بهداشت</span></a>
  </div>
 </div>
