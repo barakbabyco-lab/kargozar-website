@@ -555,6 +555,41 @@ body{padding:0!important;margin:0!important}
 main.wrap.kg-reference-page{width:100%!important;max-width:none!important;margin:0!important;padding:8px 10px 18px!important;min-height:0!important}
 .site-head,.banner-box,.brand-marquee,.kg-site-footer,footer{display:none!important}
 </style>
+<script>
+(function(){
+ const keepPanelMode=()=>{
+  document.querySelectorAll('a[href]').forEach(link=>{
+   try{
+    const url=new URL(link.href,window.location.href);
+    if(url.origin!==window.location.origin)return;
+    url.searchParams.set('kg_account_panel','1');
+    link.href=url.pathname+url.search+url.hash;
+   }catch(_){}
+  });
+  document.querySelectorAll('form').forEach(form=>{
+   try{
+    const raw=form.getAttribute('action')||window.location.href;
+    const url=new URL(raw,window.location.href);
+    if(url.origin!==window.location.origin)return;
+    url.searchParams.set('kg_account_panel','1');
+    form.setAttribute('action',url.pathname+url.search+url.hash);
+   }catch(_){}
+  });
+ };
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',keepPanelMode,{once:true});else keepPanelMode();
+ const observer=new MutationObserver(keepPanelMode);
+ observer.observe(document.documentElement,{childList:true,subtree:true});
+ document.addEventListener('click',event=>{
+  const target=event.target;
+  const link=target&&target.closest?target.closest('a[href]'):null;
+  if(!link)return;
+  try{
+   const url=new URL(link.href,window.location.href);
+   if(url.origin===window.location.origin){url.searchParams.set('kg_account_panel','1');link.href=url.href;}
+  }catch(_){}
+ },true);
+})();
+</script>
 <?php endif; ?>
 <?php if ($kg_slug === 'business-permits') : ?>
 <section class="kg-reference-service-blank kg-permit-search-page" aria-labelledby="kg-service-page-title">
