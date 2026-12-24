@@ -165,8 +165,8 @@ jobs:
               'ping_status' => 'closed',
             );
             if (\$page) {
-              \$payload['ID'] = \$page->ID;
-              \$page_ids[\$slug] = wp_update_post(\$payload, true);
+              // Preserve existing page content and metadata during theme deployment.
+              \$page_ids[\$slug] = \$page->ID;
             } else {
               \$page_ids[\$slug] = wp_insert_post(\$payload, true);
             }
@@ -176,7 +176,7 @@ jobs:
               exit;
             }
           }
-          update_option('permalink_structure', '');
+          // Keep the site's current permalink structure; only refresh rewrite rules.
           flush_rewrite_rules(true);
           if (function_exists('opcache_reset')) { @opcache_reset(); }
           if (function_exists('wp_cache_flush')) { wp_cache_flush(); }
