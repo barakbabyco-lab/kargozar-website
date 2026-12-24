@@ -482,16 +482,16 @@ $kg_sections['modules'] = '<section class="kg-modules-page" aria-label="ماژو
 <div class="kg-tool-section" aria-labelledby="kg-services-title">
  <h2 class="kg-tool-section-title" id="kg-services-title">خدمات</h2>
  <div class="kg-tools-grid" aria-label="فهرست خدمات کارگزار">
-  <a class="kg-tool-card" href="/?pagename=business-permits"><span class="kg-tool-icon-box"><span class="kg-tool-icon" aria-hidden="true">▣</span></span><span class="kg-tool-name">مجوزهای کسب‌وکار</span></a>
-  <a class="kg-tool-card" href="/?pagename=brand-ip"><span class="kg-tool-icon-box"><span class="kg-tool-icon" aria-hidden="true">✓</span></span><span class="kg-tool-name">ثبت برند و مالکیت فکری</span></a>
-  <a class="kg-tool-card" href="/?pagename=company-registration"><span class="kg-tool-icon-box"><span class="kg-tool-icon" aria-hidden="true">▤</span></span><span class="kg-tool-name">ثبت شرکت</span></a>
-  <a class="kg-tool-card" href="/?pagename=documents-certifications"><span class="kg-tool-icon-box"><span class="kg-tool-icon" aria-hidden="true">▧</span></span><span class="kg-tool-name">مدارک و تأییدیه‌ها</span></a>
-  <a class="kg-tool-card" href="/?pagename=banking-services"><span class="kg-tool-icon-box"><span class="kg-tool-icon" aria-hidden="true">▥</span></span><span class="kg-tool-name">خدمات بانکی</span></a>
-  <a class="kg-tool-card" href="/?pagename=legal-contractual"><span class="kg-tool-icon-box"><span class="kg-tool-icon" aria-hidden="true">§</span></span><span class="kg-tool-name">خدمات حقوقی و قراردادی</span></a>
-  <a class="kg-tool-card" href="/?pagename=internet-commercial"><span class="kg-tool-icon-box"><span class="kg-tool-icon" aria-hidden="true">⌘</span></span><span class="kg-tool-name">خدمات اینترنتی و تجاری</span></a>
-  <a class="kg-tool-card" href="/?pagename=property-contracts"><span class="kg-tool-icon-box"><span class="kg-tool-icon" aria-hidden="true">⌂</span></span><span class="kg-tool-name">خدمات ملکی</span></a>
-  <a class="kg-tool-card" href="/?pagename=business-development"><span class="kg-tool-icon-box"><span class="kg-tool-icon" aria-hidden="true">↗</span></span><span class="kg-tool-name">توسعه کسب‌وکار</span></a>
-  <a class="kg-tool-card" href="/?pagename=other-specialized-services"><span class="kg-tool-icon-box"><span class="kg-tool-icon" aria-hidden="true">✧</span></span><span class="kg-tool-name">سایر خدمات تخصصی</span></a>
+  <a class="kg-tool-card" href="/?pagename=business-permits"><span class="kg-tool-icon-box"><span class="kg-tool-icon" aria-hidden="true">▣</span></span><span class="kg-tool-name">جواز کسب صنفی</span></a>
+  <a class="kg-tool-card" href="/?pagename=brand-ip"><span class="kg-tool-icon-box"><span class="kg-tool-icon" aria-hidden="true">⌂</span></span><span class="kg-tool-name">جواز کسب خانگی</span></a>
+  <a class="kg-tool-card" href="/?pagename=company-registration"><span class="kg-tool-icon-box"><span class="kg-tool-icon" aria-hidden="true">▥</span></span><span class="kg-tool-name">جواز تأسیس</span></a>
+  <a class="kg-tool-card" href="/?pagename=documents-certifications"><span class="kg-tool-icon-box"><span class="kg-tool-icon" aria-hidden="true">▤</span></span><span class="kg-tool-name">پروانه بهره‌برداری</span></a>
+  <a class="kg-tool-card" href="/?pagename=banking-services"><span class="kg-tool-icon-box"><span class="kg-tool-icon" aria-hidden="true">▦</span></span><span class="kg-tool-name">ثبت شرکت</span></a>
+  <a class="kg-tool-card" href="/?pagename=legal-contractual"><span class="kg-tool-icon-box"><span class="kg-tool-icon" aria-hidden="true">™</span></span><span class="kg-tool-name">ثبت برند</span></a>
+  <a class="kg-tool-card" href="/?pagename=internet-commercial"><span class="kg-tool-icon-box"><span class="kg-tool-icon" aria-hidden="true">◇</span></span><span class="kg-tool-name">ثبت طرح صنعتی</span></a>
+  <a class="kg-tool-card" href="/?pagename=property-contracts"><span class="kg-tool-icon-box"><span class="kg-tool-icon" aria-hidden="true">✧</span></span><span class="kg-tool-name">ثبت اختراع</span></a>
+  <a class="kg-tool-card" href="/?pagename=business-development"><span class="kg-tool-icon-box"><span class="kg-tool-icon" aria-hidden="true">▧</span></span><span class="kg-tool-name">کارت بازرگانی</span></a>
+  <a class="kg-tool-card" href="/?pagename=other-specialized-services"><span class="kg-tool-icon-box"><span class="kg-tool-icon" aria-hidden="true">✚</span></span><span class="kg-tool-name">کارت بهداشت</span></a>
  </div>
 </div>
 </section>';
