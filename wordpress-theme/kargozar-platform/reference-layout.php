@@ -446,7 +446,7 @@ $kg_card_detail_pages = array(
 $kg_sections['modules'] = '<section class="kg-modules-page" aria-label="ماژول‌های کارگزار">
 <style>
 .kg-modules-page{--kg-tool-ink:#f2f0f5;--kg-tool-tile:#24242b;background:#0b0b0e;color:var(--kg-tool-ink);padding:10px 0 64px;min-height:60vh}
-.kg-tool-section{margin:0 0 48px}
+.kg-tool-section{margin:0 0 48px}.kg-tool-section[aria-labelledby="kg-services-title"]{margin-bottom:0;padding-bottom:90px}
 .kg-tool-section-title{font-size:clamp(19px,2vw,24px);font-weight:700;line-height:1.6;text-align:right;margin:0 0 10px;padding:0}
 .kg-tools-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px 24px;max-width:900px;margin:0 auto 0 0}
 .kg-tool-card{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:10px;min-width:0;text-align:center;text-decoration:none;color:inherit;padding:0 2px}
@@ -490,6 +490,16 @@ $kg_sections['modules'] = '<section class="kg-modules-page" aria-label="ماژو
   <a class="kg-tool-card" href="/?pagename=property-contracts"><span class="kg-tool-icon-box kg-service-icon-box"><span class="kg-tool-icon" aria-hidden="true">✧</span></span><span class="kg-tool-name">ثبت اختراع</span></a>
   <a class="kg-tool-card" href="/?pagename=business-development"><span class="kg-tool-icon-box kg-service-icon-box"><span class="kg-tool-icon" aria-hidden="true">▣</span></span><span class="kg-tool-name">کارت بازرگانی</span></a>
   <a class="kg-tool-card" href="/?pagename=other-specialized-services"><span class="kg-tool-icon-box kg-service-icon-box"><span class="kg-tool-icon" aria-hidden="true">✚</span></span><span class="kg-tool-name">کارت بهداشت</span></a>
+  <a class="kg-tool-card" href="/?pagename=documents-certifications"><span class="kg-tool-icon-box kg-service-icon-box"><span class="kg-tool-icon" aria-hidden="true">§</span></span><span class="kg-tool-name">گواهی احکام تجارت</span></a>
+  <a class="kg-tool-card" href="/?pagename=documents-certifications"><span class="kg-tool-icon-box kg-service-icon-box"><span class="kg-tool-icon" aria-hidden="true">♧</span></span><span class="kg-tool-name">تأییدیه پلیس اماکن</span></a>
+  <a class="kg-tool-card" href="/?pagename=documents-certifications"><span class="kg-tool-icon-box kg-service-icon-box"><span class="kg-tool-icon" aria-hidden="true">⚒</span></span><span class="kg-tool-name">گواهینامه فنی و حرفه‌ای</span></a>
+  <a class="kg-tool-card" href="/?pagename=documents-certifications"><span class="kg-tool-icon-box kg-service-icon-box"><span class="kg-tool-icon" aria-hidden="true">✓</span></span><span class="kg-tool-name">علامت استاندارد</span></a>
+  <a class="kg-tool-card" href="/?pagename=documents-certifications"><span class="kg-tool-icon-box kg-service-icon-box"><span class="kg-tool-icon" aria-hidden="true">✿</span></span><span class="kg-tool-name">سیب سلامت</span></a>
+  <a class="kg-tool-card" href="/?pagename=documents-certifications"><span class="kg-tool-icon-box kg-service-icon-box"><span class="kg-tool-icon" aria-hidden="true">▤</span></span><span class="kg-tool-name">پرونده مالیاتی</span></a>
+  <a class="kg-tool-card" href="/?pagename=property-contracts"><span class="kg-tool-icon-box kg-service-icon-box"><span class="kg-tool-icon" aria-hidden="true">⌁</span></span><span class="kg-tool-name">کد رهگیری</span></a>
+  <a class="kg-tool-card" href="/?pagename=banking-services"><span class="kg-tool-icon-box kg-service-icon-box"><span class="kg-tool-icon" aria-hidden="true">▣</span></span><span class="kg-tool-name">افتتاح حساب جاری</span></a>
+  <a class="kg-tool-card" href="/?pagename=banking-services"><span class="kg-tool-icon-box kg-service-icon-box"><span class="kg-tool-icon" aria-hidden="true">↻</span></span><span class="kg-tool-name">رفع سوءاثر چک</span></a>
+  <a class="kg-tool-card" href="/?pagename=banking-services"><span class="kg-tool-icon-box kg-service-icon-box"><span class="kg-tool-icon" aria-hidden="true">▦</span></span><span class="kg-tool-name">دستگاه کارت‌خوان</span></a>
  </div>
 </div>
 </section>';
@@ -663,34 +673,22 @@ $kg_internet_nested = ($kg_internet_category === 'graphic' && $kg_internet_selec
   <button type="button" class="kg-service-catalog-card" aria-pressed="false"><strong>کارت بهداشت</strong></button>
   <button type="button" class="kg-service-catalog-card" aria-pressed="false"><strong>گواهینامه فنی و حرفه‌ای</strong><small>انواع گواهینامه‌های فنی و حرفه‌ای کشور</small></button>
   <button type="button" class="kg-service-catalog-card" aria-pressed="false"><strong>گواهی احکام تجارت و کسب‌وکار</strong></button>
-  <button type="button" class="kg-service-catalog-card" aria-pressed="false"><strong>گواهی عدم سوءپیشینه</strong></button>
   <button type="button" class="kg-service-catalog-card" aria-pressed="false"><strong>گواهی عدم اعتیاد</strong></button>
   <button type="button" class="kg-service-catalog-card" aria-pressed="false"><strong>تأییدیه پلیس اماکن عمومی</strong></button>
   <button type="button" class="kg-service-catalog-card" aria-pressed="false"><strong>تأییدیه بهداشت محیط</strong></button>
   <button type="button" class="kg-service-catalog-card" aria-pressed="false"><strong>علامت استاندارد</strong></button>
   <button type="button" class="kg-service-catalog-card" aria-pressed="false"><strong>سیب سلامت</strong></button>
-  <button type="button" class="kg-service-catalog-card" aria-pressed="false"><strong>کد رهگیری پرونده مالیاتی</strong></button>
-  <button type="button" class="kg-service-catalog-card" aria-pressed="false"><strong>ثبت کد پستی در سامانه سهیم</strong></button>
-  <button type="button" class="kg-service-catalog-card" aria-pressed="false"><strong>ثبت کد پستی در سامانه املاک و اسکان</strong></button>
-  <button type="button" class="kg-service-catalog-card" aria-pressed="false"><strong>صدور کد رهگیری اجاره‌نامه</strong></button>
+  <button type="button" class="kg-service-catalog-card" aria-pressed="false"><strong>پرونده مالیاتی</strong></button>
+  <button type="button" class="kg-service-catalog-card" aria-pressed="false"><strong>کد رهگیری</strong></button>
  </div>
 </section>
 <?php elseif ($kg_slug === 'banking-services') : ?>
 <section class="kg-reference-service-blank kg-service-catalog-page kg-banking-service-page" aria-labelledby="kg-service-page-title" data-kg-catalog="banking-services">
  <h1 id="kg-service-page-title">خدمات بانکی</h1>
  <div class="kg-service-catalog-grid kg-banking-service-grid" aria-label="فهرست خدمات بانکی">
-  <div class="kg-service-catalog-card kg-banking-account-card">
-   <strong>افتتاح حساب جاری</strong>
-   <small>افتتاح حساب جاری اشخاص حقیقی و حقوقی و پیگیری خدمات مرتبط با دسته‌چک</small>
-   <div class="kg-banking-subservices" aria-label="خدمات مرتبط با حساب جاری">
-    <span>دریافت دسته‌چک</span>
-    <span>رفع سوءاثر چک</span>
-   </div>
-  </div>
-  <div class="kg-service-catalog-card"><strong>اخذ تسهیلات بانکی</strong><small>بررسی و پیگیری درخواست انواع تسهیلات و تأمین مالی بانکی</small></div>
-  <div class="kg-service-catalog-card"><strong>دریافت دستگاه کارت‌خوان (پوز)</strong><small>درخواست و پیگیری دریافت و راه‌اندازی دستگاه کارت‌خوان فروشگاهی</small></div>
-  <div class="kg-service-catalog-card"><strong>دریافت دستگاه کشلس</strong><small>درخواست و پیگیری دریافت و راه‌اندازی دستگاه خودپرداز غیرنقدی</small></div>
-  <div class="kg-service-catalog-card"><strong>ضامن بانکی</strong><small>معرفی و پیگیری خدمات مرتبط با تأمین ضامن برای پرونده‌های بانکی</small></div>
+  <div class="kg-service-catalog-card"><strong>افتتاح حساب جاری</strong><small>افتتاح حساب جاری اشخاص حقیقی و حقوقی</small></div>
+  <div class="kg-service-catalog-card"><strong>رفع سوءاثر چک</strong><small>پیگیری فرایند رفع سوءاثر چک و محدودیت‌های بانکی مرتبط</small></div>
+  <div class="kg-service-catalog-card"><strong>دستگاه کارت‌خوان</strong><small>درخواست و پیگیری دریافت و راه‌اندازی دستگاه کارت‌خوان فروشگاهی</small></div>
  </div>
 </section>
 <?php elseif ($kg_slug === 'property-contracts') : ?>
