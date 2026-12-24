@@ -445,37 +445,34 @@ $kg_card_detail_pages = array(
 
 $kg_sections['modules'] = '<section class="kg-modules-page" aria-label="ماژول‌های کارگزار">
 <style>
-.kg-modules-page{background:#fff;color:#252333;padding:clamp(22px,4vw,48px) 0 56px}
-.kg-modules-feature-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin:0 0 42px}
-.kg-modules-feature{aspect-ratio:4/3;background:#f8f9fb;border-radius:4px;min-width:0}
-.kg-modules-heading{font-size:clamp(22px,2.4vw,30px);font-weight:700;text-align:right;margin:0 0 26px;padding:0}
-.kg-modules-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:34px 20px}
-.kg-module-item{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:12px;min-height:132px;text-align:center}
-.kg-module-symbol{display:block;width:52px;height:52px;position:relative;flex:none}
-.kg-module-symbol.circle{border:3px solid #4b0082;border-radius:50%}
-.kg-module-symbol.square{border:3px solid #4b0082}
-.kg-module-symbol.triangle:before{content:"";position:absolute;left:2px;top:2px;width:0;height:0;border-left:24px solid transparent;border-right:24px solid transparent;border-bottom:46px solid #4b0082}
-.kg-module-symbol.triangle:after{content:"";position:absolute;left:8px;top:12px;width:0;height:0;border-left:18px solid transparent;border-right:18px solid transparent;border-bottom:34px solid #fff}
-.kg-module-name{font-size:16px;font-weight:600;line-height:1.8;color:#252333}
-@media(max-width:640px){.kg-modules-feature-grid{gap:9px;margin-bottom:30px}.kg-modules-grid{gap:24px 10px}.kg-module-symbol{width:42px;height:42px}.kg-module-symbol.triangle:before{border-left-width:20px;border-right-width:20px;border-bottom-width:38px}.kg-module-symbol.triangle:after{left:7px;top:10px;border-left-width:15px;border-right-width:15px;border-bottom-width:28px}.kg-module-name{font-size:14px}}
+.kg-modules-page{--kg-tool-ink:#282832;--kg-tool-tile:#f3f4f6;background:#fff;color:var(--kg-tool-ink);padding:24px 0 64px;min-height:60vh}
+.kg-tool-section{margin:0 0 48px}
+.kg-tool-section-title{font-size:clamp(19px,2vw,24px);font-weight:700;line-height:1.6;text-align:right;margin:0 0 22px;padding:0}
+.kg-tools-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:22px 18px;max-width:760px;margin:0 auto 0 0}
+.kg-tool-card{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:8px;min-width:0;text-align:center;text-decoration:none;color:inherit;padding:0 2px}
+.kg-tool-icon-box{width:100%;max-width:112px;aspect-ratio:1.18/1;display:flex;align-items:center;justify-content:center;background:var(--kg-tool-tile);border-radius:13px;color:#30313a}
+.kg-tool-icon{display:flex;align-items:center;justify-content:center;width:32px;height:32px;font-size:28px;line-height:1;font-weight:400}
+.kg-tool-icon svg{display:block;width:29px;height:29px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.kg-tool-name{font-size:13px;font-weight:500;line-height:1.55;color:var(--kg-tool-ink);overflow-wrap:anywhere}
+@media(min-width:900px){.kg-tools-grid{gap:26px 22px}.kg-tool-icon-box{max-width:116px}}
+@media(max-width:640px){.kg-modules-page{padding:18px 0 48px}.kg-tool-section{margin-bottom:38px}.kg-tool-section-title{font-size:19px;margin-bottom:17px}.kg-tools-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:18px 9px;max-width:none}.kg-tool-icon-box{max-width:none;aspect-ratio:1/0.92;border-radius:11px}.kg-tool-icon{width:27px;height:27px;font-size:25px}.kg-tool-icon svg{width:25px;height:25px}.kg-tool-name{font-size:11.5px;line-height:1.45}}
 </style>
-<div class="kg-modules-feature-grid" aria-label="بخش‌های ویژه">
- <div class="kg-modules-feature"></div><div class="kg-modules-feature"></div><div class="kg-modules-feature"></div>
-</div>
-<h1 class="kg-modules-heading">ماژول‌ها</h1>
-<div class="kg-modules-grid">
- <div class="kg-module-item"><span class="kg-module-symbol circle"></span><span class="kg-module-name">ماژول ۱</span></div>
- <div class="kg-module-item"><span class="kg-module-symbol square"></span><span class="kg-module-name">ماژول ۲</span></div>
- <div class="kg-module-item"><span class="kg-module-symbol triangle"></span><span class="kg-module-name">ماژول ۳</span></div>
- <div class="kg-module-item"><span class="kg-module-symbol circle"></span><span class="kg-module-name">ماژول ۴</span></div>
- <div class="kg-module-item"><span class="kg-module-symbol square"></span><span class="kg-module-name">ماژول ۵</span></div>
- <div class="kg-module-item"><span class="kg-module-symbol triangle"></span><span class="kg-module-name">ماژول ۶</span></div>
- <div class="kg-module-item"><span class="kg-module-symbol circle"></span><span class="kg-module-name">ماژول ۷</span></div>
- <div class="kg-module-item"><span class="kg-module-symbol square"></span><span class="kg-module-name">ماژول ۸</span></div>
- <div class="kg-module-item"><span class="kg-module-symbol triangle"></span><span class="kg-module-name">ماژول ۹</span></div>
- <div class="kg-module-item"><span class="kg-module-symbol circle"></span><span class="kg-module-name">ماژول ۱۰</span></div>
- <div class="kg-module-item"><span class="kg-module-symbol square"></span><span class="kg-module-name">ماژول ۱۱</span></div>
- <div class="kg-module-item"><span class="kg-module-symbol triangle"></span><span class="kg-module-name">ماژول ۱۲</span></div>
+<div class="kg-tool-section" aria-labelledby="kg-modules-title">
+ <h1 class="kg-tool-section-title" id="kg-modules-title">ماژول‌ها</h1>
+ <div class="kg-tools-grid" aria-label="فهرست ماژول‌ها">
+  <a class="kg-tool-card" href="/?pagename=accounting-software"><span class="kg-tool-icon-box"><span class="kg-tool-icon" aria-hidden="true">▤</span></span><span class="kg-tool-name">ماژول ۱</span></a>
+  <a class="kg-tool-card" href="/?pagename=payroll-software"><span class="kg-tool-icon-box"><span class="kg-tool-icon" aria-hidden="true">▥</span></span><span class="kg-tool-name">ماژول ۲</span></a>
+  <a class="kg-tool-card" href="/?pagename=customer-relationship-management"><span class="kg-tool-icon-box"><span class="kg-tool-icon" aria-hidden="true">◎</span></span><span class="kg-tool-name">ماژول ۳</span></a>
+  <a class="kg-tool-card" href="/?pagename=contract-management"><span class="kg-tool-icon-box"><span class="kg-tool-icon" aria-hidden="true">▧</span></span><span class="kg-tool-name">ماژول ۴</span></a>
+  <a class="kg-tool-card" href="/?pagename=product-passport"><span class="kg-tool-icon-box"><span class="kg-tool-icon" aria-hidden="true">◇</span></span><span class="kg-tool-name">ماژول ۵</span></a>
+  <a class="kg-tool-card" href="/?pagename=point-of-sale"><span class="kg-tool-icon-box"><span class="kg-tool-icon" aria-hidden="true">▣</span></span><span class="kg-tool-name">ماژول ۶</span></a>
+  <a class="kg-tool-card" href="/?pagename=website-app-management"><span class="kg-tool-icon-box"><span class="kg-tool-icon" aria-hidden="true">⌘</span></span><span class="kg-tool-name">ماژول ۷</span></a>
+  <a class="kg-tool-card" href="/?pagename=marketing-advertising"><span class="kg-tool-icon-box"><span class="kg-tool-icon" aria-hidden="true">◉</span></span><span class="kg-tool-name">ماژول ۸</span></a>
+  <a class="kg-tool-card" href="/?pagename=kargozar-packages"><span class="kg-tool-icon-box"><span class="kg-tool-icon" aria-hidden="true">▦</span></span><span class="kg-tool-name">ماژول ۹</span></a>
+  <a class="kg-tool-card" href="/?pagename=design-studio"><span class="kg-tool-icon-box"><span class="kg-tool-icon" aria-hidden="true">✎</span></span><span class="kg-tool-name">ماژول ۱۰</span></a>
+  <a class="kg-tool-card" href="/?pagename=identity-verification"><span class="kg-tool-icon-box"><span class="kg-tool-icon" aria-hidden="true">✓</span></span><span class="kg-tool-name">ماژول ۱۱</span></a>
+  <a class="kg-tool-card" href="/?pagename=documents"><span class="kg-tool-icon-box"><span class="kg-tool-icon" aria-hidden="true">▤</span></span><span class="kg-tool-name">ماژول ۱۲</span></a>
+ </div>
 </div>
 </section>';
 
