@@ -903,5 +903,5 @@ $kg_internet_nested = ($kg_internet_category === 'graphic' && $kg_internet_selec
 <?php else : ?>
 <?php if (!$kg_account_panel_mode && $kg_slug !== 'modules') { kg_slider_render_shared_banner(); do_action('kg_kargozar_marquee_render'); } ?>
 <?php endif; ?>
-<?php if (!$kg_account_subpage_mode && !$kg_is_service_blank_page && !isset($kg_card_detail_pages[$kg_slug]) && isset($kg_sections[$kg_slug])) { echo str_replace('class="page active"', 'class="page active" style="display:block!important;visibility:visible!important;opacity:1!important;min-height:280px!important;background:#f7f7fa!important;color:#252333!important;"', $kg_sections[$kg_slug]); } ?>
+<?php if (!$kg_is_service_blank_page && !isset($kg_card_detail_pages[$kg_slug]) && isset($kg_sections[$kg_slug])) { echo str_replace('class="page active"', 'class="page active" style="display:block!important;visibility:visible!important;opacity:1!important;min-height:280px!important;background:#f7f7fa!important;color:#252333!important;"', $kg_sections[$kg_slug]); } ?>
 </main>
