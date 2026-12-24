@@ -125,6 +125,48 @@ function kargozar_platform_ensure_primary_pages() {
 }
 add_action('init', 'kargozar_platform_ensure_primary_pages', 20);
 
+/**
+ * Keep WooCommerce system pages mapped to dedicated WordPress pages.
+ * This prevents the cart/checkout links from resolving to the legacy services
+ * layout when WooCommerce page IDs are missing or incorrectly assigned.
+ */
+function kargozar_platform_ensure_woocommerce_pages() {
+    if (!class_exists('WooCommerce')) { return; }
+
+    $pages = array(
+        'cart' => array('title' => 'سبد خرید', 'option' => 'woocommerce_cart_page_id', 'shortcode' => '[woocommerce_cart]'),
+        'checkout' => array('title' => 'تسویه حساب', 'option' => 'woocommerce_checkout_page_id', 'shortcode' => '[woocommerce_checkout]'),
+        'my-account' => array('title' => 'حساب کاربری فروشگاه', 'option' => 'woocommerce_myaccount_page_id', 'shortcode' => '[woocommerce_my_account]'),
+    );
+
+    foreach ($pages as $slug => $config) {
+        $page = get_page_by_path($slug, OBJECT, 'page');
+        if (!$page) {
+            $page_id = wp_insert_post(array(
+                'post_type' => 'page',
+                'post_status' => 'publish',
+                'post_title' => $config['title'],
+                'post_name' => $slug,
+                'post_content' => $config['shortcode'],
+                'comment_status' => 'closed',
+                'ping_status' => 'closed',
+            ), true);
+            if (is_wp_error($page_id) || !$page_id) { continue; }
+        } else {
+            $page_id = (int) $page->ID;
+            if (trim((string) $page->post_content) === '') {
+                wp_update_post(array('ID' => $page_id, 'post_content' => $config['shortcode']));
+            }
+        }
+
+        if ((int) get_option($config['option']) !== (int) $page_id) {
+            update_option($config['option'], (int) $page_id);
+        }
+    }
+}
+add_action('init', 'kargozar_platform_ensure_woocommerce_pages', 30);
+
+
 
 /**
  * Shared site-wide banner slider management.
