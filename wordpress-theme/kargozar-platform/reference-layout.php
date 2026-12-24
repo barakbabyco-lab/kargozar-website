@@ -1,6 +1,7 @@
 <?php
 if (!defined('ABSPATH')) { exit; }
 $kg_account_panel_mode = isset($_GET['kg_account_panel']) && (string) $_GET['kg_account_panel'] === '1';
+$kg_account_subpage_mode = isset($_GET['kg_account_subpage']) && (string) $_GET['kg_account_subpage'] === '1';
 $kg_requested_slug = (isset($_GET['pagename']) && is_string($_GET['pagename'])) ? sanitize_title(wp_unslash($_GET['pagename'])) : get_query_var('pagename');
 $kg_page_id_slug = (isset($_GET['page_id']) && is_scalar($_GET['page_id'])) ? get_post_field('post_name', absint($_GET['page_id'])) : '';
 $kg_current_slug = get_post_field('post_name', get_queried_object_id());
@@ -508,7 +509,7 @@ $kg_service_blank_pages = array(
 );
 $kg_is_service_blank_page = isset($kg_service_blank_pages[$kg_slug]);
 ?>
-<main class="wrap kg-reference-page kg-reference-page-<?php echo esc_attr($kg_slug); ?>" data-kargozar-page="<?php echo esc_attr($kg_slug); ?>" style="display:block!important;visibility:visible!important;opacity:1!important;min-height:<?php echo $kg_is_service_blank_page ? '0' : '320px'; ?>!important;background:#fff!important;color:#24202b!important;">
+<main class="wrap kg-reference-page kg-reference-page-<?php echo esc_attr($kg_slug); ?><?php echo $kg_account_subpage_mode ? ' kg-account-subpage-mode' : ''; ?>" data-kargozar-page="<?php echo esc_attr($kg_slug); ?>" style="display:block!important;visibility:visible!important;opacity:1!important;min-height:<?php echo $kg_is_service_blank_page ? '0' : '320px'; ?>!important;background:#fff!important;color:#24202b!important;">
 <?php if (!$kg_account_panel_mode) : ?>
 <header class="site-head">
  <a class="brand" href="<?php echo esc_url(home_url('/?pagename=services#services')); ?>" aria-label="صفحه اصلی کارگزار"><img class="brand-mark" src="https://raw.githubusercontent.com/barakbabyco-lab/kargozar-website/main/backend/public/kargozar-logo-transparent.svg" alt="لوگوی کارگزار"></a>
@@ -530,10 +531,57 @@ $kg_is_service_blank_page = isset($kg_service_blank_pages[$kg_slug]);
  if(!trigger||!drawer||drawer.dataset.bound==='1') return;
  drawer.dataset.bound='1';
  const panel=drawer.querySelector('.kg-account-drawer-panel');
- const close=()=>{if(panel)panel.classList.remove('is-open');trigger.setAttribute('aria-expanded','false');document.body.classList.remove('kg-account-drawer-open');window.setTimeout(()=>{drawer.hidden=true;trigger.focus();},290);};
+ const accountFrame=panel?panel.querySelector('iframe'):null;
+ let subpage=null;
+ const closeSubpage=()=>{if(subpage){subpage.remove();subpage=null;}};
+ const close=()=>{closeSubpage();if(panel)panel.classList.remove('is-open');trigger.setAttribute('aria-expanded','false');document.body.classList.remove('kg-account-drawer-open');window.setTimeout(()=>{drawer.hidden=true;trigger.focus();},290);};
+ const openSubpage=(href,title)=>{
+  try{
+   const url=new URL(href,window.location.href);
+   if(url.origin!==window.location.origin)return;
+   url.searchParams.set('kg_account_panel','1');
+   url.searchParams.set('kg_account_subpage','1');
+   closeSubpage();
+   subpage=document.createElement('section');
+   subpage.className='kg-account-subpage-overlay';
+   subpage.setAttribute('role','dialog');
+   subpage.setAttribute('aria-modal','true');
+   subpage.setAttribute('aria-label',title||'صفحه حساب کاربری');
+   const bar=document.createElement('div');
+   bar.className='kg-account-subpage-bar';
+   const back=document.createElement('button');
+   back.type='button';back.className='kg-account-subpage-back';back.textContent='بازگشت';
+   back.addEventListener('click',closeSubpage);
+   const heading=document.createElement('strong');
+   heading.textContent=title||'حساب کاربری';
+   bar.append(back,heading);
+   const frame=document.createElement('iframe');
+   frame.className='kg-account-subpage-frame';
+   frame.title=title||'صفحه حساب کاربری';
+   frame.src=url.href;
+   subpage.append(bar,frame);
+   document.body.appendChild(subpage);
+   back.focus();
+  }catch(_){}
+ };
+ const bindAccountFrame=()=>{
+  if(!accountFrame)return;
+  try{
+   const doc=accountFrame.contentDocument;
+   if(!doc||doc.documentElement.dataset.kgSubpageBound==='1')return;
+   doc.documentElement.dataset.kgSubpageBound='1';
+   doc.addEventListener('click',event=>{
+    const link=event.target&&event.target.closest?event.target.closest('a.account-menu-item[href]'):null;
+    if(!link)return;
+    event.preventDefault();event.stopPropagation();
+    openSubpage(link.href,link.textContent.trim());
+   },true);
+  }catch(_){}
+ };
+ if(accountFrame)accountFrame.addEventListener('load',bindAccountFrame);
  trigger.addEventListener('click',()=>{drawer.hidden=false;trigger.setAttribute('aria-expanded','true');document.body.classList.add('kg-account-drawer-open');window.requestAnimationFrame(()=>{if(panel)panel.classList.add('is-open');});});
  drawer.querySelectorAll('[data-kg-account-close]').forEach(el=>el.addEventListener('click',close));
- document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!drawer.hidden)close();});
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&subpage)closeSubpage();else if(e.key==='Escape'&&!drawer.hidden)close();});
 })();
 </script>
 <?php else : ?>
