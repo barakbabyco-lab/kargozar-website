@@ -40,6 +40,7 @@ $kg_requested_slug = (isset($_GET['pagename']) && is_string($_GET['pagename'])) 
 $kg_page_id_slug = (isset($_GET['page_id']) && is_scalar($_GET['page_id'])) ? get_post_field('post_name', absint($_GET['page_id'])) : '';
 $kg_current_slug = get_post_field('post_name', get_queried_object_id());
 $kg_slug = sanitize_title($kg_requested_slug ?: ($kg_page_id_slug ?: $kg_current_slug));
+if ($kg_slug === 'account-ticket') { $kg_ticket_redirect = home_url('/?pagename=account-inbox'); if ($kg_account_panel_mode) { $kg_ticket_redirect = add_query_arg(array('kg_account_panel'=>'1','kg_account_subpage'=>'1'), $kg_ticket_redirect); } wp_safe_redirect($kg_ticket_redirect, 302); exit; }
 if ($kg_slug === 'identity-verification' || $kg_slug === 'identity-verification-2') { wp_safe_redirect(home_url('/#kg-identity-gateways'), 301); exit; }
 if (!$kg_slug) { $kg_slug = 'services'; }
 $kg_sections = array(
@@ -104,7 +105,6 @@ $kg_sections = array(
    <a class="account-menu-item" id="accountDocuments" href="/?pagename=documents">مدارک و مستندات</a>
    <a class="account-menu-item" id="accountRequests" href="/?pagename=account-requests">درخواست‌های کاربر</a>
    <a class="account-menu-item" id="accountSupport" href="/?pagename=account-support">تماس و پشتیبانی</a>
-   <a class="account-menu-item" id="accountTicket" href="/?pagename=account-ticket">ثبت تیکت</a>
    <a class="account-menu-item" id="accountInbox" href="/?pagename=account-inbox">صندوق پیام‌ها</a>
    <a class="account-menu-item" id="accountTerms" href="/?pagename=terms">قوانین کارگزار</a>
    <a class="account-menu-item" id="accountPrivacy" href="/?pagename=privacy-policy">حریم خصوصی</a>
@@ -287,7 +287,7 @@ $kg_sections = array(
     <div class="kg-document-history" data-history="other_3" aria-live="polite"></div>
    </article>
   </div>
-  <p class="kg-documents-note">در صورت نیاز به ارائه مدارک یا مستندات تکمیلی بیش از موارد پیش‌بینی‌شده، لطفاً از طریق بخش «ثبت تیکت» در حساب کاربری خود، مدارک موردنظر را برای پشتیبانی کارگزار ارسال کنید.</p>
+  <p class="kg-documents-note">در صورت نیاز به ارسال مدارک یا مستندات تکمیلی، می‌توانید از صندوق پیام‌ها یا گفت‌وگوی چت‌بات استفاده کنید و فایل یا تصویر موردنظر را برای پشتیبانی کارگزار بفرستید.</p>
   <div class="kg-document-editor" id="kgDocumentEditor" hidden role="dialog" aria-modal="true" aria-labelledby="kgDocumentEditorTitle">
    <div class="kg-document-editor-panel"><div class="kg-document-editor-head"><h2 id="kgDocumentEditorTitle">اصلاح و آماده‌سازی تصویر</h2><button type="button" data-editor-close aria-label="بستن">×</button></div>
     <p>کادر را روی مدرک تنظیم کنید. در صورت کج بودن تصویر، چرخش یا صاف‌کردن را انجام دهید. برای شناسنامه، فقط صفحه اول دارای مشخصات و عکس را داخل کادر قرار دهید.</p>
@@ -341,7 +341,6 @@ $kg_sections['customer-info'] = '<section class="kg-profile-page" id="page-custo
 $kg_card_detail_pages = array(
  'account-requests' => array('title'=>'درخواست‌های کاربر','parent'=>'account','parent_title'=>'حساب کاربری من','description'=>'','items'=>array()),
  'account-support' => array('title'=>'تماس و پشتیبانی','parent'=>'account','parent_title'=>'حساب کاربری من','description'=>'راه‌های ارتباط مستقیم با کارگزار.','items'=>array()),
- 'account-ticket' => array('title'=>'ثبت تیکت','parent'=>'account','parent_title'=>'حساب کاربری من','description'=>'','items'=>array()),
  'account-inbox' => array('title'=>'صندوق پیام‌ها','parent'=>'account','parent_title'=>'حساب کاربری من','description'=>'','items'=>array()),
   'design-studio' => array('title'=>'استودیو طراحی کارگزار','parent'=>'business-companion','parent_title'=>'همراه کسب‌وکار','description'=>'خدمات طراحی لوگو، هویت بصری و اقلام سازمانی برای ایجاد تصویری منسجم و حرفه‌ای از برند.','items'=>array('طراحی لوگو و نشانه تجاری','تدوین هویت بصری و پالت رنگ','طراحی ست اداری و اقلام سازمانی','طراحی بسته‌بندی و محتوای تبلیغاتی')),
  'accounting-software' => array('title'=>'نرم‌افزار حسابداری','parent'=>'business-companion','parent_title'=>'همراه کسب‌وکار','description'=>'راهکار حسابداری کارگزار برای مدیریت عملیات مالی، خرید و فروش، انبار و گزارش‌های مدیریتی کسب‌وکار.','items'=>array('ثبت اسناد و عملیات مالی','مدیریت خرید، فروش و دریافت‌وپرداخت','مدیریت کالا و موجودی انبار','گزارش‌ها و خلاصه‌های مالی')),
@@ -628,7 +627,7 @@ $kg_sections['modules'] = '<section class="kg-modules-page" aria-label="ماژو
  <div class="kg-trust-logos" aria-label="نمادها و نشان‌های کارگزار">
   <span class="kg-trust-logo kg-trust-logo-enamad"><a referrerpolicy="origin" target="_blank" rel="noopener noreferrer" href="https://trustseal.enamad.ir/?id=9229128&amp;Code=lDJ9AFNIlD0mBAhU1tj6opsCgwAA4eZa"><img referrerpolicy="origin" src="https://trustseal.enamad.ir/logo.aspx?id=9229128&amp;Code=lDJ9AFNIlD0mBAhU1tj6opsCgwAA4eZa" alt="نماد اعتماد الکترونیکی اینماد" loading="lazy" decoding="async" style="max-width:54px;max-height:60px;cursor:pointer" code="lDJ9AFNIlD0mBAhU1tj6opsCgwAA4eZa"></a></span>
   <span class="kg-trust-logo kg-trust-logo-mojavez"><a href="https://mojavez.ir/" target="_blank" rel="noopener noreferrer"><img src="https://kargozarr.ir/wp-content/uploads/2026/12/mojavez-national-portal.jpg" alt="لوگوی درگاه ملی مجوزهای کشور" loading="lazy" decoding="async"></a></span>
-  <span class="kg-trust-logo kg-trust-logo-payment"><a onclick="window.open('https://panel.aqayepardakht.ir/trustGateway/111259',null,'width=400, height=600, scrollbars=no, resizable=no')" href="javascript:void(0)" referrerpolicy="strict-origin-when-cross-origin" title="پرداخت امن آقای پرداخت"><img style="border-radius: 0px;margin-right: 10px;" src="https://cdn.aqayepardakht.ir/trustlogo/1.svg" alt="پرداخت امن آقای پرداخت"></a></span>
+  <span class="kg-trust-logo kg-trust-logo-payment"><a onclick="window.open(&quot;https://panel.aqayepardakht.ir/trustGateway/111259&quot;,null,&quot;width=400, height=600, scrollbars=no, resizable=no&quot;)" href="javascript:void(0)" referrerpolicy="strict-origin-when-cross-origin" title="پرداخت امن آقای پرداخت"><img style="border-radius: 0px;margin-right: 10px;" src="https://cdn.aqayepardakht.ir/trustlogo/1.svg" alt="پرداخت امن آقای پرداخت"></a></span>
   <span class="kg-trust-logo kg-trust-logo-kargozar"><img src="https://kargozarr.ir/wp-content/uploads/2026/12/kargozar-logo-512x512-1.png" alt="لوگوی کارگزار" loading="lazy" decoding="async"></span>
  </div>
 </section>';
@@ -777,6 +776,7 @@ main.wrap.kg-reference-page #page-account .account-card-main strong{font-size:11
 main.wrap.kg-reference-page #page-account .account-card-arrow{width:24px!important;font-size:20px!important}
 main.wrap.kg-reference-page #page-account .account-grid .panel{padding:15px!important}
 @media(max-width:360px){main.wrap.kg-reference-page #page-account .account-sections{grid-template-columns:minmax(0,1fr)!important}}
+main.wrap.kg-account-subpage-mode .kg-card-detail-back,main.wrap.kg-account-subpage-mode .kg-documents-back{display:none!important}
 </style>
 <script>
 (function(){
