@@ -1918,3 +1918,21 @@ body{border-color:#fff!important}
 .kg-tool-icon-box-image{background:transparent!important;border:0!important}
 .kg-trust-strip{background:#fff!important;color:#24202b!important;border-color:#e6e6e9!important}
 @media(max-width:760px){.kg-nav{background:#fff!important;border-color:#e6e6e9!important}}
+
+
+/* FIX WHITE PAGE EDGE STRIPS AND REMOVE UNUSED FOOTER TAIL SPACE */
+html,body{width:100%;max-width:100%;background:#fff!important;color:#24202b!important;overflow-x:hidden}
+body{padding-bottom:0!important;margin:0!important}
+main.wrap.kg-reference-page{width:100%!important;max-width:none!important;margin:0!important;padding-left:18px!important;padding-right:18px!important;background:#fff!important;color:#24202b!important;border:0!important;box-shadow:none!important}
+.kg-reference-page,.kg-reference-page *{border-color:inherit}
+.kg-site-footer{width:100%!important;min-height:0!important;height:auto!important;margin:0!important;padding:24px 0 6px!important;background:#fff!important;color:#24202b!important}
+.kg-footer-inner{margin:0!important;padding-bottom:0!important}
+.kg-footer-rights{margin-bottom:3px!important}
+.kg-footer-site{padding:2px 0 0!important;margin:0!important;line-height:1.2!important}
+.kg-footer-site a{line-height:1.2!important}
+@media(max-width:600px){
+ body{padding-bottom:0!important}
+ main.wrap.kg-reference-page{padding-left:11px!important;padding-right:11px!important}
+ .kg-site-footer{min-height:0!important;padding:20px 0 4px!important}
+ .kg-footer-site{padding:1px 0 0!important}
+}
