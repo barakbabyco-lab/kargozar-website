@@ -2097,3 +2097,12 @@ body.kg-account-drawer-open{overflow:hidden!important}
 /* Slightly widen the account drawer by approximately 7–8 mm. */
 .kg-account-drawer-panel{width:min(calc(22vw + 28px),348px)!important;min-width:min(268px,calc(100vw - 24px))!important}
 @media(max-width:600px){.kg-account-drawer-panel{width:calc(48vw + 28px)!important;max-width:288px!important}}
+
+
+/* The overlay owns back navigation; suppress page-level links that would escape it. */
+.kg-reference-page.kg-account-subpage-mode .kg-card-detail-back,
+.kg-reference-page.kg-account-subpage-mode .kg-internet-back,
+.kg-reference-page.kg-account-subpage-mode .kg-documents-back{display:none!important}
+.kg-reference-page.kg-account-subpage-mode .kg-account-legal-placeholder{min-height:180px!important;padding:20px!important;background:#fff!important;color:#24202b!important}
+.kg-reference-page.kg-account-subpage-mode .kg-account-legal-placeholder h1{margin:0 0 16px!important;font-size:20px!important;font-weight:800!important}
+.kg-reference-page.kg-account-subpage-mode .kg-account-legal-placeholder p{margin:0!important;color:#777!important;font-size:13px!important}
