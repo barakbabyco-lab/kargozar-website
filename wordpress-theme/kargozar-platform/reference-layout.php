@@ -443,6 +443,42 @@ $kg_card_detail_pages = array(
  'business-showcase' => array('title'=>'ویترین و تجربه‌های کسب‌وکار','parent'=>'knowledge-media','parent_title'=>'دانش، آموزش و رسانه کارگزار','description'=>'نمایش نمونه‌کارها، پروژه‌ها و تجربه‌های واقعی برای آشنایی با شیوه اجرا و دستاوردهای کسب‌وکارها.','items'=>array('نمونه‌کارها و پروژه‌های انجام‌شده','مطالعات موردی و تجربه‌های اجرایی','تجربه مشتریان','دستاوردها و روایت‌های کسب‌وکار'))
 );
 
+$kg_sections['modules'] = '<section class="kg-modules-page" aria-label="ماژول‌های کارگزار">
+<style>
+.kg-modules-page{background:#fff;color:#252333;padding:clamp(22px,4vw,48px) 0 56px}
+.kg-modules-feature-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin:0 0 42px}
+.kg-modules-feature{aspect-ratio:4/3;background:#f8f9fb;border-radius:4px;min-width:0}
+.kg-modules-heading{font-size:clamp(22px,2.4vw,30px);font-weight:700;text-align:right;margin:0 0 26px;padding:0}
+.kg-modules-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:34px 20px}
+.kg-module-item{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:12px;min-height:132px;text-align:center}
+.kg-module-symbol{display:block;width:52px;height:52px;position:relative;flex:none}
+.kg-module-symbol.circle{border:3px solid #4b0082;border-radius:50%}
+.kg-module-symbol.square{border:3px solid #4b0082}
+.kg-module-symbol.triangle:before{content:"";position:absolute;left:2px;top:2px;width:0;height:0;border-left:24px solid transparent;border-right:24px solid transparent;border-bottom:46px solid #4b0082}
+.kg-module-symbol.triangle:after{content:"";position:absolute;left:8px;top:12px;width:0;height:0;border-left:18px solid transparent;border-right:18px solid transparent;border-bottom:34px solid #fff}
+.kg-module-name{font-size:16px;font-weight:600;line-height:1.8;color:#252333}
+@media(max-width:640px){.kg-modules-feature-grid{gap:9px;margin-bottom:30px}.kg-modules-grid{gap:24px 10px}.kg-module-symbol{width:42px;height:42px}.kg-module-symbol.triangle:before{border-left-width:20px;border-right-width:20px;border-bottom-width:38px}.kg-module-symbol.triangle:after{left:7px;top:10px;border-left-width:15px;border-right-width:15px;border-bottom-width:28px}.kg-module-name{font-size:14px}}
+</style>
+<div class="kg-modules-feature-grid" aria-label="بخش‌های ویژه">
+ <div class="kg-modules-feature"></div><div class="kg-modules-feature"></div><div class="kg-modules-feature"></div>
+</div>
+<h1 class="kg-modules-heading">ماژول‌ها</h1>
+<div class="kg-modules-grid">
+ <div class="kg-module-item"><span class="kg-module-symbol circle"></span><span class="kg-module-name">ماژول ۱</span></div>
+ <div class="kg-module-item"><span class="kg-module-symbol square"></span><span class="kg-module-name">ماژول ۲</span></div>
+ <div class="kg-module-item"><span class="kg-module-symbol triangle"></span><span class="kg-module-name">ماژول ۳</span></div>
+ <div class="kg-module-item"><span class="kg-module-symbol circle"></span><span class="kg-module-name">ماژول ۴</span></div>
+ <div class="kg-module-item"><span class="kg-module-symbol square"></span><span class="kg-module-name">ماژول ۵</span></div>
+ <div class="kg-module-item"><span class="kg-module-symbol triangle"></span><span class="kg-module-name">ماژول ۶</span></div>
+ <div class="kg-module-item"><span class="kg-module-symbol circle"></span><span class="kg-module-name">ماژول ۷</span></div>
+ <div class="kg-module-item"><span class="kg-module-symbol square"></span><span class="kg-module-name">ماژول ۸</span></div>
+ <div class="kg-module-item"><span class="kg-module-symbol triangle"></span><span class="kg-module-name">ماژول ۹</span></div>
+ <div class="kg-module-item"><span class="kg-module-symbol circle"></span><span class="kg-module-name">ماژول ۱۰</span></div>
+ <div class="kg-module-item"><span class="kg-module-symbol square"></span><span class="kg-module-name">ماژول ۱۱</span></div>
+ <div class="kg-module-item"><span class="kg-module-symbol triangle"></span><span class="kg-module-name">ماژول ۱۲</span></div>
+</div>
+</section>';
+
 if (!isset($kg_sections[$kg_slug]) && !isset($kg_card_detail_pages[$kg_slug]) && !in_array($kg_slug, array('identity-verification','documents-certifications','banking-services','legal-contractual','internet-commercial','property-contracts','business-development','other-specialized-services'), true)) { $kg_slug = 'services'; }
 $kg_service_blank_pages = array(
   'business-permits' => 'مجوزهای کسب‌وکار',
