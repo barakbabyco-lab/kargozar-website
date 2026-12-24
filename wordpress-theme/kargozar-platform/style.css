@@ -2167,3 +2167,46 @@ body.kg-account-drawer-open{overflow:hidden!important}
   flex-basis:28px!important;height:28px!important;min-height:28px!important;max-height:28px!important;
  }
 }
+
+
+/* Consolidated signed-in drawer header: username, greeting and install action in one box. */
+.kg-account-drawer-heading{
+ box-sizing:border-box!important;height:56px!important;min-height:56px!important;
+ display:flex!important;align-items:center!important;gap:8px!important;
+ padding:5px 10px!important;direction:rtl!important;
+}
+.kg-account-drawer-identity{
+ min-width:0!important;flex:1 1 auto!important;display:flex!important;
+ flex-direction:column!important;align-items:flex-start!important;justify-content:center!important;
+ gap:0!important;line-height:1.2!important;
+}
+.kg-account-drawer-identity strong{
+ display:block!important;max-width:100%!important;overflow:hidden!important;
+ text-overflow:ellipsis!important;white-space:nowrap!important;
+ font-size:13px!important;font-weight:900!important;color:#24202b!important;
+}
+.kg-account-drawer-identity small{
+ display:block!important;margin-top:2px!important;font-size:10px!important;
+ line-height:1.25!important;font-weight:700!important;color:#6b6474!important;
+}
+.kg-account-drawer-heading #kgAccountDrawerInstall{
+ flex:0 0 auto!important;min-height:29px!important;padding:4px 8px!important;
+ border:0!important;border-radius:7px!important;background:#e30613!important;
+ color:#fff!important;font:inherit!important;font-size:10px!important;
+ font-weight:800!important;cursor:pointer!important;
+}
+.kg-account-drawer-heading #kgAccountDrawerInstall[hidden],
+.kg-account-drawer-identity small[hidden]{display:none!important}
+.kg-account-drawer-heading > [data-kg-account-close]{
+ flex:0 0 27px!important;width:27px!important;height:27px!important;
+ margin:0!important;
+}
+.kg-account-drawer-panel iframe{height:calc(100% - 56px)!important}
+.kg-account-authenticated .kg-reference-page #page-account .account-page-intro{display:none!important}
+.kg-reference-page #page-account .kg-account-menu{margin-top:20px!important}
+@media(max-width:600px){
+ .kg-account-drawer-heading{height:56px!important;min-height:56px!important;padding:5px 8px!important}
+ .kg-account-drawer-panel iframe{height:calc(100% - 56px)!important}
+ .kg-account-drawer-identity strong{font-size:12px!important}
+ .kg-account-drawer-identity small{font-size:9px!important}
+}
