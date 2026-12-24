@@ -40,6 +40,7 @@ $kg_requested_slug = (isset($_GET['pagename']) && is_string($_GET['pagename'])) 
 $kg_page_id_slug = (isset($_GET['page_id']) && is_scalar($_GET['page_id'])) ? get_post_field('post_name', absint($_GET['page_id'])) : '';
 $kg_current_slug = get_post_field('post_name', get_queried_object_id());
 $kg_slug = sanitize_title($kg_requested_slug ?: ($kg_page_id_slug ?: $kg_current_slug));
+if ($kg_slug === 'identity-verification') { wp_safe_redirect(home_url('/?pagename=business-companion#kg-identity-gateways'), 301); exit; }
 if (!$kg_slug) { $kg_slug = 'services'; }
 $kg_sections = array(
   'services' => '<section class="page active" id="page-services"><span id="services"></span>
@@ -66,79 +67,9 @@ $kg_sections = array(
   <div class="page-intro kg-companion-page-intro"><h1>همراه کسب‌وکار</h1></div>
   <div class="icon-list" id="companionCards">
    <div class="icon-row" id="kg-design-studio"><a class="icon-main" href="/?pagename=design-studio"><span class="simple-ico" aria-hidden="true">✎</span><span class="copy"><strong>استودیو طراحی کارگزار</strong><small>طراحی لوگو، هویت بصری و اقلام سازمانی برند</small></span></button><a class="icon-expand" href="/?pagename=design-studio" aria-label="توضیحات استودیو طراحی کارگزار">‹</a></div>
-   <div class="icon-row"><a class="icon-main" href="/?pagename=accounting-software"><span class="simple-ico" aria-hidden="true">▤</span><span class="copy"><strong>نرم‌افزار حسابداری</strong><small>مدیریت مالی، خرید، فروش، انبار و گزارش‌های حسابداری</small></span></button><a class="icon-expand" href="/?pagename=accounting-software" aria-label="ورود به نرم‌افزار حسابداری">‹</a></div>
-   <div class="icon-row"><a class="icon-main" href="/?pagename=payroll-software"><span class="simple-ico" aria-hidden="true">♙</span><span class="copy"><strong>نرم‌افزار حقوق و دستمزد</strong><small>محاسبه حقوق و مزایا، فیش حقوقی و حضور و غیاب</small></span></button><a class="icon-expand" href="/?pagename=payroll-software" aria-label="توضیحات نرم‌افزار حقوق و دستمزد">‹</a></div>
-   <div class="icon-row" id="kg-crm"><a class="icon-main" href="/?pagename=customer-relationship-management"><span class="simple-ico" aria-hidden="true">◎</span><span class="copy"><strong>مدیریت ارتباط با مشتری (CRM)</strong><small>مدیریت مشتریان، پیگیری فروش و سوابق ارتباط با مشتری</small></span></button><a class="icon-expand" href="/?pagename=customer-relationship-management" aria-label="توضیحات مدیریت ارتباط با مشتری">‹</a></div>
-   <div class="icon-row" id="kg-contract-management"><a class="icon-main" href="/?pagename=contract-management"><span class="simple-ico" aria-hidden="true">§</span><span class="copy"><strong>مدیریت قراردادها</strong><small>تنظیم و مدیریت قراردادهای تجاری، پیمانکاری و پرسنلی با کمک هوش مصنوعی</small></span></button><a class="icon-expand" href="/?pagename=contract-management" aria-label="توضیحات مدیریت قراردادها">‹</a></div>
-   <div class="icon-row"><a class="icon-main" href="/?pagename=product-passport"><span class="simple-ico" aria-hidden="true">▥</span><span class="copy"><strong>شناسنامه محصول</strong><small>مدیریت روش تولید، مواد اولیه، هزینه‌ها و راندمان خطوط تولید</small></span></button><a class="icon-expand" href="/?pagename=product-passport" aria-label="توضیحات شناسنامه محصول">‹</a></div>
-   <div class="icon-row" id="kg-pos"><a class="icon-main" href="/?pagename=point-of-sale"><span class="simple-ico" aria-hidden="true">▣</span><span class="copy"><strong>صندوق فروشگاهی (POS)</strong><small>ثبت فروش، صدور فاکتور و مدیریت عملیات صندوق فروشگاه</small></span></button><a class="icon-expand" href="/?pagename=point-of-sale" aria-label="توضیحات صندوق فروشگاهی">‹</a></div>
-   <div class="icon-row" id="kg-web-app-management"><a class="icon-main" href="/?pagename=website-app-management"><span class="simple-ico" aria-hidden="true">⌘</span><span class="copy"><strong>مدیریت وب‌سایت و اپلیکیشن</strong><small>مدیریت محتوا، محصولات، سفارش‌ها و به‌روزرسانی‌های روزمره</small></span></button><a class="icon-expand" href="/?pagename=website-app-management" aria-label="توضیحات مدیریت وب‌سایت و اپلیکیشن">‹</a></div>
-   <div class="icon-row"><a class="icon-main" href="/?pagename=marketing-advertising"><span class="simple-ico" aria-hidden="true">◉</span><span class="copy"><strong>بازاریابی و تبلیغات</strong><small>راهکارهای بازاریابی و تبلیغات متناسب با حوزه فعالیت و بودجه کسب‌وکار</small></span></button><a class="icon-expand" href="/?pagename=marketing-advertising" aria-label="توضیحات بازاریابی و تبلیغات">‹</a></div>
-   <div class="icon-row"><a class="icon-main" href="/?pagename=kargozar-packages"><span class="simple-ico" aria-hidden="true">▦</span><span class="copy"><strong>پکیج‌های کارگزار</strong><small>بسته‌های پیشنهادی خدمات و راهکارهای توسعه کسب‌وکار</small></span></button><a class="icon-expand" href="/?pagename=kargozar-packages" aria-label="توضیحات پکیج‌های کارگزار">‹</a></div>
-  </div>
- </section>',
-  'account' => '<section class="page active" id="page-account">
-  <div class="page-intro account-page-intro">
-   <div class="kg-account-userbar"><h1 id="accountHeading">حساب کاربری من</h1><button id="installAppBtn" type="button" class="kg-install-page-action" hidden>نصب اپلیکیشن</button></div>
-   <div class="account-welcome hidden" id="accountWelcome"><p>به سامانه کارگزار خوش آمدید.</p></div>
-  </div>
-  <div class="account-grid">
-   <div class="panel" id="accountPanel">
-    <h2 id="accountTitle">ورود به حساب کاربری</h2><p id="accountDescription">شماره موبایل خود را وارد کنید تا کد یک‌بارمصرف برای ورود ارسال شود.</p>
-    <div class="field"><label for="accountMobile">شماره موبایل</label><input id="accountMobile" inputmode="tel" autocomplete="tel" placeholder="09xxxxxxxxx" maxlength="11"></div>
-    <div class="field hidden" id="otpField"><label for="accountOtp">کد یک‌بارمصرف</label><input id="accountOtp" inputmode="numeric" autocomplete="one-time-code" placeholder="کد پیامک‌شده" maxlength="5" pattern="[0-9۰-۹٠-٩]{5}"></div>
-    <button class="primary" id="accountSubmit">دریافت کد ورود</button><div id="accountMessage" class="muted" style="font-size:11px;margin-top:12px"></div>
-   </div>
-   <div class="panel hidden" id="nameSetupPanel">
-    <h2>تعیین نام کاربری</h2>
-    <p>برای تکمیل ورود و ساخت فضای اختصاصی خود، یک نام کاربری یکتا انتخاب کنید. ثبت نام کاربری الزامی است.</p>
-    <div class="field"><label for="customerUsername">نام کاربری</label><input id="customerUsername" autocomplete="username" maxlength="30" dir="ltr" placeholder="نام کاربری دلخواه"></div>
-    <button class="primary" id="usernameSubmit" type="button">ثبت نام کاربری و ورود</button>
-    <div id="usernameSetupMessage" class="muted" style="font-size:11px;margin-top:12px"></div>
-   </div>
-  </div>
-  <nav class="account-sections hidden kg-account-menu" id="customerAccountSections" aria-label="منوی حساب کاربری">
-   <a class="account-menu-item" id="accountUserInfo" href="/?pagename=customer-info">اطلاعات کاربری</a>
-   <a class="account-menu-item" id="accountDocuments" href="/?pagename=documents">مدارک و مستندات</a>
-   <a class="account-menu-item" id="accountVerification" href="/?pagename=identity-verification">احراز هویت</a>
-   <a class="account-menu-item" id="accountRequests" href="/?pagename=account-requests">درخواست‌های کاربر</a>
-   <a class="account-menu-item" id="accountSupport" href="/?pagename=account-support">تماس و پشتیبانی</a>
-   <a class="account-menu-item" id="accountTicket" href="/?pagename=account-ticket">ثبت تیکت</a>
-   <a class="account-menu-item" id="accountInbox" href="/?pagename=account-inbox">صندوق پیام‌ها</a>
-   <a class="account-menu-item" id="accountTerms" href="/?pagename=terms">قوانین کارگزار</a>
-   <a class="account-menu-item" id="accountPrivacy" href="/?pagename=privacy-policy">حریم خصوصی</a>
-   <div class="account-menu-actions"><button type="button" id="kgAccountDrawerInstall" hidden>نصب اپلیکیشن</button><button type="button" class="account-logout-menu" id="accountLogout" aria-label="خروج از حساب کاربری">خروج از حساب کاربری</button></div>
-  </nav>
- </section>',
-  'login' => '<section class="page active" id="page-account">
-  <div class="page-intro"><div><h1 id="accountHeading">حساب کاربری من</h1></div></div>
-  <div class="account-grid">
-   <div class="panel" id="accountPanel">
-    <h2 id="accountTitle">ورود به حساب کاربری</h2><p id="accountDescription">شماره موبایل خود را وارد کنید تا کد یک‌بارمصرف برای ورود ارسال شود.</p>
-    <div class="field"><label for="accountMobile">شماره موبایل</label><input id="accountMobile" inputmode="tel" autocomplete="tel" placeholder="09xxxxxxxxx" maxlength="11"></div>
-    <div class="field hidden" id="otpField"><label for="accountOtp">کد یک‌بارمصرف</label><input id="accountOtp" inputmode="numeric" autocomplete="one-time-code" placeholder="کد پیامک‌شده" maxlength="5" pattern="[0-9۰-۹٠-٩]{5}"></div>
-    <button class="primary" id="accountSubmit">دریافت کد ورود</button><div id="accountMessage" class="muted" style="font-size:11px;margin-top:12px"></div>
-   </div>
-   <div class="panel hidden" id="nameSetupPanel">
-    <h2>تکمیل نام مشتری</h2><p>برای نمایش نام شما در حساب کاربری، نام و نام خانوادگی را وارد کنید. تکمیل این بخش اختیاری است.</p>
-    <div class="field"><label for="customerFirstName">نام</label><input id="customerFirstName" autocomplete="given-name" maxlength="80"></div>
-    <div class="field"><label for="customerLastName">نام خانوادگی</label><input id="customerLastName" autocomplete="family-name" maxlength="80"></div>
-    <button class="primary" type="button">ثبت نام</button>
-    <button class="secondary" type="button">بعداً</button>
-    <div id="nameSetupMessage" class="muted" style="font-size:11px;margin-top:12px"></div>
-   </div>
-  </div>
-  <div class="account-sections hidden" id="customerAccountSections">
-   <section class="panel account-section"><h2>سرویس‌های من</h2><p>خدمات، مجوزها و پرونده‌هایی که کارگزار برای شما پیگیری می‌کند.</p><div id="myServicesList" class="request-list"><div class="muted">هنوز خدمتی برای این حساب ثبت نشده است.</div></div></section>
-   <section class="panel account-section"><h2>مدارک من</h2><p>مدارک شخصی و کاری بارگذاری‌شده برای کارگزار. امکان افزودن تعداد نامحدود فایل وجود دارد؛ حداکثر حجم هر فایل ۲۰ مگابایت است.</p>
-    <div class="document-upload"><input id="customerDocumentInput" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,.doc,.docx" multiple><button class="primary" type="button">بارگذاری مدارک انتخاب‌شده</button><div id="documentUploadMessage" class="muted"></div></div>
-    <div id="myDocumentsList" class="request-list"><div class="muted">هنوز مدرکی بارگذاری نشده است.</div></div>
-   </section>
-
-  </div>
- </section>',
-  'identity-verification' => '<section class="page active kg-identity-page" id="page-identity-verification">
-  <div class="kg-identity-grid" aria-label="درگاه‌های احراز هویت">
+<section class="kg-inline-identity-section" id="kg-identity-gateways" aria-labelledby="kg-identity-gateways-title">
+  <h2 class="kg-inline-identity-heading" id="kg-identity-gateways-title">درگاه‌های استعلام</h2>
+  <div class="kg-identity-grid kg-inline-identity-grid" aria-label="هشت درگاه استعلام">
    <section class="kg-identity-item">
     <h2 class="kg-identity-card-title">درگاه استعلام کدپستی</h2>
     <article class="kg-identity-card kg-identity-postal-card" data-postal-gateway>
@@ -243,6 +174,76 @@ $kg_sections = array(
      <div class="kg-identity-result" role="status" aria-live="polite"></div>
     </article>
    </section>
+  </div>
+ </section>
+   <div class="icon-row"><a class="icon-main" href="/?pagename=accounting-software"><span class="simple-ico" aria-hidden="true">▤</span><span class="copy"><strong>نرم‌افزار حسابداری</strong><small>مدیریت مالی، خرید، فروش، انبار و گزارش‌های حسابداری</small></span></button><a class="icon-expand" href="/?pagename=accounting-software" aria-label="ورود به نرم‌افزار حسابداری">‹</a></div>
+   <div class="icon-row"><a class="icon-main" href="/?pagename=payroll-software"><span class="simple-ico" aria-hidden="true">♙</span><span class="copy"><strong>نرم‌افزار حقوق و دستمزد</strong><small>محاسبه حقوق و مزایا، فیش حقوقی و حضور و غیاب</small></span></button><a class="icon-expand" href="/?pagename=payroll-software" aria-label="توضیحات نرم‌افزار حقوق و دستمزد">‹</a></div>
+   <div class="icon-row" id="kg-crm"><a class="icon-main" href="/?pagename=customer-relationship-management"><span class="simple-ico" aria-hidden="true">◎</span><span class="copy"><strong>مدیریت ارتباط با مشتری (CRM)</strong><small>مدیریت مشتریان، پیگیری فروش و سوابق ارتباط با مشتری</small></span></button><a class="icon-expand" href="/?pagename=customer-relationship-management" aria-label="توضیحات مدیریت ارتباط با مشتری">‹</a></div>
+   <div class="icon-row" id="kg-contract-management"><a class="icon-main" href="/?pagename=contract-management"><span class="simple-ico" aria-hidden="true">§</span><span class="copy"><strong>مدیریت قراردادها</strong><small>تنظیم و مدیریت قراردادهای تجاری، پیمانکاری و پرسنلی با کمک هوش مصنوعی</small></span></button><a class="icon-expand" href="/?pagename=contract-management" aria-label="توضیحات مدیریت قراردادها">‹</a></div>
+   <div class="icon-row"><a class="icon-main" href="/?pagename=product-passport"><span class="simple-ico" aria-hidden="true">▥</span><span class="copy"><strong>شناسنامه محصول</strong><small>مدیریت روش تولید، مواد اولیه، هزینه‌ها و راندمان خطوط تولید</small></span></button><a class="icon-expand" href="/?pagename=product-passport" aria-label="توضیحات شناسنامه محصول">‹</a></div>
+   <div class="icon-row" id="kg-pos"><a class="icon-main" href="/?pagename=point-of-sale"><span class="simple-ico" aria-hidden="true">▣</span><span class="copy"><strong>صندوق فروشگاهی (POS)</strong><small>ثبت فروش، صدور فاکتور و مدیریت عملیات صندوق فروشگاه</small></span></button><a class="icon-expand" href="/?pagename=point-of-sale" aria-label="توضیحات صندوق فروشگاهی">‹</a></div>
+   <div class="icon-row" id="kg-web-app-management"><a class="icon-main" href="/?pagename=website-app-management"><span class="simple-ico" aria-hidden="true">⌘</span><span class="copy"><strong>مدیریت وب‌سایت و اپلیکیشن</strong><small>مدیریت محتوا، محصولات، سفارش‌ها و به‌روزرسانی‌های روزمره</small></span></button><a class="icon-expand" href="/?pagename=website-app-management" aria-label="توضیحات مدیریت وب‌سایت و اپلیکیشن">‹</a></div>
+   <div class="icon-row"><a class="icon-main" href="/?pagename=marketing-advertising"><span class="simple-ico" aria-hidden="true">◉</span><span class="copy"><strong>بازاریابی و تبلیغات</strong><small>راهکارهای بازاریابی و تبلیغات متناسب با حوزه فعالیت و بودجه کسب‌وکار</small></span></button><a class="icon-expand" href="/?pagename=marketing-advertising" aria-label="توضیحات بازاریابی و تبلیغات">‹</a></div>
+   <div class="icon-row"><a class="icon-main" href="/?pagename=kargozar-packages"><span class="simple-ico" aria-hidden="true">▦</span><span class="copy"><strong>پکیج‌های کارگزار</strong><small>بسته‌های پیشنهادی خدمات و راهکارهای توسعه کسب‌وکار</small></span></button><a class="icon-expand" href="/?pagename=kargozar-packages" aria-label="توضیحات پکیج‌های کارگزار">‹</a></div>
+  </div>
+ </section>',
+  'account' => '<section class="page active" id="page-account">
+  <div class="page-intro account-page-intro">
+   <div class="kg-account-userbar"><h1 id="accountHeading">حساب کاربری من</h1><button id="installAppBtn" type="button" class="kg-install-page-action" hidden>نصب اپلیکیشن</button></div>
+   <div class="account-welcome hidden" id="accountWelcome"><p>به سامانه کارگزار خوش آمدید.</p></div>
+  </div>
+  <div class="account-grid">
+   <div class="panel" id="accountPanel">
+    <h2 id="accountTitle">ورود به حساب کاربری</h2><p id="accountDescription">شماره موبایل خود را وارد کنید تا کد یک‌بارمصرف برای ورود ارسال شود.</p>
+    <div class="field"><label for="accountMobile">شماره موبایل</label><input id="accountMobile" inputmode="tel" autocomplete="tel" placeholder="09xxxxxxxxx" maxlength="11"></div>
+    <div class="field hidden" id="otpField"><label for="accountOtp">کد یک‌بارمصرف</label><input id="accountOtp" inputmode="numeric" autocomplete="one-time-code" placeholder="کد پیامک‌شده" maxlength="5" pattern="[0-9۰-۹٠-٩]{5}"></div>
+    <button class="primary" id="accountSubmit">دریافت کد ورود</button><div id="accountMessage" class="muted" style="font-size:11px;margin-top:12px"></div>
+   </div>
+   <div class="panel hidden" id="nameSetupPanel">
+    <h2>تعیین نام کاربری</h2>
+    <p>برای تکمیل ورود و ساخت فضای اختصاصی خود، یک نام کاربری یکتا انتخاب کنید. ثبت نام کاربری الزامی است.</p>
+    <div class="field"><label for="customerUsername">نام کاربری</label><input id="customerUsername" autocomplete="username" maxlength="30" dir="ltr" placeholder="نام کاربری دلخواه"></div>
+    <button class="primary" id="usernameSubmit" type="button">ثبت نام کاربری و ورود</button>
+    <div id="usernameSetupMessage" class="muted" style="font-size:11px;margin-top:12px"></div>
+   </div>
+  </div>
+  <nav class="account-sections hidden kg-account-menu" id="customerAccountSections" aria-label="منوی حساب کاربری">
+   <a class="account-menu-item" id="accountUserInfo" href="/?pagename=customer-info">اطلاعات کاربری</a>
+   <a class="account-menu-item" id="accountDocuments" href="/?pagename=documents">مدارک و مستندات</a>
+   <a class="account-menu-item" id="accountRequests" href="/?pagename=account-requests">درخواست‌های کاربر</a>
+   <a class="account-menu-item" id="accountSupport" href="/?pagename=account-support">تماس و پشتیبانی</a>
+   <a class="account-menu-item" id="accountTicket" href="/?pagename=account-ticket">ثبت تیکت</a>
+   <a class="account-menu-item" id="accountInbox" href="/?pagename=account-inbox">صندوق پیام‌ها</a>
+   <a class="account-menu-item" id="accountTerms" href="/?pagename=terms">قوانین کارگزار</a>
+   <a class="account-menu-item" id="accountPrivacy" href="/?pagename=privacy-policy">حریم خصوصی</a>
+   <div class="account-menu-actions"><button type="button" id="kgAccountDrawerInstall" hidden>نصب اپلیکیشن</button><button type="button" class="account-logout-menu" id="accountLogout" aria-label="خروج از حساب کاربری">خروج از حساب کاربری</button></div>
+  </nav>
+ </section>',
+  'login' => '<section class="page active" id="page-account">
+  <div class="page-intro"><div><h1 id="accountHeading">حساب کاربری من</h1></div></div>
+  <div class="account-grid">
+   <div class="panel" id="accountPanel">
+    <h2 id="accountTitle">ورود به حساب کاربری</h2><p id="accountDescription">شماره موبایل خود را وارد کنید تا کد یک‌بارمصرف برای ورود ارسال شود.</p>
+    <div class="field"><label for="accountMobile">شماره موبایل</label><input id="accountMobile" inputmode="tel" autocomplete="tel" placeholder="09xxxxxxxxx" maxlength="11"></div>
+    <div class="field hidden" id="otpField"><label for="accountOtp">کد یک‌بارمصرف</label><input id="accountOtp" inputmode="numeric" autocomplete="one-time-code" placeholder="کد پیامک‌شده" maxlength="5" pattern="[0-9۰-۹٠-٩]{5}"></div>
+    <button class="primary" id="accountSubmit">دریافت کد ورود</button><div id="accountMessage" class="muted" style="font-size:11px;margin-top:12px"></div>
+   </div>
+   <div class="panel hidden" id="nameSetupPanel">
+    <h2>تکمیل نام مشتری</h2><p>برای نمایش نام شما در حساب کاربری، نام و نام خانوادگی را وارد کنید. تکمیل این بخش اختیاری است.</p>
+    <div class="field"><label for="customerFirstName">نام</label><input id="customerFirstName" autocomplete="given-name" maxlength="80"></div>
+    <div class="field"><label for="customerLastName">نام خانوادگی</label><input id="customerLastName" autocomplete="family-name" maxlength="80"></div>
+    <button class="primary" type="button">ثبت نام</button>
+    <button class="secondary" type="button">بعداً</button>
+    <div id="nameSetupMessage" class="muted" style="font-size:11px;margin-top:12px"></div>
+   </div>
+  </div>
+  <div class="account-sections hidden" id="customerAccountSections">
+   <section class="panel account-section"><h2>سرویس‌های من</h2><p>خدمات، مجوزها و پرونده‌هایی که کارگزار برای شما پیگیری می‌کند.</p><div id="myServicesList" class="request-list"><div class="muted">هنوز خدمتی برای این حساب ثبت نشده است.</div></div></section>
+   <section class="panel account-section"><h2>مدارک من</h2><p>مدارک شخصی و کاری بارگذاری‌شده برای کارگزار. امکان افزودن تعداد نامحدود فایل وجود دارد؛ حداکثر حجم هر فایل ۲۰ مگابایت است.</p>
+    <div class="document-upload"><input id="customerDocumentInput" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,.doc,.docx" multiple><button class="primary" type="button">بارگذاری مدارک انتخاب‌شده</button><div id="documentUploadMessage" class="muted"></div></div>
+    <div id="myDocumentsList" class="request-list"><div class="muted">هنوز مدرکی بارگذاری نشده است.</div></div>
+   </section>
+
   </div>
  </section>',
   'knowledge-media' => '<section class="page active kg-knowledge-media-page" id="page-support">
