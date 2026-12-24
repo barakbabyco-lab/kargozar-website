@@ -89,7 +89,7 @@
   window.addEventListener('beforeinstallprompt', function (event) {
     event.preventDefault();
     deferredPrompt = event;
-    button.hidden = false;
+    if (!document.querySelector('.kg-reference-page-account') || accountAuthenticated) button.hidden = false;
   });
 
   window.addEventListener('appinstalled', function () {
@@ -139,6 +139,9 @@
   const sections = document.getElementById('customerAccountSections');
   const welcome = document.getElementById('accountWelcome');
   const accountHeading = document.getElementById('accountHeading');
+  const installButton = document.getElementById('installAppBtn');
+  let accountAuthenticated = false;
+  if (installButton) installButton.hidden = true;
   const profileCard = document.getElementById('accountUserInfo');
   const nameSetupPanel = document.getElementById('nameSetupPanel');
   const usernameInput = document.getElementById('customerUsername');
@@ -234,12 +237,16 @@
       if (sections) sections.classList.add('hidden');
       if (welcome) welcome.classList.add('hidden');
       if (nameSetupPanel) nameSetupPanel.classList.remove('hidden');
+      accountAuthenticated = false;
+      if (installButton) installButton.hidden = true;
       if (accountHeading) accountHeading.textContent = 'تعیین نام کاربری';
       if (usernameInput) usernameInput.focus();
       return;
     }
     if (nameSetupPanel) nameSetupPanel.classList.add('hidden');
     if (sections) sections.classList.remove('hidden');
+    accountAuthenticated = true;
+    if (installButton) installButton.hidden = false;
     if (accountHeading) accountHeading.textContent = username;
     if (welcome) welcome.classList.remove('hidden');
     if (profileForm) {
