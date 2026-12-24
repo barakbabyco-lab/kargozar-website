@@ -376,12 +376,12 @@ $kg_sections['modules'] = '<section class="kg-modules-page" aria-label="ماژو
 .kg-modules-poster{display:block;width:100%;height:auto;aspect-ratio:2172/446;object-fit:contain;margin:0 0 8px;border-radius:8px}.kg-services-bottom-poster{display:block;width:100%;max-width:100%;height:auto;object-fit:contain;margin:14px 0 18px;border-radius:8px}
 .kg-design-studio-section{margin:28px 0 0;padding:0 0 8px}
 .kg-design-studio-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;align-items:stretch}
-.kg-design-service-card{min-width:0;min-height:250px;background:#202027;border:1px solid #41414b;border-radius:15px;padding:17px;display:flex;flex-direction:column;gap:14px;text-align:right}
+.kg-design-service-card{min-width:0;min-height:250px;background:#202027;border:1px solid #41414b;border-radius:15px;padding:17px;display:flex;flex-direction:column;gap:14px;text-align:right}.kg-design-service-large-panel{display:flex;align-items:flex-start;justify-content:flex-start;flex:1;min-height:100%;width:100%;padding:16px;border:1px solid #55515f;border-radius:11px;background:#2c2933}.kg-design-service-large-panel .kg-design-service-title{margin:0}
 .kg-design-service-title{font-size:17px;font-weight:700;line-height:1.6;color:#f5f3f8;margin:0}
 .kg-design-service-description{font-size:12px;line-height:1.8;color:#c9c6d0;margin:0}
 .kg-design-service-features{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .kg-design-service-feature{display:flex;align-items:center;justify-content:center;min-height:38px;padding:7px 5px;border:1px solid #55515f;border-radius:9px;background:#2c2933;color:#eeeaf4;font-size:10.5px;line-height:1.5;text-align:center}
-@media(max-width:640px){.kg-design-studio-section{margin-top:22px}.kg-design-studio-grid{gap:10px}.kg-design-service-card{min-height:305px;padding:11px 9px;border-radius:12px;gap:10px}.kg-design-service-title{font-size:14px}.kg-design-service-description{font-size:10px;line-height:1.65}.kg-design-service-features{grid-template-columns:1fr;gap:6px}.kg-design-service-feature{min-height:31px;font-size:9.5px;padding:5px 3px}}
+@media(max-width:640px){.kg-design-studio-section{margin-top:22px}.kg-design-studio-grid{gap:10px}.kg-design-service-card{min-height:305px;padding:11px 9px;border-radius:12px;gap:10px}.kg-design-service-large-panel{padding:12px;border-radius:9px}.kg-design-service-title{font-size:14px}.kg-design-service-description{font-size:10px;line-height:1.65}.kg-design-service-features{grid-template-columns:1fr;gap:6px}.kg-design-service-feature{min-height:31px;font-size:9.5px;padding:5px 3px}}
 @media(min-width:900px){.kg-tools-grid{gap:24px 26px}.kg-tool-icon-box{max-width:220px}}
 @media(max-width:640px){.kg-modules-page{padding:8px 0 48px}.kg-tool-section{margin-bottom:38px}.kg-tool-section-title{font-size:19px;margin-bottom:8px}.kg-tool-section[aria-labelledby="kg-services-title"] .kg-tool-section-title{margin-bottom:20px}.kg-tools-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:18px 12px;max-width:none}.kg-services-tools-grid{grid-template-columns:repeat(12,minmax(0,1fr));gap:18px 9px;max-width:none}.kg-services-tools-grid>.kg-tool-card:nth-child(-n+8){grid-column:span 3}.kg-services-tools-grid>.kg-tool-card:nth-child(n+9){grid-column:span 2}.kg-tool-icon-box{max-width:none;aspect-ratio:1.18/1;border-radius:11px}.kg-tool-icon{width:27px;height:27px;font-size:25px}.kg-tool-icon svg{width:25px;height:25px}.kg-tool-name{font-size:11.5px;line-height:1.45}.kg-services-tools-grid .kg-tool-icon{width:25px;height:25px;font-size:23px}.kg-services-tools-grid>.kg-tool-card:nth-child(n+9) .kg-tool-icon{width:19px;height:19px;font-size:18px}.kg-services-tools-grid>.kg-tool-card:nth-child(n+9) .kg-tool-icon svg{width:18px;height:18px}.kg-services-tools-grid>.kg-tool-card:nth-child(n+9) .kg-tool-name{font-size:9px;line-height:1.35}}
 
@@ -466,42 +466,10 @@ $kg_sections['modules'] = '<section class="kg-modules-page" aria-label="ماژو
 <div class="kg-tool-section kg-design-studio-section" aria-labelledby="kg-design-studio-title">
  <h2 class="kg-tool-section-title" id="kg-design-studio-title">استودیو طراحی</h2>
  <div class="kg-design-studio-grid" aria-label="خدمات استودیو طراحی">
-  <article class="kg-design-service-card">
-   <h3 class="kg-design-service-title">طراحی وب‌سایت</h3>
-   <p class="kg-design-service-description">طراحی و راه‌اندازی وب‌سایت متناسب با نیاز کسب‌وکار</p>
-   <div class="kg-design-service-features">
-    <span class="kg-design-service-feature">طراحی فروشگاه اینترنتی</span>
-    <span class="kg-design-service-feature">درگاه پرداخت آنلاین</span>
-    <span class="kg-design-service-feature">دامنه و میزبانی وب</span>
-   </div>
-  </article>
-  <article class="kg-design-service-card">
-   <h3 class="kg-design-service-title">طراحی اپلیکیشن</h3>
-   <p class="kg-design-service-description">طراحی تجربه کاربری و توسعه اپلیکیشن متناسب با خدمات کسب‌وکار</p>
-   <div class="kg-design-service-features">
-    <span class="kg-design-service-feature">طراحی رابط کاربری</span>
-    <span class="kg-design-service-feature">اپلیکیشن اندروید و iOS</span>
-    <span class="kg-design-service-feature">انتشار و پشتیبانی</span>
-   </div>
-  </article>
-  <article class="kg-design-service-card">
-   <h3 class="kg-design-service-title">ساخت نرم‌افزارهای تخصصی</h3>
-   <p class="kg-design-service-description">طراحی ابزارهای نرم‌افزاری و سامانه‌های اختصاصی برای فرایندهای کاری</p>
-   <div class="kg-design-service-features">
-    <span class="kg-design-service-feature">نرم‌افزارهای اختصاصی</span>
-    <span class="kg-design-service-feature">اتوماسیون فرایندها</span>
-    <span class="kg-design-service-feature">اتصال و یکپارچه‌سازی</span>
-   </div>
-  </article>
-   <article class="kg-design-service-card">
-    <h3 class="kg-design-service-title">بازاریابی و تبلیغات</h3>
-    <p class="kg-design-service-description">برنامه‌ریزی و اجرای فعالیت‌های بازاریابی متناسب با بازار هدف و بودجه کسب‌وکار</p>
-    <div class="kg-design-service-features">
-     <span class="kg-design-service-feature">استراتژی بازاریابی</span>
-     <span class="kg-design-service-feature">تبلیغات و کمپین</span>
-     <span class="kg-design-service-feature">مدیریت شبکه‌های اجتماعی</span>
-    </div>
-   </article>
+  <article class="kg-design-service-card"><div class="kg-design-service-large-panel"><h3 class="kg-design-service-title">طراحی وب‌سایت</h3></div></article>
+  <article class="kg-design-service-card"><div class="kg-design-service-large-panel"><h3 class="kg-design-service-title">طراحی اپلیکیشن</h3></div></article>
+  <article class="kg-design-service-card"><div class="kg-design-service-large-panel"><h3 class="kg-design-service-title">ساخت نرم‌افزارهای تخصصی</h3></div></article>
+   <article class="kg-design-service-card"><div class="kg-design-service-large-panel"><h3 class="kg-design-service-title">بازاریابی و تبلیغات</h3></div></article>
  </div>
 </div>
 <section class="kg-inline-identity-section" id="kg-identity-gateways" aria-labelledby="kg-identity-gateways-title">
