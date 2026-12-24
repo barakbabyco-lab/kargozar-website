@@ -448,9 +448,9 @@ $kg_sections['modules'] = '<section class="kg-modules-page" aria-label="ماژو
 .kg-modules-page{--kg-tool-ink:#f2f0f5;--kg-tool-tile:#24242b;background:#0b0b0e;color:var(--kg-tool-ink);padding:24px 0 64px;min-height:60vh}
 .kg-tool-section{margin:0 0 48px}
 .kg-tool-section-title{font-size:clamp(19px,2vw,24px);font-weight:700;line-height:1.6;text-align:right;margin:0 0 22px;padding:0}
-.kg-tools-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:22px 18px;max-width:760px;margin:0 auto 0 0}
-.kg-tool-card{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:8px;min-width:0;text-align:center;text-decoration:none;color:inherit;padding:0 2px}
-.kg-tool-icon-box{width:100%;max-width:112px;aspect-ratio:1.18/1;display:flex;align-items:center;justify-content:center;background:var(--kg-tool-tile);border:1px solid #393941;border-radius:13px;color:#f2f0f5;position:relative;overflow:hidden}.kg-tool-card-image{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover;border-radius:inherit}.kg-tool-icon-box-image{border:0!important}
+.kg-tools-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px 24px;max-width:900px;margin:0 auto 0 0}
+.kg-tool-card{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:10px;min-width:0;text-align:center;text-decoration:none;color:inherit;padding:0 2px}
+.kg-tool-icon-box{width:100%;max-width:220px;aspect-ratio:1.18/1;display:flex;align-items:center;justify-content:center;background:var(--kg-tool-tile);border:1px solid #393941;border-radius:13px;color:#f2f0f5;position:relative;overflow:hidden}.kg-tool-card-image{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:contain;border-radius:inherit}.kg-tool-icon-box-image{background:transparent!important;border:0!important}
 .kg-tool-icon{display:flex;align-items:center;justify-content:center;width:32px;height:32px;font-size:28px;line-height:1;font-weight:400}
 .kg-tool-icon svg{display:block;width:29px;height:29px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .kg-tool-name{font-size:13px;font-weight:500;line-height:1.55;color:var(--kg-tool-ink);overflow-wrap:anywhere}
@@ -458,25 +458,22 @@ $kg_sections['modules'] = '<section class="kg-modules-page" aria-label="ماژو
 .kg-reference-page-documents{background:#0b0b0e!important}
 .kg-tool-section{container-type:inline-size}
 .kg-modules-poster{display:block;width:100%;height:auto;aspect-ratio:2172/446;object-fit:contain;margin:0 0 24px;border-radius:8px}
-@media(min-width:900px){.kg-tools-grid{gap:26px 22px}.kg-tool-icon-box{max-width:116px}}
-@media(max-width:640px){.kg-modules-page{padding:18px 0 48px}.kg-tool-section{margin-bottom:38px}.kg-tool-section-title{font-size:19px;margin-bottom:17px}.kg-tools-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:18px 9px;max-width:none}.kg-tool-icon-box{max-width:none;aspect-ratio:1/0.92;border-radius:11px}.kg-tool-icon{width:27px;height:27px;font-size:25px}.kg-tool-icon svg{width:25px;height:25px}.kg-tool-name{font-size:11.5px;line-height:1.45}}
+@media(min-width:900px){.kg-tools-grid{gap:30px 26px}.kg-tool-icon-box{max-width:220px}}
+@media(max-width:640px){.kg-modules-page{padding:18px 0 48px}.kg-tool-section{margin-bottom:38px}.kg-tool-section-title{font-size:19px;margin-bottom:17px}.kg-tools-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:22px 12px;max-width:none}.kg-tool-icon-box{max-width:none;aspect-ratio:1.18/1;border-radius:11px}.kg-tool-icon{width:27px;height:27px;font-size:25px}.kg-tool-icon svg{width:25px;height:25px}.kg-tool-name{font-size:11.5px;line-height:1.45}}
 </style>
 <img class="kg-modules-poster" src="https://kargozarr.ir/wp-content/uploads/2026/12/Poster.png" alt="" loading="eager" decoding="async" width="2172" height="446">
 <div class="kg-tool-section" aria-labelledby="kg-modules-title">
  <h1 class="kg-tool-section-title" id="kg-modules-title">ماژول‌ها</h1>
  <div class="kg-tools-grid" aria-label="فهرست ماژول‌ها">
-  <a class="kg-tool-card" href="/?pagename=accounting-software"><span class="kg-tool-icon-box kg-tool-icon-box-image"><img class="kg-tool-card-image" src="https://kargozarr.ir/wp-content/uploads/2026/12/file_000000009588921089a8418358fd9457.gif" alt="حسابداری جامع" loading="eager" decoding="async"></span><span class="kg-tool-name">حسابداری جامع</span></a>
-  <a class="kg-tool-card" href="/?pagename=payroll-software"><span class="kg-tool-icon-box"><span class="kg-tool-icon" aria-hidden="true">▥</span></span><span class="kg-tool-name">ماژول ۲</span></a>
-  <a class="kg-tool-card" href="/?pagename=customer-relationship-management"><span class="kg-tool-icon-box"><span class="kg-tool-icon" aria-hidden="true">◎</span></span><span class="kg-tool-name">ماژول ۳</span></a>
-  <a class="kg-tool-card" href="/?pagename=contract-management"><span class="kg-tool-icon-box"><span class="kg-tool-icon" aria-hidden="true">▧</span></span><span class="kg-tool-name">ماژول ۴</span></a>
-  <a class="kg-tool-card" href="/?pagename=product-passport"><span class="kg-tool-icon-box"><span class="kg-tool-icon" aria-hidden="true">◇</span></span><span class="kg-tool-name">ماژول ۵</span></a>
-  <a class="kg-tool-card" href="/?pagename=point-of-sale"><span class="kg-tool-icon-box"><span class="kg-tool-icon" aria-hidden="true">▣</span></span><span class="kg-tool-name">ماژول ۶</span></a>
-  <a class="kg-tool-card" href="/?pagename=website-app-management"><span class="kg-tool-icon-box"><span class="kg-tool-icon" aria-hidden="true">⌘</span></span><span class="kg-tool-name">ماژول ۷</span></a>
-  <a class="kg-tool-card" href="/?pagename=marketing-advertising"><span class="kg-tool-icon-box"><span class="kg-tool-icon" aria-hidden="true">◉</span></span><span class="kg-tool-name">ماژول ۸</span></a>
-  <a class="kg-tool-card" href="/?pagename=kargozar-packages"><span class="kg-tool-icon-box"><span class="kg-tool-icon" aria-hidden="true">▦</span></span><span class="kg-tool-name">ماژول ۹</span></a>
-  <a class="kg-tool-card" href="/?pagename=design-studio"><span class="kg-tool-icon-box"><span class="kg-tool-icon" aria-hidden="true">✎</span></span><span class="kg-tool-name">ماژول ۱۰</span></a>
-  <a class="kg-tool-card" href="/?pagename=identity-verification"><span class="kg-tool-icon-box"><span class="kg-tool-icon" aria-hidden="true">✓</span></span><span class="kg-tool-name">ماژول ۱۱</span></a>
-  <a class="kg-tool-card" href="/?pagename=documents"><span class="kg-tool-icon-box"><span class="kg-tool-icon" aria-hidden="true">▤</span></span><span class="kg-tool-name">ماژول ۱۲</span></a>
+  <a class="kg-tool-card" href="/?pagename=accounting-software"><span class="kg-tool-icon-box"><span class="kg-tool-icon" aria-hidden="true">▤</span></span><span class="kg-tool-name">نرم‌افزار حسابداری جامع</span></a>
+  <a class="kg-tool-card" href="/?pagename=payroll-software"><span class="kg-tool-icon-box"><span class="kg-tool-icon" aria-hidden="true">▥</span></span><span class="kg-tool-name">نرم‌افزار حقوق و دستمزد</span></a>
+  <a class="kg-tool-card" href="/?pagename=customer-relationship-management"><span class="kg-tool-icon-box"><span class="kg-tool-icon" aria-hidden="true">◎</span></span><span class="kg-tool-name">مدیریت مشتریان (CRM)</span></a>
+  <a class="kg-tool-card" href="/?pagename=contract-management"><span class="kg-tool-icon-box"><span class="kg-tool-icon" aria-hidden="true">▧</span></span><span class="kg-tool-name">مدیریت قراردادها</span></a>
+  <a class="kg-tool-card" href="/?pagename=product-passport"><span class="kg-tool-icon-box"><span class="kg-tool-icon" aria-hidden="true">◇</span></span><span class="kg-tool-name">شناسنامه محصول</span></a>
+  <a class="kg-tool-card" href="/?pagename=point-of-sale"><span class="kg-tool-icon-box"><span class="kg-tool-icon" aria-hidden="true">▣</span></span><span class="kg-tool-name">صندوق فروشگاهی</span></a>
+  <a class="kg-tool-card" href="/?pagename=marketing-advertising"><span class="kg-tool-icon-box"><span class="kg-tool-icon" aria-hidden="true">◉</span></span><span class="kg-tool-name">بازاریابی و تبلیغات</span></a>
+  <a class="kg-tool-card" href="/?pagename=kargozar-packages"><span class="kg-tool-icon-box"><span class="kg-tool-icon" aria-hidden="true">▦</span></span><span class="kg-tool-name">پکیج‌های تخصصی کارگزار</span></a>
+  <a class="kg-tool-card" href="/?pagename=design-studio"><span class="kg-tool-icon-box"><span class="kg-tool-icon" aria-hidden="true">✎</span></span><span class="kg-tool-name">استودیو طراحی کارگزار</span></a>
  </div>
 </div>
 <div class="kg-tool-section" aria-labelledby="kg-services-title">
