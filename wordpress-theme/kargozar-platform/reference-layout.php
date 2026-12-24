@@ -458,6 +458,24 @@ $kg_sections['modules'] = '<section class="kg-modules-page" aria-label="ماژو
 @media(max-width:640px){.kg-design-studio-section{margin-top:22px}.kg-design-studio-grid{gap:10px}.kg-design-service-card{padding:11px 9px;border-radius:12px;gap:10px}.kg-design-service-title{font-size:14px}.kg-design-service-description{font-size:10px;line-height:1.65}.kg-design-service-features{grid-template-columns:1fr;gap:6px}.kg-design-service-feature{min-height:31px;font-size:9.5px;padding:5px 3px}}
 @media(min-width:900px){.kg-tools-grid{gap:24px 26px}.kg-tool-icon-box{max-width:220px}}
 @media(max-width:640px){.kg-modules-page{padding:8px 0 48px}.kg-tool-section{margin-bottom:38px}.kg-tool-section-title{font-size:19px;margin-bottom:8px}.kg-tool-section[aria-labelledby="kg-services-title"] .kg-tool-section-title{margin-bottom:20px}.kg-tools-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:18px 12px;max-width:none}.kg-services-tools-grid{grid-template-columns:repeat(12,minmax(0,1fr));gap:18px 9px;max-width:none}.kg-services-tools-grid>.kg-tool-card:nth-child(-n+8){grid-column:span 3}.kg-services-tools-grid>.kg-tool-card:nth-child(n+9){grid-column:span 2}.kg-tool-icon-box{max-width:none;aspect-ratio:1.18/1;border-radius:11px}.kg-tool-icon{width:27px;height:27px;font-size:25px}.kg-tool-icon svg{width:25px;height:25px}.kg-tool-name{font-size:11.5px;line-height:1.45}.kg-services-tools-grid .kg-tool-icon{width:25px;height:25px;font-size:23px}.kg-services-tools-grid>.kg-tool-card:nth-child(n+9) .kg-tool-icon{width:19px;height:19px;font-size:18px}.kg-services-tools-grid>.kg-tool-card:nth-child(n+9) .kg-tool-icon svg{width:18px;height:18px}.kg-services-tools-grid>.kg-tool-card:nth-child(n+9) .kg-tool-name{font-size:9px;line-height:1.35}}
+
+ .kg-knowledge-section{margin:34px 0 42px;padding:0 0 8px}
+ .kg-knowledge-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;align-items:stretch}
+ .kg-knowledge-card{display:flex;flex-direction:column;justify-content:space-between;gap:10px;min-width:0;min-height:132px;padding:16px;background:#202027;border:1px solid #41414b;border-radius:14px;color:#f5f3f8;text-decoration:none;text-align:right}
+ .kg-knowledge-card-title{margin:0;font-size:15px;line-height:1.6;font-weight:800;color:#f5f3f8}
+ .kg-knowledge-card-copy{margin:0;font-size:11px;line-height:1.8;color:#c9c6d0}
+ .kg-knowledge-card-link{font-size:10px;font-weight:800;color:#d9c7f2}
+ .kg-knowledge-card:focus-visible{outline:2px solid #b68ce8;outline-offset:3px}
+ .kg-wiki-card{border-style:dashed;background:#1a1820}
+ .kg-wiki-card .kg-knowledge-card-link{color:#c6a5e8}
+ .kg-trust-logos{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;align-items:center;justify-items:center;margin:26px 0 0;padding:16px 10px 0;border-top:1px solid #34313b}
+ .kg-trust-logo{display:flex;align-items:center;justify-content:center;width:100%;height:64px;min-width:0}
+ .kg-trust-logo img{display:block;max-width:76px;max-height:58px;width:auto;height:auto;object-fit:contain;border-radius:4px}
+ .kg-trust-logo.kg-trust-logo-kargozar img{max-width:62px;max-height:62px}
+ .kg-trust-logo.kg-trust-logo-enamad img{max-width:54px;max-height:60px}
+ .kg-trust-logo.kg-trust-logo-mojavez img{max-width:78px;max-height:58px}
+ @media(max-width:640px){.kg-knowledge-section{margin:26px 0 32px}.kg-knowledge-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.kg-knowledge-card{min-height:118px;padding:11px 9px;border-radius:11px;gap:8px}.kg-knowledge-card-title{font-size:12px}.kg-knowledge-card-copy{font-size:9.5px;line-height:1.7}.kg-knowledge-card-link{font-size:9px}.kg-trust-logos{gap:6px;margin-top:20px;padding:12px 4px 0}.kg-trust-logo{height:52px}.kg-trust-logo img{max-width:58px;max-height:46px}.kg-trust-logo.kg-trust-logo-kargozar img{max-width:48px;max-height:48px}.kg-trust-logo.kg-trust-logo-enamad img{max-width:42px;max-height:48px}.kg-trust-logo.kg-trust-logo-mojavez img{max-width:60px;max-height:44px}}
+
 </style>
 <img class="kg-modules-poster" src="https://kargozarr.ir/wp-content/uploads/2026/12/Poster.png" alt="" loading="eager" decoding="async" width="2172" height="446">
 <div class="kg-tool-section" aria-labelledby="kg-modules-title">
@@ -530,8 +548,33 @@ $kg_sections['modules'] = '<section class="kg-modules-page" aria-label="ماژو
     <span class="kg-design-service-feature">اتصال و یکپارچه‌سازی</span>
    </div>
   </article>
+   <article class="kg-design-service-card">
+    <h3 class="kg-design-service-title">بازاریابی و تبلیغات</h3>
+    <p class="kg-design-service-description">برنامه‌ریزی و اجرای فعالیت‌های بازاریابی متناسب با بازار هدف و بودجه کسب‌وکار</p>
+    <div class="kg-design-service-features">
+     <span class="kg-design-service-feature">استراتژی بازاریابی</span>
+     <span class="kg-design-service-feature">تبلیغات و کمپین</span>
+     <span class="kg-design-service-feature">مدیریت شبکه‌های اجتماعی</span>
+    </div>
+   </article>
  </div>
 </div>
+ <div class="kg-tool-section kg-knowledge-section" id="kg-knowledge-media" aria-labelledby="kg-knowledge-title">
+  <h2 class="kg-tool-section-title" id="kg-knowledge-title">دانش، آموزش و رسانه</h2>
+  <div class="kg-knowledge-grid" aria-label="بخش‌های دانش و رسانه کارگزار">
+   <a class="kg-knowledge-card" href="/?pagename=specialized-articles"><span><strong class="kg-knowledge-card-title">مقالات و وبلاگ</strong><p class="kg-knowledge-card-copy">مقالات تخصصی، راهنماها و مطالب کاربردی مدیریت و توسعه کسب‌وکار</p></span><span class="kg-knowledge-card-link">مطالعه مقالات ←</span></a>
+   <a class="kg-knowledge-card" href="/?pagename=business-showcase"><span><strong class="kg-knowledge-card-title">نمونه‌کارها و ویترین</strong><p class="kg-knowledge-card-copy">نمایش پروژه‌ها، نمونه‌کارها و تجربه‌های اجرایی کسب‌وکارها</p></span><span class="kg-knowledge-card-link">مشاهده نمونه‌کارها ←</span></a>
+   <a class="kg-knowledge-card" href="/?pagename=kargozar-academy"><span><strong class="kg-knowledge-card-title">آموزش و دانلود</strong><p class="kg-knowledge-card-copy">دسترسی به آموزش‌های متنی، فایل‌ها، جزوه‌ها و ویدئوهای آموزشی</p></span><span class="kg-knowledge-card-link">ورود به آموزش ←</span></a>
+   <a class="kg-knowledge-card" href="/?pagename=business-media"><span><strong class="kg-knowledge-card-title">رسانه و ویدئو</strong><p class="kg-knowledge-card-copy">محتوای دیداری و شنیداری، ویدئوها و پادکست‌های کسب‌وکار</p></span><span class="kg-knowledge-card-link">مشاهده رسانه ←</span></a>
+   <article class="kg-knowledge-card kg-wiki-card" id="kg-wiki-knowledge"><span><strong class="kg-knowledge-card-title">دانش‌نامه ویکی کارگزار</strong><p class="kg-knowledge-card-copy">مرجع موضوعی و قابل جست‌وجوی مفاهیم، اصطلاحات و راهنماهای کسب‌وکار</p></span><span class="kg-knowledge-card-link">بخش دانش‌نامه در حال آماده‌سازی</span></article>
+  </div>
+ </div>
+ <div class="kg-trust-logos" aria-label="نمادها و نشان‌های کارگزار">
+  <span class="kg-trust-logo kg-trust-logo-enamad"><img src="https://kargozarr.ir/wp-content/uploads/2026/12/IMG_20261217_215529_692.jpg" alt="نماد اعتماد الکترونیکی اینماد" loading="lazy" decoding="async"></span>
+  <span class="kg-trust-logo kg-trust-logo-mojavez"><img src="https://kargozarr.ir/wp-content/uploads/2026/12/mojavez-national-portal.jpg" alt="لوگوی درگاه ملی مجوزهای کشور" loading="lazy" decoding="async"></span>
+  <span class="kg-trust-logo kg-trust-logo-payment"><img src="https://kargozarr.ir/wp-content/uploads/2026/12/IMG_20261217_215604_195.jpg" alt="نشان درگاه پرداخت کارگزار" loading="lazy" decoding="async"></span>
+  <span class="kg-trust-logo kg-trust-logo-kargozar"><img src="https://kargozarr.ir/wp-content/uploads/2026/12/kargozar-logo-512x512-1.png" alt="لوگوی کارگزار" loading="lazy" decoding="async"></span>
+ </div>
 </section>';
 
 $kg_account_legal_pages = array(
