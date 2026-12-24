@@ -454,12 +454,13 @@ $kg_sections['modules'] = '<section class="kg-modules-page" aria-label="ماژو
 .kg-tool-icon{display:flex;align-items:center;justify-content:center;width:32px;height:32px;font-size:28px;line-height:1;font-weight:400}
 .kg-tool-icon svg{display:block;width:29px;height:29px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .kg-tool-name{font-size:13px;font-weight:500;line-height:1.55;color:var(--kg-tool-ink);overflow-wrap:anywhere}
+.kg-services-tools-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:24px 18px;max-width:100%}.kg-services-tools-grid .kg-tool-icon-box{background:#ededf1;border:1px solid #dedee5;color:#4b0082}.kg-services-tools-grid .kg-tool-icon{width:34px;height:34px;font-size:30px}
 .kg-reference-page{background:#0b0b0e!important}
 .kg-reference-page-documents{background:#0b0b0e!important}
 .kg-tool-section{container-type:inline-size}
 .kg-modules-poster{display:block;width:100%;height:auto;aspect-ratio:2172/446;object-fit:contain;margin:0 0 8px;border-radius:8px}
 @media(min-width:900px){.kg-tools-grid{gap:30px 26px}.kg-tool-icon-box{max-width:220px}}
-@media(max-width:640px){.kg-modules-page{padding:8px 0 48px}.kg-tool-section{margin-bottom:38px}.kg-tool-section-title{font-size:19px;margin-bottom:8px}.kg-tools-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:22px 12px;max-width:none}.kg-tool-icon-box{max-width:none;aspect-ratio:1.18/1;border-radius:11px}.kg-tool-icon{width:27px;height:27px;font-size:25px}.kg-tool-icon svg{width:25px;height:25px}.kg-tool-name{font-size:11.5px;line-height:1.45}}
+@media(max-width:640px){.kg-modules-page{padding:8px 0 48px}.kg-tool-section{margin-bottom:38px}.kg-tool-section-title{font-size:19px;margin-bottom:8px}.kg-tools-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:22px 12px;max-width:none}.kg-services-tools-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:18px 9px;max-width:none}.kg-tool-icon-box{max-width:none;aspect-ratio:1.18/1;border-radius:11px}.kg-tool-icon{width:27px;height:27px;font-size:25px}.kg-tool-icon svg{width:25px;height:25px}.kg-tool-name{font-size:11.5px;line-height:1.45}.kg-services-tools-grid .kg-tool-icon{width:25px;height:25px;font-size:23px}}
 </style>
 <img class="kg-modules-poster" src="https://kargozarr.ir/wp-content/uploads/2026/12/Poster.png" alt="" loading="eager" decoding="async" width="2172" height="446">
 <div class="kg-tool-section" aria-labelledby="kg-modules-title">
@@ -478,17 +479,17 @@ $kg_sections['modules'] = '<section class="kg-modules-page" aria-label="ماژو
 </div>
 <div class="kg-tool-section" aria-labelledby="kg-services-title">
  <h2 class="kg-tool-section-title" id="kg-services-title">فروشگاه خدمات</h2>
- <div class="kg-tools-grid" aria-label="فهرست خدمات کارگزار">
-  <a class="kg-tool-card" href="/?pagename=business-permits"><span class="kg-tool-icon-box kg-tool-icon-box-image"><img class="kg-tool-card-image" src="https://kargozarr.ir/wp-content/uploads/2026/12/IMG_20261217_215549_062.jpg" alt="جواز کسب صنفی" loading="lazy" decoding="async"></span><span class="kg-tool-name">جواز کسب صنفی</span></a>
-  <a class="kg-tool-card" href="/?pagename=brand-ip"><span class="kg-tool-icon-box kg-tool-icon-box-image"><img class="kg-tool-card-image" src="https://kargozarr.ir/wp-content/uploads/2026/12/IMG_20261217_215604_470.jpg" alt="جواز کسب خانگی" loading="lazy" decoding="async"></span><span class="kg-tool-name">جواز کسب خانگی</span></a>
-  <a class="kg-tool-card" href="/?pagename=company-registration"><span class="kg-tool-icon-box kg-tool-icon-box-image"><img class="kg-tool-card-image" src="https://kargozarr.ir/wp-content/uploads/2026/12/Screenshot_۲۰۲۶۱۲۲۴-۱۴۰۳۵۲_Gallery.jpg" alt="جواز تأسیس" loading="lazy" decoding="async"></span><span class="kg-tool-name">جواز تأسیس</span></a>
-  <a class="kg-tool-card" href="/?pagename=documents-certifications"><span class="kg-tool-icon-box kg-tool-icon-box-image"><img class="kg-tool-card-image" src="https://kargozarr.ir/wp-content/uploads/2026/12/Screenshot_۲۰۲۶۱۲۲۴-۱۴۰۳۴۶_Gallery.jpg" alt="پروانه بهره‌برداری" loading="lazy" decoding="async"></span><span class="kg-tool-name">پروانه بهره‌برداری</span></a>
-  <a class="kg-tool-card" href="/?pagename=banking-services"><span class="kg-tool-icon-box kg-tool-icon-box-image"><img class="kg-tool-card-image" src="https://kargozarr.ir/wp-content/uploads/2026/12/IMG_20261217_215548_872.jpg" alt="ثبت شرکت با مسئولیت محدود" loading="lazy" decoding="async"></span><span class="kg-tool-name">ثبت شرکت</span></a>
-  <a class="kg-tool-card" href="/?pagename=legal-contractual"><span class="kg-tool-icon-box kg-tool-icon-box-image"><img class="kg-tool-card-image" src="https://kargozarr.ir/wp-content/uploads/2026/12/IMG_20261217_215604_896.jpg" alt="ثبت برند" loading="lazy" decoding="async"></span><span class="kg-tool-name">ثبت برند</span></a>
-  <a class="kg-tool-card" href="/?pagename=internet-commercial"><span class="kg-tool-icon-box kg-tool-icon-box-image"><img class="kg-tool-card-image" src="https://kargozarr.ir/wp-content/uploads/2026/12/ثبت-طرح-صنعتی.png" alt="ثبت طرح صنعتی" loading="lazy" decoding="async"></span><span class="kg-tool-name">ثبت طرح صنعتی</span></a>
-  <a class="kg-tool-card" href="/?pagename=property-contracts"><span class="kg-tool-icon-box kg-tool-icon-box-image"><img class="kg-tool-card-image" src="https://kargozarr.ir/wp-content/uploads/2026/12/Screenshot_۲۰۲۶۱۲۲۴-۱۴۰۴۰۶_Gallery.jpg" alt="ثبت اختراع" loading="lazy" decoding="async"></span><span class="kg-tool-name">ثبت اختراع</span></a>
-  <a class="kg-tool-card" href="/?pagename=business-development"><span class="kg-tool-icon-box kg-tool-icon-box-image"><img class="kg-tool-card-image" src="https://kargozarr.ir/wp-content/uploads/2026/12/IMG_20261217_215623_947.jpg" alt="کارت بازرگانی" loading="lazy" decoding="async"></span><span class="kg-tool-name">کارت بازرگانی</span></a>
-  <a class="kg-tool-card" href="/?pagename=other-specialized-services"><span class="kg-tool-icon-box kg-tool-icon-box-image"><img class="kg-tool-card-image" src="https://kargozarr.ir/wp-content/uploads/2026/12/Screenshot_۲۰۲۶۱۲۲۴-۱۴۰۳۳۵_Gallery.jpg" alt="کارت بهداشت" loading="lazy" decoding="async"></span><span class="kg-tool-name">کارت بهداشت</span></a>
+ <div class="kg-tools-grid kg-services-tools-grid" aria-label="فهرست خدمات کارگزار">
+  <a class="kg-tool-card" href="/?pagename=business-permits"><span class="kg-tool-icon-box kg-service-icon-box"><span class="kg-tool-icon" aria-hidden="true">▣</span></span><span class="kg-tool-name">جواز کسب صنفی</span></a>
+  <a class="kg-tool-card" href="/?pagename=brand-ip"><span class="kg-tool-icon-box kg-service-icon-box"><span class="kg-tool-icon" aria-hidden="true">⌂</span></span><span class="kg-tool-name">جواز کسب خانگی</span></a>
+  <a class="kg-tool-card" href="/?pagename=company-registration"><span class="kg-tool-icon-box kg-service-icon-box"><span class="kg-tool-icon" aria-hidden="true">⚙</span></span><span class="kg-tool-name">جواز تأسیس</span></a>
+  <a class="kg-tool-card" href="/?pagename=documents-certifications"><span class="kg-tool-icon-box kg-service-icon-box"><span class="kg-tool-icon" aria-hidden="true">▤</span></span><span class="kg-tool-name">پروانه بهره‌برداری</span></a>
+  <a class="kg-tool-card" href="/?pagename=banking-services"><span class="kg-tool-icon-box kg-service-icon-box"><span class="kg-tool-icon" aria-hidden="true">▥</span></span><span class="kg-tool-name">ثبت شرکت</span></a>
+  <a class="kg-tool-card" href="/?pagename=legal-contractual"><span class="kg-tool-icon-box kg-service-icon-box"><span class="kg-tool-icon" aria-hidden="true">™</span></span><span class="kg-tool-name">ثبت برند</span></a>
+  <a class="kg-tool-card" href="/?pagename=internet-commercial"><span class="kg-tool-icon-box kg-service-icon-box"><span class="kg-tool-icon" aria-hidden="true">✎</span></span><span class="kg-tool-name">ثبت طرح صنعتی</span></a>
+  <a class="kg-tool-card" href="/?pagename=property-contracts"><span class="kg-tool-icon-box kg-service-icon-box"><span class="kg-tool-icon" aria-hidden="true">✧</span></span><span class="kg-tool-name">ثبت اختراع</span></a>
+  <a class="kg-tool-card" href="/?pagename=business-development"><span class="kg-tool-icon-box kg-service-icon-box"><span class="kg-tool-icon" aria-hidden="true">▣</span></span><span class="kg-tool-name">کارت بازرگانی</span></a>
+  <a class="kg-tool-card" href="/?pagename=other-specialized-services"><span class="kg-tool-icon-box kg-service-icon-box"><span class="kg-tool-icon" aria-hidden="true">✚</span></span><span class="kg-tool-name">کارت بهداشت</span></a>
  </div>
 </div>
 </section>';
