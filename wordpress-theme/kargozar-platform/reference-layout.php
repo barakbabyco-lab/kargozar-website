@@ -4,9 +4,33 @@ if (!defined('ABSPATH')) { exit; }
 // WooCommerce's shop page is a product archive, not one of the custom
 // slug-driven Kargozar content pages. Render the native WooCommerce loop
 // before the legacy slug fallback can incorrectly default to "services".
-if (function_exists('is_shop') && is_shop() && function_exists('woocommerce_content')) {
+if (function_exists('is_shop') && is_shop() && function_exists('wc_get_products')) {
     echo '<main id="kg-main" class="kg-content kg-woocommerce-shop"><div class="kg-container">';
-    woocommerce_content();
+    echo '<header class="kg-shop-heading"><h1>فروشگاه خدمات کارگزار</h1><p>خدمات قابل سفارش کارگزار</p></header>';
+    $kg_shop_products = wc_get_products(array(
+        'status'  => 'publish',
+        'limit'   => 24,
+        'orderby' => 'date',
+        'order'   => 'DESC',
+    ));
+    if (!empty($kg_shop_products)) {
+        echo '<ul class="products columns-3 kg-shop-products">';
+        foreach ($kg_shop_products as $kg_shop_product) {
+            if (!$kg_shop_product instanceof WC_Product) { continue; }
+            $kg_shop_url = $kg_shop_product->get_permalink();
+            echo '<li class="product kg-shop-product">';
+            echo '<a class="woocommerce-LoopProduct-link woocommerce-loop-product__link" href="' . esc_url($kg_shop_url) . '">';
+            echo $kg_shop_product->get_image('woocommerce_thumbnail');
+            echo '<h2 class="woocommerce-loop-product__title">' . esc_html($kg_shop_product->get_name()) . '</h2>';
+            echo '</a>';
+            echo '<span class="price">' . wp_kses_post($kg_shop_product->get_price_html()) . '</span>';
+            echo '<a class="button kg-shop-view-product" href="' . esc_url($kg_shop_url) . '">مشاهده و سفارش</a>';
+            echo '</li>';
+        }
+        echo '</ul>';
+    } else {
+        echo '<p class="woocommerce-info">در حال حاضر محصول منتشرشده‌ای برای نمایش وجود ندارد.</p>';
+    }
     echo '</div></main>';
     return;
 }
