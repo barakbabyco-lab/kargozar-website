@@ -40,7 +40,7 @@ $kg_requested_slug = (isset($_GET['pagename']) && is_string($_GET['pagename'])) 
 $kg_page_id_slug = (isset($_GET['page_id']) && is_scalar($_GET['page_id'])) ? get_post_field('post_name', absint($_GET['page_id'])) : '';
 $kg_current_slug = get_post_field('post_name', get_queried_object_id());
 $kg_slug = sanitize_title($kg_requested_slug ?: ($kg_page_id_slug ?: $kg_current_slug));
-if ($kg_slug === 'identity-verification') { wp_safe_redirect(home_url('/?pagename=business-companion#kg-identity-gateways'), 301); exit; }
+if ($kg_slug === 'identity-verification' || $kg_slug === 'identity-verification-2') { wp_safe_redirect(home_url('/#kg-identity-gateways'), 301); exit; }
 if (!$kg_slug) { $kg_slug = 'services'; }
 $kg_sections = array(
   'services' => '<section class="page active" id="page-services"><span id="services"></span>
@@ -67,115 +67,7 @@ $kg_sections = array(
   <div class="page-intro kg-companion-page-intro"><h1>همراه کسب‌وکار</h1></div>
   <div class="icon-list" id="companionCards">
    <div class="icon-row" id="kg-design-studio"><a class="icon-main" href="/?pagename=design-studio"><span class="simple-ico" aria-hidden="true">✎</span><span class="copy"><strong>استودیو طراحی کارگزار</strong><small>طراحی لوگو، هویت بصری و اقلام سازمانی برند</small></span></button><a class="icon-expand" href="/?pagename=design-studio" aria-label="توضیحات استودیو طراحی کارگزار">‹</a></div>
-<section class="kg-inline-identity-section" id="kg-identity-gateways" aria-labelledby="kg-identity-gateways-title">
-  <h2 class="kg-inline-identity-heading" id="kg-identity-gateways-title">درگاه‌های استعلام</h2>
-  <div class="kg-identity-grid kg-inline-identity-grid" aria-label="هشت درگاه استعلام">
-   <section class="kg-identity-item">
-    <h2 class="kg-identity-card-title">درگاه استعلام کدپستی</h2>
-    <article class="kg-identity-card kg-identity-postal-card" data-postal-gateway>
-     <form class="kg-postal-form" novalidate>
-      <label class="kg-identity-field"><span>کدپستی ۱۰ رقمی</span><input id="kgPostalCode" class="kg-postal-input" name="postal_code" type="text" inputmode="numeric" pattern="[0-9]{10}" maxlength="10" autocomplete="off" dir="ltr" data-numeric-width="10" placeholder="کدپستی را وارد کنید"></label>
-      <button class="kg-postal-submit" type="submit">استعلام</button>
-     </form>
-     <div class="kg-postal-result" role="status" aria-live="polite"></div>
-    </article>
-   </section>
-   <section class="kg-identity-item">
-    <h2 class="kg-identity-card-title">درگاه احراز شماره موبایل از طریق شاهکار</h2>
-    <article class="kg-identity-card" data-unconnected-gateway>
-     <form class="kg-identity-gateway-form">
-      <div class="kg-identity-fields">
-       <label class="kg-identity-field"><span>شماره تلفن همراه</span><input type="text" name="mobile" inputmode="numeric" maxlength="11" data-numeric-width="11" placeholder="09xxxxxxxxx" dir="ltr"></label>
-       <label class="kg-identity-field"><span>کد ملی صاحب سیم‌کارت</span><input type="text" name="national_code" inputmode="numeric" maxlength="10" data-numeric-width="10" placeholder="کد ملی ۱۰ رقمی" dir="ltr"></label>
-      </div>
-      <button class="kg-identity-submit" type="submit">استعلام</button>
-     </form>
-     <div class="kg-identity-result" role="status" aria-live="polite"></div>
-    </article>
-   </section>
-   <section class="kg-identity-item">
-    <h2 class="kg-identity-card-title">درگاه استعلام کارت بانکی</h2>
-    <article class="kg-identity-card" data-unconnected-gateway>
-     <form class="kg-identity-gateway-form">
-      <div class="kg-identity-fields">
-       <label class="kg-identity-field kg-field-wide"><span>شماره ۱۶ رقمی کارت بانکی</span><input type="text" name="card_number" inputmode="numeric" maxlength="16" data-numeric-width="16" placeholder="شماره کارت بانکی" dir="ltr"></label>
-      </div>
-      <button class="kg-identity-submit" type="submit">استعلام</button>
-     </form>
-     <div class="kg-identity-result" role="status" aria-live="polite"></div>
-    </article>
-   </section>
-   <section class="kg-identity-item">
-    <h2 class="kg-identity-card-title">درگاه استعلام اطلاعات هویتی اشخاص حقیقی</h2>
-    <article class="kg-identity-card" data-unconnected-gateway>
-     <form class="kg-identity-gateway-form">
-      <div class="kg-identity-fields">
-       <label class="kg-identity-field"><span>کد ملی</span><input type="text" name="national_code" inputmode="numeric" maxlength="10" data-numeric-width="10" placeholder="کد ملی ۱۰ رقمی" dir="ltr"></label>
-       <label class="kg-identity-field"><span>تاریخ تولد</span><input type="text" name="birth_date" maxlength="10" placeholder="YYYY/MM/DD" dir="ltr"></label>
-      </div>
-      <button class="kg-identity-submit" type="submit">استعلام</button>
-     </form>
-     <div class="kg-identity-result" role="status" aria-live="polite"></div>
-    </article>
-   </section>
-   <section class="kg-identity-item">
-    <h2 class="kg-identity-card-title">درگاه استعلام اطلاعات ثبتی شرکت</h2>
-    <article class="kg-identity-card" data-unconnected-gateway>
-     <form class="kg-identity-gateway-form">
-      <div class="kg-identity-fields">
-       <label class="kg-identity-field kg-field-wide"><span>شناسه ملی شرکت (۱۱ رقم)</span><input type="text" name="national_id" inputmode="numeric" maxlength="11" data-numeric-width="11" placeholder="شناسه ملی شرکت" dir="ltr"></label>
-      </div>
-      <button class="kg-identity-submit" type="submit">استعلام</button>
-     </form>
-     <div class="kg-identity-result" role="status" aria-live="polite"></div>
-    </article>
-   </section>
-   <section class="kg-identity-item">
-    <h2 class="kg-identity-card-title">درگاه احراز هویت ویدیویی و زنده‌بودن (Liveness)</h2>
-    <article class="kg-identity-card" data-unconnected-gateway>
-     <form class="kg-identity-gateway-form">
-      <div class="kg-identity-fields">
-       <label class="kg-identity-field"><span>نوع رسانه</span><input type="text" name="type" dir="ltr"></label>
-       <label class="kg-identity-field"><span>نشانی فایل رسانه</span><input type="url" name="file" placeholder="https://..." dir="ltr"></label>
-       <label class="kg-identity-field"><span>کد ملی</span><input type="text" name="national_code" inputmode="numeric" maxlength="10" data-numeric-width="10" placeholder="کد ملی ۱۰ رقمی" dir="ltr"></label>
-       <label class="kg-identity-field"><span>تاریخ تولد</span><input type="text" name="birth_date" maxlength="10" placeholder="YYYY/MM/DD" dir="ltr"></label>
-       <label class="kg-identity-field"><span>سریال کارت ملی</span><input type="text" name="national_card_serial" inputmode="numeric" maxlength="10" data-numeric-width="10" dir="ltr"></label>
-       <label class="kg-identity-field"><span>جنسیت</span><input type="text" name="gender" dir="ltr"></label>
-      </div>
-      <button class="kg-identity-submit" type="submit">استعلام</button>
-     </form>
-     <div class="kg-identity-result" role="status" aria-live="polite"></div>
-    </article>
-   </section>
-   <section class="kg-identity-item">
-    <h2 class="kg-identity-card-title">درگاه استعلام اعتبارسنجی بانکی</h2>
-    <article class="kg-identity-card" data-unconnected-gateway>
-     <form class="kg-identity-gateway-form">
-      <div class="kg-identity-fields">
-       <label class="kg-identity-field"><span>کد ملی</span><input type="text" name="national_code" inputmode="numeric" maxlength="10" data-numeric-width="10" dir="ltr"></label>
-       <label class="kg-identity-field"><span>شماره تلفن همراه</span><input type="text" name="mobile" inputmode="numeric" maxlength="11" data-numeric-width="11" dir="ltr"></label>
-      </div>
-      <button class="kg-identity-submit" type="submit">استعلام</button>
-     </form>
-     <div class="kg-identity-result" role="status" aria-live="polite"></div>
-    </article>
-   </section>
-   <section class="kg-identity-item">
-    <h2 class="kg-identity-card-title">درگاه تطبیق شماره ملی با کارت بانکی</h2>
-    <article class="kg-identity-card" data-unconnected-gateway>
-     <form class="kg-identity-gateway-form">
-      <div class="kg-identity-fields">
-       <label class="kg-identity-field"><span>کد ملی</span><input type="text" name="national_code" inputmode="numeric" maxlength="10" data-numeric-width="10" dir="ltr"></label>
-       <label class="kg-identity-field"><span>تاریخ تولد</span><input type="text" name="birth_date" maxlength="10" placeholder="YYYY/MM/DD" dir="ltr"></label>
-       <label class="kg-identity-field kg-field-wide"><span>شماره ۱۶ رقمی کارت بانکی</span><input type="text" name="card_number" inputmode="numeric" maxlength="16" data-numeric-width="16" dir="ltr"></label>
-      </div>
-      <button class="kg-identity-submit" type="submit">استعلام</button>
-     </form>
-     <div class="kg-identity-result" role="status" aria-live="polite"></div>
-    </article>
-   </section>
-  </div>
- </section>
+
    <div class="icon-row"><a class="icon-main" href="/?pagename=accounting-software"><span class="simple-ico" aria-hidden="true">▤</span><span class="copy"><strong>نرم‌افزار حسابداری</strong><small>مدیریت مالی، خرید، فروش، انبار و گزارش‌های حسابداری</small></span></button><a class="icon-expand" href="/?pagename=accounting-software" aria-label="ورود به نرم‌افزار حسابداری">‹</a></div>
    <div class="icon-row"><a class="icon-main" href="/?pagename=payroll-software"><span class="simple-ico" aria-hidden="true">♙</span><span class="copy"><strong>نرم‌افزار حقوق و دستمزد</strong><small>محاسبه حقوق و مزایا، فیش حقوقی و حضور و غیاب</small></span></button><a class="icon-expand" href="/?pagename=payroll-software" aria-label="توضیحات نرم‌افزار حقوق و دستمزد">‹</a></div>
    <div class="icon-row" id="kg-crm"><a class="icon-main" href="/?pagename=customer-relationship-management"><span class="simple-ico" aria-hidden="true">◎</span><span class="copy"><strong>مدیریت ارتباط با مشتری (CRM)</strong><small>مدیریت مشتریان، پیگیری فروش و سوابق ارتباط با مشتری</small></span></button><a class="icon-expand" href="/?pagename=customer-relationship-management" aria-label="توضیحات مدیریت ارتباط با مشتری">‹</a></div>
@@ -535,40 +427,40 @@ $kg_sections['modules'] = '<section class="kg-modules-page" aria-label="ماژو
 <div class="kg-tool-section" aria-labelledby="kg-modules-title">
  <h1 class="kg-tool-section-title" id="kg-modules-title">ماژول‌ها</h1>
  <div class="kg-tools-grid" aria-label="فهرست ماژول‌ها">
-  <a class="kg-tool-card" href="/?pagename=accounting-software"><span class="kg-tool-icon-box kg-tool-icon-box-image"><img class="kg-tool-card-image" src="https://kargozarr.ir/wp-content/uploads/2026/12/file_0000000096f09210a4cadeb88af07f3c.gif" alt="نرم‌افزار حسابداری جامع" loading="eager" decoding="async"></span><span class="kg-tool-name">نرم‌افزار حسابداری جامع</span></a>
-  <a class="kg-tool-card" href="/?pagename=customer-relationship-management"><span class="kg-tool-icon-box kg-tool-icon-box-image"><img class="kg-tool-card-image" src="https://kargozarr.ir/wp-content/uploads/2026/12/file_0000000088bc9210acc2714e3351545a.gif" alt="مدیریت مشتریان (CRM)" loading="eager" decoding="async"></span><span class="kg-tool-name">مدیریت مشتریان (CRM)</span></a>
-  <a class="kg-tool-card" href="/?pagename=payroll-software"><span class="kg-tool-icon-box kg-tool-icon-box-image"><img class="kg-tool-card-image" src="https://kargozarr.ir/wp-content/uploads/2026/12/file_0000000020289210b07460b8eef8b951.gif" alt="نرم‌افزار حقوق و دستمزد" loading="eager" decoding="async"></span><span class="kg-tool-name">نرم‌افزار حقوق و دستمزد</span></a>
-  <a class="kg-tool-card" href="/?pagename=contract-management"><span class="kg-tool-icon-box kg-tool-icon-box-image"><img class="kg-tool-card-image" src="https://kargozarr.ir/wp-content/uploads/2026/12/file_00000000dc3092108ed00151efeea51a.gif" alt="مدیریت قراردادها" loading="eager" decoding="async"></span><span class="kg-tool-name">مدیریت قراردادها</span></a>
-  <a class="kg-tool-card" href="/?pagename=product-passport"><span class="kg-tool-icon-box kg-tool-icon-box-image"><img class="kg-tool-card-image" src="https://kargozarr.ir/wp-content/uploads/2026/12/file_0000000096f09210a4cadeb88af07f3c-1.gif" alt="شناسنامه محصول" loading="eager" decoding="async"></span><span class="kg-tool-name">شناسنامه محصول</span></a>
-  <a class="kg-tool-card" href="/?pagename=point-of-sale"><span class="kg-tool-icon-box kg-tool-icon-box-image"><img class="kg-tool-card-image" src="https://kargozarr.ir/wp-content/uploads/2026/12/file_0000000041009210b0e91333932e003f.gif" alt="صندوق فروشگاهی" loading="eager" decoding="async"></span><span class="kg-tool-name">صندوق فروشگاهی</span></a>
-  <a class="kg-tool-card" href="/?pagename=marketing-advertising"><span class="kg-tool-icon-box kg-tool-icon-box-image"><img class="kg-tool-card-image" src="https://kargozarr.ir/wp-content/uploads/2026/12/file_000000004ac892109e270be0350d7d40.gif" alt="بازاریابی و تبلیغات" loading="eager" decoding="async"></span><span class="kg-tool-name">بازاریابی و تبلیغات</span></a>
-  <a class="kg-tool-card" href="/?pagename=kargozar-packages"><span class="kg-tool-icon-box kg-tool-icon-box-image"><img class="kg-tool-card-image" src="https://kargozarr.ir/wp-content/uploads/2026/12/file_00000000db8492109a12e32ea242ad94.gif" alt="پکیج‌های تخصصی کارگزار" loading="eager" decoding="async"></span><span class="kg-tool-name">پکیج‌های تخصصی کارگزار</span></a>
-  <a class="kg-tool-card" href="/?pagename=design-studio"><span class="kg-tool-icon-box kg-tool-icon-box-image"><img class="kg-tool-card-image" src="https://kargozarr.ir/wp-content/uploads/2026/12/file_000000004ac892109e270be0350d7d40-1.gif" alt="استودیو طراحی کارگزار" loading="eager" decoding="async"></span><span class="kg-tool-name">استودیو طراحی کارگزار</span></a>
+  <div class="kg-tool-card"><span class="kg-tool-icon-box kg-tool-icon-box-image"><img class="kg-tool-card-image" src="https://kargozarr.ir/wp-content/uploads/2026/12/file_0000000096f09210a4cadeb88af07f3c.gif" alt="نرم‌افزار حسابداری جامع" loading="eager" decoding="async"></span><span class="kg-tool-name">نرم‌افزار حسابداری جامع</span></div>
+  <div class="kg-tool-card"><span class="kg-tool-icon-box kg-tool-icon-box-image"><img class="kg-tool-card-image" src="https://kargozarr.ir/wp-content/uploads/2026/12/file_0000000088bc9210acc2714e3351545a.gif" alt="مدیریت مشتریان (CRM)" loading="eager" decoding="async"></span><span class="kg-tool-name">مدیریت مشتریان (CRM)</span></div>
+  <div class="kg-tool-card"><span class="kg-tool-icon-box kg-tool-icon-box-image"><img class="kg-tool-card-image" src="https://kargozarr.ir/wp-content/uploads/2026/12/file_0000000020289210b07460b8eef8b951.gif" alt="نرم‌افزار حقوق و دستمزد" loading="eager" decoding="async"></span><span class="kg-tool-name">نرم‌افزار حقوق و دستمزد</span></div>
+  <div class="kg-tool-card"><span class="kg-tool-icon-box kg-tool-icon-box-image"><img class="kg-tool-card-image" src="https://kargozarr.ir/wp-content/uploads/2026/12/file_00000000dc3092108ed00151efeea51a.gif" alt="مدیریت قراردادها" loading="eager" decoding="async"></span><span class="kg-tool-name">مدیریت قراردادها</span></div>
+  <div class="kg-tool-card"><span class="kg-tool-icon-box kg-tool-icon-box-image"><img class="kg-tool-card-image" src="https://kargozarr.ir/wp-content/uploads/2026/12/file_0000000096f09210a4cadeb88af07f3c-1.gif" alt="شناسنامه محصول" loading="eager" decoding="async"></span><span class="kg-tool-name">شناسنامه محصول</span></div>
+  <div class="kg-tool-card"><span class="kg-tool-icon-box kg-tool-icon-box-image"><img class="kg-tool-card-image" src="https://kargozarr.ir/wp-content/uploads/2026/12/file_0000000041009210b0e91333932e003f.gif" alt="صندوق فروشگاهی" loading="eager" decoding="async"></span><span class="kg-tool-name">صندوق فروشگاهی</span></div>
+  <div class="kg-tool-card"><span class="kg-tool-icon-box kg-tool-icon-box-image"><img class="kg-tool-card-image" src="https://kargozarr.ir/wp-content/uploads/2026/12/file_000000004ac892109e270be0350d7d40.gif" alt="بازاریابی و تبلیغات" loading="eager" decoding="async"></span><span class="kg-tool-name">بازاریابی و تبلیغات</span></div>
+  <div class="kg-tool-card"><span class="kg-tool-icon-box kg-tool-icon-box-image"><img class="kg-tool-card-image" src="https://kargozarr.ir/wp-content/uploads/2026/12/file_00000000db8492109a12e32ea242ad94.gif" alt="پکیج‌های تخصصی کارگزار" loading="eager" decoding="async"></span><span class="kg-tool-name">پکیج‌های تخصصی کارگزار</span></div>
+  <div class="kg-tool-card"><span class="kg-tool-icon-box kg-tool-icon-box-image"><img class="kg-tool-card-image" src="https://kargozarr.ir/wp-content/uploads/2026/12/file_000000004ac892109e270be0350d7d40-1.gif" alt="استودیو طراحی کارگزار" loading="eager" decoding="async"></span><span class="kg-tool-name">استودیو طراحی کارگزار</span></div>
  </div>
 </div>
 <div class="kg-tool-section" aria-labelledby="kg-services-title">
  <h2 class="kg-tool-section-title" id="kg-services-title">فروشگاه خدمات</h2>
  <div class="kg-tools-grid kg-services-tools-grid" aria-label="فهرست خدمات کارگزار">
-  <a class="kg-tool-card" href="/?pagename=business-permits"><span class="kg-tool-icon-box kg-service-icon-box"><span class="kg-tool-icon" aria-hidden="true">▣</span></span><span class="kg-tool-name">جواز کسب صنفی</span></a>
-  <a class="kg-tool-card" href="/?pagename=brand-ip"><span class="kg-tool-icon-box kg-service-icon-box"><span class="kg-tool-icon" aria-hidden="true">⌂</span></span><span class="kg-tool-name">جواز کسب خانگی</span></a>
-  <a class="kg-tool-card" href="/?pagename=company-registration"><span class="kg-tool-icon-box kg-service-icon-box"><span class="kg-tool-icon" aria-hidden="true">⚙</span></span><span class="kg-tool-name">جواز تأسیس</span></a>
-  <a class="kg-tool-card" href="/?pagename=documents-certifications"><span class="kg-tool-icon-box kg-service-icon-box"><span class="kg-tool-icon" aria-hidden="true">▤</span></span><span class="kg-tool-name">پروانه بهره‌برداری</span></a>
-  <a class="kg-tool-card" href="/?pagename=banking-services"><span class="kg-tool-icon-box kg-service-icon-box"><span class="kg-tool-icon" aria-hidden="true">▥</span></span><span class="kg-tool-name">ثبت شرکت</span></a>
-  <a class="kg-tool-card" href="/?pagename=legal-contractual"><span class="kg-tool-icon-box kg-service-icon-box"><span class="kg-tool-icon" aria-hidden="true">™</span></span><span class="kg-tool-name">ثبت برند</span></a>
-  <a class="kg-tool-card" href="/?pagename=internet-commercial"><span class="kg-tool-icon-box kg-service-icon-box"><span class="kg-tool-icon" aria-hidden="true">✎</span></span><span class="kg-tool-name">ثبت طرح صنعتی</span></a>
-  <a class="kg-tool-card" href="/?pagename=property-contracts"><span class="kg-tool-icon-box kg-service-icon-box"><span class="kg-tool-icon" aria-hidden="true">✧</span></span><span class="kg-tool-name">ثبت اختراع</span></a>
-  <a class="kg-tool-card" href="/?pagename=business-development"><span class="kg-tool-icon-box kg-service-icon-box"><span class="kg-tool-icon" aria-hidden="true">▣</span></span><span class="kg-tool-name">کارت بازرگانی</span></a>
-  <a class="kg-tool-card" href="/?pagename=other-specialized-services"><span class="kg-tool-icon-box kg-service-icon-box"><span class="kg-tool-icon" aria-hidden="true">✚</span></span><span class="kg-tool-name">کارت بهداشت</span></a>
-  <a class="kg-tool-card" href="/?pagename=documents-certifications"><span class="kg-tool-icon-box kg-service-icon-box"><span class="kg-tool-icon" aria-hidden="true">§</span></span><span class="kg-tool-name">گواهی احکام تجارت</span></a>
-  <a class="kg-tool-card" href="/?pagename=documents-certifications"><span class="kg-tool-icon-box kg-service-icon-box"><span class="kg-tool-icon" aria-hidden="true">♧</span></span><span class="kg-tool-name">تأییدیه پلیس اماکن</span></a>
-  <a class="kg-tool-card" href="/?pagename=documents-certifications"><span class="kg-tool-icon-box kg-service-icon-box"><span class="kg-tool-icon" aria-hidden="true">⚒</span></span><span class="kg-tool-name">گواهینامه فنی و حرفه‌ای</span></a>
-  <a class="kg-tool-card" href="/?pagename=documents-certifications"><span class="kg-tool-icon-box kg-service-icon-box"><span class="kg-tool-icon" aria-hidden="true">✓</span></span><span class="kg-tool-name">علامت استاندارد</span></a>
-  <a class="kg-tool-card" href="/?pagename=documents-certifications"><span class="kg-tool-icon-box kg-service-icon-box"><span class="kg-tool-icon" aria-hidden="true">✿</span></span><span class="kg-tool-name">سیب سلامت</span></a>
-  <a class="kg-tool-card" href="/?pagename=documents-certifications"><span class="kg-tool-icon-box kg-service-icon-box"><span class="kg-tool-icon" aria-hidden="true">▤</span></span><span class="kg-tool-name">پرونده مالیاتی</span></a>
-  <a class="kg-tool-card" href="/?pagename=property-contracts"><span class="kg-tool-icon-box kg-service-icon-box"><span class="kg-tool-icon" aria-hidden="true">⌁</span></span><span class="kg-tool-name">کد رهگیری</span></a>
-  <a class="kg-tool-card" href="/?pagename=banking-services"><span class="kg-tool-icon-box kg-service-icon-box"><span class="kg-tool-icon" aria-hidden="true">▣</span></span><span class="kg-tool-name">افتتاح حساب جاری</span></a>
-  <a class="kg-tool-card" href="/?pagename=banking-services"><span class="kg-tool-icon-box kg-service-icon-box"><span class="kg-tool-icon" aria-hidden="true">↻</span></span><span class="kg-tool-name">رفع سوءاثر چک</span></a>
-  <a class="kg-tool-card" href="/?pagename=banking-services"><span class="kg-tool-icon-box kg-service-icon-box"><span class="kg-tool-icon" aria-hidden="true">▦</span></span><span class="kg-tool-name">دستگاه کارت‌خوان</span></a>
+  <div class="kg-tool-card"><span class="kg-tool-icon-box kg-service-icon-box"><span class="kg-tool-icon" aria-hidden="true">▣</span></span><span class="kg-tool-name">جواز کسب صنفی</span></div>
+  <div class="kg-tool-card"><span class="kg-tool-icon-box kg-service-icon-box"><span class="kg-tool-icon" aria-hidden="true">⌂</span></span><span class="kg-tool-name">جواز کسب خانگی</span></div>
+  <div class="kg-tool-card"><span class="kg-tool-icon-box kg-service-icon-box"><span class="kg-tool-icon" aria-hidden="true">⚙</span></span><span class="kg-tool-name">جواز تأسیس</span></div>
+  <div class="kg-tool-card"><span class="kg-tool-icon-box kg-service-icon-box"><span class="kg-tool-icon" aria-hidden="true">▤</span></span><span class="kg-tool-name">پروانه بهره‌برداری</span></div>
+  <div class="kg-tool-card"><span class="kg-tool-icon-box kg-service-icon-box"><span class="kg-tool-icon" aria-hidden="true">▥</span></span><span class="kg-tool-name">ثبت شرکت</span></div>
+  <div class="kg-tool-card"><span class="kg-tool-icon-box kg-service-icon-box"><span class="kg-tool-icon" aria-hidden="true">™</span></span><span class="kg-tool-name">ثبت برند</span></div>
+  <div class="kg-tool-card"><span class="kg-tool-icon-box kg-service-icon-box"><span class="kg-tool-icon" aria-hidden="true">✎</span></span><span class="kg-tool-name">ثبت طرح صنعتی</span></div>
+  <div class="kg-tool-card"><span class="kg-tool-icon-box kg-service-icon-box"><span class="kg-tool-icon" aria-hidden="true">✧</span></span><span class="kg-tool-name">ثبت اختراع</span></div>
+  <div class="kg-tool-card"><span class="kg-tool-icon-box kg-service-icon-box"><span class="kg-tool-icon" aria-hidden="true">▣</span></span><span class="kg-tool-name">کارت بازرگانی</span></div>
+  <div class="kg-tool-card"><span class="kg-tool-icon-box kg-service-icon-box"><span class="kg-tool-icon" aria-hidden="true">✚</span></span><span class="kg-tool-name">کارت بهداشت</span></div>
+  <div class="kg-tool-card"><span class="kg-tool-icon-box kg-service-icon-box"><span class="kg-tool-icon" aria-hidden="true">§</span></span><span class="kg-tool-name">گواهی احکام تجارت</span></div>
+  <div class="kg-tool-card"><span class="kg-tool-icon-box kg-service-icon-box"><span class="kg-tool-icon" aria-hidden="true">♧</span></span><span class="kg-tool-name">تأییدیه پلیس اماکن</span></div>
+  <div class="kg-tool-card"><span class="kg-tool-icon-box kg-service-icon-box"><span class="kg-tool-icon" aria-hidden="true">⚒</span></span><span class="kg-tool-name">گواهینامه فنی و حرفه‌ای</span></div>
+  <div class="kg-tool-card"><span class="kg-tool-icon-box kg-service-icon-box"><span class="kg-tool-icon" aria-hidden="true">✓</span></span><span class="kg-tool-name">علامت استاندارد</span></div>
+  <div class="kg-tool-card"><span class="kg-tool-icon-box kg-service-icon-box"><span class="kg-tool-icon" aria-hidden="true">✿</span></span><span class="kg-tool-name">سیب سلامت</span></div>
+  <div class="kg-tool-card"><span class="kg-tool-icon-box kg-service-icon-box"><span class="kg-tool-icon" aria-hidden="true">▤</span></span><span class="kg-tool-name">پرونده مالیاتی</span></div>
+  <div class="kg-tool-card"><span class="kg-tool-icon-box kg-service-icon-box"><span class="kg-tool-icon" aria-hidden="true">⌁</span></span><span class="kg-tool-name">کد رهگیری</span></div>
+  <div class="kg-tool-card"><span class="kg-tool-icon-box kg-service-icon-box"><span class="kg-tool-icon" aria-hidden="true">▣</span></span><span class="kg-tool-name">افتتاح حساب جاری</span></div>
+  <div class="kg-tool-card"><span class="kg-tool-icon-box kg-service-icon-box"><span class="kg-tool-icon" aria-hidden="true">↻</span></span><span class="kg-tool-name">رفع سوءاثر چک</span></div>
+  <div class="kg-tool-card"><span class="kg-tool-icon-box kg-service-icon-box"><span class="kg-tool-icon" aria-hidden="true">▦</span></span><span class="kg-tool-name">دستگاه کارت‌خوان</span></div>
  </div>
  <img class="kg-services-bottom-poster" src="https://kargozarr.ir/wp-content/uploads/2026/12/Poster3.png" alt="پوستر معرفی خدمات کارگزار" loading="lazy" decoding="async" width="400" height="75">
 </div>
@@ -613,13 +505,123 @@ $kg_sections['modules'] = '<section class="kg-modules-page" aria-label="ماژو
    </article>
  </div>
 </div>
+<section class="kg-inline-identity-section" id="kg-identity-gateways" aria-labelledby="kg-identity-gateways-title">
+  <h2 class="kg-inline-identity-heading" id="kg-identity-gateways-title">درگاه‌های استعلام</h2>
+  <div class="kg-identity-grid kg-inline-identity-grid" aria-label="هشت درگاه استعلام">
+   <section class="kg-identity-item">
+    <h2 class="kg-identity-card-title">درگاه استعلام کدپستی</h2>
+    <article class="kg-identity-card kg-identity-postal-card" data-postal-gateway>
+     <form class="kg-postal-form" novalidate>
+      <label class="kg-identity-field"><span>کدپستی ۱۰ رقمی</span><input id="kgPostalCode" class="kg-postal-input" name="postal_code" type="text" inputmode="numeric" pattern="[0-9]{10}" maxlength="10" autocomplete="off" dir="ltr" data-numeric-width="10" placeholder="کدپستی را وارد کنید"></label>
+      <button class="kg-postal-submit" type="submit">استعلام</button>
+     </form>
+     <div class="kg-postal-result" role="status" aria-live="polite"></div>
+    </article>
+   </section>
+   <section class="kg-identity-item">
+    <h2 class="kg-identity-card-title">درگاه احراز شماره موبایل از طریق شاهکار</h2>
+    <article class="kg-identity-card" data-unconnected-gateway>
+     <form class="kg-identity-gateway-form">
+      <div class="kg-identity-fields">
+       <label class="kg-identity-field"><span>شماره تلفن همراه</span><input type="text" name="mobile" inputmode="numeric" maxlength="11" data-numeric-width="11" placeholder="09xxxxxxxxx" dir="ltr"></label>
+       <label class="kg-identity-field"><span>کد ملی صاحب سیم‌کارت</span><input type="text" name="national_code" inputmode="numeric" maxlength="10" data-numeric-width="10" placeholder="کد ملی ۱۰ رقمی" dir="ltr"></label>
+      </div>
+      <button class="kg-identity-submit" type="submit">استعلام</button>
+     </form>
+     <div class="kg-identity-result" role="status" aria-live="polite"></div>
+    </article>
+   </section>
+   <section class="kg-identity-item">
+    <h2 class="kg-identity-card-title">درگاه استعلام کارت بانکی</h2>
+    <article class="kg-identity-card" data-unconnected-gateway>
+     <form class="kg-identity-gateway-form">
+      <div class="kg-identity-fields">
+       <label class="kg-identity-field kg-field-wide"><span>شماره ۱۶ رقمی کارت بانکی</span><input type="text" name="card_number" inputmode="numeric" maxlength="16" data-numeric-width="16" placeholder="شماره کارت بانکی" dir="ltr"></label>
+      </div>
+      <button class="kg-identity-submit" type="submit">استعلام</button>
+     </form>
+     <div class="kg-identity-result" role="status" aria-live="polite"></div>
+    </article>
+   </section>
+   <section class="kg-identity-item">
+    <h2 class="kg-identity-card-title">درگاه استعلام اطلاعات هویتی اشخاص حقیقی</h2>
+    <article class="kg-identity-card" data-unconnected-gateway>
+     <form class="kg-identity-gateway-form">
+      <div class="kg-identity-fields">
+       <label class="kg-identity-field"><span>کد ملی</span><input type="text" name="national_code" inputmode="numeric" maxlength="10" data-numeric-width="10" placeholder="کد ملی ۱۰ رقمی" dir="ltr"></label>
+       <label class="kg-identity-field"><span>تاریخ تولد</span><input type="text" name="birth_date" maxlength="10" placeholder="YYYY/MM/DD" dir="ltr"></label>
+      </div>
+      <button class="kg-identity-submit" type="submit">استعلام</button>
+     </form>
+     <div class="kg-identity-result" role="status" aria-live="polite"></div>
+    </article>
+   </section>
+   <section class="kg-identity-item">
+    <h2 class="kg-identity-card-title">درگاه استعلام اطلاعات ثبتی شرکت</h2>
+    <article class="kg-identity-card" data-unconnected-gateway>
+     <form class="kg-identity-gateway-form">
+      <div class="kg-identity-fields">
+       <label class="kg-identity-field kg-field-wide"><span>شناسه ملی شرکت (۱۱ رقم)</span><input type="text" name="national_id" inputmode="numeric" maxlength="11" data-numeric-width="11" placeholder="شناسه ملی شرکت" dir="ltr"></label>
+      </div>
+      <button class="kg-identity-submit" type="submit">استعلام</button>
+     </form>
+     <div class="kg-identity-result" role="status" aria-live="polite"></div>
+    </article>
+   </section>
+   <section class="kg-identity-item">
+    <h2 class="kg-identity-card-title">درگاه احراز هویت ویدیویی و زنده‌بودن (Liveness)</h2>
+    <article class="kg-identity-card" data-unconnected-gateway>
+     <form class="kg-identity-gateway-form">
+      <div class="kg-identity-fields">
+       <label class="kg-identity-field"><span>نوع رسانه</span><input type="text" name="type" dir="ltr"></label>
+       <label class="kg-identity-field"><span>نشانی فایل رسانه</span><input type="url" name="file" placeholder="https://..." dir="ltr"></label>
+       <label class="kg-identity-field"><span>کد ملی</span><input type="text" name="national_code" inputmode="numeric" maxlength="10" data-numeric-width="10" placeholder="کد ملی ۱۰ رقمی" dir="ltr"></label>
+       <label class="kg-identity-field"><span>تاریخ تولد</span><input type="text" name="birth_date" maxlength="10" placeholder="YYYY/MM/DD" dir="ltr"></label>
+       <label class="kg-identity-field"><span>سریال کارت ملی</span><input type="text" name="national_card_serial" inputmode="numeric" maxlength="10" data-numeric-width="10" dir="ltr"></label>
+       <label class="kg-identity-field"><span>جنسیت</span><input type="text" name="gender" dir="ltr"></label>
+      </div>
+      <button class="kg-identity-submit" type="submit">استعلام</button>
+     </form>
+     <div class="kg-identity-result" role="status" aria-live="polite"></div>
+    </article>
+   </section>
+   <section class="kg-identity-item">
+    <h2 class="kg-identity-card-title">درگاه استعلام اعتبارسنجی بانکی</h2>
+    <article class="kg-identity-card" data-unconnected-gateway>
+     <form class="kg-identity-gateway-form">
+      <div class="kg-identity-fields">
+       <label class="kg-identity-field"><span>کد ملی</span><input type="text" name="national_code" inputmode="numeric" maxlength="10" data-numeric-width="10" dir="ltr"></label>
+       <label class="kg-identity-field"><span>شماره تلفن همراه</span><input type="text" name="mobile" inputmode="numeric" maxlength="11" data-numeric-width="11" dir="ltr"></label>
+      </div>
+      <button class="kg-identity-submit" type="submit">استعلام</button>
+     </form>
+     <div class="kg-identity-result" role="status" aria-live="polite"></div>
+    </article>
+   </section>
+   <section class="kg-identity-item">
+    <h2 class="kg-identity-card-title">درگاه تطبیق شماره ملی با کارت بانکی</h2>
+    <article class="kg-identity-card" data-unconnected-gateway>
+     <form class="kg-identity-gateway-form">
+      <div class="kg-identity-fields">
+       <label class="kg-identity-field"><span>کد ملی</span><input type="text" name="national_code" inputmode="numeric" maxlength="10" data-numeric-width="10" dir="ltr"></label>
+       <label class="kg-identity-field"><span>تاریخ تولد</span><input type="text" name="birth_date" maxlength="10" placeholder="YYYY/MM/DD" dir="ltr"></label>
+       <label class="kg-identity-field kg-field-wide"><span>شماره ۱۶ رقمی کارت بانکی</span><input type="text" name="card_number" inputmode="numeric" maxlength="16" data-numeric-width="16" dir="ltr"></label>
+      </div>
+      <button class="kg-identity-submit" type="submit">استعلام</button>
+     </form>
+     <div class="kg-identity-result" role="status" aria-live="polite"></div>
+    </article>
+   </section>
+  </div>
+ </section>
+
  <div class="kg-tool-section kg-knowledge-section" id="kg-knowledge-media" aria-labelledby="kg-knowledge-title">
   <h2 class="kg-tool-section-title" id="kg-knowledge-title">دانش، آموزش و رسانه</h2>
   <div class="kg-knowledge-grid" aria-label="بخش‌های دانش و رسانه کارگزار">
-   <a class="kg-knowledge-card" href="/?pagename=specialized-articles"><div><strong class="kg-knowledge-card-title">مقالات و وبلاگ</strong><p class="kg-knowledge-card-copy">مقالات تخصصی، راهنماها و مطالب کاربردی مدیریت و توسعه کسب‌وکار</p></div><span class="kg-knowledge-card-link">مطالعه مقالات ←</span></a>
-   <a class="kg-knowledge-card" href="/?pagename=business-showcase"><span><strong class="kg-knowledge-card-title">نمونه‌کارها و ویترین</strong><p class="kg-knowledge-card-copy">نمایش پروژه‌ها، نمونه‌کارها و تجربه‌های اجرایی کسب‌وکارها</p></span><span class="kg-knowledge-card-link">مشاهده نمونه‌کارها ←</span></a>
-   <a class="kg-knowledge-card" href="/?pagename=kargozar-academy"><span><strong class="kg-knowledge-card-title">آموزش و دانلود</strong><p class="kg-knowledge-card-copy">دسترسی به آموزش‌های متنی، فایل‌ها، جزوه‌ها و ویدئوهای آموزشی</p></span><span class="kg-knowledge-card-link">ورود به آموزش ←</span></a>
-   <a class="kg-knowledge-card" href="/?pagename=business-media"><span><strong class="kg-knowledge-card-title">رسانه و ویدئو</strong><p class="kg-knowledge-card-copy">محتوای دیداری و شنیداری، ویدئوها و پادکست‌های کسب‌وکار</p></span><span class="kg-knowledge-card-link">مشاهده رسانه ←</span></a>
+   <article class="kg-knowledge-card"><div><strong class="kg-knowledge-card-title">مقالات و وبلاگ</strong><p class="kg-knowledge-card-copy">مقالات تخصصی، راهنماها و مطالب کاربردی مدیریت و توسعه کسب‌وکار</p></div><span class="kg-knowledge-card-link">مطالعه مقالات ←</span></article>
+   <article class="kg-knowledge-card"><span><strong class="kg-knowledge-card-title">نمونه‌کارها و ویترین</strong><p class="kg-knowledge-card-copy">نمایش پروژه‌ها، نمونه‌کارها و تجربه‌های اجرایی کسب‌وکارها</p></span><span class="kg-knowledge-card-link">مشاهده نمونه‌کارها ←</span></article>
+   <article class="kg-knowledge-card"><span><strong class="kg-knowledge-card-title">آموزش و دانلود</strong><p class="kg-knowledge-card-copy">دسترسی به آموزش‌های متنی، فایل‌ها، جزوه‌ها و ویدئوهای آموزشی</p></span><span class="kg-knowledge-card-link">ورود به آموزش ←</span></article>
+   <article class="kg-knowledge-card"><span><strong class="kg-knowledge-card-title">رسانه و ویدئو</strong><p class="kg-knowledge-card-copy">محتوای دیداری و شنیداری، ویدئوها و پادکست‌های کسب‌وکار</p></span><span class="kg-knowledge-card-link">مشاهده رسانه ←</span></article>
    <article class="kg-knowledge-card kg-wiki-card" id="kg-wiki-knowledge"><span><strong class="kg-knowledge-card-title">دانش‌نامه ویکی کارگزار</strong><p class="kg-knowledge-card-copy">مرجع موضوعی و قابل جست‌وجوی مفاهیم، اصطلاحات و راهنماهای کسب‌وکار</p></span><span class="kg-knowledge-card-link">بخش دانش‌نامه در حال آماده‌سازی</span></article>
   </div>
  </div>
