@@ -697,7 +697,7 @@ $kg_internet_nested = ($kg_internet_category === 'graphic' && $kg_internet_selec
  <div class="kg-service-catalog-grid" aria-label="خدمات ملکی">
   <button type="button" class="kg-service-catalog-card" aria-pressed="false"><strong>تنظیم و ثبت قرارداد خرید و فروش املاک</strong></button>
   <button type="button" class="kg-service-catalog-card" aria-pressed="false"><strong>تنظیم و ثبت قرارداد اجاره املاک</strong></button>
-  <button type="button" class="kg-service-catalog-card" aria-pressed="false"><strong>صدور کد رهگیری اجاره‌نامه</strong></button>
+  <button type="button" class="kg-service-catalog-card" aria-pressed="false"><strong>کد رهگیری</strong></button>
   <button type="button" class="kg-service-catalog-card" aria-pressed="false"><strong>معرفی و تأمین املاک تجاری و اداری برای کسب‌وکارها</strong></button>
   <button type="button" class="kg-service-catalog-card" aria-pressed="false"><strong>اجاره دفاتر کاری ساعتی</strong><small>فضای کاری و دفتر مجهز برای استفاده کوتاه‌مدت و ساعتی</small></button>
  </div>
