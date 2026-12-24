@@ -35,6 +35,8 @@ jobs:
           node --check wordpress-theme/kargozar-platform/assets/js/theme.js
           php -l wordpress-theme/kargozar-platform/functions.php
           php -l wordpress-theme/kargozar-platform/reference-layout.php
+          php -l wordpress-theme/kargozar-platform/page.php
+          php -l wordpress-theme/kargozar-platform/woocommerce.php
           mkdir -p "$RUNNER_TEMP/kg-theme"
           cp -a wordpress-theme/kargozar-platform "$RUNNER_TEMP/kg-theme/"
           (cd "$RUNNER_TEMP/kg-theme" && zip -qr "$RUNNER_TEMP/kargozar-theme.zip" kargozar-platform)
@@ -244,6 +246,16 @@ jobs:
           grep -q "kg-services-page-heading" "$SERVICE_PAGE" || { echo "::error::Expected Kargozar services page content was not found."; exit 1; }
           grep -q "مجوزهای کسب‌وکار" "$SERVICE_PAGE" || { echo "::error::Expected business-permit service card was not found."; exit 1; }
           echo "Public homepage and Kargozar services page return HTTP 200; services content verified."
+
+          echo "Checking WooCommerce cart, checkout and account pages..."
+          for SLUG in cart checkout my-account; do
+            WC_PAGE="$TMP/woocommerce-$SLUG.html"
+            WC_HTTP="$(curl --silent --show-error --location --connect-timeout 15 --max-time 60 \
+              --output "$WC_PAGE" --write-out "%{http_code}" "https://${DOMAIN}/${SLUG}/?kg_wc_check=1")"
+            [[ "$WC_HTTP" == "200" ]] || { echo "::error::WooCommerce page /$SLUG/ returned HTTP $WC_HTTP"; exit 1; }
+            grep -qi "woocommerce" "$WC_PAGE" || { echo "::error::WooCommerce markup missing on /$SLUG/"; exit 1; }
+            echo "/$SLUG/: HTTP 200; WooCommerce markup verified."
+          done
 
           echo "Verifying the exact eight Zohal identity gateway cards on the active primary site..."
           IDENTITY_PAGE="$TMP/identity-verification.html"
