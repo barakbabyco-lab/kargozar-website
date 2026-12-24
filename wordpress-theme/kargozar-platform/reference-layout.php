@@ -494,7 +494,11 @@ $kg_sections['modules'] = '<section class="kg-modules-page" aria-label="ماژو
 </div>
 </section>';
 
-if (!isset($kg_sections[$kg_slug]) && !isset($kg_card_detail_pages[$kg_slug]) && !in_array($kg_slug, array('identity-verification','documents-certifications','banking-services','legal-contractual','internet-commercial','property-contracts','business-development','other-specialized-services'), true)) { $kg_slug = 'services'; }
+$kg_account_legal_pages = array(
+  'privacy-policy' => 'حریم خصوصی',
+  'terms' => 'قوانین کارگزار',
+);
+if (!$kg_account_subpage_mode && !isset($kg_sections[$kg_slug]) && !isset($kg_card_detail_pages[$kg_slug]) && !in_array($kg_slug, array('identity-verification','documents-certifications','banking-services','legal-contractual','internet-commercial','property-contracts','business-development','other-specialized-services'), true) && !isset($kg_account_legal_pages[$kg_slug])) { $kg_slug = 'services'; }
 $kg_service_blank_pages = array(
   'business-permits' => 'مجوزهای کسب‌وکار',
   'brand-ip' => 'ثبت برند و مالکیت فکری',
@@ -857,6 +861,15 @@ $kg_internet_nested = ($kg_internet_category === 'graphic' && $kg_internet_selec
  <?php endif; ?>
  <a class="kg-internet-back kg-card-detail-back" href="<?php echo esc_url(home_url('/?pagename=' . $kg_detail['parent'])); ?>">‹ بازگشت به <?php echo esc_html($kg_detail['parent_title']); ?></a>
 </section>
+<?php elseif ($kg_account_subpage_mode && isset($kg_account_legal_pages[$kg_slug])) : ?>
+<section class="kg-reference-service-blank kg-account-legal-placeholder" aria-labelledby="kg-service-page-title">
+ <h1 id="kg-service-page-title"><?php echo esc_html($kg_account_legal_pages[$kg_slug]); ?></h1>
+ <p>محتوای این بخش در حال تکمیل است.</p>
+</section>
+<?php elseif ($kg_account_subpage_mode && !isset($kg_sections[$kg_slug]) && !isset($kg_card_detail_pages[$kg_slug]) && !$kg_is_service_blank_page && !in_array($kg_slug, array('documents','customer-info','identity-verification','trade-license','home-business-license','commercial-card','establishment-license'), true)) : ?>
+<section class="kg-reference-service-blank kg-account-legal-placeholder" aria-labelledby="kg-service-page-title">
+ <h1 id="kg-service-page-title">این بخش</h1>
+</section>
 <?php elseif ($kg_is_service_blank_page) : ?>
 <section class="kg-reference-service-blank" aria-labelledby="kg-service-page-title"><h1 id="kg-service-page-title"><?php echo esc_html($kg_service_blank_pages[$kg_slug]); ?></h1></section>
 <?php elseif (in_array($kg_slug, array('documents','customer-info','identity-verification','trade-license','home-business-license','commercial-card','establishment-license'), true)) : ?>
@@ -864,5 +877,5 @@ $kg_internet_nested = ($kg_internet_category === 'graphic' && $kg_internet_selec
 <?php else : ?>
 <?php if (!$kg_account_panel_mode && $kg_slug !== 'modules') { kg_slider_render_shared_banner(); do_action('kg_kargozar_marquee_render'); } ?>
 <?php endif; ?>
-<?php if (!$kg_is_service_blank_page && !isset($kg_card_detail_pages[$kg_slug])) { echo str_replace('class="page active"', 'class="page active" style="display:block!important;visibility:visible!important;opacity:1!important;min-height:280px!important;background:#f7f7fa!important;color:#252333!important;"', $kg_sections[$kg_slug]); } ?>
+<?php if (!$kg_account_subpage_mode && !$kg_is_service_blank_page && !isset($kg_card_detail_pages[$kg_slug]) && isset($kg_sections[$kg_slug])) { echo str_replace('class="page active"', 'class="page active" style="display:block!important;visibility:visible!important;opacity:1!important;min-height:280px!important;background:#f7f7fa!important;color:#252333!important;"', $kg_sections[$kg_slug]); } ?>
 </main>
