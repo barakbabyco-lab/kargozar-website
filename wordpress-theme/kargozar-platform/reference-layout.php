@@ -43,7 +43,8 @@ $kg_sections = array(
   </div>
  </section>',
   'account' => '<section class="page active" id="page-account">
-  <div class="page-intro account-page-intro"><div><h1 id="accountHeading">حساب کاربری من</h1></div>
+  <div class="page-intro account-page-intro">
+   <div class="kg-account-userbar"><h1 id="accountHeading">حساب کاربری من</h1><button id="installAppBtn" type="button" class="kg-install-page-action" hidden>نصب اپلیکیشن</button></div>
    <div class="account-welcome hidden" id="accountWelcome"><p>به سامانه کارگزار خوش آمدید.</p></div>
   </div>
   <div class="account-grid">
@@ -61,32 +62,18 @@ $kg_sections = array(
     <div id="usernameSetupMessage" class="muted" style="font-size:11px;margin-top:12px"></div>
    </div>
   </div>
-  <div class="account-sections hidden" id="customerAccountSections">
-   <a class="account-menu-card icon-row account-section" id="accountUserInfo" href="/?pagename=customer-info" aria-label="ورود به صفحه اطلاعات کاربری">
-    <div class="icon-main account-card-main"><span class="simple-ico" aria-hidden="true">▣</span><span class="copy"><strong>اطلاعات کاربری</strong></span></div><span class="icon-expand account-card-arrow" aria-hidden="true">‹</span>
-   </a>
-   <a class="account-menu-card icon-row account-section" id="accountDocuments" href="/?pagename=documents" aria-label="ورود به صفحه مدارک و مستندات">
-    <div class="icon-main account-card-main"><span class="simple-ico" aria-hidden="true">▤</span><span class="copy"><strong>مدارک و مستندات</strong></span></div><span class="icon-expand account-card-arrow" aria-hidden="true">‹</span>
-   </a>
-   <a class="account-menu-card icon-row account-section" id="accountVerification" href="/?pagename=identity-verification" aria-label="ورود به صفحه احراز هویت؛ شامل هشت درگاه زحل">
-    <div class="icon-main account-card-main"><span class="simple-ico" aria-hidden="true">✓</span><span class="copy"><strong>احراز هویت</strong><small>۸ درگاه استعلام و احراز هویت زحل</small></span></div><span class="icon-expand account-card-arrow" aria-hidden="true">‹</span>
-   </a>
-   <section class="account-menu-card icon-row account-section" id="accountRequests">
-    <a class="icon-main account-card-main" href="/?pagename=account-requests"><span class="simple-ico" aria-hidden="true">▧</span><span class="copy"><strong>درخواست‌های کاربر</strong></span></a><a class="icon-expand account-card-arrow" href="/?pagename=account-requests" aria-label="ورود به درخواست‌های کاربر">‹</a><div class="account-card-details"><div id="myServicesList" class="request-list"><div class="muted">هنوز خدمتی برای این حساب ثبت نشده است.</div></div></div>
-   </section>
-   <section class="account-menu-card icon-row account-section" id="accountSupport">
-    <a class="icon-main account-card-main" href="/?pagename=account-support"><span class="simple-ico" aria-hidden="true">☎</span><span class="copy"><strong>تماس و پشتیبانی</strong></span></a><a class="icon-expand account-card-arrow" href="/?pagename=account-support" aria-label="ورود به تماس و پشتیبانی">‹</a>
-   </section>
-   <section class="account-menu-card icon-row account-section" id="accountTicket">
-    <a class="icon-main account-card-main" href="/?pagename=account-ticket"><span class="simple-ico" aria-hidden="true">✉</span><span class="copy"><strong>ثبت تیکت</strong></span></a><a class="icon-expand account-card-arrow" href="/?pagename=account-ticket" aria-label="ورود به ثبت تیکت">‹</a>
-   </section>
-   <section class="account-menu-card icon-row account-section" id="accountInbox">
-    <a class="icon-main account-card-main" href="/?pagename=account-inbox"><span class="simple-ico" aria-hidden="true">▥</span><span class="copy"><strong>صندوق پیام‌ها</strong></span></a><a class="icon-expand account-card-arrow" href="/?pagename=account-inbox" aria-label="ورود به صندوق پیام‌ها">‹</a>
-   </section>
-   <button type="button" class="account-menu-card icon-row account-section account-logout-card" id="accountLogout" aria-label="خروج از حساب کاربری">
-    <span class="icon-main account-card-main"><span class="simple-ico" aria-hidden="true">↪</span><span class="copy"><strong>خروج از حساب کاربری</strong></span></span><span class="icon-expand account-card-arrow" aria-hidden="true">‹</span>
-   </button>
-  </div>
+  <nav class="account-sections hidden kg-account-menu" id="customerAccountSections" aria-label="منوی حساب کاربری">
+   <a class="account-menu-item" id="accountUserInfo" href="/?pagename=customer-info">اطلاعات کاربری</a>
+   <a class="account-menu-item" id="accountDocuments" href="/?pagename=documents">مدارک و مستندات</a>
+   <a class="account-menu-item" id="accountVerification" href="/?pagename=identity-verification">احراز هویت</a>
+   <a class="account-menu-item" id="accountRequests" href="/?pagename=account-requests">درخواست‌های کاربر</a>
+   <a class="account-menu-item" id="accountSupport" href="/?pagename=account-support">تماس و پشتیبانی</a>
+   <a class="account-menu-item" id="accountTicket" href="/?pagename=account-ticket">ثبت تیکت</a>
+   <a class="account-menu-item" id="accountInbox" href="/?pagename=account-inbox">صندوق پیام‌ها</a>
+   <a class="account-menu-item" id="accountTerms" href="/?pagename=terms">قوانین کارگزار</a>
+   <a class="account-menu-item" id="accountPrivacy" href="/?pagename=privacy-policy">حریم خصوصی</a>
+   <button type="button" class="account-logout-menu" id="accountLogout" aria-label="خروج از حساب کاربری">خروج از حساب کاربری</button>
+  </nav>
  </section>',
   'login' => '<section class="page active" id="page-account">
   <div class="page-intro"><div><h1 id="accountHeading">حساب کاربری من</h1></div></div>
