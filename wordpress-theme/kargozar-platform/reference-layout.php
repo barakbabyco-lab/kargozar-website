@@ -816,7 +816,7 @@ $kg_internet_nested = ($kg_internet_category === 'graphic' && $kg_internet_selec
 <?php elseif (in_array($kg_slug, array('documents','customer-info','identity-verification','trade-license','home-business-license','commercial-card','establishment-license'), true)) : ?>
 <header class="kg-documents-topbar"><a href="<?php echo esc_url(home_url('/?pagename=account')); ?>" class="kg-documents-back">‹ <span>بازگشت</span></a><h1><?php echo esc_html(array('documents'=>'مدارک و مستندات','customer-info'=>'اطلاعات کاربری','identity-verification'=>'احراز هویت','business-permits'=>'مجوزهای کسب‌وکار','trade-license'=>'جواز کسب‌وکار صنفی','home-business-license'=>'جواز کسب‌وکار خانگی','commercial-card'=>'کارت بازرگانی','establishment-license'=>'جوازهای تأسیس','brand-ip'=>'ثبت برند و مالکیت فکری','company-registration'=>'ثبت شرکت')[$kg_slug] ?? ''); ?></h1><span class="kg-documents-topbar-spacer"></span></header>
 <?php else : ?>
-<?php if ($kg_slug !== 'modules') { kg_slider_render_shared_banner(); do_action('kg_kargozar_marquee_render'); } ?>
+<?php if (!$kg_account_panel_mode && $kg_slug !== 'modules') { kg_slider_render_shared_banner(); do_action('kg_kargozar_marquee_render'); } ?>
 <?php endif; ?>
 <?php if (!$kg_is_service_blank_page && !isset($kg_card_detail_pages[$kg_slug])) { echo str_replace('class="page active"', 'class="page active" style="display:block!important;visibility:visible!important;opacity:1!important;min-height:280px!important;background:#f7f7fa!important;color:#252333!important;"', $kg_sections[$kg_slug]); } ?>
 </main>
