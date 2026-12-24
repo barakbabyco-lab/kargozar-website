@@ -1936,3 +1936,5 @@ main.wrap.kg-reference-page{width:100%!important;max-width:none!important;margin
  .kg-site-footer{min-height:0!important;padding:20px 0 4px!important}
  .kg-footer-site{padding:1px 0 0!important}
 }
+
+/* Re-deploy current main after sequential theme changes; visual rules unchanged. */
