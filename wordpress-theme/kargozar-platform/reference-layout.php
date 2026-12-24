@@ -73,7 +73,7 @@ $kg_sections = array(
    <a class="account-menu-item" id="accountInbox" href="/?pagename=account-inbox">صندوق پیام‌ها</a>
    <a class="account-menu-item" id="accountTerms" href="/?pagename=terms">قوانین کارگزار</a>
    <a class="account-menu-item" id="accountPrivacy" href="/?pagename=privacy-policy">حریم خصوصی</a>
-   <button type="button" class="account-logout-menu" id="accountLogout" aria-label="خروج از حساب کاربری">خروج از حساب کاربری</button>
+   <div class="account-menu-actions"><button type="button" id="kgAccountDrawerInstall" hidden>نصب اپلیکیشن</button><button type="button" class="account-logout-menu" id="accountLogout" aria-label="خروج از حساب کاربری">خروج از حساب کاربری</button></div>
   </nav>
  </section>',
   'login' => '<section class="page active" id="page-account">
@@ -524,7 +524,7 @@ $kg_is_service_blank_page = isset($kg_service_blank_pages[$kg_slug]);
 <div class="kg-account-drawer" id="kgAccountDrawer" hidden>
  <button type="button" class="kg-account-drawer-backdrop" data-kg-account-close aria-label="بستن پنل حساب کاربری"></button>
  <section class="kg-account-drawer-panel" role="dialog" aria-modal="true" aria-label="حساب کاربری">
-  <div class="kg-account-drawer-heading"><div class="kg-account-drawer-identity"><strong id="kgAccountDrawerUsername">حساب کاربری</strong><small id="kgAccountDrawerWelcome" hidden>به سامانه کارگزار خوش آمدید.</small></div><button type="button" id="kgAccountDrawerInstall" hidden>نصب اپلیکیشن</button><button type="button" data-kg-account-close aria-label="بستن">×</button></div>
+  <div class="kg-account-drawer-heading"><div class="kg-account-drawer-identity"><strong id="kgAccountDrawerUsername">حساب کاربری</strong><small id="kgAccountDrawerWelcome" hidden>به سامانه کارگزار خوش آمدید.</small></div><button type="button" data-kg-account-close aria-label="بستن">×</button></div>
   <iframe title="پنل حساب کاربری کارگزار" src="<?php echo esc_url(home_url('/?pagename=account&kg_account_panel=1')); ?>" loading="lazy"></iframe>
  </section>
 </div>
