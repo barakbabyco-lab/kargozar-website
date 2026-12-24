@@ -459,7 +459,8 @@ $kg_sections['modules'] = '<section class="kg-modules-page" aria-label="ماژو
 @media(min-width:900px){.kg-tools-grid{gap:24px 26px}.kg-tool-icon-box{max-width:220px}}
 @media(max-width:640px){.kg-modules-page{padding:8px 0 48px}.kg-tool-section{margin-bottom:38px}.kg-tool-section-title{font-size:19px;margin-bottom:8px}.kg-tool-section[aria-labelledby="kg-services-title"] .kg-tool-section-title{margin-bottom:20px}.kg-tools-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:18px 12px;max-width:none}.kg-services-tools-grid{grid-template-columns:repeat(12,minmax(0,1fr));gap:18px 9px;max-width:none}.kg-services-tools-grid>.kg-tool-card:nth-child(-n+8){grid-column:span 3}.kg-services-tools-grid>.kg-tool-card:nth-child(n+9){grid-column:span 2}.kg-tool-icon-box{max-width:none;aspect-ratio:1.18/1;border-radius:11px}.kg-tool-icon{width:27px;height:27px;font-size:25px}.kg-tool-icon svg{width:25px;height:25px}.kg-tool-name{font-size:11.5px;line-height:1.45}.kg-services-tools-grid .kg-tool-icon{width:25px;height:25px;font-size:23px}.kg-services-tools-grid>.kg-tool-card:nth-child(n+9) .kg-tool-icon{width:19px;height:19px;font-size:18px}.kg-services-tools-grid>.kg-tool-card:nth-child(n+9) .kg-tool-icon svg{width:18px;height:18px}.kg-services-tools-grid>.kg-tool-card:nth-child(n+9) .kg-tool-name{font-size:9px;line-height:1.35}}
 
- .kg-knowledge-section{margin:34px 0 42px;padding:0 0 8px}
+ .kg-home-anchor-nav{display:flex;align-items:center;justify-content:center;gap:8px;max-width:100%;padding:7px 8px 12px;margin:0 auto;direction:rtl;overflow-x:auto;scrollbar-width:none;white-space:nowrap}.kg-home-anchor-nav::-webkit-scrollbar{display:none}.kg-home-anchor-nav a{display:inline-flex;align-items:center;justify-content:center;min-height:30px;padding:5px 12px;border:1px solid #ded9e5;border-radius:20px;background:#fff;color:#4b0082;font-size:10px;font-weight:800;text-decoration:none;flex:0 0 auto}.kg-home-anchor-nav a:active{background:#f2eaf8}
+.kg-knowledge-section{margin:34px 0 42px;padding:0 0 8px}
  .kg-knowledge-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;align-items:stretch}
  .kg-knowledge-card{display:flex;flex-direction:column;justify-content:space-between;gap:10px;min-width:0;min-height:132px;padding:16px;background:#202027;border:1px solid #41414b;border-radius:14px;color:#f5f3f8;text-decoration:none;text-align:right}
  .kg-knowledge-card-title{margin:0;font-size:15px;line-height:1.6;font-weight:800;color:#f5f3f8}
@@ -604,6 +605,14 @@ $kg_is_service_blank_page = isset($kg_service_blank_pages[$kg_slug]);
   <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="8" r="3.6"></circle><path d="M4.5 20c.5-3.8 3.4-6 7.5-6s7 2.2 7.5 6"></path></svg>
  </button>
 </header>
+<?php if ($kg_slug === 'modules') : ?>
+<nav class="kg-home-anchor-nav" aria-label="دسترسی به بخش‌های صفحه اصلی">
+ <a href="#kg-modules-title">ماژول‌ها</a>
+ <a href="#kg-services-title">فروشگاه خدمات</a>
+ <a href="#kg-design-studio-title">استودیو طراحی</a>
+ <a href="#kg-knowledge-media">دانش و رسانه</a>
+</nav>
+<?php endif; ?>
 <div class="kg-account-drawer" id="kgAccountDrawer" hidden>
  <button type="button" class="kg-account-drawer-backdrop" data-kg-account-close aria-label="بستن پنل حساب کاربری"></button>
  <section class="kg-account-drawer-panel" role="dialog" aria-modal="true" aria-label="حساب کاربری">
