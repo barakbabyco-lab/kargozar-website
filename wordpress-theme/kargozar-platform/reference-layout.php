@@ -664,6 +664,7 @@ $kg_is_service_blank_page = isset($kg_service_blank_pages[$kg_slug]);
  <a href="#kg-modules-title">ماژول‌ها</a>
  <a href="#kg-services-title">فروشگاه خدمات</a>
  <a href="#kg-design-studio-title">استودیو طراحی</a>
+ <a href="#kg-identity-gateways">درگاه‌های استعلام</a>
  <a href="#kg-knowledge-media">دانش و رسانه</a>
 </nav>
 <?php endif; ?>
