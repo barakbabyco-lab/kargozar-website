@@ -1952,7 +1952,7 @@ main.wrap.kg-reference-page{width:100%!important;max-width:none!important;margin
 .kg-account-drawer[hidden]{display:none!important}
 .kg-account-drawer{position:fixed;inset:0;z-index:10000}
 .kg-account-drawer-backdrop{position:absolute;inset:0;width:100%;height:100%;padding:0;border:0;background:rgba(25,20,34,.24);cursor:default}
-.kg-account-drawer-panel{position:absolute;top:62px;left:14px;width:min(430px,calc(100vw - 28px));height:min(56vh,560px);min-height:260px;display:flex;flex-direction:column;overflow:hidden;background:#fff;border:1px solid #e6e2eb;border-radius:16px;box-shadow:0 16px 48px rgba(25,18,34,.2)}
+.kg-account-drawer-panel{position:absolute;top:62px;left:14px;width:min(430px,calc(100vw - 28px));height:min(46vh,520px);min-height:220px;display:flex;flex-direction:column;overflow:hidden;background:#fff;border:1px solid #e6e2eb;border-radius:16px;box-shadow:0 16px 48px rgba(25,18,34,.2)}
 .kg-account-drawer-heading{height:44px;min-height:44px;display:flex;align-items:center;justify-content:space-between;padding:0 14px;border-bottom:1px solid #eeeaf2;color:#24202b;font-size:13px}
 .kg-account-drawer-heading button{width:28px;height:28px;border:0;border-radius:8px;background:#f4f2f6;color:#4b0082;font-size:22px;line-height:1;cursor:pointer}
 .kg-account-drawer-panel iframe{display:block;width:100%;height:calc(100% - 44px);min-height:0;border:0;background:#fff}
@@ -1960,6 +1960,6 @@ body.kg-account-drawer-open{overflow:hidden!important}
 @media(max-width:600px){
  .kg-reference-page header.site-head .kg-account-trigger{left:10px!important;width:36px!important;height:36px!important}
  .kg-account-trigger svg{width:21px;height:21px}
- .kg-account-drawer-panel{top:54px;left:10px;width:calc(100vw - 20px);height:min(58vh,520px);min-height:240px;border-radius:14px}
+ .kg-account-drawer-panel{top:54px;left:10px;width:calc(100vw - 20px);height:min(46vh,480px);min-height:190px;border-radius:14px}
 }
 .kg-account-panel-mode .kg-reference-page{padding-top:8px!important}
