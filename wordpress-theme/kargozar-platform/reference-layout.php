@@ -480,7 +480,7 @@ $kg_sections['modules'] = '<section class="kg-modules-page" aria-label="ماژو
  </div>
 </div>
 <div class="kg-tool-section" aria-labelledby="kg-services-title">
- <h2 class="kg-tool-section-title" id="kg-services-title">خدمات</h2>
+ <h2 class="kg-tool-section-title" id="kg-services-title">فروشگاه خدمات</h2>
  <div class="kg-tools-grid" aria-label="فهرست خدمات کارگزار">
   <a class="kg-tool-card" href="/?pagename=business-permits"><span class="kg-tool-icon-box kg-tool-icon-box-image"><img class="kg-tool-card-image" src="https://kargozarr.ir/wp-content/uploads/2026/12/IMG_20261217_215549_062.jpg" alt="جواز کسب صنفی" loading="lazy" decoding="async"></span><span class="kg-tool-name">جواز کسب صنفی</span></a>
   <a class="kg-tool-card" href="/?pagename=brand-ip"><span class="kg-tool-icon-box kg-tool-icon-box-image"><img class="kg-tool-card-image" src="https://kargozarr.ir/wp-content/uploads/2026/12/IMG_20261217_215604_470.jpg" alt="جواز کسب خانگی" loading="lazy" decoding="async"></span><span class="kg-tool-name">جواز کسب خانگی</span></a>
