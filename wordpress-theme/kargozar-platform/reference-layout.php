@@ -542,8 +542,9 @@ $kg_is_service_blank_page = isset($kg_service_blank_pages[$kg_slug]);
  const drawer=document.getElementById('kgAccountDrawer');
  if(!trigger||!drawer||drawer.dataset.bound==='1') return;
  drawer.dataset.bound='1';
- const close=()=>{drawer.hidden=true;trigger.setAttribute('aria-expanded','false');document.body.classList.remove('kg-account-drawer-open');trigger.focus();};
- trigger.addEventListener('click',()=>{drawer.hidden=false;trigger.setAttribute('aria-expanded','true');document.body.classList.add('kg-account-drawer-open');});
+ const panel=drawer.querySelector('.kg-account-drawer-panel');
+ const close=()=>{if(panel)panel.classList.remove('is-open');trigger.setAttribute('aria-expanded','false');document.body.classList.remove('kg-account-drawer-open');window.setTimeout(()=>{drawer.hidden=true;trigger.focus();},290);};
+ trigger.addEventListener('click',()=>{drawer.hidden=false;trigger.setAttribute('aria-expanded','true');document.body.classList.add('kg-account-drawer-open');window.requestAnimationFrame(()=>{if(panel)panel.classList.add('is-open');});});
  drawer.querySelectorAll('[data-kg-account-close]').forEach(el=>el.addEventListener('click',close));
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!drawer.hidden)close();});
 })();
@@ -553,7 +554,7 @@ $kg_is_service_blank_page = isset($kg_service_blank_pages[$kg_slug]);
 html,body{height:auto!important;min-height:0!important;overflow-x:hidden!important}
 body{padding:0!important;margin:0!important}
 main.wrap.kg-reference-page{width:100%!important;max-width:none!important;margin:0!important;padding:8px 10px 18px!important;min-height:0!important}
-.site-head,.banner-box,.brand-marquee,.kg-site-footer,footer{display:none!important}
+.site-head,.banner-box,.brand-marquee,.kg-trust-strip,.kg-site-footer,footer{display:none!important}
 </style>
 <script>
 (function(){
