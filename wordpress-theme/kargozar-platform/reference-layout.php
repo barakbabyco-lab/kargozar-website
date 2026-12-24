@@ -454,6 +454,9 @@ $kg_sections['modules'] = '<section class="kg-modules-page" aria-label="ماژو
 .kg-tool-icon{display:flex;align-items:center;justify-content:center;width:32px;height:32px;font-size:28px;line-height:1;font-weight:400}
 .kg-tool-icon svg{display:block;width:29px;height:29px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .kg-tool-name{font-size:13px;font-weight:500;line-height:1.55;color:var(--kg-tool-ink);overflow-wrap:anywhere}
+.kg-modules-banner{display:block;width:100%;height:98px;margin:34px 0 0;overflow:hidden;border-radius:12px;background:#f3f4f6}
+.kg-modules-banner img{display:block;width:100%;height:100%;object-fit:cover;object-position:center 48%}
+@media(max-width:640px){.kg-modules-banner{height:auto;aspect-ratio:4.35/1;margin-top:28px;border-radius:10px}}
 @media(min-width:900px){.kg-tools-grid{gap:26px 22px}.kg-tool-icon-box{max-width:116px}}
 @media(max-width:640px){.kg-modules-page{padding:18px 0 48px}.kg-tool-section{margin-bottom:38px}.kg-tool-section-title{font-size:19px;margin-bottom:17px}.kg-tools-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:18px 9px;max-width:none}.kg-tool-icon-box{max-width:none;aspect-ratio:1/0.92;border-radius:11px}.kg-tool-icon{width:27px;height:27px;font-size:25px}.kg-tool-icon svg{width:25px;height:25px}.kg-tool-name{font-size:11.5px;line-height:1.45}}
 </style>
@@ -473,6 +476,7 @@ $kg_sections['modules'] = '<section class="kg-modules-page" aria-label="ماژو
   <a class="kg-tool-card" href="/?pagename=identity-verification"><span class="kg-tool-icon-box"><span class="kg-tool-icon" aria-hidden="true">✓</span></span><span class="kg-tool-name">ماژول ۱۱</span></a>
   <a class="kg-tool-card" href="/?pagename=documents"><span class="kg-tool-icon-box"><span class="kg-tool-icon" aria-hidden="true">▤</span></span><span class="kg-tool-name">ماژول ۱۲</span></a>
  </div>
+ <div class="kg-modules-banner" aria-hidden="true"><img src="https://kargozarr.ir/wp-content/uploads/2026/12/wide-clean-corporate-tech-business-banner-with-a-6062d2da.png" alt="" loading="lazy" decoding="async"></div>
 </div>
 </section>';
 
