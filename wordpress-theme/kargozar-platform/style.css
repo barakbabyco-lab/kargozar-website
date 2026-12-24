@@ -2287,3 +2287,5 @@ body.kg-account-drawer-open{overflow:hidden!important}
  .kg-inline-identity-grid .kg-identity-submit,.kg-inline-identity-grid .kg-postal-submit{min-height:32px;font-size:10px}
  .kg-inline-identity-grid .kg-identity-result,.kg-inline-identity-grid .kg-postal-result{min-height:28px;padding:5px;font-size:9px}
 }
+
+/* Shared compact homepage section-title cards are paired with reference-layout.php. */
