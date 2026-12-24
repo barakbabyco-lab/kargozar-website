@@ -2061,3 +2061,39 @@ body.kg-account-drawer-open{overflow:hidden!important}
     padding:0 2px!important;
   }
 }
+
+
+/* Account subpages: open over the existing site, retain the menu underneath, and return in place. */
+.kg-account-subpage-overlay{
+ position:fixed!important;inset:0 0 20mm 0!important;z-index:10002!important;
+ display:flex!important;flex-direction:column!important;overflow:hidden!important;
+ background:#fff!important;color:#24202b!important;
+ border:1px solid #e6e2eb!important;border-bottom:0!important;
+ border-radius:0 0 16px 16px!important;
+ box-shadow:0 16px 48px rgba(25,18,34,.2)!important;
+}
+.kg-account-subpage-bar{
+ box-sizing:border-box!important;flex:0 0 48px!important;height:48px!important;
+ display:flex!important;align-items:center!important;justify-content:flex-start!important;
+ gap:16px!important;padding:0 14px!important;direction:rtl!important;
+ background:#fff!important;border-bottom:1px solid #e9e5ef!important;color:#24202b!important;
+}
+.kg-account-subpage-bar strong{font-size:14px!important;font-weight:900!important;color:#24202b!important}
+.kg-account-subpage-back{
+ display:inline-flex!important;align-items:center!important;justify-content:center!important;
+ min-width:72px!important;height:32px!important;padding:0 12px!important;
+ border:1px solid #e3deea!important;border-radius:8px!important;
+ background:#f7f5f9!important;color:#4b0082!important;font:inherit!important;
+ font-size:12px!important;font-weight:800!important;cursor:pointer!important;
+}
+.kg-account-subpage-frame{display:block!important;flex:1 1 auto!important;width:100%!important;height:calc(100% - 48px)!important;min-height:0!important;border:0!important;background:#fff!important}
+.kg-reference-page.kg-account-subpage-mode .kg-documents-topbar{display:none!important}
+@media(max-width:600px){
+ .kg-account-subpage-overlay{inset:0 0 20mm 0!important;border-radius:0 0 12px 12px!important}
+ .kg-account-subpage-bar{height:46px!important;flex-basis:46px!important;padding-inline:10px!important;gap:12px!important}
+ .kg-account-subpage-bar strong{font-size:13px!important}
+}
+
+/* Slightly widen the account drawer by approximately 7–8 mm. */
+.kg-account-drawer-panel{width:min(calc(22vw + 28px),348px)!important;min-width:min(268px,calc(100vw - 24px))!important}
+@media(max-width:600px){.kg-account-drawer-panel{width:calc(48vw + 28px)!important;max-width:288px!important}}
