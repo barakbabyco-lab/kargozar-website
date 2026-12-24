@@ -1,5 +1,5 @@
 name: Deploy Kargozar WordPress theme
-# Redeploy after identity gateway card top-alignment correction.
+# Deploy the current approved Kargozar WordPress theme.
 
 on:
   push:
