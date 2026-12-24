@@ -555,6 +555,16 @@ html,body{height:auto!important;min-height:0!important;overflow-x:hidden!importa
 body{padding:0!important;margin:0!important}
 main.wrap.kg-reference-page{width:100%!important;max-width:none!important;margin:0!important;padding:8px 10px 18px!important;min-height:0!important}
 .site-head,.banner-box,.brand-marquee,.kg-trust-strip,.kg-site-footer,footer{display:none!important}
+main.wrap.kg-reference-page #page-account .account-page-intro{margin:8px 2px 12px!important}
+main.wrap.kg-reference-page #page-account .account-grid{grid-template-columns:minmax(0,1fr)!important;gap:10px!important}
+main.wrap.kg-reference-page #page-account .account-sections{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:9px!important;margin-top:8px!important}
+main.wrap.kg-reference-page #page-account .account-menu-card{height:82px!important;min-height:82px!important;border-radius:11px!important}
+main.wrap.kg-reference-page #page-account .account-card-main{padding:0 9px!important;gap:7px!important}
+main.wrap.kg-reference-page #page-account .account-card-main .simple-ico{width:25px!important;flex:0 0 25px!important;font-size:21px!important}
+main.wrap.kg-reference-page #page-account .account-card-main strong{font-size:11.5px!important;line-height:1.5!important}
+main.wrap.kg-reference-page #page-account .account-card-arrow{width:24px!important;font-size:20px!important}
+main.wrap.kg-reference-page #page-account .account-grid .panel{padding:15px!important}
+@media(max-width:360px){main.wrap.kg-reference-page #page-account .account-sections{grid-template-columns:minmax(0,1fr)!important}}
 </style>
 <script>
 (function(){
