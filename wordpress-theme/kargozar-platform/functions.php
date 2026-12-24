@@ -120,6 +120,10 @@ function kargozar_platform_ensure_primary_pages() {
                 'comment_status' => 'closed',
                 'ping_status' => 'closed',
             ));
+        } elseif ($existing->post_status !== 'publish') {
+            // Existing draft/private placeholders otherwise cause valid platform
+            // destinations to return 404 even though the theme can render them.
+            wp_update_post(array('ID' => (int) $existing->ID, 'post_status' => 'publish'));
         }
     }
 }
