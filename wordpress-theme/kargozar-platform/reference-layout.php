@@ -450,7 +450,7 @@ $kg_sections['modules'] = '<section class="kg-modules-page" aria-label="ماژو
 .kg-tool-section-title{font-size:clamp(19px,2vw,24px);font-weight:700;line-height:1.6;text-align:right;margin:0 0 22px;padding:0}
 .kg-tools-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:22px 18px;max-width:760px;margin:0 auto 0 0}
 .kg-tool-card{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:8px;min-width:0;text-align:center;text-decoration:none;color:inherit;padding:0 2px}
-.kg-tool-icon-box{width:100%;max-width:112px;aspect-ratio:1.18/1;display:flex;align-items:center;justify-content:center;background:var(--kg-tool-tile);border:1px solid #393941;border-radius:13px;color:#f2f0f5}
+.kg-tool-icon-box{width:100%;max-width:112px;aspect-ratio:1.18/1;display:flex;align-items:center;justify-content:center;background:var(--kg-tool-tile);border:1px solid #393941;border-radius:13px;color:#f2f0f5};position:relative;overflow:hidden}.kg-tool-card-image{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover;border-radius:inherit
 .kg-tool-icon{display:flex;align-items:center;justify-content:center;width:32px;height:32px;font-size:28px;line-height:1;font-weight:400}
 .kg-tool-icon svg{display:block;width:29px;height:29px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .kg-tool-name{font-size:13px;font-weight:500;line-height:1.55;color:var(--kg-tool-ink);overflow-wrap:anywhere}
@@ -482,12 +482,12 @@ $kg_sections['modules'] = '<section class="kg-modules-page" aria-label="ماژو
 <div class="kg-tool-section" aria-labelledby="kg-services-title">
  <h2 class="kg-tool-section-title" id="kg-services-title">خدمات</h2>
  <div class="kg-tools-grid" aria-label="فهرست خدمات کارگزار">
-  <a class="kg-tool-card" href="/?pagename=business-permits"><span class="kg-tool-icon-box"><span class="kg-tool-icon" aria-hidden="true">▣</span></span><span class="kg-tool-name">جواز کسب صنفی</span></a>
-  <a class="kg-tool-card" href="/?pagename=brand-ip"><span class="kg-tool-icon-box"><span class="kg-tool-icon" aria-hidden="true">⌂</span></span><span class="kg-tool-name">جواز کسب خانگی</span></a>
+  <a class="kg-tool-card" href="/?pagename=business-permits"><span class="kg-tool-icon-box"><img class="kg-tool-card-image" src="https://kargozarr.ir/wp-content/uploads/2026/12/IMG_20261217_215549_062.jpg" alt="جواز کسب صنفی" loading="lazy" decoding="async"></span><span class="kg-tool-name">جواز کسب صنفی</span></a>
+  <a class="kg-tool-card" href="/?pagename=brand-ip"><span class="kg-tool-icon-box"><img class="kg-tool-card-image" src="https://kargozarr.ir/wp-content/uploads/2026/12/IMG_20261217_215604_470.jpg" alt="جواز کسب خانگی" loading="lazy" decoding="async"></span><span class="kg-tool-name">جواز کسب خانگی</span></a>
   <a class="kg-tool-card" href="/?pagename=company-registration"><span class="kg-tool-icon-box"><span class="kg-tool-icon" aria-hidden="true">▥</span></span><span class="kg-tool-name">جواز تأسیس</span></a>
   <a class="kg-tool-card" href="/?pagename=documents-certifications"><span class="kg-tool-icon-box"><span class="kg-tool-icon" aria-hidden="true">▤</span></span><span class="kg-tool-name">پروانه بهره‌برداری</span></a>
-  <a class="kg-tool-card" href="/?pagename=banking-services"><span class="kg-tool-icon-box"><span class="kg-tool-icon" aria-hidden="true">▦</span></span><span class="kg-tool-name">ثبت شرکت</span></a>
-  <a class="kg-tool-card" href="/?pagename=legal-contractual"><span class="kg-tool-icon-box"><span class="kg-tool-icon" aria-hidden="true">™</span></span><span class="kg-tool-name">ثبت برند</span></a>
+  <a class="kg-tool-card" href="/?pagename=banking-services"><span class="kg-tool-icon-box"><img class="kg-tool-card-image" src="https://kargozarr.ir/wp-content/uploads/2026/12/file_0000000057f4821088d7855da7021e49.png" alt="ثبت شرکت" loading="lazy" decoding="async"></span><span class="kg-tool-name">ثبت شرکت</span></a>
+  <a class="kg-tool-card" href="/?pagename=legal-contractual"><span class="kg-tool-icon-box"><img class="kg-tool-card-image" src="https://kargozarr.ir/wp-content/uploads/2026/12/IMG_20261217_215604_896.jpg" alt="ثبت برند" loading="lazy" decoding="async"></span><span class="kg-tool-name">ثبت برند</span></a>
   <a class="kg-tool-card" href="/?pagename=internet-commercial"><span class="kg-tool-icon-box"><span class="kg-tool-icon" aria-hidden="true">◇</span></span><span class="kg-tool-name">ثبت طرح صنعتی</span></a>
   <a class="kg-tool-card" href="/?pagename=property-contracts"><span class="kg-tool-icon-box"><span class="kg-tool-icon" aria-hidden="true">✧</span></span><span class="kg-tool-name">ثبت اختراع</span></a>
   <a class="kg-tool-card" href="/?pagename=business-development"><span class="kg-tool-icon-box"><span class="kg-tool-icon" aria-hidden="true">▧</span></span><span class="kg-tool-name">کارت بازرگانی</span></a>
