@@ -524,7 +524,7 @@ $kg_is_service_blank_page = isset($kg_service_blank_pages[$kg_slug]);
 <div class="kg-account-drawer" id="kgAccountDrawer" hidden>
  <button type="button" class="kg-account-drawer-backdrop" data-kg-account-close aria-label="بستن پنل حساب کاربری"></button>
  <section class="kg-account-drawer-panel" role="dialog" aria-modal="true" aria-label="حساب کاربری">
-  <div class="kg-account-drawer-heading"><strong id="kgAccountDrawerUsername">حساب کاربری</strong><button type="button" data-kg-account-close aria-label="بستن">×</button></div>
+  <div class="kg-account-drawer-heading"><div class="kg-account-drawer-identity"><strong id="kgAccountDrawerUsername">حساب کاربری</strong><small id="kgAccountDrawerWelcome" hidden>به سامانه کارگزار خوش آمدید.</small></div><button type="button" id="kgAccountDrawerInstall" hidden>نصب اپلیکیشن</button><button type="button" data-kg-account-close aria-label="بستن">×</button></div>
   <iframe title="پنل حساب کاربری کارگزار" src="<?php echo esc_url(home_url('/?pagename=account&kg_account_panel=1')); ?>" loading="lazy"></iframe>
  </section>
 </div>
@@ -544,10 +544,22 @@ $kg_is_service_blank_page = isset($kg_service_blank_pages[$kg_slug]);
    if(data.type==='kg-account-auth'&&typeof data.username==='string'){
     drawer.classList.add('kg-account-drawer-authenticated');
     if(drawerUsername)drawerUsername.textContent=data.username;
+    const welcome=drawer.querySelector('#kgAccountDrawerWelcome');
+    const install=drawer.querySelector('#kgAccountDrawerInstall');
+    if(welcome)welcome.hidden=false;
+    if(install)install.hidden=false;
    }else if(data.type==='kg-account-guest'){
     drawer.classList.remove('kg-account-drawer-authenticated');
     if(drawerUsername)drawerUsername.textContent='حساب کاربری';
+    const welcome=drawer.querySelector('#kgAccountDrawerWelcome');
+    const install=drawer.querySelector('#kgAccountDrawerInstall');
+    if(welcome)welcome.hidden=true;
+    if(install)install.hidden=true;
    }
+  });
+  const installProxy=drawer.querySelector('#kgAccountDrawerInstall');
+  if(installProxy)installProxy.addEventListener('click',()=>{
+   try{accountFrame.contentDocument.getElementById('installAppBtn')?.click();}catch(_){}
   });
  }
  let subpage=null;
