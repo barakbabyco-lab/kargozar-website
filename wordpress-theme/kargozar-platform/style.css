@@ -1889,3 +1889,32 @@ body{border-color:#000!important}
 .kg-bottom-nav a,.kg-bottom-nav a[aria-current=page]{color:#fff!important}
 .kg-bottom-nav a[aria-current=page]{background:#171717!important;box-shadow:inset 0 -2px 0 #e30613!important}
 @media(max-width:760px){.kg-nav{background:#000!important;border-color:#292929!important}}
+
+
+/* FINAL SITE-WIDE WHITE THEME: canvas, frame, header, content and footer */
+:root{--kg-paper:#fff;--kg-white:#fff;--kg-muted:#666;--kg-text:#24202b;--kg-line:#e6e6e9;--kg-tool-tile:#fff;--kg-tool-ink:#24202b;--kg-shadow:0 12px 36px rgba(20,12,34,.08)}
+html,body{background:#fff!important;color:#24202b!important}
+body{border-color:#fff!important}
+.kg-reference-page,.kg-reference-page-documents,.kg-content,.kg-content-card,.kg-container,
+#content,.site-content,.site-main,main.wrap,.kg-modules-page,
+.kg-page,.kg-main,.kg-main-content,.kg-page-content{background:#fff!important;color:#24202b!important}
+.kg-site-header,.kg-reference-page header.site-head,.site-head,
+.kg-header-inner,.kg-nav,.kg-nav.is-open{background:#fff!important;color:#24202b!important;border-color:#e6e6e9!important;box-shadow:none!important}
+.kg-brand,.kg-brand:hover,.kg-nav a,.kg-nav a:hover,.kg-nav .current-menu-item>a,
+.kg-header-actions,.kg-menu-toggle{color:#24202b!important}
+.kg-menu-toggle{background:#fff!important;border-color:#d8d8dd!important}
+.kg-site-footer,.kg-site-footer-light,.kg-site-footer-light .kg-footer-inner,
+.kg-footer-grid,.kg-footer-social,.kg-footer-bottom{background:#fff!important;color:#24202b!important;border-color:#e6e6e9!important}
+.kg-site-footer .kg-footer-title,.kg-site-footer .kg-footer-links a,
+.kg-site-footer .kg-footer-rights,.kg-site-footer .kg-footer-site a,
+.kg-site-footer-light .kg-footer-title,.kg-site-footer-light .kg-footer-links a,
+.kg-site-footer-light .kg-footer-rights,.kg-site-footer-light .kg-footer-site a{color:#24202b!important}
+.kg-bottom-nav{background:#fff!important;color:#24202b!important;border-top:1px solid #e6e6e9!important;box-shadow:none!important}
+.kg-bottom-nav a,.kg-bottom-nav a[aria-current=page]{color:#24202b!important}
+.kg-bottom-nav a[aria-current=page]{background:#f4f4f6!important;box-shadow:inset 0 -2px 0 #e30613!important}
+.kg-modules-page{--kg-tool-ink:#24202b!important;--kg-tool-tile:#fff!important;background:#fff!important;color:#24202b!important}
+.kg-tool-section-title,.kg-tool-name{color:#24202b!important}
+.kg-tool-icon-box{background:#fff!important;border-color:#e1e1e5!important;color:#24202b!important}
+.kg-tool-icon-box-image{background:transparent!important;border:0!important}
+.kg-trust-strip{background:#fff!important;color:#24202b!important;border-color:#e6e6e9!important}
+@media(max-width:760px){.kg-nav{background:#fff!important;border-color:#e6e6e9!important}}
