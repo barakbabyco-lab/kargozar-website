@@ -465,7 +465,7 @@ $kg_sections['modules'] = '<section class="kg-modules-page" aria-label="ماژو
 <div class="kg-tool-section" aria-labelledby="kg-modules-title">
  <h1 class="kg-tool-section-title" id="kg-modules-title">ماژول‌ها</h1>
  <div class="kg-tools-grid" aria-label="فهرست ماژول‌ها">
-  <a class="kg-tool-card" href="/?pagename=accounting-software"><span class="kg-tool-icon-box"><span class="kg-tool-icon" aria-hidden="true">▤</span></span><span class="kg-tool-name">ماژول ۱</span></a>
+  <a class="kg-tool-card" href="/?pagename=accounting-software"><span class="kg-tool-icon-box kg-tool-icon-box-image"><img class="kg-tool-card-image" src="https://kargozarr.ir/wp-content/uploads/2026/12/file_000000009588921089a8418358fd9457.gif" alt="حسابداری جامع" loading="eager" decoding="async"></span><span class="kg-tool-name">حسابداری جامع</span></a>
   <a class="kg-tool-card" href="/?pagename=payroll-software"><span class="kg-tool-icon-box"><span class="kg-tool-icon" aria-hidden="true">▥</span></span><span class="kg-tool-name">ماژول ۲</span></a>
   <a class="kg-tool-card" href="/?pagename=customer-relationship-management"><span class="kg-tool-icon-box"><span class="kg-tool-icon" aria-hidden="true">◎</span></span><span class="kg-tool-name">ماژول ۳</span></a>
   <a class="kg-tool-card" href="/?pagename=contract-management"><span class="kg-tool-icon-box"><span class="kg-tool-icon" aria-hidden="true">▧</span></span><span class="kg-tool-name">ماژول ۴</span></a>
