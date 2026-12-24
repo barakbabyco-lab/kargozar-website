@@ -446,7 +446,7 @@ $kg_card_detail_pages = array(
 $kg_sections['modules'] = '<section class="kg-modules-page" aria-label="ماژول‌های کارگزار">
 <style>
 .kg-modules-page{--kg-tool-ink:#f2f0f5;--kg-tool-tile:#24242b;background:#0b0b0e;color:var(--kg-tool-ink);padding:10px 0 64px;min-height:60vh}
-.kg-tool-section{margin:0 0 48px}.kg-tool-section[aria-labelledby="kg-services-title"]{margin-bottom:0;padding-bottom:90px}.kg-tool-section[aria-labelledby="kg-services-title"] .kg-tool-section-title{position:relative;top:-12px;margin-bottom:22px}
+.kg-tool-section{margin:0 0 48px}.kg-tool-section[aria-labelledby="kg-services-title"]{margin-bottom:0;padding-bottom:18px}.kg-tool-section[aria-labelledby="kg-services-title"] .kg-tool-section-title{position:relative;top:-12px;margin-bottom:22px}
 .kg-tool-section-title{font-size:clamp(19px,2vw,24px);font-weight:700;line-height:1.6;text-align:right;margin:0 0 10px;padding:0}
 .kg-tools-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px 24px;max-width:900px;margin:0 auto 0 0}
 .kg-tool-card{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:10px;min-width:0;text-align:center;text-decoration:none;color:inherit;padding:0 2px}
@@ -458,7 +458,7 @@ $kg_sections['modules'] = '<section class="kg-modules-page" aria-label="ماژو
 .kg-reference-page{background:#0b0b0e!important}
 .kg-reference-page-documents{background:#0b0b0e!important}
 .kg-tool-section{container-type:inline-size}
-.kg-modules-poster{display:block;width:100%;height:auto;aspect-ratio:2172/446;object-fit:contain;margin:0 0 8px;border-radius:8px}
+.kg-modules-poster{display:block;width:100%;height:auto;aspect-ratio:2172/446;object-fit:contain;margin:0 0 8px;border-radius:8px}.kg-services-bottom-poster{display:block;width:100%;max-width:100%;height:auto;object-fit:contain;margin:14px 0 18px;border-radius:8px}
 @media(min-width:900px){.kg-tools-grid{gap:30px 26px}.kg-tool-icon-box{max-width:220px}}
 @media(max-width:640px){.kg-modules-page{padding:8px 0 48px}.kg-tool-section{margin-bottom:38px}.kg-tool-section-title{font-size:19px;margin-bottom:8px}.kg-tool-section[aria-labelledby="kg-services-title"] .kg-tool-section-title{margin-bottom:20px}.kg-tools-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:22px 12px;max-width:none}.kg-services-tools-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:18px 9px;max-width:none}.kg-tool-icon-box{max-width:none;aspect-ratio:1.18/1;border-radius:11px}.kg-tool-icon{width:27px;height:27px;font-size:25px}.kg-tool-icon svg{width:25px;height:25px}.kg-tool-name{font-size:11.5px;line-height:1.45}.kg-services-tools-grid .kg-tool-icon{width:25px;height:25px;font-size:23px}}
 </style>
@@ -501,6 +501,7 @@ $kg_sections['modules'] = '<section class="kg-modules-page" aria-label="ماژو
   <a class="kg-tool-card" href="/?pagename=banking-services"><span class="kg-tool-icon-box kg-service-icon-box"><span class="kg-tool-icon" aria-hidden="true">↻</span></span><span class="kg-tool-name">رفع سوءاثر چک</span></a>
   <a class="kg-tool-card" href="/?pagename=banking-services"><span class="kg-tool-icon-box kg-service-icon-box"><span class="kg-tool-icon" aria-hidden="true">▦</span></span><span class="kg-tool-name">دستگاه کارت‌خوان</span></a>
  </div>
+ <img class="kg-services-bottom-poster" src="https://kargozarr.ir/wp-content/uploads/2026/12/Poster3.png" alt="پوستر معرفی خدمات کارگزار" loading="lazy" decoding="async" width="400" height="75">
 </div>
 </section>';
 
