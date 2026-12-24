@@ -1872,3 +1872,20 @@ body:has(.kg-reference-service-blank) .kg-site-footer,body:has(.kg-reference-ser
 
 /* Global dark canvas */
 body{background:#0b0b0e!important;color:#f2f0f5}
+
+
+/* FINAL SITE-WIDE BLACK FRAME: page canvas, header, navigation and footer */
+html,body{background:#000!important;color:#f2f2f2}
+body{border-color:#000!important}
+.kg-reference-page,.kg-reference-page-documents,.kg-content,.kg-content-card,.kg-container,
+#content,.site-content,.site-main,main.wrap{background:#000!important;color:#f2f2f2!important}
+.kg-site-header,.kg-reference-page header.site-head,.site-head,
+.kg-header-inner,.kg-nav,.kg-nav.is-open{background:#000!important;color:#fff!important;border-color:#242424!important;box-shadow:none!important}
+.kg-site-footer,.kg-site-footer-light,.kg-site-footer-light .kg-footer-inner,
+.kg-footer-grid,.kg-footer-social,.kg-footer-bottom{background:#000!important;color:#fff!important;border-color:#292929!important}
+.kg-site-footer-light .kg-footer-title,.kg-site-footer-light .kg-footer-links a,
+.kg-site-footer-light .kg-footer-rights,.kg-site-footer-light .kg-footer-site a{color:#eee!important}
+.kg-bottom-nav{background:#000!important;color:#fff!important;border-top:1px solid #292929!important;box-shadow:none!important}
+.kg-bottom-nav a,.kg-bottom-nav a[aria-current=page]{color:#fff!important}
+.kg-bottom-nav a[aria-current=page]{background:#171717!important;box-shadow:inset 0 -2px 0 #e30613!important}
+@media(max-width:760px){.kg-nav{background:#000!important;border-color:#292929!important}}
