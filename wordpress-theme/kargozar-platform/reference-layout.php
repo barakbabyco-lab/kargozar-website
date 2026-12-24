@@ -469,7 +469,7 @@ $kg_sections['modules'] = '<section class="kg-modules-page" aria-label="ماژو
  .kg-wiki-card{border-style:dashed;background:#1a1820}
  .kg-wiki-card .kg-knowledge-card-link{color:#c6a5e8}
  .kg-trust-logos{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;align-items:center;justify-items:center;margin:26px 0 0;padding:16px 10px 0;border-top:1px solid #34313b}
- .kg-trust-logo{display:flex;align-items:center;justify-content:center;width:100%;height:64px;min-width:0}
+ .kg-trust-logo a{display:flex;align-items:center;justify-content:center;max-width:100%;max-height:100%}.kg-trust-logo{display:flex;align-items:center;justify-content:center;width:100%;height:64px;min-width:0}
  .kg-trust-logo img{display:block;max-width:76px;max-height:58px;width:auto;height:auto;object-fit:contain;border-radius:4px}
  .kg-trust-logo.kg-trust-logo-kargozar img{max-width:62px;max-height:62px}
  .kg-trust-logo.kg-trust-logo-enamad img{max-width:54px;max-height:60px}
@@ -562,7 +562,7 @@ $kg_sections['modules'] = '<section class="kg-modules-page" aria-label="ماژو
  <div class="kg-tool-section kg-knowledge-section" id="kg-knowledge-media" aria-labelledby="kg-knowledge-title">
   <h2 class="kg-tool-section-title" id="kg-knowledge-title">دانش، آموزش و رسانه</h2>
   <div class="kg-knowledge-grid" aria-label="بخش‌های دانش و رسانه کارگزار">
-   <a class="kg-knowledge-card" href="/?pagename=specialized-articles"><span><strong class="kg-knowledge-card-title">مقالات و وبلاگ</strong><p class="kg-knowledge-card-copy">مقالات تخصصی، راهنماها و مطالب کاربردی مدیریت و توسعه کسب‌وکار</p></span><span class="kg-knowledge-card-link">مطالعه مقالات ←</span></a>
+   <a class="kg-knowledge-card" href="/?pagename=specialized-articles"><div><strong class="kg-knowledge-card-title">مقالات و وبلاگ</strong><p class="kg-knowledge-card-copy">مقالات تخصصی، راهنماها و مطالب کاربردی مدیریت و توسعه کسب‌وکار</p></div><span class="kg-knowledge-card-link">مطالعه مقالات ←</span></a>
    <a class="kg-knowledge-card" href="/?pagename=business-showcase"><span><strong class="kg-knowledge-card-title">نمونه‌کارها و ویترین</strong><p class="kg-knowledge-card-copy">نمایش پروژه‌ها، نمونه‌کارها و تجربه‌های اجرایی کسب‌وکارها</p></span><span class="kg-knowledge-card-link">مشاهده نمونه‌کارها ←</span></a>
    <a class="kg-knowledge-card" href="/?pagename=kargozar-academy"><span><strong class="kg-knowledge-card-title">آموزش و دانلود</strong><p class="kg-knowledge-card-copy">دسترسی به آموزش‌های متنی، فایل‌ها، جزوه‌ها و ویدئوهای آموزشی</p></span><span class="kg-knowledge-card-link">ورود به آموزش ←</span></a>
    <a class="kg-knowledge-card" href="/?pagename=business-media"><span><strong class="kg-knowledge-card-title">رسانه و ویدئو</strong><p class="kg-knowledge-card-copy">محتوای دیداری و شنیداری، ویدئوها و پادکست‌های کسب‌وکار</p></span><span class="kg-knowledge-card-link">مشاهده رسانه ←</span></a>
@@ -570,8 +570,8 @@ $kg_sections['modules'] = '<section class="kg-modules-page" aria-label="ماژو
   </div>
  </div>
  <div class="kg-trust-logos" aria-label="نمادها و نشان‌های کارگزار">
-  <span class="kg-trust-logo kg-trust-logo-enamad"><img src="https://kargozarr.ir/wp-content/uploads/2026/12/IMG_20261217_215529_692.jpg" alt="نماد اعتماد الکترونیکی اینماد" loading="lazy" decoding="async"></span>
-  <span class="kg-trust-logo kg-trust-logo-mojavez"><img src="https://kargozarr.ir/wp-content/uploads/2026/12/mojavez-national-portal.jpg" alt="لوگوی درگاه ملی مجوزهای کشور" loading="lazy" decoding="async"></span>
+  <span class="kg-trust-logo kg-trust-logo-enamad"><a referrerpolicy="origin" target="_blank" rel="noopener noreferrer" href="https://trustseal.enamad.ir/?id=9229128&amp;Code=lDJ9AFNIlD0mBAhU1tj6opsCgwAA4eZa"><img referrerpolicy="origin" src="https://trustseal.enamad.ir/logo.aspx?id=9229128&amp;Code=lDJ9AFNIlD0mBAhU1tj6opsCgwAA4eZa" alt="نماد اعتماد الکترونیکی اینماد" loading="lazy" decoding="async" style="max-width:54px;max-height:60px;cursor:pointer" code="lDJ9AFNIlD0mBAhU1tj6opsCgwAA4eZa"></a></span>
+  <span class="kg-trust-logo kg-trust-logo-mojavez"><a href="https://mojavez.ir/" target="_blank" rel="noopener noreferrer"><img src="https://kargozarr.ir/wp-content/uploads/2026/12/mojavez-national-portal.jpg" alt="لوگوی درگاه ملی مجوزهای کشور" loading="lazy" decoding="async"></a></span>
   <span class="kg-trust-logo kg-trust-logo-payment"><img src="https://kargozarr.ir/wp-content/uploads/2026/12/IMG_20261217_215604_195.jpg" alt="نشان درگاه پرداخت کارگزار" loading="lazy" decoding="async"></span>
   <span class="kg-trust-logo kg-trust-logo-kargozar"><img src="https://kargozarr.ir/wp-content/uploads/2026/12/kargozar-logo-512x512-1.png" alt="لوگوی کارگزار" loading="lazy" decoding="async"></span>
  </div>
@@ -599,7 +599,7 @@ $kg_is_service_blank_page = isset($kg_service_blank_pages[$kg_slug]);
 <main class="wrap kg-reference-page kg-reference-page-<?php echo esc_attr($kg_slug); ?><?php echo $kg_account_subpage_mode ? ' kg-account-subpage-mode' : ''; ?>" data-kargozar-page="<?php echo esc_attr($kg_slug); ?>" style="display:block!important;visibility:visible!important;opacity:1!important;min-height:<?php echo $kg_is_service_blank_page ? '0' : '320px'; ?>!important;background:#fff!important;color:#24202b!important;">
 <?php if (!$kg_account_panel_mode) : ?>
 <header class="site-head">
- <a class="brand" href="<?php echo esc_url(home_url('/?pagename=services#services')); ?>" aria-label="صفحه اصلی کارگزار"><img class="brand-mark" src="https://raw.githubusercontent.com/barakbabyco-lab/kargozar-website/main/backend/public/kargozar-logo-transparent.svg" alt="لوگوی کارگزار"></a>
+ <a class="brand" href="<?php echo esc_url(home_url('/#kg-modules-title')); ?>" aria-label="صفحه اصلی کارگزار"><img class="brand-mark" src="https://raw.githubusercontent.com/barakbabyco-lab/kargozar-website/main/backend/public/kargozar-logo-transparent.svg" alt="لوگوی کارگزار"></a>
  <button type="button" class="kg-account-trigger" id="kgAccountTrigger" aria-label="حساب کاربری" aria-expanded="false" aria-controls="kgAccountDrawer">
   <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="8" r="3.6"></circle><path d="M4.5 20c.5-3.8 3.4-6 7.5-6s7 2.2 7.5 6"></path></svg>
  </button>
@@ -879,7 +879,7 @@ $kg_internet_nested = ($kg_internet_category === 'graphic' && $kg_internet_selec
 <a class="kg-service-catalog-card" href="/?pagename=internet-commercial&amp;kg_category=store"><strong>مدیریت و پشتیبانی فروشگاه اینترنتی</strong><small>خدمات اجرایی برای فروشگاه‌های راه‌اندازی‌شده</small></a>
 <a class="kg-service-catalog-card" href="/?pagename=internet-commercial&amp;kg_category=analytics"><strong>تحلیل داده و گزارش‌گیری تجاری</strong><small>تبدیل داده‌های فروش و مشتری به گزارش مدیریتی</small></a>
  </div>
- <a class="kg-studio-feature-card" href="/?pagename=business-companion#kg-design-studio">
+ <a class="kg-studio-feature-card" href="/#kg-design-studio-title">
   <span class="kg-studio-feature-mark" aria-hidden="true">✦</span>
   <span><strong>استودیو طراحی کارگزار</strong><small>ورود به ماژول طراحی لوگو، هویت بصری و اقلام سازمانی برند</small></span>
   <b aria-hidden="true">‹</b>
