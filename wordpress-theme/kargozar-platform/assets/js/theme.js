@@ -971,7 +971,7 @@
 
 /* Identity gateway numeric fields: normalize Persian/Arabic digits and distribute them across the usable width. */
 (function () {
-  const fields = Array.from(document.querySelectorAll('.kg-reference-page-identity-verification [data-numeric-width]'));
+  const fields = Array.from(document.querySelectorAll('.kg-reference-page-identity-verification [data-numeric-width], .kg-inline-identity-grid [data-numeric-width]'));
   if (!fields.length) return;
   const persian = '۰۱۲۳۴۵۶۷۸۹';
   const arabic = '٠١٢٣٤٥٦٧٨٩';
