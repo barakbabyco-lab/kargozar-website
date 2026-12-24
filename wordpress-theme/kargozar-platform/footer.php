@@ -1,39 +1,15 @@
 <?php
-$kg_services_url = home_url('/?page_id=6');
-$kg_permits_url = home_url('/?pagename=business-permits');
-$kg_company_url = home_url('/?pagename=company-registration');
-$kg_brand_url = home_url('/?pagename=brand-ip');
-$kg_companion_url = home_url('/?pagename=business-companion');
-$kg_accounting_url = home_url('/accounting/');
+$kg_services_url = home_url('/#kg-services-title');
+$kg_permits_url = home_url('/#kg-services-title');
+$kg_company_url = home_url('/#kg-services-title');
+$kg_brand_url = home_url('/#kg-services-title');
+$kg_companion_url = home_url('/');
+$kg_accounting_url = home_url('/#kg-modules-title');
 $kg_is_reference_page = is_front_page() || is_page(array('account', 'services', 'business-companion', 'knowledge-media'));
 $kg_requested_footer_slug = isset($_GET['pagename']) && is_string($_GET['pagename']) ? sanitize_title(wp_unslash($_GET['pagename'])) : '';
 $kg_is_light_footer_page = false; // Use the black site-wide footer.
 $kg_footer_class = $kg_is_light_footer_page ? 'kg-site-footer kg-site-footer-light' : 'kg-site-footer';
 ?>
-<?php if ($kg_is_reference_page && !(isset($_GET['kg_account_panel']) && (string) $_GET['kg_account_panel'] === '1')) : ?>
-  <section class="kg-trust-strip" aria-label="نمادها و درگاه‌های پرداخت">
-    <div class="kg-trust-strip-inner">
-      <div class="kg-trust-badge kg-trust-enamad">
-        <a referrerpolicy='origin' target='_blank' href='https://trustseal.enamad.ir/?id=9229128&Code=lDJ9AFNIlD0mBAhU1tj6opsCgwAA4eZa'><img referrerpolicy='origin' src='https://trustseal.enamad.ir/logo.aspx?id=9229128&Code=lDJ9AFNIlD0mBAhU1tj6opsCgwAA4eZa' alt='' style='cursor:pointer' code='lDJ9AFNIlD0mBAhU1tj6opsCgwAA4eZa'></a>
-      </div>
-      <div class="kg-trust-badge kg-trust-mojavez">
-        <a href="https://mojavez.ir/" target="_blank" rel="noopener noreferrer" aria-label="درگاه ملی مجوزهای کشور">
-          <img src="https://upload.wikimedia.org/wikipedia/commons/1/18/%D8%AF%D8%B1%DA%AF%D8%A7%D9%87_%D9%85%D9%84%DB%8C_%D9%85%D8%AC%D9%88%D8%B2%D9%87%D8%A7%DB%8C_%DA%A9%D8%B4%D9%88%D8%B1.jpg" alt="درگاه ملی مجوزهای کشور">
-        </a>
-      </div>
-      <div class="kg-trust-badge kg-trust-ssaa-company">
-        <a href="https://my.ssaa.ir/portal/company" target="_blank" rel="noopener noreferrer" aria-label="ثبت شرکت‌ها و مؤسسات غیرتجاری">
-          <img src="https://logoyab.com/wp-content/uploads/2025/03/Land-Registry-Office-Logo.png" alt="نشان سازمان ثبت اسناد و املاک کشور">
-        </a>
-      </div>
-      <div class="kg-trust-badge kg-trust-otagh">
-        <a href="https://otaghasnaftehran.ir/" target="_blank" rel="noopener noreferrer" aria-label="اتاق اصناف تهران">
-          <img src="https://otaghasnaftehran.ir/wp-content/uploads/2023/08/logo-black.png" alt="نشان اتاق اصناف تهران">
-        </a>
-      </div>
-    </div>
-  </section>
-<?php endif; ?>
 <?php if (!is_page(array('business-permits','trade-license','home-business-license','commercial-card','establishment-license','business-permits','brand-ip','company-registration','documents-certifications','banking-services','legal-contractual','internet-commercial','property-contracts','business-development','other-specialized-services'))) : ?>
 <footer class="<?php echo esc_attr($kg_footer_class); ?>">
 
@@ -46,9 +22,10 @@ $kg_footer_class = $kg_is_light_footer_page ? 'kg-site-footer kg-site-footer-lig
           <li><a href="<?php echo esc_url($kg_company_url); ?>">ثبت شرکت</a></li>
           <li><a href="<?php echo esc_url($kg_brand_url); ?>">ثبت لوگو</a></li>
           <li><a href="<?php echo esc_url($kg_accounting_url); ?>">حسابداری جامع</a></li>
-          <li><a href="<?php echo esc_url($kg_companion_url . '#kg-payroll'); ?>">حقوق و دستمزد</a></li>
-          <li><a href="<?php echo esc_url($kg_companion_url . '#kg-design-studio'); ?>">استودیو طراحی</a></li>
-          <li><a href="<?php echo esc_url($kg_companion_url . '#kg-contract-management'); ?>">مدیریت قراردادها</a></li>
+          <li><a href="<?php echo esc_url(home_url('/#kg-modules-title')); ?>">حقوق و دستمزد</a></li>
+          <li><a href="<?php echo esc_url(home_url('/#kg-design-studio-title')); ?>">استودیو طراحی</a></li>
+          <li><a href="<?php echo esc_url(home_url('/#kg-modules-title')); ?>">مدیریت قراردادها</a></li>
+          <li><a href="<?php echo esc_url(home_url('/#kg-knowledge-media')); ?>">دانش، آموزش و رسانه</a></li>
         </ul>
       </section>
 
