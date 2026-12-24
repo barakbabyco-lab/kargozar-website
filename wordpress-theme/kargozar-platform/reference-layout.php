@@ -508,7 +508,7 @@ $kg_service_blank_pages = array(
 );
 $kg_is_service_blank_page = isset($kg_service_blank_pages[$kg_slug]);
 ?>
-<main class="wrap kg-reference-page kg-reference-page-<?php echo esc_attr($kg_slug); ?>" data-kargozar-page="<?php echo esc_attr($kg_slug); ?>" style="display:block!important;visibility:visible!important;opacity:1!important;min-height:<?php echo $kg_is_service_blank_page ? '0' : '320px'; ?>!important;background:#000!important;color:#f2f2f2!important;">
+<main class="wrap kg-reference-page kg-reference-page-<?php echo esc_attr($kg_slug); ?>" data-kargozar-page="<?php echo esc_attr($kg_slug); ?>" style="display:block!important;visibility:visible!important;opacity:1!important;min-height:<?php echo $kg_is_service_blank_page ? '0' : '320px'; ?>!important;background:#fff!important;color:#24202b!important;">
 <header class="site-head">
  <a class="brand" href="<?php echo esc_url(home_url('/?pagename=services#services')); ?>" aria-label="صفحه اصلی کارگزار"><img class="brand-mark" src="https://raw.githubusercontent.com/barakbabyco-lab/kargozar-website/main/backend/public/kargozar-logo-transparent.svg" alt="لوگوی کارگزار"></a>
  <span class="header-brand-tagline">همراه مطمئن کسب‌وکار</span>
