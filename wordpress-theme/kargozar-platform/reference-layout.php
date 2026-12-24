@@ -405,7 +405,7 @@ $kg_sections['modules'] = '<section class="kg-modules-page" aria-label="ماژو
  /* Normalize vertical rhythm across all homepage sections to match the Modules heading/card spacing */
  .kg-modules-page{padding-top:10px!important;padding-bottom:32px!important}
  .kg-tool-section{margin:0 0 32px!important;padding:0!important}
- .kg-tool-section-title{position:static!important;top:auto!important;margin:0 0 10px!important;padding:0!important;line-height:1.6!important}
+ .kg-tool-section-title{box-sizing:border-box;display:flex;align-items:center;position:static!important;top:auto!important;min-height:0;margin:0 0 10px!important;padding:7px 12px!important;border:1px solid rgba(75,0,130,.18);border-radius:10px;background:#fff;color:#30213f;font-weight:900;line-height:1.35!important;text-align:right}
  .kg-tool-section[aria-labelledby="kg-services-title"]{margin-bottom:32px!important;padding:0!important}
  .kg-tool-section[aria-labelledby="kg-services-title"] .kg-tool-section-title{position:static!important;top:auto!important;margin:0 0 10px!important}
  .kg-services-bottom-poster{margin:12px 0 0!important}
