@@ -1995,7 +1995,9 @@ body.kg-account-drawer-open{overflow:hidden!important}
 .kg-reference-page #page-account .account-page-intro .account-welcome p{
  margin:0!important;font-size:11px!important;line-height:1.35!important;
 }
-.kg-reference-page #page-account .account-grid{display:none!important}
+.kg-reference-page #page-account .account-grid{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:10px!important}
+.kg-reference-page.kg-account-authenticated #page-account .account-grid{display:none!important}
+.kg-reference-page #page-account .account-grid .panel{min-width:0!important;width:100%!important}
 .kg-reference-page #page-account .kg-account-menu{
  direction:rtl!important;display:flex!important;flex-direction:column!important;
  align-items:stretch!important;gap:0!important;width:100%!important;
