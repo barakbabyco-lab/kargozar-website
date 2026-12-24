@@ -176,6 +176,33 @@ jobs:
               exit;
             }
           }
+          // Provision neutral legal-page placeholders so account-menu links never resolve to a 404.
+          \$kg_legal_pages = array(
+            'privacy-policy' => array('title' => 'حریم خصوصی', 'content' => '<h1>حریم خصوصی</h1><p>محتوای این بخش در حال تکمیل است.</p>'),
+            'terms' => array('title' => 'قوانین کارگزار', 'content' => '<h1>قوانین کارگزار</h1><p>محتوای این بخش در حال تکمیل است.</p>'),
+          );
+          foreach (\$kg_legal_pages as \$slug => \$page_data) {
+            \$page = get_page_by_path(\$slug, OBJECT, 'page');
+            \$payload = array(
+              'post_type' => 'page',
+              'post_status' => 'publish',
+              'post_title' => \$page_data['title'],
+              'post_name' => \$slug,
+              'post_content' => \$page_data['content'],
+              'comment_status' => 'closed',
+              'ping_status' => 'closed',
+            );
+            if (\$page) {
+              \$page_ids[\$slug] = wp_update_post(array_merge(array('ID' => \$page->ID), \$payload), true);
+            } else {
+              \$page_ids[\$slug] = wp_insert_post(\$payload, true);
+            }
+            if (is_wp_error(\$page_ids[\$slug]) || !\$page_ids[\$slug]) {
+              http_response_code(500);
+              echo 'legal_page_setup_failed=' . \$slug;
+              exit;
+            }
+          }
           // Restore the site's confirmed Post name permalink structure and refresh rewrite rules.
           update_option('permalink_structure', '/%postname%/');
           flush_rewrite_rules(true);
@@ -231,7 +258,7 @@ jobs:
           echo "Staging identity page verified: exactly eight cards, full titles and documented request fields are present."
 
           echo "Checking the primary page URLs..."
-          for SLUG in account identity-verification documents customer-info services business-companion knowledge-media login; do
+          for SLUG in account identity-verification documents customer-info services business-companion knowledge-media login privacy-policy terms; do
             PAGE_HTTP="$(curl --silent --show-error --location --connect-timeout 15 --max-time 60 --output /dev/null --write-out "%{http_code}" "https://${DOMAIN}/?pagename=${SLUG}")"
             echo "${SLUG}: HTTP ${PAGE_HTTP}"
             [[ "$PAGE_HTTP" == "200" ]] || { echo "::error::Primary page /${SLUG}/ returned HTTP ${PAGE_HTTP}"; exit 1; }
