@@ -10,7 +10,7 @@ $kg_requested_footer_slug = isset($_GET['pagename']) && is_string($_GET['pagenam
 $kg_is_light_footer_page = false; // Use the black site-wide footer.
 $kg_footer_class = $kg_is_light_footer_page ? 'kg-site-footer kg-site-footer-light' : 'kg-site-footer';
 ?>
-<?php if ($kg_is_reference_page) : ?>
+<?php if ($kg_is_reference_page && !(isset($_GET['kg_account_panel']) && (string) $_GET['kg_account_panel'] === '1')) : ?>
   <section class="kg-trust-strip" aria-label="نمادها و درگاه‌های پرداخت">
     <div class="kg-trust-strip-inner">
       <div class="kg-trust-badge kg-trust-enamad">
