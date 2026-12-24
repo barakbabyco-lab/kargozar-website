@@ -36,7 +36,7 @@ function kargozar_platform_assets() {
     $kg_script_file = get_template_directory() . '/assets/js/theme.js';
     $kg_script_version = file_exists($kg_script_file) ? (string) filemtime($kg_script_file) : (string) wp_get_theme()->get('Version');
     wp_enqueue_script('kargozar-platform-script', get_template_directory_uri() . '/assets/js/theme.js', $kg_script_dependencies, $kg_script_version, true);
-    if ($kg_page_slug === 'account' || is_page('account') || $kg_is_customer_info_page || $kg_is_documents_page || $kg_is_identity_verification_page) {
+    if (is_front_page() || is_home() || $kg_page_slug === 'account' || is_page('account') || $kg_is_customer_info_page || $kg_is_documents_page || $kg_is_identity_verification_page) {
         wp_localize_script('kargozar-platform-script', 'KG_ACCOUNT_CONFIG', array(
             'apiBase' => 'https://api.barakmod.ir/api/v1',
             'tokenKey' => 'kg_customer_access_token',
@@ -44,6 +44,68 @@ function kargozar_platform_assets() {
     }
 }
 add_action('wp_enqueue_scripts', 'kargozar_platform_assets');
+
+/**
+ * Redirect retired card-detail pages to their corresponding sections on the
+ * current homepage. The cards are now informational tiles, not child pages.
+ */
+function kargozar_platform_redirect_legacy_pages() {
+    $slug = '';
+    if (isset($_GET['pagename']) && is_string($_GET['pagename'])) {
+        $slug = sanitize_title(wp_unslash($_GET['pagename']));
+    }
+    if (!$slug) {
+        $slug = sanitize_title((string) get_query_var('pagename'));
+    }
+    if (!$slug && is_page()) {
+        $slug = sanitize_title((string) get_post_field('post_name', get_queried_object_id()));
+    }
+    if (!$slug && !empty($_SERVER['REQUEST_URI'])) {
+        $request_path = (string) wp_parse_url(wp_unslash($_SERVER['REQUEST_URI']), PHP_URL_PATH);
+        $segments = array_values(array_filter(explode('/', trim($request_path, '/'))));
+        if ($segments) { $slug = sanitize_title((string) end($segments)); }
+    }
+
+    $destinations = array(
+        'identity-verification' => '/#kg-identity-gateways',
+        'identity-verification-2' => '/#kg-identity-gateways',
+        'accounting-software' => '/#kg-modules-title',
+        'payroll-software' => '/#kg-modules-title',
+        'customer-relationship-management' => '/#kg-modules-title',
+        'contract-management' => '/#kg-modules-title',
+        'product-passport' => '/#kg-modules-title',
+        'point-of-sale' => '/#kg-modules-title',
+        'website-app-management' => '/#kg-modules-title',
+        'marketing-advertising' => '/#kg-modules-title',
+        'kargozar-packages' => '/#kg-modules-title',
+        'design-studio' => '/#kg-design-studio-title',
+        'business-companion' => '/#kg-modules-title',
+        'services' => '/#kg-services-title',
+        'business-permits' => '/#kg-services-title',
+        'trade-license' => '/#kg-services-title',
+        'home-business-license' => '/#kg-services-title',
+        'establishment-license' => '/#kg-services-title',
+        'commercial-card' => '/#kg-services-title',
+        'brand-ip' => '/#kg-services-title',
+        'company-registration' => '/#kg-services-title',
+        'documents-certifications' => '/#kg-services-title',
+        'banking-services' => '/#kg-services-title',
+        'legal-contractual' => '/#kg-services-title',
+        'internet-commercial' => '/#kg-services-title',
+        'property-contracts' => '/#kg-services-title',
+        'business-development' => '/#kg-services-title',
+        'other-specialized-services' => '/#kg-services-title',
+        'specialized-articles' => '/#kg-knowledge-media',
+        'kargozar-academy' => '/#kg-knowledge-media',
+        'business-media' => '/#kg-knowledge-media',
+        'business-showcase' => '/#kg-knowledge-media',
+    );
+    if (isset($destinations[$slug])) {
+        wp_safe_redirect(home_url($destinations[$slug]), 301);
+        exit;
+    }
+}
+add_action('template_redirect', 'kargozar_platform_redirect_legacy_pages', 1);
 
 function kargozar_platform_excerpt_length($length) {
     return 24;
@@ -70,42 +132,13 @@ function kargozar_platform_ensure_primary_pages() {
         'account' => 'حساب کاربری',
         'customer-info' => 'اطلاعات کاربری',
         'documents' => 'مدارک و مستندات',
-        'identity-verification' => 'احراز هویت',
-        'services' => 'خدمات',
-        'business-permits' => 'مجوزهای کسب‌وکار',
-        'brand-ip' => 'ثبت برند و مالکیت فکری',
-        'company-registration' => 'ثبت شرکت',
-        'documents-certifications' => 'مدارک و تأییدیه‌ها',
-        'banking-services' => 'خدمات بانکی',
-        'legal-contractual' => 'خدمات حقوقی و قراردادی',
-        'internet-commercial' => 'خدمات اینترنتی و تجاری',
-        'property-contracts' => 'خدمات ملکی و قراردادها',
-        'business-development' => 'توسعه کسب‌وکار',
-        'other-specialized-services' => 'سایر خدمات تخصصی',
-        'brand-ip' => 'ثبت برند و مالکیت فکری',
-        'company-registration' => 'ثبت شرکت',
-        'business-companion' => 'همراه کسب‌وکار',
-        'knowledge-media' => 'دانش و رسانه',
+        'knowledge-media' => 'آموزش و دانش کسب‌وکار',
         'login' => 'ورود به حساب کاربری',
         'account-requests' => 'درخواست‌های کاربر',
         'account-support' => 'تماس با پشتیبانی',
         'account-ticket' => 'ثبت تیکت',
         'account-inbox' => 'صندوق پیام‌ها',
         'account-logout' => 'خروج از حساب کاربری',
-        'design-studio' => 'استودیو طراحی کارگزار',
-        'accounting-software' => 'نرم‌افزار حسابداری',
-        'payroll-software' => 'نرم‌افزار حقوق و دستمزد',
-        'customer-relationship-management' => 'مدیریت ارتباط با مشتری',
-        'contract-management' => 'مدیریت قراردادها',
-        'product-passport' => 'شناسنامه محصول',
-        'point-of-sale' => 'صندوق فروشگاهی',
-        'website-app-management' => 'مدیریت وب‌سایت و اپلیکیشن',
-        'marketing-advertising' => 'بازاریابی و تبلیغات',
-        'kargozar-packages' => 'پکیج‌های کارگزار',
-        'specialized-articles' => 'مقالات و مطالب تخصصی',
-        'kargozar-academy' => 'آکادمی آموزشی کارگزار',
-        'business-media' => 'رسانه و محتوای کسب‌وکار',
-        'business-showcase' => 'ویترین و تجربه‌های کسب‌وکار',
     );
 
     foreach ($pages as $slug => $title) {
@@ -178,8 +211,8 @@ add_action('init', 'kargozar_platform_ensure_woocommerce_pages', 30);
 function kg_slider_default_slides() {
     $base = 'https://raw.githubusercontent.com/barakbabyco-lab/kargozar-website/main/mobile/assets/kargozar/';
     $support = home_url('/?pagename=knowledge-media');
-    $companion = home_url('/?pagename=business-companion');
-    $services = home_url('/?pagename=services');
+    $companion = home_url('/#kg-modules-title');
+    $services = home_url('/#kg-services-title');
     return array(
         array('image_id'=>0,'image_url'=>$base.'banner-01-support.webp','url'=>$support,'alt'=>'پشتیبانی کارگزار','new_tab'=>0),
         array('image_id'=>0,'image_url'=>$base.'banner-02-business-solutions.webp','url'=>$companion,'alt'=>'راهکارهای کسب‌وکار','new_tab'=>0),
