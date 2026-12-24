@@ -241,6 +241,7 @@
       document.body.classList.remove('kg-account-authenticated');
       if (installButton) installButton.hidden = true;
       if (accountHeading) accountHeading.textContent = 'تعیین نام کاربری';
+      if (window.parent !== window) window.parent.postMessage({ type: 'kg-account-guest' }, window.location.origin);
       if (usernameInput) usernameInput.focus();
       return;
     }
@@ -250,6 +251,7 @@
     document.body.classList.add('kg-account-authenticated');
     if (installButton) installButton.hidden = false;
     if (accountHeading) accountHeading.textContent = username;
+    if (window.parent !== window) window.parent.postMessage({ type: 'kg-account-auth', username: username }, window.location.origin);
     if (welcome) welcome.classList.remove('hidden');
     if (profileForm) {
     const fields = ['first_name','last_name','father_name','birth_date','place_of_issue','identity_number','national_code','email','postal_address','postal_code','secondary_phone_1','secondary_phone_2'];
@@ -404,6 +406,7 @@
       }
     }
     if (accountHeading) accountHeading.textContent = 'حساب کاربری من';
+    if (window.parent !== window) window.parent.postMessage({ type: 'kg-account-guest' }, window.location.origin);
     setProfileEnabled(false);
   } else {
     if (sections) sections.classList.add('hidden');
