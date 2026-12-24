@@ -455,13 +455,11 @@ $kg_sections['modules'] = '<section class="kg-modules-page" aria-label="ماژو
 .kg-tool-icon svg{display:block;width:29px;height:29px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .kg-tool-name{font-size:13px;font-weight:500;line-height:1.55;color:var(--kg-tool-ink);overflow-wrap:anywhere}
 .kg-tool-section{container-type:inline-size}
-.kg-modules-banner{display:block;width:100%;height:96px;margin:28px 0 0;overflow:hidden;border-radius:8px;background:#f3f4f6}
-.kg-modules-banner img{display:block;width:100%;height:100%;object-fit:cover;object-position:center 48%}
-@media(min-width:900px){.kg-modules-banner{height:99px}}
-@media(max-width:640px){.kg-modules-banner{height:calc((100cqi - 27px)/4 * .92);margin-top:24px;border-radius:7px}}
+.kg-modules-poster{display:block;width:100%;height:auto;aspect-ratio:2172/446;object-fit:contain;margin:0 0 24px;border-radius:8px}
 @media(min-width:900px){.kg-tools-grid{gap:26px 22px}.kg-tool-icon-box{max-width:116px}}
 @media(max-width:640px){.kg-modules-page{padding:18px 0 48px}.kg-tool-section{margin-bottom:38px}.kg-tool-section-title{font-size:19px;margin-bottom:17px}.kg-tools-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:18px 9px;max-width:none}.kg-tool-icon-box{max-width:none;aspect-ratio:1/0.92;border-radius:11px}.kg-tool-icon{width:27px;height:27px;font-size:25px}.kg-tool-icon svg{width:25px;height:25px}.kg-tool-name{font-size:11.5px;line-height:1.45}}
 </style>
+<img class="kg-modules-poster" src="https://kargozarr.ir/wp-content/uploads/2026/12/Poster.png" alt="" loading="eager" decoding="async" width="2172" height="446">
 <div class="kg-tool-section" aria-labelledby="kg-modules-title">
  <h1 class="kg-tool-section-title" id="kg-modules-title">ماژول‌ها</h1>
  <div class="kg-tools-grid" aria-label="فهرست ماژول‌ها">
@@ -478,7 +476,6 @@ $kg_sections['modules'] = '<section class="kg-modules-page" aria-label="ماژو
   <a class="kg-tool-card" href="/?pagename=identity-verification"><span class="kg-tool-icon-box"><span class="kg-tool-icon" aria-hidden="true">✓</span></span><span class="kg-tool-name">ماژول ۱۱</span></a>
   <a class="kg-tool-card" href="/?pagename=documents"><span class="kg-tool-icon-box"><span class="kg-tool-icon" aria-hidden="true">▤</span></span><span class="kg-tool-name">ماژول ۱۲</span></a>
  </div>
- <div class="kg-modules-banner" aria-hidden="true"><img src="https://kargozarr.ir/wp-content/uploads/2026/12/a-sleek-modern-office-tech-desktop-scene-with-a-la-4e030533.png" alt="" loading="lazy" decoding="async"></div>
 </div>
 </section>';
 
@@ -739,8 +736,7 @@ $kg_internet_nested = ($kg_internet_category === 'graphic' && $kg_internet_selec
 <?php elseif (in_array($kg_slug, array('documents','customer-info','identity-verification','trade-license','home-business-license','commercial-card','establishment-license'), true)) : ?>
 <header class="kg-documents-topbar"><a href="<?php echo esc_url(home_url('/?pagename=account')); ?>" class="kg-documents-back">‹ <span>بازگشت</span></a><h1><?php echo esc_html(array('documents'=>'مدارک و مستندات','customer-info'=>'اطلاعات کاربری','identity-verification'=>'احراز هویت','business-permits'=>'مجوزهای کسب‌وکار','trade-license'=>'جواز کسب‌وکار صنفی','home-business-license'=>'جواز کسب‌وکار خانگی','commercial-card'=>'کارت بازرگانی','establishment-license'=>'جوازهای تأسیس','brand-ip'=>'ثبت برند و مالکیت فکری','company-registration'=>'ثبت شرکت')[$kg_slug] ?? ''); ?></h1><span class="kg-documents-topbar-spacer"></span></header>
 <?php else : ?>
-<?php if ($kg_slug !== 'modules') { kg_slider_render_shared_banner(); } ?>
-<?php do_action('kg_kargozar_marquee_render'); ?>
+<?php if ($kg_slug !== 'modules') { kg_slider_render_shared_banner(); do_action('kg_kargozar_marquee_render'); } ?>
 <?php endif; ?>
 <?php if (!$kg_is_service_blank_page && !isset($kg_card_detail_pages[$kg_slug])) { echo str_replace('class="page active"', 'class="page active" style="display:block!important;visibility:visible!important;opacity:1!important;min-height:280px!important;background:#f7f7fa!important;color:#252333!important;"', $kg_sections[$kg_slug]); } ?>
 </main>
