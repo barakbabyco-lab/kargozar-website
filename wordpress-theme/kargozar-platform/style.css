@@ -2234,3 +2234,26 @@ body.kg-account-drawer-open{overflow:hidden!important}
 .kg-reference-page #page-account .account-menu-actions #kgAccountDrawerInstall{background:#4b0082!important}
 .kg-reference-page #page-account .account-menu-actions .account-logout-menu{background:#e30613!important}
 .kg-reference-page #page-account .account-menu-actions #kgAccountDrawerInstall[hidden]{display:none!important}
+
+
+/* Final footer layout: centered equal thirds, readable type, compact vertical rhythm */
+.kg-site-footer{padding:22px 0 10px!important;min-height:0!important}
+.kg-footer-grid{padding-bottom:8px!important;align-items:start!important}
+.kg-footer-column{display:flex!important;flex-direction:column!important;align-items:center!important;text-align:center!important;padding-inline:12px!important}
+.kg-footer-title{font-size:16px!important;line-height:1.7!important;margin:0 0 8px!important;text-align:center!important}
+.kg-footer-links{justify-items:center!important;gap:5px!important;width:100%!important}
+.kg-footer-links li{text-align:center!important}
+.kg-footer-links a{font-size:14px!important;line-height:1.65!important;text-align:center!important}
+.kg-footer-social{padding:8px 0 5px!important;gap:14px!important}
+.kg-footer-rights{margin:8px auto 8px!important;font-size:12px!important;line-height:1.7!important}
+.kg-footer-site{padding:2px 0 0!important}
+@media(max-width:600px){
+ .kg-site-footer{padding:18px 0 8px!important}
+ .kg-footer-grid{padding-bottom:6px!important}
+ .kg-footer-column{padding-inline:4px!important}
+ .kg-footer-title{font-size:12px!important;line-height:1.6!important;margin-bottom:6px!important}
+ .kg-footer-links{gap:4px!important}
+ .kg-footer-links a{font-size:11px!important;line-height:1.55!important}
+ .kg-footer-social{padding:7px 0 4px!important}
+ .kg-footer-rights{margin:7px auto 7px!important;font-size:10px!important;line-height:1.65!important}
+}
