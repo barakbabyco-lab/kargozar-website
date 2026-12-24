@@ -1,5 +1,6 @@
 <?php
 if (!defined('ABSPATH')) { exit; }
+$kg_account_panel_mode = isset($_GET['kg_account_panel']) && (string) $_GET['kg_account_panel'] === '1';
 $kg_requested_slug = (isset($_GET['pagename']) && is_string($_GET['pagename'])) ? sanitize_title(wp_unslash($_GET['pagename'])) : get_query_var('pagename');
 $kg_page_id_slug = (isset($_GET['page_id']) && is_scalar($_GET['page_id'])) ? get_post_field('post_name', absint($_GET['page_id'])) : '';
 $kg_current_slug = get_post_field('post_name', get_queried_object_id());
@@ -521,10 +522,40 @@ $kg_service_blank_pages = array(
 $kg_is_service_blank_page = isset($kg_service_blank_pages[$kg_slug]);
 ?>
 <main class="wrap kg-reference-page kg-reference-page-<?php echo esc_attr($kg_slug); ?>" data-kargozar-page="<?php echo esc_attr($kg_slug); ?>" style="display:block!important;visibility:visible!important;opacity:1!important;min-height:<?php echo $kg_is_service_blank_page ? '0' : '320px'; ?>!important;background:#fff!important;color:#24202b!important;">
+<?php if (!$kg_account_panel_mode) : ?>
 <header class="site-head">
  <a class="brand" href="<?php echo esc_url(home_url('/?pagename=services#services')); ?>" aria-label="صفحه اصلی کارگزار"><img class="brand-mark" src="https://raw.githubusercontent.com/barakbabyco-lab/kargozar-website/main/backend/public/kargozar-logo-transparent.svg" alt="لوگوی کارگزار"></a>
- <span class="header-brand-tagline">همراه مطمئن کسب‌وکار</span>
+ <button type="button" class="kg-account-trigger" id="kgAccountTrigger" aria-label="حساب کاربری" aria-expanded="false" aria-controls="kgAccountDrawer">
+  <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="8" r="3.6"></circle><path d="M4.5 20c.5-3.8 3.4-6 7.5-6s7 2.2 7.5 6"></path></svg>
+ </button>
 </header>
+<div class="kg-account-drawer" id="kgAccountDrawer" hidden>
+ <button type="button" class="kg-account-drawer-backdrop" data-kg-account-close aria-label="بستن پنل حساب کاربری"></button>
+ <section class="kg-account-drawer-panel" role="dialog" aria-modal="true" aria-label="حساب کاربری">
+  <div class="kg-account-drawer-heading"><strong>حساب کاربری</strong><button type="button" data-kg-account-close aria-label="بستن">×</button></div>
+  <iframe title="پنل حساب کاربری کارگزار" src="<?php echo esc_url(home_url('/?pagename=account&kg_account_panel=1')); ?>" loading="lazy"></iframe>
+ </section>
+</div>
+<script>
+(function(){
+ const trigger=document.getElementById('kgAccountTrigger');
+ const drawer=document.getElementById('kgAccountDrawer');
+ if(!trigger||!drawer||drawer.dataset.bound==='1') return;
+ drawer.dataset.bound='1';
+ const close=()=>{drawer.hidden=true;trigger.setAttribute('aria-expanded','false');document.body.classList.remove('kg-account-drawer-open');trigger.focus();};
+ trigger.addEventListener('click',()=>{drawer.hidden=false;trigger.setAttribute('aria-expanded','true');document.body.classList.add('kg-account-drawer-open');});
+ drawer.querySelectorAll('[data-kg-account-close]').forEach(el=>el.addEventListener('click',close));
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!drawer.hidden)close();});
+})();
+</script>
+<?php else : ?>
+<style>
+html,body{height:auto!important;min-height:0!important;overflow-x:hidden!important}
+body{padding:0!important;margin:0!important}
+main.wrap.kg-reference-page{width:100%!important;max-width:none!important;margin:0!important;padding:8px 10px 18px!important;min-height:0!important}
+.site-head,.banner-box,.brand-marquee,.kg-site-footer,footer{display:none!important}
+</style>
+<?php endif; ?>
 <?php if ($kg_slug === 'business-permits') : ?>
 <section class="kg-reference-service-blank kg-permit-search-page" aria-labelledby="kg-service-page-title">
  <h1 id="kg-service-page-title">مجوزهای کسب‌وکار</h1>
