@@ -2030,3 +2030,34 @@ body.kg-account-drawer-open{overflow:hidden!important}
  .kg-reference-page #page-account .kg-account-userbar{min-height:32px!important}
  .kg-reference-page #page-account .kg-account-menu .account-menu-item{min-height:38px!important;font-size:11.5px!important}
 }
+
+
+/* Account drawer menu: uniform row rhythm from the username header through every link. */
+.kg-reference-page #page-account .account-page-intro{
+  margin-bottom:0!important;
+}
+.kg-reference-page #page-account .kg-account-menu{
+  gap:0!important;
+  margin-top:0!important;
+}
+.kg-reference-page #page-account .kg-account-menu .account-menu-item{
+  box-sizing:border-box!important;
+  display:flex!important;
+  flex:0 0 42px!important;
+  height:42px!important;
+  min-height:42px!important;
+  max-height:42px!important;
+  margin:0!important;
+  padding:0 2px!important;
+  line-height:1.4!important;
+  align-items:center!important;
+}
+@media(max-width:600px){
+  .kg-reference-page #page-account .kg-account-menu .account-menu-item{
+    flex-basis:42px!important;
+    height:42px!important;
+    min-height:42px!important;
+    max-height:42px!important;
+    padding:0 2px!important;
+  }
+}
