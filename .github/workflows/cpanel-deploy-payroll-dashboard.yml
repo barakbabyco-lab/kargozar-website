@@ -23,7 +23,7 @@ jobs:
           set -euo pipefail
           test -s backend/resources/views/payroll/workspace.blade.php
           grep -q "Route::view('/payroll', 'payroll.workspace')" backend/routes/web.php
-          grep -q 'داشبورد مدیریتی حقوق و دستمزد' backend/resources/views/payroll/workspace.blade.php
+          grep -q 'حقوق و دستمزد جامع کارگزار' backend/resources/views/payroll/workspace.blade.php
           grep -q '#FF9412' backend/resources/views/payroll/workspace.blade.php
           grep -q '#0C0C0C' backend/resources/views/payroll/workspace.blade.php
       - name: Back up and publish payroll view and route
@@ -120,12 +120,12 @@ jobs:
           vs=(view.get("data") or {}).get("content","")
           if route.get("status")!=1 or "Route::view('/payroll', 'payroll.workspace')" not in rs:
               raise SystemExit("Live Laravel route read-back failed.")
-          if view.get("status")!=1 or "داشبورد مدیریتی حقوق و دستمزد" not in vs or "#FF9412" not in vs:
+          if view.get("status")!=1 or "حقوق و دستمزد جامع کارگزار" not in vs or "#FF9412" not in vs:
               raise SystemExit("Live payroll dashboard read-back failed.")
           print("SUCCESS: payroll route and dashboard read back from cPanel.")
           PY
           http="$(curl --silent --show-error --location --max-time 40 --output "$work/payroll.html" --write-out "%{http_code}" "https://api.barakmod.ir/payroll?deploy-check=$GITHUB_RUN_ID")"
           echo "LIVE_PAYROLL_HTTP=$http"
           [[ "$http" == "200" ]] || { echo "::error::Payroll route returned HTTP $http"; exit 1; }
-          grep -q 'داشبورد مدیریتی حقوق و دستمزد' "$work/payroll.html" || { echo "::error::Live payroll page did not render expected dashboard."; exit 1; }
+          grep -q 'حقوق و دستمزد جامع کارگزار' "$work/payroll.html" || { echo "::error::Live payroll page did not render expected dashboard."; exit 1; }
           echo "SUCCESS: https://api.barakmod.ir/payroll renders the new payroll dashboard."
