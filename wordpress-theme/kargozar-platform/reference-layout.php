@@ -1080,25 +1080,8 @@ $kg_legal_content = array(
 </main>
 
 <style>
-/* Temporary module-card light test: staggered, randomized orange highlights. */
-.kg-modules-page .kg-tools-grid[aria-label="فهرست ماژول‌ها"] .kg-tool-icon-box{
- transition:background-color .28s ease,box-shadow .28s ease,border-color .28s ease;
-}
-.kg-modules-page .kg-tools-grid[aria-label="فهرست ماژول‌ها"] .kg-tool-card.kg-light-active .kg-tool-icon-box{
- background:#FF9412!important;
- border-color:#FF9412!important;
- box-shadow:0 0 11px rgba(255,148,18,.95),0 0 25px rgba(255,148,18,.68),inset 0 0 16px rgba(255,255,255,.16)!important;
-}
-.kg-modules-page .kg-tools-grid[aria-label="فهرست ماژول‌ها"] .kg-tool-card.kg-light-active .kg-tool-name{
- color:#FF9412!important;
- text-shadow:0 0 9px rgba(255,148,18,.62);
-}
-@media(prefers-reduced-motion:reduce){
- .kg-modules-page .kg-tools-grid[aria-label="فهرست ماژول‌ها"] .kg-tool-icon-box{transition:none}
-}
-
-/* Service store: exactly four equal-width cards in every row at all viewport sizes. */
-.kg-reference-page .kg-modules-page .kg-services-tools-grid{
+/* Service-store: consistent four-card rows, matching the first two rows. */
+.kg-modules-page .kg-services-tools-grid{
  display:grid!important;
  grid-template-columns:repeat(4,minmax(0,1fr))!important;
  grid-auto-flow:row!important;
@@ -1110,7 +1093,7 @@ $kg_legal_content = array(
  align-items:stretch!important;
  justify-items:stretch!important;
 }
-.kg-reference-page .kg-modules-page .kg-services-tools-grid > .kg-tool-card{
+.kg-modules-page .kg-services-tools-grid > .kg-tool-card{
  grid-column:auto!important;
  grid-row:auto!important;
  width:100%!important;
@@ -1127,37 +1110,35 @@ $kg_legal_content = array(
  border:1px solid #FF9412!important;
  border-radius:10px!important;
  color:#FFFFFF!important;
- box-shadow:0 3px 12px rgba(255,148,18,.16)!important;
  text-align:center!important;
 }
-.kg-reference-page .kg-modules-page .kg-services-tools-grid > .kg-tool-card .kg-tool-name{
+.kg-modules-page .kg-services-tools-grid > .kg-tool-card .kg-tool-name{
  display:block!important;
  margin:0!important;
  padding:0!important;
  color:#FFFFFF!important;
  font-size:14px!important;
  font-weight:700!important;
- line-height:1.55!important;
+ line-height:1.5!important;
  text-align:center!important;
 }
-.kg-reference-page .kg-modules-page .kg-services-tools-grid > .kg-tool-card:hover{
+.kg-modules-page .kg-services-tools-grid > .kg-tool-card:hover{
  background:#FF9412!important;
  border-color:#FFFFFF!important;
  transform:translateY(-2px);
- box-shadow:0 6px 16px rgba(255,148,18,.25)!important;
 }
 @media(max-width:640px){
- .kg-reference-page .kg-modules-page .kg-services-tools-grid{
+ .kg-modules-page .kg-services-tools-grid{
   grid-template-columns:repeat(4,minmax(0,1fr))!important;
   column-gap:8px!important;
   row-gap:9px!important;
  }
- .kg-reference-page .kg-modules-page .kg-services-tools-grid > .kg-tool-card{
+ .kg-modules-page .kg-services-tools-grid > .kg-tool-card{
   grid-column:auto!important;
   min-height:64px!important;
   padding:7px 4px!important;
  }
- .kg-reference-page .kg-modules-page .kg-services-tools-grid > .kg-tool-card .kg-tool-name{
+ .kg-modules-page .kg-services-tools-grid > .kg-tool-card .kg-tool-name{
   font-size:11px!important;
   line-height:1.4!important;
  }
