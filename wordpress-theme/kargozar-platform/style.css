@@ -3846,3 +3846,100 @@ button,input,textarea,select,option{
     padding:11px 12px!important;
   }
 }
+
+/* Refined legal-page identity panel and card rhythm. */
+.kg-reference-page-privacy-policy.kg-account-subpage-mode .kg-legal-hero,
+.kg-reference-page-terms.kg-account-subpage-mode .kg-legal-hero{
+  box-sizing:border-box!important;
+  margin:0 0 18px!important;
+  padding:18px 20px!important;
+  border:1px solid rgba(255,148,18,.55)!important;
+  border-radius:16px!important;
+  background:linear-gradient(135deg,#17131d 0%,#101010 58%,#171010 100%)!important;
+  box-shadow:0 12px 30px rgba(0,0,0,.24)!important;
+}
+.kg-reference-page-privacy-policy.kg-account-subpage-mode .kg-legal-brand,
+.kg-reference-page-terms.kg-account-subpage-mode .kg-legal-brand{
+  display:flex!important;
+  align-items:center!important;
+  gap:13px!important;
+}
+.kg-reference-page-privacy-policy.kg-account-subpage-mode .kg-legal-brand img,
+.kg-reference-page-terms.kg-account-subpage-mode .kg-legal-brand img{
+  display:block!important;
+  width:58px!important;
+  height:58px!important;
+  object-fit:contain!important;
+  flex:0 0 58px!important;
+}
+.kg-reference-page-privacy-policy.kg-account-subpage-mode .kg-legal-brand strong,
+.kg-reference-page-terms.kg-account-subpage-mode .kg-legal-brand strong{
+  display:block!important;
+  color:#FFFFFF!important;
+  font-size:21px!important;
+  font-weight:900!important;
+  line-height:1.45!important;
+}
+.kg-reference-page-privacy-policy.kg-account-subpage-mode .kg-legal-brand span,
+.kg-reference-page-terms.kg-account-subpage-mode .kg-legal-brand span{
+  display:block!important;
+  margin-top:2px!important;
+  color:#FFB14A!important;
+  font-size:11px!important;
+  font-weight:700!important;
+  line-height:1.7!important;
+}
+.kg-reference-page-privacy-policy.kg-account-subpage-mode .kg-legal-tagline,
+.kg-reference-page-terms.kg-account-subpage-mode .kg-legal-tagline{
+  margin:12px 0 0!important;
+  color:#E8E2EC!important;
+  font-size:11px!important;
+  font-weight:700!important;
+  line-height:1.8!important;
+}
+.kg-reference-page-privacy-policy.kg-account-subpage-mode .kg-legal-hero-line,
+.kg-reference-page-terms.kg-account-subpage-mode .kg-legal-hero-line{
+  width:76px!important;
+  height:3px!important;
+  margin:10px 0!important;
+  border-radius:5px!important;
+  background:linear-gradient(90deg,#E30613,#FF9412)!important;
+}
+.kg-reference-page-privacy-policy.kg-account-subpage-mode .kg-legal-intro,
+.kg-reference-page-terms.kg-account-subpage-mode .kg-legal-intro{
+  margin:0!important;
+  color:#CFC9D2!important;
+  font-size:11px!important;
+  line-height:2!important;
+  text-align:justify!important;
+}
+.kg-reference-page-privacy-policy.kg-account-subpage-mode .kg-account-legal-section,
+.kg-reference-page-terms.kg-account-subpage-mode .kg-account-legal-section{
+  position:relative!important;
+  overflow:hidden!important;
+  box-shadow:0 5px 16px rgba(0,0,0,.14)!important;
+}
+.kg-reference-page-privacy-policy.kg-account-subpage-mode .kg-account-legal-section h2,
+.kg-reference-page-terms.kg-account-subpage-mode .kg-account-legal-section h2{
+  padding-right:10px!important;
+  border-right:3px solid #E30613!important;
+}
+.kg-reference-page-privacy-policy.kg-account-subpage-mode .kg-account-legal-section p,
+.kg-reference-page-terms.kg-account-subpage-mode .kg-account-legal-section p{
+  word-spacing:0!important;
+  hyphens:none!important;
+}
+@media(max-width:600px){
+  .kg-reference-page-privacy-policy.kg-account-subpage-mode .kg-legal-hero,
+  .kg-reference-page-terms.kg-account-subpage-mode .kg-legal-hero{
+    margin-bottom:14px!important;
+    padding:14px!important;
+    border-radius:13px!important;
+  }
+  .kg-reference-page-privacy-policy.kg-account-subpage-mode .kg-legal-brand img,
+  .kg-reference-page-terms.kg-account-subpage-mode .kg-legal-brand img{
+    width:48px!important;height:48px!important;flex-basis:48px!important;
+  }
+  .kg-reference-page-privacy-policy.kg-account-subpage-mode .kg-legal-brand strong,
+  .kg-reference-page-terms.kg-account-subpage-mode .kg-legal-brand strong{font-size:18px!important;}
+}

@@ -129,7 +129,13 @@
   const config = window.KG_ACCOUNT_CONFIG || {};
   const apiBase = String(config.apiBase || '').replace(/\/$/, '');
   const tokenKey = config.tokenKey || 'kg_customer_access_token';
-  const tokenStore = window.sessionStorage;
+  const tokenStore = window.localStorage;
+  // Migrate an existing in-tab token once, then persist future logins across app restarts.
+  try {
+    const legacySessionToken = window.sessionStorage.getItem(tokenKey);
+    if (!tokenStore.getItem(tokenKey) && legacySessionToken) tokenStore.setItem(tokenKey, legacySessionToken);
+    window.sessionStorage.removeItem(tokenKey);
+  } catch (_) {}
   const loginPanel = document.getElementById('accountPanel');
   const mobileInput = document.getElementById('accountMobile');
   const otpField = document.getElementById('otpField');
@@ -423,7 +429,7 @@
   const config = window.KG_ACCOUNT_CONFIG || {};
   const apiBase = String(config.apiBase || '').replace(/\/$/, '');
   const tokenKey = config.tokenKey || 'kg_customer_access_token';
-  const tokenStore = window.sessionStorage;
+  const tokenStore = window.localStorage;
   const form = document.getElementById('kgCustomerProfileForm');
   const message = document.getElementById('kgProfileMessage');
   const save = document.getElementById('kgProfileSave');
@@ -599,7 +605,7 @@
   const config = window.KG_ACCOUNT_CONFIG || {};
   const apiBase = String(config.apiBase || '').replace(/\/$/, '');
   const tokenKey = config.tokenKey || 'kg_customer_access_token';
-  const token = window.sessionStorage.getItem(tokenKey) || '';
+  const token = window.localStorage.getItem(tokenKey) || '';
   const objectUrls = new Map();
   const allowedExtensions = ['pdf', 'jpg', 'jpeg', 'png', 'webp'];
   const maxBytes = 10 * 1024 * 1024;
@@ -898,7 +904,7 @@
         input.focus();
         return;
       }
-      const token = window.sessionStorage.getItem(tokenKey) || '';
+      const token = window.localStorage.getItem(tokenKey) || '';
       if (!token) {
         showMessage('برای انجام استعلام، ابتدا وارد حساب کاربری شوید.', true);
         return;
@@ -923,7 +929,7 @@
         let body = {};
         try { body = await response.json(); } catch (_) {}
         if (response.status === 401) {
-          window.sessionStorage.removeItem(tokenKey);
+          window.localStorage.removeItem(tokenKey);
           throw new Error('نشست ورود منقضی شده است؛ دوباره وارد حساب کاربری شوید.');
         }
         if (!response.ok) {
@@ -1014,7 +1020,7 @@
     const config = window.KG_ACCOUNT_CONFIG || {};
     const apiBase = String(config.apiBase || '').replace(/\/$/, '');
     const tokenKey = config.tokenKey || 'kg_customer_access_token';
-    const token = window.sessionStorage.getItem(tokenKey) || '';
+    const token = window.localStorage.getItem(tokenKey) || '';
     button.disabled = true;
     button.textContent = 'در حال خروج…';
     if (token && apiBase) {
@@ -1026,7 +1032,7 @@
         });
       } catch (_) {}
     }
-    window.sessionStorage.removeItem(tokenKey);
+    window.localStorage.removeItem(tokenKey);
     window.location.href = '/?pagename=account';
   });
 })();
