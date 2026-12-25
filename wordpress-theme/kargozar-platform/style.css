@@ -2702,3 +2702,79 @@ main.wrap,
   color:#FFFFFF!important;
   border-color:rgba(255,148,18,.25)!important;
 }
+
+
+/* Kargozar dark section headers and gateway cards: preserve existing layout. */
+.kg-tool-section-title{
+  box-sizing:border-box!important;
+  display:flex!important;
+  align-items:center!important;
+  min-height:42px!important;
+  padding:7px 14px!important;
+  border:1px solid #FF9412!important;
+  border-radius:10px!important;
+  background:#171717!important;
+  color:#FFFFFF!important;
+  box-shadow:inset 3px 0 0 #FF9412!important;
+}
+.kg-inline-identity-section .kg-inline-identity-heading,
+.kg-reference-page-identity-verification .kg-identity-heading h1{
+  box-sizing:border-box!important;
+  padding:8px 14px!important;
+  border:1px solid #FF9412!important;
+  border-radius:10px!important;
+  background:#171717!important;
+  color:#FFFFFF!important;
+}
+.kg-inline-identity-section .kg-identity-card,
+.kg-inline-identity-section .kg-identity-postal-card,
+.kg-reference-page-identity-verification .kg-identity-item>.kg-identity-card,
+.kg-reference-page-identity-verification .kg-identity-grid>.kg-identity-postal-card{
+  background:#111111!important;
+  border:1px solid rgba(255,148,18,.72)!important;
+  color:#FFFFFF!important;
+  box-shadow:0 6px 20px rgba(0,0,0,.24),inset 0 0 0 1px rgba(255,148,18,.08)!important;
+}
+.kg-inline-identity-section .kg-identity-card-title,
+.kg-inline-identity-section .kg-identity-copy h2,
+.kg-reference-page-identity-verification .kg-identity-card-title,
+.kg-reference-page-identity-verification .kg-identity-postal-title h2{
+  color:#FFFFFF!important;
+}
+.kg-inline-identity-section .kg-identity-copy p,
+.kg-inline-identity-section .kg-identity-copy span,
+.kg-reference-page-identity-verification .kg-identity-undocumented-message,
+.kg-reference-page-identity-verification .kg-identity-field,
+.kg-reference-page-identity-verification .kg-postal-help{
+  color:#D0D0D0!important;
+}
+.kg-inline-identity-section .kg-identity-result,
+.kg-reference-page-identity-verification .kg-identity-result,
+.kg-reference-page-identity-verification .kg-postal-result{
+  background:#191919!important;
+  border-color:rgba(255,148,18,.35)!important;
+  color:#FFFFFF!important;
+}
+.kg-inline-identity-section .kg-identity-submit,
+.kg-inline-identity-section .kg-postal-submit,
+.kg-reference-page-identity-verification .kg-identity-submit,
+.kg-reference-page-identity-verification .kg-postal-submit{
+  background:#FF9412!important;
+  color:#0C0C0C!important;
+  border:1px solid #FF9412!important;
+}
+.kg-service-catalog-card{
+  background:#111111!important;
+  border:1px solid rgba(255,148,18,.62)!important;
+  color:#FFFFFF!important;
+}
+.kg-service-catalog-card strong{color:#FFFFFF!important}
+.kg-service-catalog-card small{color:#C8C8C8!important}
+.kg-service-catalog-card:hover,
+.kg-service-catalog-card.is-selected{
+  background:#191919!important;
+  border-color:#FF9412!important;
+}
+@media(max-width:640px){
+  .kg-tool-section-title{min-height:38px!important;padding:7px 11px!important}
+}
