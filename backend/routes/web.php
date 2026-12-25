@@ -12,6 +12,7 @@ Route::view('/accounting/login', 'accounting.login')->name('accounting.login');
 Route::view('/accounting', 'accounting.workspace-v2')->name('accounting.app');
 Route::view('/payroll', 'payroll.workspace')->name('payroll.app');
 Route::view('/crm', 'crm.workspace')->name('crm.app');
+Route::view('/contracts', 'contracts.workspace')->name('contracts.app');
 Route::view('/pos', 'pos.workspace')->name('pos.app');
 Route::view('/products', 'products.workspace')->name('products.app');
 Route::view('/accounting/legacy', 'accounting.app')->name('accounting.legacy');
