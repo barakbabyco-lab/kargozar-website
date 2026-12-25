@@ -11,7 +11,7 @@ $kg_is_light_footer_page = false; // Use the black site-wide footer.
 $kg_footer_class = $kg_is_light_footer_page ? 'kg-site-footer kg-site-footer-light' : 'kg-site-footer';
 ?>
 <?php if (!is_page(array('business-permits','trade-license','home-business-license','commercial-card','establishment-license','business-permits','brand-ip','company-registration','documents-certifications','banking-services','legal-contractual','internet-commercial','property-contracts','business-development','other-specialized-services'))) : ?>
-<div class="kg-social-above-footer" aria-label="شبکه‌های اجتماعی کارگزار">
+<div class="kg-footer-social kg-social-above-footer" aria-label="شبکه‌های اجتماعی کارگزار">
           <span class="kg-social-icon" role="img" aria-label="اینستاگرام" title="اینستاگرام">
             <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="1.9"/><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="1.9"/><circle cx="17.5" cy="6.8" r="1.2" fill="currentColor"/></svg>
           </span>
