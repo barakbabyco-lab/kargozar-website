@@ -52,3 +52,5 @@ jobs:
           call Fileman list_files --data-urlencode "dir=/home/${CPANEL_USERNAME}/apps/kargozar-api-new/public"
           call Fileman list_files --data-urlencode "dir=/home/${CPANEL_USERNAME}/apps/kargozar-api-new/resources/views"
           echo "Read-only audit complete; no changes made."
+
+# Trigger read-only document-root audit for the accounting preview route mapping.
