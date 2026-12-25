@@ -3715,3 +3715,10 @@ button,input,textarea,select,option{
   margin-inline:-1px!important;
   box-sizing:border-box!important;
 }
+
+
+/* Reduce only the Latin CRM acronym in the customer-management module title. */
+.kg-reference-page .kg-modules-page .kg-module-card-demo .kg-module-title-latin{
+  font-size:calc(1em - 4px)!important;
+  line-height:inherit!important;
+}
