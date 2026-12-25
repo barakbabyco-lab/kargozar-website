@@ -1074,134 +1074,73 @@ $kg_legal_content = array(
 </main>
 
 <style>
-/* Service-store: consistent four-card rows, matching the first two rows. */
-.kg-modules-page .kg-services-tools-grid{
+/* Service-store: enforce four equal columns on every viewport and keep cards black. */
+.kg-modules-page .kg-tool-section[aria-labelledby="kg-services-title"] .kg-services-tools-grid{
  display:grid!important;
  grid-template-columns:repeat(4,minmax(0,1fr))!important;
  grid-auto-flow:row!important;
  grid-auto-rows:minmax(76px,auto)!important;
- column-gap:14px!important;
- row-gap:12px!important;
+ gap:12px 14px!important;
  width:100%!important;
  max-width:none!important;
  align-items:stretch!important;
  justify-items:stretch!important;
 }
-.kg-modules-page .kg-services-tools-grid > .kg-tool-card{
- grid-column:auto!important;
+.kg-modules-page .kg-tool-section[aria-labelledby="kg-services-title"] .kg-services-tools-grid > .kg-tool-card{
+ grid-column:span 1!important;
  grid-row:auto!important;
  width:100%!important;
  min-width:0!important;
  max-width:none!important;
+ min-height:76px!important;
+ height:auto!important;
  box-sizing:border-box!important;
  display:flex!important;
+ flex-direction:row!important;
  align-items:center!important;
  justify-content:center!important;
- min-height:76px!important;
- padding:12px 10px!important;
  margin:0!important;
+ padding:10px 8px!important;
  background:#0C0C0C!important;
  border:1px solid #FF9412!important;
  border-radius:10px!important;
  color:#FFFFFF!important;
  text-align:center!important;
 }
-.kg-modules-page .kg-services-tools-grid > .kg-tool-card .kg-tool-name{
+.kg-modules-page .kg-tool-section[aria-labelledby="kg-services-title"] .kg-services-tools-grid > .kg-tool-card .kg-tool-name{
  display:block!important;
+ width:100%!important;
  margin:0!important;
  padding:0!important;
  color:#FFFFFF!important;
  font-size:14px!important;
  font-weight:700!important;
- line-height:1.5!important;
+ line-height:1.45!important;
  text-align:center!important;
 }
-.kg-modules-page .kg-services-tools-grid > .kg-tool-card:hover{
+.kg-modules-page .kg-tool-section[aria-labelledby="kg-services-title"] .kg-services-tools-grid > .kg-tool-card.kg-service-light-active{
  background:#0C0C0C!important;
  border-color:#FF9412!important;
- transform:translateY(-2px);
+ box-shadow:0 0 9px rgba(255,148,18,.95),0 0 20px rgba(255,148,18,.7),inset 0 0 14px rgba(255,148,18,.16)!important;
+}
+.kg-modules-page .kg-tool-section[aria-labelledby="kg-services-title"] .kg-services-tools-grid > .kg-tool-card:hover{
+ background:#0C0C0C!important;
+ border-color:#FF9412!important;
 }
 @media(max-width:640px){
- .kg-modules-page .kg-services-tools-grid{
+ .kg-modules-page .kg-tool-section[aria-labelledby="kg-services-title"] .kg-services-tools-grid{
   grid-template-columns:repeat(4,minmax(0,1fr))!important;
-  column-gap:8px!important;
-  row-gap:9px!important;
+  gap:9px 8px!important;
  }
- .kg-modules-page .kg-services-tools-grid > .kg-tool-card{
-  grid-column:auto!important;
+ .kg-modules-page .kg-tool-section[aria-labelledby="kg-services-title"] .kg-services-tools-grid > .kg-tool-card{
+  grid-column:span 1!important;
   min-height:64px!important;
   padding:7px 4px!important;
  }
- .kg-modules-page .kg-services-tools-grid > .kg-tool-card .kg-tool-name{
+ .kg-modules-page .kg-tool-section[aria-labelledby="kg-services-title"] .kg-services-tools-grid > .kg-tool-card .kg-tool-name{
   font-size:11px!important;
-  line-height:1.4!important;
+  line-height:1.35!important;
  }
-}
-
-/* Module cards: six full-width alternating rows, compact and centered. */
-.kg-modules-page .kg-tools-grid[aria-label="فهرست ماژول‌ها"]{
- display:grid!important;
- grid-template-columns:minmax(0,1fr)!important;
- grid-auto-flow:row!important;
- gap:10px!important;
- width:100%!important;
- max-width:none!important;
-}
-.kg-modules-page .kg-tools-grid[aria-label="فهرست ماژول‌ها"] > .kg-tool-card{
- display:flex!important;
- flex-direction:row!important;
- align-items:center!important;
- justify-content:center!important;
- width:100%!important;
- min-width:0!important;
- min-height:84px!important;
- height:84px!important;
- box-sizing:border-box!important;
- margin:0!important;
- padding:10px 16px!important;
- border:1px solid #FF9412!important;
- border-radius:11px!important;
- color:#FFFFFF!important;
- text-align:center!important;
- background:#0C0C0C!important;
-}
-.kg-modules-page .kg-tools-grid[aria-label="فهرست ماژول‌ها"] > .kg-tool-card:nth-child(odd){
- background:#FF9412!important;
-}
-.kg-modules-page .kg-tools-grid[aria-label="فهرست ماژول‌ها"] > .kg-tool-card:nth-child(even){
- background:#0C0C0C!important;
-}
-.kg-modules-page .kg-tools-grid[aria-label="فهرست ماژول‌ها"] > .kg-tool-card .kg-tool-name{
- display:block!important;
- width:100%!important;
- margin:0!important;
- padding:0!important;
- color:#FFFFFF!important;
- font-size:15px!important;
- font-weight:700!important;
- line-height:1.5!important;
- text-align:center!important;
-}
-.kg-modules-page .kg-tools-grid[aria-label="فهرست ماژول‌ها"] > .kg-tool-card:hover{
- transform:translateY(-1px);
- border-color:#FF9412!important;
-}
-@media(max-width:640px){
- .kg-modules-page .kg-tools-grid[aria-label="فهرست ماژول‌ها"]{grid-template-columns:minmax(0,1fr)!important;gap:8px!important}
- .kg-modules-page .kg-tools-grid[aria-label="فهرست ماژول‌ها"] > .kg-tool-card{min-height:84px!important;height:84px!important;padding:9px 12px!important}
- .kg-modules-page .kg-tools-grid[aria-label="فهرست ماژول‌ها"] > .kg-tool-card .kg-tool-name{font-size:14px!important}
-}
-
-.kg-modules-page .kg-services-tools-grid > .kg-tool-card{
- transition:background-color .3s ease,box-shadow .3s ease,border-color .3s ease;
-}
-.kg-modules-page .kg-services-tools-grid > .kg-tool-card.kg-service-light-active{
- background:#FF9412!important;
- border-color:#FF9412!important;
- box-shadow:0 0 12px rgba(255,148,18,.9),0 0 24px rgba(255,148,18,.55)!important;
-}
-.kg-modules-page .kg-services-tools-grid > .kg-tool-card.kg-service-light-active .kg-tool-name{
- color:#FFFFFF!important;
 }
 </style>
 <script>
