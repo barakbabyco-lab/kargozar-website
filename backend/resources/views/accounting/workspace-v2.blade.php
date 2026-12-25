@@ -2,7 +2,7 @@
 <html lang="fa" dir="rtl">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>حسابداری کارگزار</title>
+<title>حسابداری جامع کارگزار</title>
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&display=swap');
 :root{color-scheme:dark;--bg:#10101d;--panel:#171729;--panel2:#1d1d32;--line:#55536e;--text:#fff;--muted:#c0bed0;--red:#e30613;--purple:#29213f}
@@ -39,7 +39,7 @@ td,th{border-bottom-color:#59401f!important}
 .notice,.setup-note{background:#211910!important;border-right-color:#FF9412!important;color:#FFFFFF!important}
 </style></head>
 <body><div class="shell">
-<header class="top"><div class="brand"><span class="mark">ک</span><span>کارگزار <small class="muted">/ حسابداری جامع</small><small id="companyName" class="company-inline">فضای حسابداری</small></span></div><div class="topmeta"><span class="top-label">فضای فعال</span><select id="businessSelect" aria-label="فضای کسب‌وکار"></select><button class="btn" id="logoutBtn">خروج</button></div></header>
+<header class="top"><div class="brand"><span class="mark">ک</span><span>حسابداری جامع کارگزار<small id="companyName" class="company-inline">فضای حسابداری</small></span></div><div class="topmeta"><span class="top-label">فضای فعال</span><select id="businessSelect" aria-label="فضای کسب‌وکار"></select><button class="btn" id="logoutBtn">خروج</button></div></header>
 <div class="modulebar">
 <div class="modulegroup"><span>نمای کلی</span><button class="active" data-page="dashboard">داشبورد</button></div>
 <div class="modulegroup"><span>اطلاعات پایه</span><button data-page="parties">اشخاص</button><button data-page="items">کالا و خدمات</button></div>
