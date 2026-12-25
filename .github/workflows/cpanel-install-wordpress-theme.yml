@@ -289,8 +289,18 @@ jobs:
           IDENTITY_HTTP="$(curl --silent --show-error --location --connect-timeout 15 --max-time 60 \
             --output "$IDENTITY_PAGE" --write-out "%{http_code}" "https://${DOMAIN}/?pagename=identity-verification&kg_cards_check=1")"
           [[ "$IDENTITY_HTTP" == "200" ]] || { echo "::error::Legacy identity route did not redirect to homepage (HTTP $IDENTITY_HTTP)"; exit 1; }
-          IDENTITY_CARD_COUNT="$(grep -o '<article class="kg-identity-card' "$IDENTITY_PAGE" | wc -l | tr -d ' ')"
-          [[ "$IDENTITY_CARD_COUNT" == "8" ]] || { echo "::error::Expected exactly 8 identity gateway cards; found $IDENTITY_CARD_COUNT"; exit 1; }
+          IDENTITY_CARD_COUNT="$(python3 - "$IDENTITY_PAGE" <<'PY'
+import re,sys
+source=open(sys.argv[1],encoding="utf-8",errors="replace").read()
+start=source.find('id="kg-identity-gateways"')
+end=source.find('id="kg-knowledge-media"',start)
+if start < 0 or end < 0:
+    raise SystemExit("Cannot isolate the identity gateway section.")
+section=source[start:end]
+print(len(re.findall(r'<article class="kg-identity-card',section)))
+PY
+)"
+          [[ "$IDENTITY_CARD_COUNT" == "8" ]] || { echo "::error::Expected exactly 8 identity gateway cards in the gateway section; found $IDENTITY_CARD_COUNT"; exit 1; }
           for EXPECTED in "درگاه استعلام کدپستی" "درگاه احراز شماره موبایل از طریق شاهکار" "درگاه استعلام کارت بانکی" "درگاه استعلام اطلاعات هویتی اشخاص حقیقی" "درگاه استعلام اطلاعات ثبتی شرکت" "درگاه احراز هویت ویدیویی" "درگاه استعلام اعتبارسنجی بانکی" "درگاه تطبیق شماره ملی با کارت بانکی" 'name="mobile"' 'name="national_code"' 'name="card_number"' 'name="birth_date"' 'name="national_id"' 'name="national_card_serial"'; do
             grep -Fq "$EXPECTED" "$IDENTITY_PAGE" || { echo "::error::Identity gateway card field or title missing: $EXPECTED"; exit 1; }
           done
