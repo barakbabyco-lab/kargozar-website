@@ -362,6 +362,7 @@ $kg_sections['modules'] = '<section class="kg-modules-page" aria-label="ماژو
 <style>
 @import url("https://fonts.googleapis.com/css2?family=Vazirmatn:wght@600;700;800;900&display=swap");
 .kg-modules-page{--kg-tool-ink:#f2f0f5;--kg-tool-tile:#24242b;background:#0b0b0e;color:var(--kg-tool-ink);padding:10px 0 64px;min-height:60vh}
+.kg-module-card-link{display:block;color:inherit;text-decoration:none!important;cursor:pointer;outline-offset:4px}.kg-module-card-link:focus-visible{outline:2px solid #FF9412;border-radius:14px}.kg-module-card-link:hover .kg-module-product-card{filter:brightness(1.08)}
 .kg-tool-section{margin:0 0 48px}.kg-tool-section[aria-labelledby="kg-services-title"]{margin-bottom:0;padding-bottom:18px}.kg-tool-section[aria-labelledby="kg-services-title"] .kg-tool-section-title{position:relative;top:-12px;margin-bottom:22px}
 .kg-tool-section-title{font-size:clamp(19px,2vw,24px);font-weight:700;line-height:1.6;text-align:right;margin:0 0 10px;padding:0}
 .kg-tools-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:20px 18px;width:100%;max-width:none;margin:0;justify-items:stretch}
@@ -483,6 +484,7 @@ $kg_sections['modules'] = '<section class="kg-modules-page" aria-label="ماژو
  <h2 class="kg-tool-section-title" id="kg-modules-title">ماژول‌ها</h2>
  <div class="kg-inline-identity-section kg-module-card-demo" aria-label="ماژول‌های کارگزار">
   <div class="kg-inline-identity-grid" aria-label="شش کارت ماژول">
+  <a class="kg-module-card-link" href="/?pagename=accounting-software" aria-label="ورود به نرم‌افزار حسابداری جامع">
   <section class="kg-identity-item kg-module-item">
    <h2 class="kg-identity-card-title" aria-hidden="true">نرم‌افزار حسابداری جامع</h2>
    <article class="kg-identity-card kg-module-product-card" aria-label="نرم‌افزار حسابداری جامع کارگزار">
@@ -498,6 +500,8 @@ $kg_sections['modules'] = '<section class="kg-modules-page" aria-label="ماژو
     </div>
    </article>
   </section>
+  </a>
+  <a class="kg-module-card-link" href="/?pagename=customer-relationship-management" aria-label="ورود به نرم‌افزار مدیریت مشتریان و ارتباط با مشتری (CRM)">
   <section class="kg-identity-item kg-module-item">
    <h2 class="kg-identity-card-title" aria-hidden="true">نرم‌افزار مدیریت مشتریان و ارتباط با مشتری (CRM)</h2>
    <article class="kg-identity-card kg-module-product-card" aria-label="نرم‌افزار مدیریت مشتریان و ارتباط با مشتری (CRM) کارگزار">
@@ -513,6 +517,8 @@ $kg_sections['modules'] = '<section class="kg-modules-page" aria-label="ماژو
     </div>
    </article>
   </section>
+  </a>
+  <a class="kg-module-card-link" href="/?pagename=contract-management" aria-label="ورود به نرم‌افزار مدیریت قراردادها">
   <section class="kg-identity-item kg-module-item">
    <h2 class="kg-identity-card-title" aria-hidden="true">نرم‌افزار مدیریت قراردادها</h2>
    <article class="kg-identity-card kg-module-product-card" aria-label="نرم‌افزار مدیریت قراردادها کارگزار">
@@ -528,6 +534,8 @@ $kg_sections['modules'] = '<section class="kg-modules-page" aria-label="ماژو
     </div>
    </article>
   </section>
+  </a>
+  <a class="kg-module-card-link" href="/?pagename=point-of-sale" aria-label="ورود به نرم‌افزار صندوق فروشگاهی">
   <section class="kg-identity-item kg-module-item">
    <h2 class="kg-identity-card-title" aria-hidden="true">نرم‌افزار صندوق فروشگاهی</h2>
    <article class="kg-identity-card kg-module-product-card" aria-label="نرم‌افزار صندوق فروشگاهی کارگزار">
@@ -543,6 +551,8 @@ $kg_sections['modules'] = '<section class="kg-modules-page" aria-label="ماژو
     </div>
    </article>
   </section>
+  </a>
+  <a class="kg-module-card-link" href="/?pagename=payroll-software" aria-label="ورود به نرم‌افزار مدیریت حقوق و دستمزد">
   <section class="kg-identity-item kg-module-item">
    <h2 class="kg-identity-card-title" aria-hidden="true">نرم‌افزار مدیریت حقوق و دستمزد</h2>
    <article class="kg-identity-card kg-module-product-card" aria-label="نرم‌افزار مدیریت حقوق و دستمزد کارگزار">
@@ -558,6 +568,8 @@ $kg_sections['modules'] = '<section class="kg-modules-page" aria-label="ماژو
     </div>
    </article>
   </section>
+  </a>
+  <a class="kg-module-card-link" href="/?pagename=product-passport" aria-label="ورود به نرم‌افزار شناسنامه تولید محصول">
   <section class="kg-identity-item kg-module-item">
    <h2 class="kg-identity-card-title" aria-hidden="true">نرم‌افزار شناسنامه تولید محصول</h2>
    <article class="kg-identity-card kg-module-product-card" aria-label="نرم‌افزار شناسنامه تولید محصول کارگزار">
@@ -573,6 +585,7 @@ $kg_sections['modules'] = '<section class="kg-modules-page" aria-label="ماژو
     </div>
    </article>
   </section>
+  </a>
   </div>
  </div>
 </div>
