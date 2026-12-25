@@ -14,21 +14,25 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 3
     steps:
-      - name: Search media titles using shorter Persian terms
+      - name: Inspect recent media titles and color reference candidates
         shell: bash
         run: |
           set -euo pipefail
-          for term in '%D9%82%D8%A7%D9%84%D8%A8' '%D8%B1%D9%86%DA%AF'; do
-            url="https://kargozarr.ir/wp-json/wp/v2/media?search=$term&per_page=100&_fields=id,date,slug,link,source_url,alt_text,title,media_details"
+          for page in 1 2 3 4 5; do
+            url="https://kargozarr.ir/wp-json/wp/v2/media?per_page=100&page=$page&orderby=date&order=desc&_fields=id,date,slug,source_url,alt_text,title,media_details"
             code="$(curl --silent --show-error --location --max-time 30 --output /tmp/media.json --write-out '%{http_code}' "$url")"
-            echo "TERM=$term HTTP=$code"
+            echo "PAGE=$page HTTP=$code"
             python3 - <<'PY'
           import json
           data=json.load(open('/tmp/media.json',encoding='utf-8'))
           if isinstance(data,dict):
-              print(json.dumps(data,ensure_ascii=False)[:3000])
+              print(json.dumps(data,ensure_ascii=False)[:2000])
               raise SystemExit('Media API returned an error.')
-          print(json.dumps(data,ensure_ascii=False,indent=2)[:12000])
-          if not data: print('NO_MEDIA_MATCHES')
+          for x in data:
+              title=x.get('title',{}).get('rendered','')
+              alt=x.get('alt_text','')
+              print(f"ID={x.get('id')} DATE={x.get('date')} TITLE={title!r} ALT={alt!r} URL={x.get('source_url')}")
+          if not data: print('END_OF_MEDIA')
           PY
+            [[ "$code" == "200" ]] || exit 1
           done
