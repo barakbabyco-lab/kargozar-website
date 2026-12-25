@@ -1080,18 +1080,18 @@ $kg_legal_content = array(
 </main>
 
 <style>
-/* Temporary module-card light test: one randomly selected orange glow at a time. */
+/* Temporary module-card light test: staggered, randomized orange highlights. */
 .kg-modules-page .kg-tools-grid[aria-label="فهرست ماژول‌ها"] .kg-tool-icon-box{
- transition:background-color .35s ease,box-shadow .35s ease,border-color .35s ease;
+ transition:background-color .28s ease,box-shadow .28s ease,border-color .28s ease;
 }
 .kg-modules-page .kg-tools-grid[aria-label="فهرست ماژول‌ها"] .kg-tool-card.kg-light-active .kg-tool-icon-box{
- background:rgba(255,148,18,.20)!important;
- border-color:#FFB13B!important;
- box-shadow:0 0 9px rgba(255,148,18,.78),0 0 22px rgba(255,148,18,.48),inset 0 0 18px rgba(255,148,18,.20)!important;
+ background:rgba(255,148,18,.38)!important;
+ border-color:#FF9412!important;
+ box-shadow:0 0 11px rgba(255,148,18,.95),0 0 25px rgba(255,148,18,.68),inset 0 0 20px rgba(255,148,18,.32)!important;
 }
 .kg-modules-page .kg-tools-grid[aria-label="فهرست ماژول‌ها"] .kg-tool-card.kg-light-active .kg-tool-name{
- color:#FFB13B!important;
- text-shadow:0 0 8px rgba(255,148,18,.45);
+ color:#FF9412!important;
+ text-shadow:0 0 9px rgba(255,148,18,.62);
 }
 @media(prefers-reduced-motion:reduce){
  .kg-modules-page .kg-tools-grid[aria-label="فهرست ماژول‌ها"] .kg-tool-icon-box{transition:none}
@@ -1104,15 +1104,34 @@ $kg_legal_content = array(
  const cards=Array.from(grid.querySelectorAll(':scope > .kg-tool-card'));
  if(cards.length!==12) return;
  grid.dataset.lightTest='running';
- let previous=-1;
- const illuminateRandomCard=()=>{
-  let next=Math.floor(Math.random()*cards.length);
-  if(cards.length>1 && next===previous) next=(next+1+Math.floor(Math.random()*(cards.length-1)))%cards.length;
-  cards.forEach((card,index)=>card.classList.toggle('kg-light-active',index===next));
-  previous=next;
+ const active=new Map();
+ let lastPicked=[];
+ const pickRandom=(pool)=>{
+  if(!pool.length) return null;
+  return pool[Math.floor(Math.random()*pool.length)];
  };
- illuminateRandomCard();
- window.setInterval(illuminateRandomCard,1000);
+ const step=()=>{
+  const now=Date.now();
+  for(const [index,expiresAt] of active){
+   if(expiresAt<=now){
+    active.delete(index);
+    cards[index].classList.remove('kg-light-active');
+   }
+  }
+  if(active.size<4){
+   const available=cards.map((card,index)=>index).filter(index=>!active.has(index));
+   const fresh=available.filter(index=>!lastPicked.includes(index));
+   const next=pickRandom(fresh.length?fresh:available);
+   if(next!==null){
+    const duration=1050+Math.floor(Math.random()*500);
+    active.set(next,now+duration);
+    cards[next].classList.add('kg-light-active');
+    lastPicked=[...lastPicked,next].slice(-3);
+   }
+  }
+  window.setTimeout(step,300+Math.floor(Math.random()*180));
+ };
+ step();
 })();
 </script>
 
