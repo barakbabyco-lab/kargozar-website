@@ -507,7 +507,7 @@ $kg_sections['modules'] = '<section class="kg-modules-page" aria-label="ماژو
  -webkit-text-fill-color:#FFFFFF!important;
  text-align:center!important;
  direction:rtl!important;
- font-family:'Vazirmatn',Tahoma,Arial,sans-serif!important;
+ font-family:Vazirmatn,Tahoma,Arial,sans-serif!important;
  font-size:12px!important;
  font-weight:700!important;
 }
@@ -516,7 +516,7 @@ $kg_sections['modules'] = '<section class="kg-modules-page" aria-label="ماژو
  -webkit-text-fill-color:#FFFFFF!important;
  opacity:1!important;
  text-align:center!important;
- font-family:'Vazirmatn',Tahoma,Arial,sans-serif!important;
+ font-family:Vazirmatn,Tahoma,Arial,sans-serif!important;
  font-weight:700!important;
 }
 .kg-module-card-demo .kg-module-product-name{
@@ -541,7 +541,7 @@ $kg_sections['modules'] = '<section class="kg-modules-page" aria-label="ماژو
  -webkit-text-fill-color:#FFFFFF!important;
  text-align:center!important;
  direction:rtl!important;
- font-family:'Vazirmatn',Tahoma,Arial,sans-serif!important;
+ font-family:Vazirmatn,Tahoma,Arial,sans-serif!important;
  font-size:clamp(11px,1.15vw,15px)!important;
  font-weight:900!important;
  line-height:1.55!important;
