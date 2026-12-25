@@ -3395,3 +3395,39 @@ main.wrap,
   }
   .kg-reference-page .kg-modules-page > .kg-tool-section[aria-labelledby="kg-services-title"]{margin-top:30px!important}
 }
+
+
+/* Apply the same 8mm section / 4mm title spacing to design studio and the following homepage blocks. */
+.kg-reference-page .kg-modules-page .kg-design-studio-section{
+  margin:30px 0 0!important;
+  padding:0!important;
+}
+.kg-reference-page .kg-modules-page .kg-design-studio-section > .kg-tool-section-title{
+  margin:0 0 15px!important;
+}
+.kg-reference-page .kg-modules-page .kg-inline-identity-section{
+  margin:30px 0 0!important;
+  padding:0!important;
+}
+.kg-reference-page .kg-modules-page .kg-inline-identity-heading{
+  margin:0 0 15px!important;
+}
+.kg-reference-page .kg-modules-page .kg-knowledge-section{
+  margin:30px 0 0!important;
+  padding:0!important;
+}
+.kg-reference-page .kg-modules-page .kg-knowledge-section > .kg-tool-section-title{
+  margin:0 0 15px!important;
+}
+@media(max-width:640px){
+  .kg-reference-page .kg-modules-page .kg-design-studio-section,
+  .kg-reference-page .kg-modules-page .kg-inline-identity-section,
+  .kg-reference-page .kg-modules-page .kg-knowledge-section{
+    margin-top:30px!important;
+  }
+  .kg-reference-page .kg-modules-page .kg-design-studio-section > .kg-tool-section-title,
+  .kg-reference-page .kg-modules-page .kg-inline-identity-heading,
+  .kg-reference-page .kg-modules-page .kg-knowledge-section > .kg-tool-section-title{
+    margin-bottom:15px!important;
+  }
+}
