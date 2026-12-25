@@ -2566,3 +2566,93 @@ body.kg-account-drawer-open{overflow:hidden!important}
  .kg-site-footer .kg-footer-rights{margin-top:1px!important;padding-top:2mm!important}
  .kg-site-footer .kg-footer-credit{font-size:9px!important;line-height:1.45!important}
 }
+
+
+/* Kargozar brand foundation: unified black, orange and white palette.
+   This layer intentionally changes colors only; component geometry is preserved. */
+:root{
+  --kg-ink:#0C0C0C;
+  --kg-ink-2:#171717;
+  --kg-red:#FF9412;
+  --kg-red-dark:#D97800;
+  --kg-paper:#0C0C0C;
+  --kg-white:#FFFFFF;
+  --kg-muted:#B8B8B8;
+  --kg-text:#FFFFFF;
+  --kg-line:rgba(255,255,255,.14);
+  --kg-shadow:0 16px 42px rgba(0,0,0,.32);
+  --red:#FF9412;
+  --purple:#FF9412;
+  --ink:#0C0C0C;
+  --muted:#B8B8B8;
+  --bg:#0C0C0C;
+  --line:rgba(255,255,255,.14);
+  --white:#FFFFFF;
+  --shadow:0 12px 35px rgba(0,0,0,.28);
+}
+body{
+  background:#0C0C0C!important;
+  color:#FFFFFF;
+}
+a:hover{color:#FF9412}
+.kg-site-header,
+.kg-nav{
+  background:rgba(12,12,12,.97)!important;
+  border-color:rgba(255,148,18,.28)!important;
+}
+.kg-nav a:hover,
+.kg-nav .current-menu-item>a{color:#FF9412!important}
+.kg-panel-icon{
+  background:rgba(255,148,18,.16)!important;
+  color:#FF9412!important;
+}
+.kg-module-card,
+.kg-content-card,
+.kg-post-card,
+.kg-account-entry-card{
+  background:linear-gradient(145deg,#191919 0%,#101010 100%)!important;
+  border-color:rgba(255,148,18,.32)!important;
+  color:#FFFFFF!important;
+  box-shadow:0 10px 28px rgba(0,0,0,.24)!important;
+}
+.kg-module-card h3,
+.kg-content-card h1,
+.kg-content-card h2,
+.kg-content-card h3,
+.kg-account-entry-card h1{
+  color:#FFFFFF!important;
+}
+.kg-module-card p,
+.kg-post-card p,
+.kg-account-entry-card p{
+  color:#B8B8B8!important;
+}
+.kg-module-card:hover,
+.kg-post-card:hover{
+  border-color:#FF9412!important;
+}
+.kg-growth-box{
+  background:#111111!important;
+  border:1px solid rgba(255,148,18,.38)!important;
+}
+.kg-site-footer{
+  background:#080808!important;
+  border-top:1px solid rgba(255,148,18,.3)!important;
+}
+.kg-footer-social a:hover,
+.kg-footer-site a:hover,
+.kg-footer-links a:hover{
+  color:#FF9412!important;
+}
+.kg-bottom-nav{
+  background:#0C0C0C!important;
+  border-top:1px solid rgba(255,148,18,.35)!important;
+}
+.kg-bottom-nav a{
+  color:#FFFFFF!important;
+}
+.kg-bottom-nav a:hover,
+.kg-bottom-nav a[aria-current="page"]{
+  color:#FF9412!important;
+  background:rgba(255,148,18,.10)!important;
+}
