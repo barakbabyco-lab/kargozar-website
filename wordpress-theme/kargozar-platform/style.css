@@ -4019,3 +4019,44 @@ button,input,textarea,select,option{
   .kg-reference-page.kg-reference-page-privacy-policy.kg-account-subpage-mode .kg-account-legal-section,
   .kg-reference-page.kg-reference-page-terms.kg-account-subpage-mode .kg-account-legal-section{padding:9px 10px!important;margin:7px 0!important}
 }
+
+
+
+/* Legal and privacy pages: restore a fully black title panel and readable type scale. */
+.kg-reference-page.kg-reference-page-privacy-policy.kg-account-subpage-mode .kg-legal-hero,
+.kg-reference-page.kg-reference-page-terms.kg-account-subpage-mode .kg-legal-hero,
+.kg-reference-page.kg-reference-page-privacy-policy.kg-account-subpage-mode .kg-legal-hero *,
+.kg-reference-page.kg-reference-page-terms.kg-account-subpage-mode .kg-legal-hero *{
+  background-color:#080808!important;
+}
+.kg-reference-page.kg-reference-page-privacy-policy.kg-account-subpage-mode .kg-legal-hero,
+.kg-reference-page.kg-reference-page-terms.kg-account-subpage-mode .kg-legal-hero{
+  background:#080808!important;
+  border-color:rgba(255,148,18,.65)!important;
+}
+.kg-reference-page.kg-reference-page-privacy-policy.kg-account-subpage-mode .kg-legal-brand strong,
+.kg-reference-page.kg-reference-page-terms.kg-account-subpage-mode .kg-legal-brand strong{font-size:16px!important;line-height:1.55!important}
+.kg-reference-page.kg-reference-page-privacy-policy.kg-account-subpage-mode .kg-legal-brand span,
+.kg-reference-page.kg-reference-page-terms.kg-account-subpage-mode .kg-legal-brand span{font-size:13px!important;line-height:1.7!important}
+.kg-reference-page.kg-reference-page-privacy-policy.kg-account-subpage-mode .kg-legal-tagline,
+.kg-reference-page.kg-reference-page-terms.kg-account-subpage-mode .kg-legal-tagline{font-size:13px!important;line-height:1.9!important}
+.kg-reference-page.kg-reference-page-privacy-policy.kg-account-subpage-mode .kg-legal-intro,
+.kg-reference-page.kg-reference-page-terms.kg-account-subpage-mode .kg-legal-intro{font-size:13px!important;line-height:2!important}
+.kg-reference-page.kg-reference-page-privacy-policy.kg-account-subpage-mode .kg-account-legal-placeholder > h1,
+.kg-reference-page.kg-reference-page-terms.kg-account-subpage-mode .kg-account-legal-placeholder > h1{font-size:18px!important;line-height:1.8!important}
+.kg-reference-page.kg-reference-page-privacy-policy.kg-account-subpage-mode .kg-account-legal-section h2,
+.kg-reference-page.kg-reference-page-terms.kg-account-subpage-mode .kg-account-legal-section h2{font-size:14px!important;line-height:1.9!important}
+.kg-reference-page.kg-reference-page-privacy-policy.kg-account-subpage-mode .kg-account-legal-section p,
+.kg-reference-page.kg-reference-page-terms.kg-account-subpage-mode .kg-account-legal-section p{font-size:14px!important;line-height:2.1!important}
+.kg-reference-page.kg-reference-page-privacy-policy.kg-account-subpage-mode .kg-account-legal-updated,
+.kg-reference-page.kg-reference-page-terms.kg-account-subpage-mode .kg-account-legal-updated{font-size:11px!important;line-height:1.9!important}
+@media(max-width:600px){
+ .kg-reference-page.kg-reference-page-privacy-policy.kg-account-subpage-mode .kg-legal-brand strong,
+ .kg-reference-page.kg-reference-page-terms.kg-account-subpage-mode .kg-legal-brand strong{font-size:16px!important}
+ .kg-reference-page.kg-reference-page-privacy-policy.kg-account-subpage-mode .kg-account-legal-placeholder > h1,
+ .kg-reference-page.kg-reference-page-terms.kg-account-subpage-mode .kg-account-legal-placeholder > h1{font-size:18px!important}
+ .kg-reference-page.kg-reference-page-privacy-policy.kg-account-subpage-mode .kg-account-legal-section h2,
+ .kg-reference-page.kg-reference-page-terms.kg-account-subpage-mode .kg-account-legal-section h2{font-size:14px!important}
+ .kg-reference-page.kg-reference-page-privacy-policy.kg-account-subpage-mode .kg-account-legal-section p,
+ .kg-reference-page.kg-reference-page-terms.kg-account-subpage-mode .kg-account-legal-section p{font-size:14px!important}
+}
