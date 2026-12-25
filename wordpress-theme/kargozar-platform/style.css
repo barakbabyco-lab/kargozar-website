@@ -2417,3 +2417,20 @@ body.kg-account-drawer-open{overflow:hidden!important}
  .kg-site-footer .kg-footer-rights{margin:2px auto 2px!important;padding-top:3mm!important}
  .kg-site-footer{padding-top:3px!important;padding-bottom:2px!important}
 }
+
+
+/* Final footer social row at the start of the shared footer. */
+.kg-site-footer .kg-footer-social{
+  display:flex!important;align-items:center!important;justify-content:center!important;gap:20px!important;
+  margin:0 0 5px!important;padding:3px 0 5px!important;border:0!important;
+}
+.kg-site-footer .kg-social-icon{
+  width:48px!important;height:48px!important;border:1px solid rgba(255,255,255,.55)!important;
+  border-radius:50%!important;background:rgba(255,255,255,.07)!important;
+}
+.kg-site-footer .kg-social-icon svg{width:26px!important;height:26px!important}
+@media(max-width:600px){
+ .kg-site-footer .kg-footer-social{gap:11px!important;margin:0 0 4px!important;padding:2px 0 4px!important}
+ .kg-site-footer .kg-social-icon{width:40px!important;height:40px!important}
+ .kg-site-footer .kg-social-icon svg{width:22px!important;height:22px!important}
+}
