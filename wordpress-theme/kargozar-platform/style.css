@@ -3213,3 +3213,26 @@ main.wrap,
 .kg-reference-page #page-account .account-menu-actions #kgAccountDrawerInstall{
   background:#FF9412!important;color:#0C0C0C!important;
 }
+
+
+/* Final account menu legibility: remove row separators and force white link typography. */
+.kg-reference-page #page-account .kg-account-menu .account-menu-item{
+  border:0!important;
+  border-bottom:0!important;
+  color:#FFFFFF!important;
+  -webkit-text-fill-color:#FFFFFF!important;
+  background:transparent!important;
+}
+.kg-reference-page #page-account .kg-account-menu .account-menu-item:link,
+.kg-reference-page #page-account .kg-account-menu .account-menu-item:visited{
+  color:#FFFFFF!important;
+  -webkit-text-fill-color:#FFFFFF!important;
+}
+.kg-reference-page #page-account .kg-account-menu .account-menu-item:hover,
+.kg-reference-page #page-account .kg-account-menu .account-menu-item:focus-visible,
+.kg-reference-page #page-account .kg-account-menu .account-menu-item:active{
+  color:#FF9412!important;
+  -webkit-text-fill-color:#FF9412!important;
+  border:0!important;
+  background:#171717!important;
+}
