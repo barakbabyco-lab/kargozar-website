@@ -7,15 +7,18 @@ on:
     paths:
       - '.github/workflows/cpanel-deploy-accounting-design-preview.yml'
       - 'backend/resources/views/accounting/workspace-home-design.blade.php'
-      - 'backend/routes/web.php'
 
 permissions:
   contents: read
 
+concurrency:
+  group: cpanel-accounting-design-preview
+  cancel-in-progress: false
+
 jobs:
   deploy-design-preview:
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 6
     steps:
       - uses: actions/checkout@v4
       - name: Validate source
@@ -24,7 +27,7 @@ jobs:
           grep -q 'حسابداری جامع کارگزار' backend/resources/views/accounting/workspace-home-design.blade.php
           grep -q 'پیش‌نمایش طراحی صفحه اصلی حسابداری کارگزار' backend/resources/views/accounting/workspace-home-design.blade.php
           grep -q "Route::view('/accounting/design-preview', 'accounting.workspace-home-design')" backend/routes/web.php
-      - name: Back up and publish the isolated preview
+      - name: Back up, upload, and verify only the accounting design view
         shell: bash
         env:
           CPANEL_HOST: wphost2.unitedhost.org
@@ -33,66 +36,93 @@ jobs:
         run: |
           set -euo pipefail
           [[ -n "$CPANEL_API_TOKEN" ]] || { echo "::error::Missing cPanel API token"; exit 1; }
-          base="https://$CPANEL_HOST:2083/execute"
+          base="https://$CPANEL_HOST:2083"
+          uapi="$base/execute"
           app="/home/$CPANEL_USERNAME/apps/kargozar-api-new/public/app"
           views="$app/resources/views/accounting"
-          routes="$app/routes"
           work="$RUNNER_TEMP/accounting-design-preview"
           mkdir -p "$work"
-          cp backend/resources/views/accounting/workspace-home-design.blade.php "$work/view.blade.php"
-          cp backend/routes/web.php "$work/web.php"
+          cp backend/resources/views/accounting/workspace-home-design.blade.php "$work/source.blade.php"
 
-          echo "Creating a server-side copy of the current live routes before replacement."
-          backup="$routes/web.php.pre-accounting-design-$(date -u +%Y%m%dT%H%M%SZ)"
-          code="$(curl --silent --show-error --connect-timeout 15 --max-time 60 --get \
-            --output "$work/copy-route.json" --write-out "%{http_code}" \
-            --header "Authorization: cpanel $CPANEL_USERNAME:$CPANEL_API_TOKEN" \
-            "$base/Fileman/copy_file" \
-            --data-urlencode "source=apps/kargozar-api-new/public/app/routes/web.php" --data-urlencode "destination=apps/kargozar-api-new/public/app/routes/$(basename "$backup")")"
-          [[ "$code" == "200" ]]
-          python3 - "$work/copy-route.json" <<'PY'
+          uapi_call() {
+            local module="$1" function="$2"
+            shift 2
+            curl --silent --show-error --connect-timeout 15 --max-time 60 \
+              --get --header "Authorization: cpanel $CPANEL_USERNAME:$CPANEL_API_TOKEN" \
+              "$uapi/$module/$function" "$@"
+          }
+          uapi_upload_file() {
+            local dir="$1" local_file="$2" remote_file="$3"
+            curl --fail --silent --show-error --connect-timeout 15 --max-time 90 \
+              --header "Authorization: cpanel $CPANEL_USERNAME:$CPANEL_API_TOKEN" \
+              --form "dir=$dir" --form "overwrite=1" \
+              --form "file-1=@$local_file;filename=$remote_file" \
+              "$uapi/Fileman/upload_files"
+          }
+
+          echo "Checking for an existing design view and preserving it if present."
+          uapi_call Fileman get_file_content \
+            --data-urlencode "dir=$views" --data-urlencode "file=workspace-home-design.blade.php" \
+            --data-urlencode "to_charset=utf-8" > "$work/current.json"
+          if python3 - "$work/current.json" "$work/current.backup" <<'PY'
           import json,sys
-          o=json.load(open(sys.argv[1])); r=o.get("result",o)
-          if r.get("status") != 1: raise SystemExit("Route backup failed: "+str(r.get("errors")))
+          obj=json.load(open(sys.argv[1])); content=(obj.get("data") or {}).get("content","")
+          if obj.get("status")==1 and content:
+              open(sys.argv[2],"w",encoding="utf-8").write(content)
+              raise SystemExit(0)
+          raise SystemExit(1)
           PY
-          echo "Live routes backed up to $backup"
-
-          echo "Uploading the static design-only Blade view."
-          code="$(curl --silent --show-error --connect-timeout 15 --max-time 120 \
-            --output "$work/upload-view.json" --write-out "%{http_code}" \
-            --request POST --header "Authorization: cpanel $CPANEL_USERNAME:$CPANEL_API_TOKEN" \
-            --form-string "dir=$views" --form-string "overwrite=1" \
-            --form "file-0=@$work/view.blade.php;filename=workspace-home-design.blade.php" \
-            "$base/Fileman/upload_files")"
-          [[ "$code" == "200" ]]
-          python3 - "$work/upload-view.json" <<'PY'
+          then
+            backup="workspace-home-design.blade.php.pre-design-$GITHUB_RUN_ID"
+            uapi_upload_file "$views" "$work/current.backup" "$backup" > "$work/backup.json"
+            python3 - "$work/backup.json" <<'PY'
           import json,sys
-          o=json.load(open(sys.argv[1])); r=o.get("result",o)
-          if r.get("status") != 1: raise SystemExit("View upload failed: "+str(r.get("errors")))
-          uploads=r.get("data",{}).get("uploads",[])
-          if not any(x.get("file")=="workspace-home-design.blade.php" and x.get("status")==1 for x in uploads):
-              raise SystemExit("cPanel did not confirm view upload: "+str(uploads))
+          obj=json.load(open(sys.argv[1]))
+          if obj.get("status") != 1: raise SystemExit("Could not preserve existing design view: "+str(obj.get("errors")))
           PY
+            echo "Existing design view backed up as $backup"
+          else
+            echo "No previous design view exists; this is a new isolated preview file."
+          fi
 
-          echo "Publishing the new preview route."
-          code="$(curl --silent --show-error --connect-timeout 15 --max-time 90 \
-            --output "$work/save-route.json" --write-out "%{http_code}" \
-            --request POST --header "Authorization: cpanel $CPANEL_USERNAME:$CPANEL_API_TOKEN" \
-            --data-urlencode "dir=$routes" --data-urlencode "file=web.php" \
-            --data-urlencode "content@$work/web.php" --data-urlencode "charset=utf-8" \
-            "$base/Fileman/save_file_content")"
-          [[ "$code" == "200" ]]
-          python3 - "$work/save-route.json" <<'PY'
+          echo "Uploading the design-only Blade view."
+          uapi_upload_file "$views" "$work/source.blade.php" "workspace-home-design.blade.php" > "$work/upload.json"
+          python3 - "$work/upload.json" <<'PY'
           import json,sys
-          o=json.load(open(sys.argv[1]))
-          if o.get("status") != 1: raise SystemExit("Route publish failed: "+str(o.get("errors")))
+          obj=json.load(open(sys.argv[1]))
+          if obj.get("status") != 1:
+              print(json.dumps(obj,ensure_ascii=False)[:2000])
+              raise SystemExit("Design view upload failed.")
           PY
 
-          echo "Verifying the public preview route and rendered design."
+          echo "Reading back the deployed view."
+          uapi_call Fileman get_file_content \
+            --data-urlencode "dir=$views" --data-urlencode "file=workspace-home-design.blade.php" \
+            --data-urlencode "to_charset=utf-8" > "$work/verify.json"
+          python3 - "$work/verify.json" "$work/live.blade.php" <<'PY'
+          import json,sys
+          obj=json.load(open(sys.argv[1]))
+          if obj.get("status") != 1: raise SystemExit("Could not read back the deployed view.")
+          content=(obj.get("data") or {}).get("content","")
+          if not content: raise SystemExit("The deployed design view is empty.")
+          open(sys.argv[2],"w",encoding="utf-8").write(content)
+          PY
+          python3 - "$work/source.blade.php" "$work/live.blade.php" <<'PY'
+          import re,sys
+          def norm(p):
+              with open(p,encoding="utf-8-sig",newline=None) as f: s=f.read()
+              return re.sub(r">\s+<","><",s).rstrip("\n")
+          a,b=map(norm,sys.argv[1:])
+          for marker in ["حسابداری جامع کارگزار","دسترسی سریع به عملیات","پیش‌نمایش طراحی صفحه اصلی حسابداری کارگزار"]:
+              if marker not in b: raise SystemExit("Live view missing marker: "+marker)
+          if a != b: raise SystemExit("Live view differs from repository source.")
+          print("SUCCESS: the full design view was read back and verified.")
+          PY
+
+          echo "Checking the public design preview."
           curl --fail --silent --show-error --location --max-time 45 \
             "https://kargozarr.ir/accounting/design-preview?preview-check=$GITHUB_RUN_ID" \
             --output "$work/public-preview.html"
           grep -q 'پیش‌نمایش طراحی صفحه اصلی حسابداری کارگزار' "$work/public-preview.html"
           grep -q 'دسترسی سریع به عملیات' "$work/public-preview.html"
-          grep -q 'حسابداری جامع کارگزار' "$work/public-preview.html"
-          echo "SUCCESS: accounting design preview is live and rendered."
+          echo "SUCCESS: https://kargozarr.ir/accounting/design-preview is live."
