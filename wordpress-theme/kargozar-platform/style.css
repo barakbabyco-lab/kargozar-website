@@ -4124,3 +4124,26 @@ button,input,textarea,select,option{
 .kg-reference-page.kg-account-subpage-mode #kg-service-page-title{
   background:#0C0C0C!important;color:#FFFFFF!important;
 }
+
+
+
+/* Overlay bars are siblings of the iframe, so style them from the overlay root (not the iframe page root). */
+.kg-account-subpage-overlay .kg-account-subpage-bar,
+.kg-account-drawer .kg-account-drawer-heading{
+  background:#0C0C0C!important;
+  background-color:#0C0C0C!important;
+  color:#FFFFFF!important;
+  border:1px solid #FF9412!important;
+  border-bottom:1px solid #FF9412!important;
+}
+.kg-account-subpage-overlay .kg-account-subpage-bar *,
+.kg-account-drawer .kg-account-drawer-heading *{
+  background-color:transparent!important;
+  color:#FFFFFF!important;
+}
+.kg-account-subpage-overlay .kg-account-subpage-bar .kg-account-subpage-back,
+.kg-account-drawer .kg-account-drawer-heading button{
+  background:#171717!important;
+  color:#FFFFFF!important;
+  border:1px solid #FF9412!important;
+}
