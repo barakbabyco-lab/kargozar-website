@@ -480,6 +480,7 @@ $kg_sections['modules'] = '<section class="kg-modules-page" aria-label="ماژو
 </style>
 <img class="kg-modules-poster" src="https://kargozarr.ir/wp-content/uploads/2026/12/Poster.png" alt="" loading="eager" decoding="async" width="2172" height="446">
 <div class="kg-tool-section" aria-label="ماژول‌ها">
+ <h2 class="kg-tool-section-title" id="kg-modules-title">ماژول‌ها</h2>
  <div class="kg-inline-identity-section kg-module-card-demo" aria-label="ماژول‌های کارگزار">
   <div class="kg-inline-identity-grid" aria-label="شش کارت ماژول">
   <section class="kg-identity-item">
