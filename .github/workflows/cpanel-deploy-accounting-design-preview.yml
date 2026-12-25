@@ -48,7 +48,7 @@ jobs:
             --output "$work/copy-route.json" --write-out "%{http_code}" \
             --header "Authorization: cpanel $CPANEL_USERNAME:$CPANEL_API_TOKEN" \
             "$base/Fileman/copy_file" \
-            --data-urlencode "source=$routes/web.php" --data-urlencode "destination=$backup")"
+            --data-urlencode "source=apps/kargozar-api-new/public/app/routes/web.php" --data-urlencode "destination=apps/kargozar-api-new/public/app/routes/$(basename "$backup")")"
           [[ "$code" == "200" ]]
           python3 - "$work/copy-route.json" <<'PY'
           import json,sys
