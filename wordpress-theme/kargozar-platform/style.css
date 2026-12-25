@@ -2929,3 +2929,139 @@ main.wrap,
   color:#0C0C0C!important;
 }
 
+/* Final footer palette: remove all legacy white logo and social surfaces. */
+.kg-social-above-footer,
+.kg-social-above-footer.kg-footer-social,
+.kg-site-footer,
+.kg-site-footer .kg-footer-inner,
+.kg-site-footer .kg-footer-grid,
+.kg-site-footer .kg-footer-column,
+.kg-site-footer .kg-trust-logos{
+  background:#0C0C0C!important;
+  color:#FFFFFF!important;
+}
+.kg-site-footer{
+  border-top:1px solid rgba(255,148,18,.72)!important;
+  box-shadow:none!important;
+}
+.kg-social-above-footer{
+  border:0!important;
+  color:#FFFFFF!important;
+}
+.kg-social-above-footer .kg-social-icon,
+.kg-site-footer .kg-social-icon{
+  background:#171717!important;
+  color:#FF9412!important;
+  border:1px solid rgba(255,148,18,.78)!important;
+  box-shadow:none!important;
+}
+.kg-social-above-footer .kg-social-icon svg,
+.kg-site-footer .kg-social-icon svg{
+  color:#FF9412!important;
+  fill:currentColor!important;
+}
+.kg-site-footer .kg-trust-logo,
+.kg-site-footer .kg-trust-logo a{
+  background:#0C0C0C!important;
+  border-color:#FF9412!important;
+  color:#FFFFFF!important;
+  box-shadow:none!important;
+}
+.kg-site-footer .kg-footer-title,
+.kg-site-footer .kg-footer-links,
+.kg-site-footer .kg-footer-links a,
+.kg-site-footer .kg-footer-rights,
+.kg-site-footer .kg-footer-credit,
+.kg-site-footer .kg-footer-site,
+.kg-site-footer .kg-footer-site a{
+  color:#FFFFFF!important;
+}
+.kg-site-footer .kg-footer-rights{
+  border-top:1px solid rgba(255,148,18,.55)!important;
+}
+.kg-site-footer a:hover,
+.kg-site-footer .kg-footer-links a:hover,
+.kg-site-footer .kg-footer-site a:hover{
+  color:#FF9412!important;
+}
+
+/* Knowledge, learning and media cards use the shared black/orange identity. */
+.kg-knowledge-grid .kg-knowledge-card,
+.kg-reference-page-knowledge-media .kg-knowledge-media-card{
+  background:#0C0C0C!important;
+  border:1px solid #FF9412!important;
+  color:#FFFFFF!important;
+  box-shadow:0 5px 18px rgba(0,0,0,.28)!important;
+}
+.kg-knowledge-grid .kg-knowledge-card-title,
+.kg-knowledge-grid .kg-knowledge-card h2,
+.kg-knowledge-grid .kg-knowledge-card strong,
+.kg-reference-page-knowledge-media .kg-km-card-copy h2{
+  color:#FFFFFF!important;
+}
+.kg-knowledge-grid .kg-knowledge-card-copy,
+.kg-knowledge-grid .kg-knowledge-card p,
+.kg-knowledge-grid .kg-knowledge-card-link,
+.kg-reference-page-knowledge-media .kg-km-card-copy p{
+  color:#D8D8D8!important;
+}
+.kg-knowledge-grid .kg-knowledge-card-link{
+  border-color:rgba(255,148,18,.55)!important;
+}
+.kg-reference-page-knowledge-media .kg-km-card-copy{
+  background:rgba(12,12,12,.94)!important;
+  border:1px solid rgba(255,148,18,.72)!important;
+  color:#FFFFFF!important;
+  -webkit-backdrop-filter:blur(8px)!important;
+  backdrop-filter:blur(8px)!important;
+}
+.kg-reference-page-knowledge-media .kg-knowledge-media-card:after{
+  background:linear-gradient(180deg,rgba(12,12,12,0) 0%,rgba(12,12,12,.72) 100%)!important;
+}
+.kg-knowledge-grid .kg-knowledge-card:hover,
+.kg-reference-page-knowledge-media .kg-knowledge-media-card:hover{
+  border-color:#FF9412!important;
+  box-shadow:0 7px 22px rgba(255,148,18,.12)!important;
+}
+
+/* Force every identity gateway field and response surface to stay dark. */
+.kg-identity-card,
+.kg-identity-postal-card,
+.kg-identity-fields,
+.kg-identity-gateway-form,
+.kg-postal-form,
+.kg-identity-result,
+.kg-postal-result{
+  color:#FFFFFF!important;
+}
+.kg-identity-field input,
+.kg-identity-field select,
+.kg-identity-field textarea,
+.kg-postal-input{
+  background-color:#171717!important;
+  background-image:none!important;
+  color:#FFFFFF!important;
+  -webkit-text-fill-color:#FFFFFF!important;
+  border:1px solid #FF9412!important;
+  caret-color:#FF9412!important;
+  color-scheme:dark!important;
+}
+.kg-identity-field input::placeholder,
+.kg-identity-field textarea::placeholder,
+.kg-postal-input::placeholder{
+  color:#AFAFAF!important;
+  -webkit-text-fill-color:#AFAFAF!important;
+  opacity:1!important;
+}
+.kg-identity-result,
+.kg-postal-result{
+  background:#111111!important;
+  color:#FFFFFF!important;
+  border:1px solid rgba(255,148,18,.72)!important;
+}
+.kg-identity-card,
+.kg-identity-postal-card{
+  background:#0C0C0C!important;
+  border:1px solid #FF9412!important;
+}
+
