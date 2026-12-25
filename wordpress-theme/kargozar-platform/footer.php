@@ -68,6 +68,8 @@ $kg_footer_class = $kg_is_light_footer_page ? 'kg-site-footer kg-site-footer-lig
           <li><a href="https://barakmod.ir/" target="_blank" rel="noopener noreferrer">باراک مد</a></li>
           <li><a href="https://kohanexir.ct.ws/" target="_blank" rel="noopener noreferrer">یگانه اکسیر کهن</a></li>
           <li><a href="<?php echo esc_url(home_url('/shop/')); ?>">فروشگاه</a></li>
+          <li><a href="<?php echo esc_url(home_url('/?pagename=terms')); ?>">قوانین کارگزار</a></li>
+          <li><a href="<?php echo esc_url(home_url('/?pagename=privacy-policy')); ?>">حریم خصوصی</a></li>
         </ul>
       </section>
     </div>
