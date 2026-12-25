@@ -1,0 +1,144 @@
+name: Deploy KarGozar Accounting Design Preview
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/cpanel-deploy-accounting-design-preview.yml'
+      - 'backend/resources/views/accounting/workspace-home-design.blade.php'
+      - 'backend/routes/web.php'
+
+permissions:
+  contents: read
+
+jobs:
+  deploy-design-preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Validate design preview and route
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s backend/resources/views/accounting/workspace-home-design.blade.php
+          grep -q 'حسابداری جامع کارگزار' backend/resources/views/accounting/workspace-home-design.blade.php
+          grep -q 'پیش‌نمایش طراحی صفحه اصلی حسابداری کارگزار' backend/resources/views/accounting/workspace-home-design.blade.php
+          grep -q "Route::view('/accounting/design-preview', 'accounting.workspace-home-design')" backend/routes/web.php
+          echo "Static accounting home design and preview route validated."
+      - name: Back up and publish only the design view and web route
+        shell: bash
+        env:
+          CPANEL_HOST: wphost2.unitedhost.org
+          CPANEL_USERNAME: onnusrbl
+          CPANEL_API_TOKEN: \${{ secrets.CPANEL_API_TOKEN1 }}
+        run: |
+          set -euo pipefail
+          [[ -n "$CPANEL_API_TOKEN" ]] || { echo "::error::Missing cPanel API token"; exit 1; }
+          base="https://$CPANEL_HOST:2083/execute"
+          app="/home/$CPANEL_USERNAME/apps/kargozar-api-new/public/app"
+          views="$app/resources/views/accounting"
+          routes="$app/routes"
+          work="$RUNNER_TEMP/accounting-design-preview"
+          mkdir -p "$work"
+          cp backend/resources/views/accounting/workspace-home-design.blade.php "$work/workspace-home-design.blade.php"
+          cp backend/routes/web.php "$work/web.php"
+
+          read_file() {
+            local dir="$1" file="$2" out="$3" code
+            code="$(curl --silent --show-error --connect-timeout 15 --max-time 45 --get \
+              --output "$out" --write-out "%{http_code}" \
+              --header "Authorization: cpanel $CPANEL_USERNAME:$CPANEL_API_TOKEN" \
+              "$base/Fileman/get_file_content" \
+              --data-urlencode "dir=$dir" --data-urlencode "file=$file" \
+              --data-urlencode "to_charset=utf-8")"
+            [[ "$code" == "200" ]]
+            python3 - "$out" <<'PY'
+          import json,sys
+          o=json.load(open(sys.argv[1]))
+          if o.get("status") != 1: raise SystemExit("cPanel read failed: "+str(o.get("errors")))
+          PY
+          }
+          save_file() {
+            local dir="$1" file="$2" source="$3" out="$4" code
+            code="$(curl --silent --show-error --connect-timeout 15 --max-time 90 \
+              --output "$out" --write-out "%{http_code}" \
+              --request POST --header "Authorization: cpanel $CPANEL_USERNAME:$CPANEL_API_TOKEN" \
+              --data-urlencode "dir=$dir" --data-urlencode "file=$file" \
+              --data-urlencode "content@$source" --data-urlencode "charset=utf-8" \
+              "$base/Fileman/save_file_content")"
+            [[ "$code" == "200" ]]
+            python3 - "$out" <<'PY'
+          import json,sys
+          o=json.load(open(sys.argv[1]))
+          if o.get("status") != 1: raise SystemExit("cPanel save failed: "+str(o.get("errors")))
+          PY
+          }
+
+          echo "Reading and backing up the current Laravel web routes."
+          read_file "$routes" "web.php" "$work/current-routes.json"
+          python3 - "$work/current-routes.json" "$work/routes.backup.php" <<'PY'
+          import json,sys
+          o=json.load(open(sys.argv[1])); s=o.get("data",{}).get("content","")
+          if not s: raise SystemExit("Current web.php is empty; refusing to replace it.")
+          open(sys.argv[2],"w",encoding="utf-8").write(s)
+          PY
+          route_backup="web.php.pre-accounting-design-$(date -u +%Y%m%dT%H%M%SZ)"
+          save_file "$routes" "$route_backup" "$work/routes.backup.php" "$work/backup-route.json"
+          echo "Route backup created: $route_backup"
+
+          echo "Backing up the existing design preview view if present."
+          if read_file "$views" "workspace-home-design.blade.php" "$work/current-view.json"; then
+            if python3 - "$work/current-view.json" "$work/view.backup.php" <<'PY'
+          import json,sys
+          o=json.load(open(sys.argv[1])); s=o.get("data",{}).get("content","")
+          if not s: raise SystemExit(1)
+          open(sys.argv[2],"w",encoding="utf-8").write(s)
+          PY
+            then
+              view_backup="workspace-home-design.blade.php.pre-accounting-design-$(date -u +%Y%m%dT%H%M%SZ)"
+              save_file "$views" "$view_backup" "$work/view.backup.php" "$work/backup-view.json"
+              echo "View backup created: $view_backup"
+            fi
+          fi
+
+          echo "Uploading the static design view."
+          code="$(curl --silent --show-error --connect-timeout 15 --max-time 120 \
+            --output "$work/upload-view.json" --write-out "%{http_code}" \
+            --request POST --header "Authorization: cpanel $CPANEL_USERNAME:$CPANEL_API_TOKEN" \
+            --form-string "dir=$views" --form-string "overwrite=1" \
+            --form "file-0=@$work/workspace-home-design.blade.php;filename=workspace-home-design.blade.php" \
+            "$base/Fileman/upload_files")"
+          [[ "$code" == "200" ]]
+          python3 - "$work/upload-view.json" <<'PY'
+          import json,sys
+          o=json.load(open(sys.argv[1])); r=o.get("result",o)
+          if r.get("status") != 1: raise SystemExit("Design view upload failed: "+str(r.get("errors")))
+          uploads=r.get("data",{}).get("uploads",[])
+          if not any(x.get("file")=="workspace-home-design.blade.php" and x.get("status")==1 for x in uploads):
+              raise SystemExit("cPanel did not confirm the design view upload: "+str(uploads))
+          PY
+
+          echo "Publishing the Laravel route."
+          save_file "$routes" "web.php" "$work/web.php" "$work/save-route.json"
+          echo "Verifying the deployed view and route by read-back."
+          read_file "$views" "workspace-home-design.blade.php" "$work/verify-view.json"
+          read_file "$routes" "web.php" "$work/verify-routes.json"
+          python3 - "$work/verify-view.json" "$work/verify-routes.json" <<'PY'
+          import json,sys
+          view=json.load(open(sys.argv[1])).get("data",{}).get("content","")
+          routes=json.load(open(sys.argv[2])).get("data",{}).get("content","")
+          for marker in ["حسابداری جامع کارگزار","دسترسی سریع به عملیات","پیش‌نمایش طراحی صفحه اصلی حسابداری کارگزار"]:
+              if marker not in view: raise SystemExit("Live design view missing marker: "+marker)
+          if "accounting.design-preview" not in routes or "/accounting/design-preview" not in routes:
+              raise SystemExit("Live Laravel route is missing the design preview.")
+          print("SUCCESS: live Blade view and Laravel route verified.")
+          PY
+          echo "Checking the public preview URL."
+          curl --fail --silent --show-error --location --max-time 45 \
+            "https://kargozarr.ir/accounting/design-preview?preview-check=$GITHUB_RUN_ID" \
+            --output "$work/public-preview.html"
+          grep -q 'پیش‌نمایش طراحی صفحه اصلی حسابداری کارگزار' "$work/public-preview.html"
+          echo "SUCCESS: public accounting design preview is responding."
