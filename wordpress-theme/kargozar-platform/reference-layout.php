@@ -1097,20 +1097,29 @@ $kg_legal_content = array(
  .kg-modules-page .kg-tools-grid[aria-label="فهرست ماژول‌ها"] .kg-tool-icon-box{transition:none}
 }
 
-/* Service-store card treatment: same orange brand color, direct white titles, four columns. */
+/* Service store: exactly four equal-width cards in every row at all viewport sizes. */
 .kg-reference-page .kg-modules-page .kg-services-tools-grid{
  display:grid!important;
  grid-template-columns:repeat(4,minmax(0,1fr))!important;
+ grid-auto-flow:row!important;
+ grid-auto-rows:minmax(76px,auto)!important;
  column-gap:14px!important;
  row-gap:12px!important;
+ width:100%!important;
+ max-width:none!important;
  align-items:stretch!important;
+ justify-items:stretch!important;
 }
 .kg-reference-page .kg-modules-page .kg-services-tools-grid > .kg-tool-card{
+ grid-column:auto!important;
+ grid-row:auto!important;
+ width:100%!important;
+ min-width:0!important;
+ max-width:none!important;
  box-sizing:border-box!important;
  display:flex!important;
  align-items:center!important;
  justify-content:center!important;
- min-width:0!important;
  min-height:76px!important;
  padding:12px 10px!important;
  margin:0!important;
@@ -1137,19 +1146,22 @@ $kg_legal_content = array(
  transform:translateY(-2px);
  box-shadow:0 6px 16px rgba(255,148,18,.25)!important;
 }
-@media(max-width:900px){
- .kg-reference-page .kg-modules-page .kg-services-tools-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important}
-}
 @media(max-width:640px){
  .kg-reference-page .kg-modules-page .kg-services-tools-grid{
-  grid-template-columns:repeat(2,minmax(0,1fr))!important;
-  column-gap:10px!important;
-  row-gap:10px!important;
+  grid-template-columns:repeat(4,minmax(0,1fr))!important;
+  column-gap:8px!important;
+  row-gap:9px!important;
  }
- .kg-reference-page .kg-modules-page .kg-services-tools-grid > .kg-tool-card{min-height:66px!important;padding:9px 7px!important}
- .kg-reference-page .kg-modules-page .kg-services-tools-grid > .kg-tool-card .kg-tool-name{font-size:13px!important}
+ .kg-reference-page .kg-modules-page .kg-services-tools-grid > .kg-tool-card{
+  grid-column:auto!important;
+  min-height:64px!important;
+  padding:7px 4px!important;
+ }
+ .kg-reference-page .kg-modules-page .kg-services-tools-grid > .kg-tool-card .kg-tool-name{
+  font-size:11px!important;
+  line-height:1.4!important;
+ }
 }
-
 </style>
 <script>
 (function(){
