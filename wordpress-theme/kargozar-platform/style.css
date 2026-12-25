@@ -3565,8 +3565,8 @@ main.wrap,
 }
 .kg-reference-page .kg-modules-page .kg-module-card-demo .kg-module-free{
   grid-column:1/-1!important;
-  justify-self:center!important;
-  width:50%!important;
+  justify-self:stretch!important;
+  width:100%!important;
   min-height:38px!important;
   background:#FF9412!important;
   border-color:#FF9412!important;
