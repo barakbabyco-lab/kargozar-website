@@ -2474,3 +2474,19 @@ body.kg-account-drawer-open{overflow:hidden!important}
 /* Keep the established footer hook for the deployment verifier while rendering the row above the footer. */
 .kg-social-above-footer.kg-footer-social{border-top:0!important;padding:8px 12px 9px!important;margin:0!important}
 @media(max-width:600px){.kg-social-above-footer.kg-footer-social{padding:7px 5px 8px!important}}
+
+
+/* Five equal trust/logo cards, including the parent company mark from the media library. */
+.kg-site-footer .kg-trust-logos{
+  grid-template-columns:repeat(5,minmax(0,1fr))!important;
+  gap:7px!important;
+}
+.kg-site-footer .kg-trust-logo{padding:5px!important}
+.kg-site-footer .kg-trust-logo img{max-width:100%!important;max-height:60px!important;object-fit:contain!important}
+.kg-site-footer .kg-trust-logo-nobavagan img{max-width:100%!important;max-height:60px!important;object-fit:contain!important}
+@media(max-width:600px){
+ .kg-site-footer .kg-trust-logos{grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:4px!important}
+ .kg-site-footer .kg-trust-logo{padding:3px!important}
+ .kg-site-footer .kg-trust-logo img{max-height:48px!important}
+ .kg-site-footer .kg-trust-logo-nobavagan img{max-height:48px!important}
+}
