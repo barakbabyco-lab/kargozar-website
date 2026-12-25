@@ -3096,3 +3096,27 @@ main.wrap,
 .kg-reference-page .site-head .brand-tag{
   color:#FFFFFF!important;
 }
+
+
+/* Footer trust marks: unify the three supplied light-background logos with the dark site palette. */
+.kg-site-footer .kg-trust-logo{
+  background:#0C0C0C!important;
+  border:1px solid #FF9412!important;
+}
+.kg-site-footer .kg-trust-logo-enamad img,
+.kg-site-footer .kg-trust-logo-mojavez img,
+.kg-site-footer .kg-trust-logo-payment img{
+  filter:brightness(.58) contrast(1.14)!important;
+  background:transparent!important;
+}
+/* Footer site address: orange brand accent, retaining its established placement and size. */
+.kg-site-footer .kg-footer-site a,
+.kg-site-footer .kg-footer-site a:visited{
+  color:#FF9412!important;
+  font-family:Arial,Tahoma,sans-serif!important;
+  font-weight:800!important;
+}
+.kg-site-footer .kg-footer-site a:hover,
+.kg-site-footer .kg-footer-site a:focus-visible{
+  color:#FFFFFF!important;
+}
