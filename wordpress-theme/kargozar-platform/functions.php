@@ -69,12 +69,6 @@ function kargozar_platform_redirect_legacy_pages() {
     $destinations = array(
         'identity-verification' => '/#kg-identity-gateways',
         'identity-verification-2' => '/#kg-identity-gateways',
-        'accounting-software' => '/#kg-modules-title',
-        'payroll-software' => '/#kg-modules-title',
-        'customer-relationship-management' => '/#kg-modules-title',
-        'contract-management' => '/#kg-modules-title',
-        'product-passport' => '/#kg-modules-title',
-        'point-of-sale' => '/#kg-modules-title',
         'website-app-management' => '/#kg-modules-title',
         'marketing-advertising' => '/#kg-design-studio-title',
         'kargozar-packages' => '/#kg-design-studio-title',
@@ -161,6 +155,39 @@ function kargozar_platform_ensure_primary_pages() {
     }
 }
 add_action('init', 'kargozar_platform_ensure_primary_pages', 20);
+
+/**
+ * Create the dedicated WordPress destinations used by the six module cards.
+ * Existing pages are preserved; only missing module routes are created.
+ */
+function kargozar_platform_ensure_module_pages() {
+    $pages = array(
+        'accounting-software' => 'نرم‌افزار حسابداری جامع',
+        'customer-relationship-management' => 'مدیریت ارتباط با مشتری (CRM)',
+        'contract-management' => 'مدیریت قراردادها',
+        'point-of-sale' => 'صندوق فروشگاهی (POS)',
+        'payroll-software' => 'مدیریت حقوق و دستمزد',
+        'product-passport' => 'شناسنامه تولید محصول',
+    );
+
+    foreach ($pages as $slug => $title) {
+        $existing = get_page_by_path($slug, OBJECT, 'page');
+        if (!$existing) {
+            wp_insert_post(array(
+                'post_type' => 'page',
+                'post_status' => 'publish',
+                'post_title' => $title,
+                'post_name' => $slug,
+                'post_content' => '',
+                'comment_status' => 'closed',
+                'ping_status' => 'closed',
+            ));
+        } elseif ($existing->post_status !== 'publish') {
+            wp_update_post(array('ID' => (int) $existing->ID, 'post_status' => 'publish'));
+        }
+    }
+}
+add_action('init', 'kargozar_platform_ensure_module_pages', 21);
 
 /**
  * Keep WooCommerce system pages mapped to dedicated WordPress pages.
