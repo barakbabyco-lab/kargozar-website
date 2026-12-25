@@ -2814,3 +2814,7 @@ main.wrap,
   filter:brightness(0) saturate(100%) invert(65%) sepia(88%) saturate(1600%) hue-rotate(350deg) brightness(102%) contrast(103%)!important;
 }
 
+
+/* Final override for the account drawer trigger on the reference header. */
+.kg-reference-page header.site-head .kg-account-trigger{background:#0C0C0C!important;color:#FF9412!important;border-color:#FF9412!important}
+.kg-reference-page header.site-head .kg-account-trigger svg{stroke:#FF9412!important;fill:none!important}
