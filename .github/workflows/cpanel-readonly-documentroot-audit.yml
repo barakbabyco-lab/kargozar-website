@@ -46,11 +46,13 @@ jobs:
           elif isinstance(d,list):
               for x in d[:60]:
                   if isinstance(x,dict):
-                      print(json.dumps({k:x.get(k) for k in ("file","type","size","fullpath","path") if k in x},ensure_ascii=False))
+                      print(json.dumps({k:x.get(k) for k in ("domain","documentroot","domain_type","parent_domain","file","type","size","fullpath","path") if k in x},ensure_ascii=False))
           else: print(str(d)[:1000])
           PY
           }
           call DomainInfo single_domain_data --data-urlencode "domain=kargozarr.ir"
+          call DomainInfo list_domains
+          call DomainInfo domains_data --data-urlencode "format=list"
           call Fileman list_files --data-urlencode "dir=/home/${CPANEL_USERNAME}/public_html"
           call Fileman list_files --data-urlencode "dir=/home/${CPANEL_USERNAME}/apps/kargozar-api-new/public"
           call Fileman list_files --data-urlencode "dir=/home/${CPANEL_USERNAME}/apps/kargozar-api-new/resources/views"
