@@ -3762,3 +3762,87 @@ button,input,textarea,select,option{
   white-space:nowrap!important;
   letter-spacing:-.15px!important;
 }
+
+
+/* Privacy policy and terms: polished black legal pages with readable measure and hierarchy. */
+.kg-reference-page-privacy-policy.kg-account-subpage-mode,
+.kg-reference-page-terms.kg-account-subpage-mode,
+.kg-reference-page-privacy-policy.kg-account-subpage-mode > .page,
+.kg-reference-page-terms.kg-account-subpage-mode > .page{
+  background:#0C0C0C!important;
+  color:#FFFFFF!important;
+}
+.kg-reference-page-privacy-policy.kg-account-subpage-mode .kg-account-legal-placeholder,
+.kg-reference-page-terms.kg-account-subpage-mode .kg-account-legal-placeholder{
+  box-sizing:border-box!important;
+  width:100%!important;
+  max-width:860px!important;
+  min-height:0!important;
+  margin:0 auto!important;
+  padding:18px clamp(18px,4vw,34px) 32px!important;
+  background:#0C0C0C!important;
+  color:#FFFFFF!important;
+}
+.kg-reference-page-privacy-policy.kg-account-subpage-mode .kg-account-legal-placeholder > h1,
+.kg-reference-page-terms.kg-account-subpage-mode .kg-account-legal-placeholder > h1{
+  margin:0 0 10px!important;
+  padding:0 0 10px!important;
+  border-bottom:1px solid #FF9412!important;
+  color:#FFFFFF!important;
+  font-size:17px!important;
+  font-weight:800!important;
+  line-height:1.7!important;
+}
+.kg-reference-page-privacy-policy.kg-account-subpage-mode .kg-account-legal-updated,
+.kg-reference-page-terms.kg-account-subpage-mode .kg-account-legal-updated{
+  margin:0 0 14px!important;
+  color:#AFAFAF!important;
+  font-size:10px!important;
+  line-height:1.8!important;
+}
+.kg-reference-page-privacy-policy.kg-account-subpage-mode .kg-account-legal-section,
+.kg-reference-page-terms.kg-account-subpage-mode .kg-account-legal-section{
+  box-sizing:border-box!important;
+  margin:11px 0!important;
+  padding:13px 16px!important;
+  border:1px solid rgba(255,148,18,.58)!important;
+  border-radius:11px!important;
+  background:#111111!important;
+  color:#FFFFFF!important;
+  line-height:1.95!important;
+  text-align:right!important;
+}
+.kg-reference-page-privacy-policy.kg-account-subpage-mode .kg-account-legal-section h2,
+.kg-reference-page-terms.kg-account-subpage-mode .kg-account-legal-section h2{
+  margin:0 0 8px!important;
+  color:#FF9412!important;
+  font-size:12px!important;
+  font-weight:800!important;
+  line-height:1.8!important;
+}
+.kg-reference-page-privacy-policy.kg-account-subpage-mode .kg-account-legal-section p,
+.kg-reference-page-terms.kg-account-subpage-mode .kg-account-legal-section p{
+  margin:0 0 10px!important;
+  color:#E5E5E5!important;
+  font-size:12px!important;
+  font-weight:400!important;
+  line-height:2!important;
+  text-align:justify!important;
+  text-justify:inter-word!important;
+  overflow-wrap:anywhere!important;
+}
+.kg-reference-page-privacy-policy.kg-account-subpage-mode .kg-account-legal-section p:last-child,
+.kg-reference-page-terms.kg-account-subpage-mode .kg-account-legal-section p:last-child{
+  margin-bottom:0!important;
+}
+@media(max-width:600px){
+  .kg-reference-page-privacy-policy.kg-account-subpage-mode .kg-account-legal-placeholder,
+  .kg-reference-page-terms.kg-account-subpage-mode .kg-account-legal-placeholder{
+    padding:15px 16px 26px!important;
+  }
+  .kg-reference-page-privacy-policy.kg-account-subpage-mode .kg-account-legal-section,
+  .kg-reference-page-terms.kg-account-subpage-mode .kg-account-legal-section{
+    margin:9px 0!important;
+    padding:11px 12px!important;
+  }
+}
