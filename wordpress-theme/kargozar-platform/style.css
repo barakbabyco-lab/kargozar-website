@@ -3067,28 +3067,29 @@ main.wrap,
 
 
 
-/* Homepage quick-access navigation: orange fill, black outline, white labels. */
+/* Homepage quick-access navigation: black fill, orange outline, white labels. */
 .kg-reference-page .kg-home-anchor-nav a,
 .kg-reference-page .kg-home-anchor-nav a:visited{
-  background:#FF9412!important;
-  border:1px solid #0C0C0C!important;
+  background:#0C0C0C!important;
+  border:1px solid #FF9412!important;
   color:#FFFFFF!important;
   box-shadow:0 2px 7px rgba(0,0,0,.22);
 }
 .kg-reference-page .kg-home-anchor-nav a:hover,
 .kg-reference-page .kg-home-anchor-nav a:focus-visible,
 .kg-reference-page .kg-home-anchor-nav a:active{
-  background:#FF9412!important;
-  border-color:#0C0C0C!important;
+  background:#171717!important;
+  border-color:#FF9412!important;
   color:#FFFFFF!important;
-  filter:brightness(1.06);
+  filter:none;
 }
-/* Header logo sits on the same orange/black treatment; preserve its dimensions. */
+/* Header logo: remove the orange tile and let the black site canvas show through. */
 .kg-reference-page .site-head .brand-mark{
-  background:#FF9412!important;
-  border:1px solid #0C0C0C!important;
-  border-radius:8px;
-  padding:2px;
+  background:transparent!important;
+  border:0!important;
+  border-radius:0!important;
+  padding:0!important;
+  box-shadow:none!important;
   box-sizing:border-box;
 }
 .kg-reference-page .site-head .header-brand-copy,
