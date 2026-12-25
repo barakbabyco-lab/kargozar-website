@@ -491,7 +491,7 @@ $kg_sections['modules'] = '<section class="kg-modules-page" aria-label="ماژو
     <div class="kg-module-platforms" aria-label="نسخه‌های نرم‌افزار">
      <div class="kg-module-tile">اندروید</div>
      <div class="kg-module-tile">iOS</div>
-     <div class="kg-module-tile kg-module-web">نسخه تحت وب</div>
+     <div class="kg-module-tile kg-module-web">نسخه ویندوز</div>
      <div class="kg-module-tile kg-module-free">استفاده رایگان</div>
     </div>
     <div class="kg-module-product-name">
@@ -508,7 +508,7 @@ $kg_sections['modules'] = '<section class="kg-modules-page" aria-label="ماژو
     <div class="kg-module-platforms" aria-label="نسخه‌های نرم‌افزار">
      <div class="kg-module-tile">اندروید</div>
      <div class="kg-module-tile">iOS</div>
-     <div class="kg-module-tile kg-module-web">نسخه تحت وب</div>
+     <div class="kg-module-tile kg-module-web">نسخه ویندوز</div>
      <div class="kg-module-tile kg-module-free">استفاده رایگان</div>
     </div>
     <div class="kg-module-product-name">
@@ -525,7 +525,7 @@ $kg_sections['modules'] = '<section class="kg-modules-page" aria-label="ماژو
     <div class="kg-module-platforms" aria-label="نسخه‌های نرم‌افزار">
      <div class="kg-module-tile">اندروید</div>
      <div class="kg-module-tile">iOS</div>
-     <div class="kg-module-tile kg-module-web">نسخه تحت وب</div>
+     <div class="kg-module-tile kg-module-web">نسخه ویندوز</div>
      <div class="kg-module-tile kg-module-free">استفاده رایگان</div>
     </div>
     <div class="kg-module-product-name">
@@ -542,7 +542,7 @@ $kg_sections['modules'] = '<section class="kg-modules-page" aria-label="ماژو
     <div class="kg-module-platforms" aria-label="نسخه‌های نرم‌افزار">
      <div class="kg-module-tile">اندروید</div>
      <div class="kg-module-tile">iOS</div>
-     <div class="kg-module-tile kg-module-web">نسخه تحت وب</div>
+     <div class="kg-module-tile kg-module-web">نسخه ویندوز</div>
      <div class="kg-module-tile kg-module-free">استفاده رایگان</div>
     </div>
     <div class="kg-module-product-name">
@@ -559,7 +559,7 @@ $kg_sections['modules'] = '<section class="kg-modules-page" aria-label="ماژو
     <div class="kg-module-platforms" aria-label="نسخه‌های نرم‌افزار">
      <div class="kg-module-tile">اندروید</div>
      <div class="kg-module-tile">iOS</div>
-     <div class="kg-module-tile kg-module-web">نسخه تحت وب</div>
+     <div class="kg-module-tile kg-module-web">نسخه ویندوز</div>
      <div class="kg-module-tile kg-module-free">استفاده رایگان</div>
     </div>
     <div class="kg-module-product-name">
@@ -576,7 +576,7 @@ $kg_sections['modules'] = '<section class="kg-modules-page" aria-label="ماژو
     <div class="kg-module-platforms" aria-label="نسخه‌های نرم‌افزار">
      <div class="kg-module-tile">اندروید</div>
      <div class="kg-module-tile">iOS</div>
-     <div class="kg-module-tile kg-module-web">نسخه تحت وب</div>
+     <div class="kg-module-tile kg-module-web">نسخه ویندوز</div>
      <div class="kg-module-tile kg-module-free">استفاده رایگان</div>
     </div>
     <div class="kg-module-product-name">
