@@ -3365,3 +3365,33 @@ main.wrap,
   line-height:2!important;
   margin:0!important;
 }
+
+
+/* Homepage modules/services spacing: 8mm between sections, 4mm below each heading. */
+.kg-reference-page .kg-modules-page .kg-modules-poster{
+  margin-bottom:30px!important;
+}
+.kg-reference-page .kg-modules-page > .kg-tool-section[aria-labelledby="kg-modules-title"]{
+  margin-top:0!important;
+  margin-bottom:0!important;
+}
+.kg-reference-page .kg-modules-page > .kg-tool-section[aria-labelledby="kg-modules-title"] > .kg-tool-section-title{
+  margin:0 0 15px!important;
+}
+.kg-reference-page .kg-modules-page > .kg-tool-section[aria-labelledby="kg-services-title"]{
+  margin:30px 0 0!important;
+  padding:0!important;
+}
+.kg-reference-page .kg-modules-page > .kg-tool-section[aria-labelledby="kg-services-title"] > .kg-tool-section-title{
+  position:static!important;
+  top:auto!important;
+  margin:0 0 15px!important;
+}
+@media(max-width:640px){
+  .kg-reference-page .kg-modules-page .kg-modules-poster{margin-bottom:30px!important}
+  .kg-reference-page .kg-modules-page > .kg-tool-section[aria-labelledby="kg-modules-title"] > .kg-tool-section-title,
+  .kg-reference-page .kg-modules-page > .kg-tool-section[aria-labelledby="kg-services-title"] > .kg-tool-section-title{
+    margin-bottom:15px!important;
+  }
+  .kg-reference-page .kg-modules-page > .kg-tool-section[aria-labelledby="kg-services-title"]{margin-top:30px!important}
+}
