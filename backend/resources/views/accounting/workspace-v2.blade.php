@@ -14,46 +14,30 @@
 
 @media(max-width:520px){.top{padding:0 12px}.topmeta{display:none}.grid{gap:8px}.card{padding:12px}.card strong{font-size:18px}.formgrid{grid-template-columns:1fr}.heading{align-items:flex-start;flex-direction:column}}
 </style><style>
-/* KARGozar LIVE ACCOUNTING THEME */
-:root{color-scheme:dark;--bg:#0C0C0C;--panel:#151515;--panel2:#1d1b18;--line:#FF9412;--text:#FFFFFF;--muted:#e5e0d8;--red:#FF9412;--purple:#26201a}
-html,body{background:#0C0C0C!important;color:#fff}
-.shell{background:#0C0C0C}
-.top{background:linear-gradient(110deg,#090909,#19130c)!important;border-bottom:1px solid #FF9412!important;box-shadow:0 5px 22px #0009}
-.mark,.setup-mark{background:linear-gradient(145deg,#ffd28a,#FF9412 48%,#9b4b00)!important;color:#17100a!important;box-shadow:inset 2px 2px 5px #fff9,inset -4px -5px 8px #54260088,0 5px 14px #000b}
-.company-inline,.top-label{color:#f2c58d!important}
-.modulebar{background:#101010!important;border-bottom:1px solid #FF9412!important;gap:12px}
-.modulegroup{border-left-color:#4b3924!important}
-.modulegroup span{color:#ffbd69!important}
-.modulegroup button{color:#fff!important;border:1px solid transparent!important;border-radius:9px!important;transition:.18s}
-.modulegroup button:hover,.modulegroup button.active{background:#282016!important;border-color:#FF9412!important;box-shadow:inset 0 -2px #FF9412,0 4px 12px #0008!important}
-main{background:transparent}
-.card,.section,.company{background:linear-gradient(145deg,#1b1b1b 0%,#101010 100%)!important;border:1px solid #a76513!important;border-radius:13px!important;box-shadow:0 10px 26px #0009,inset 0 1px #ffffff0a}
-.card small,.muted,.section-title span,.crumb{color:#d5cec5}
-.kpi{border-top:3px solid #FF9412!important}
-.kpi strong{color:#fff}
-.btn{background:#211b14!important;border:1px solid #a76513!important;color:#fff!important;border-radius:9px!important}
-.btn:hover{border-color:#ffd08a!important;box-shadow:0 0 0 2px #ff941222}
-.btn.red{background:linear-gradient(145deg,#ffd28a,#FF9412 52%,#b45b00)!important;border-color:#ffca7c!important;color:#1b1208!important;font-weight:800}
-.operation-grid{gap:16px}
-.operation-tile{min-height:154px!important;align-items:center!important;text-align:center!important;justify-content:flex-start!important;gap:10px!important;padding:16px 11px!important;background:linear-gradient(150deg,#24201a,#111)!important;border:1px solid #a76513!important;border-radius:13px!important;box-shadow:0 9px 20px #0009,inset 0 1px #ffffff0b!important}
-.operation-tile:hover{border-color:#ffd08a!important;box-shadow:0 15px 26px #000a,0 0 0 1px #FF941244!important;transform:translateY(-3px)}
-.operation-tile>b{display:grid!important;place-items:center!important;width:58px!important;height:58px!important;flex:0 0 58px!important;border-radius:50%!important;font-size:25px!important;color:#211303!important;background:radial-gradient(circle at 29% 21%,#fff9e8 0 7%,#ffd08a 10%,#FF9412 36%,#a34d00 72%,#3b1b00 100%)!important;border:1px solid #ffe0ad!important;box-shadow:inset -7px -9px 14px #4c2200aa,inset 3px 4px 8px #ffffffb0,0 8px 12px #000b,0 2px 0 #fff0d0!important;position:relative}
-.operation-tile>b:after{content:"";position:absolute;inset:7px 12px auto auto;width:15px;height:7px;border-radius:50%;background:#fff9;filter:blur(2px);transform:rotate(-35deg)}
-.operation-tile strong{font-size:12px!important;color:#fff!important}
-.operation-tile small{color:#e3ded7!important;line-height:1.7}
-.operation-tile i{color:#FFB95C!important;left:13px!important;bottom:12px!important}
-.report-grid button,.quick button{background:#1b1916!important;border-color:#76501f!important;color:#fff!important;border-radius:9px!important}
-.report-grid button:hover,.quick button:hover{border-color:#FF9412!important}
-.report-grid b{color:#FF9412!important}
-.field input,.field select,.field textarea,.top select,.lineinput{background:#101010!important;border-color:#76501f!important;color:#fff!important}
-.field input:focus,.field select:focus,.field textarea:focus{outline:2px solid #FF9412!important}
-th{background:#262016!important;color:#fff!important}
+/* KARGozar LIVE ACCOUNTING PALETTE ONLY — preserve original Parmis-inspired geometry */
+:root{color-scheme:dark;--bg:#0C0C0C;--panel:#151515;--panel2:#1d1d1d;--line:#FF9412;--text:#FFFFFF;--muted:#dedede;--red:#FF9412}
+html,body,.shell,main{background:#0C0C0C!important;color:#FFFFFF!important}
+.top,.modulebar{background:#111111!important;border-color:#FF9412!important}
+.mark,.setup-mark{background:#FF9412!important;color:#0C0C0C!important}
+.company-inline,.top-label,.modulegroup span{color:#FFB45A!important}
+.modulegroup button{color:#FFFFFF!important}
+.modulegroup button:hover,.modulegroup button.active{background:#24201b!important;border-color:#FF9412!important;color:#FFFFFF!important}
+.card,.section,.company,.setup-card{background:#171717!important;border-color:#FF9412!important;color:#FFFFFF!important}
+.card small,.muted,.section-title span,.crumb,.operation-tile small{color:#dedede!important}
+.kpi{border-top-color:#FF9412!important}
+.kpi strong,.operation-tile strong{color:#FFFFFF!important}
+.btn{background:#191919!important;border-color:#FF9412!important;color:#FFFFFF!important}
+.btn.red{background:#FF9412!important;border-color:#FF9412!important;color:#0C0C0C!important}
+.operation-tile{background:#171717!important;border-color:#FF9412!important;color:#FFFFFF!important}
+.operation-tile>b{color:inherit!important;background:transparent!important;border:0!important;box-shadow:none!important}
+.operation-tile i,.report-grid b{color:#FF9412!important}
+.report-grid button,.quick button{background:#171717!important;border-color:#FF9412!important;color:#FFFFFF!important}
+.field input,.field select,.field textarea,.top select,.lineinput{background:#0C0C0C!important;border-color:#8b5a24!important;color:#FFFFFF!important}
+.field input:focus,.field select:focus,.field textarea:focus{outline-color:#FF9412!important}
+th{background:#24201b!important;color:#FFFFFF!important}
 td,th{border-bottom-color:#59401f!important}
-.tag{border-color:#a76513!important}
-.notice,.setup-note{background:#211910!important;border-right-color:#FF9412!important;color:#f0e7dc!important}
-.setup-card{background:linear-gradient(145deg,#1b1b1b,#101010)!important;border-color:#a76513!important}
-@media(min-width:1450px){main{max-width:1760px;padding:32px 38px}.operation-grid{gap:18px}.operation-tile{min-height:166px!important}}
-@media(max-width:600px){.operation-grid{gap:10px}.operation-tile{min-height:140px!important;padding:12px 8px!important}.operation-tile>b{width:50px!important;height:50px!important;flex-basis:50px!important;font-size:22px!important}.modulebar{padding:8px 10px!important}.modulegroup button{padding:8px 9px!important}}
+.tag{border-color:#FF9412!important;color:#FFFFFF!important}
+.notice,.setup-note{background:#211910!important;border-right-color:#FF9412!important;color:#FFFFFF!important}
 </style></head>
 <body><div class="shell">
 <header class="top"><div class="brand"><span class="mark">ک</span><span>کارگزار <small class="muted">/ حسابداری جامع</small><small id="companyName" class="company-inline">فضای حسابداری</small></span></div><div class="topmeta"><span class="top-label">فضای فعال</span><select id="businessSelect" aria-label="فضای کسب‌وکار"></select><button class="btn" id="logoutBtn">خروج</button></div></header>
