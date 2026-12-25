@@ -135,7 +135,7 @@ jobs:
           PY
 
           echo "Checking the currently tested public URL without assuming its document root."
-          code="$(curl --silent --show-error --location --max-time 30 --output "$work/public-preview.html" --write-out "%{http_code}" "https://kargozarr.ir/accounting/design-preview?preview-check=$GITHUB_RUN_ID")"
+          code="$(curl --silent --show-error --location --max-time 30 --output "$work/public-preview.html" --write-out "%{http_code}" "https://api.barakmod.ir/accounting/design-preview?preview-check=$GITHUB_RUN_ID")"
           echo "PUBLIC_PREVIEW_HTTP=$code"
           if [[ "$code" == "200" ]] && grep -q 'پیش‌نمایش طراحی صفحه اصلی حسابداری کارگزار' "$work/public-preview.html"; then
             echo "SUCCESS: the accounting design preview is publicly rendered."
