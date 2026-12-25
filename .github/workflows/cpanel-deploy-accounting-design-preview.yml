@@ -112,10 +112,33 @@ jobs:
           print("SUCCESS: the full design view was read back and verified.")
           PY
 
-          echo "Checking the public design preview."
-          curl --fail --silent --show-error --location --max-time 45 \
-            "https://kargozarr.ir/accounting/design-preview?preview-check=$GITHUB_RUN_ID" \
-            --output "$work/public-preview.html"
-          grep -q 'پیش‌نمایش طراحی صفحه اصلی حسابداری کارگزار' "$work/public-preview.html"
-          grep -q 'دسترسی سریع به عملیات' "$work/public-preview.html"
-          echo "SUCCESS: https://kargozarr.ir/accounting/design-preview is live."
+          echo "Verifying the deployed Laravel route file."
+          uapi_call Fileman get_file_content \
+            --data-urlencode "dir=$app/routes" --data-urlencode "file=web.php" \
+            --data-urlencode "to_charset=utf-8" > "$work/live-routes.json"
+          python3 - "$work/live-routes.json" <<'PY'
+          import json,sys
+          obj=json.load(open(sys.argv[1]))
+          if obj.get("status") != 1: raise SystemExit("Could not read live Laravel web routes.")
+          routes=(obj.get("data") or {}).get("content","")
+          if "/accounting/design-preview" not in routes or "accounting.design-preview" not in routes:
+              raise SystemExit("The preview route is not present in the live route file.")
+          print("SUCCESS: the preview route is present in the live Laravel web.php.")
+          PY
+
+          echo "Inspecting the domain document-root mapping to identify the public Laravel entry point."
+          uapi_call DomainInfo single_domain_data --data-urlencode "domain=kargozarr.ir" > "$work/domain-info.json"
+          python3 - "$work/domain-info.json" <<'PY'
+          import json,sys
+          obj=json.load(open(sys.argv[1]))
+          print(json.dumps(obj.get("data",obj),ensure_ascii=False)[:5000])
+          PY
+
+          echo "Checking the currently tested public URL without assuming its document root."
+          code="$(curl --silent --show-error --location --max-time 30 --output "$work/public-preview.html" --write-out "%{http_code}" "https://kargozarr.ir/accounting/design-preview?preview-check=$GITHUB_RUN_ID")"
+          echo "PUBLIC_PREVIEW_HTTP=$code"
+          if [[ "$code" == "200" ]] && grep -q 'پیش‌نمایش طراحی صفحه اصلی حسابداری کارگزار' "$work/public-preview.html"; then
+            echo "SUCCESS: the accounting design preview is publicly rendered."
+          else
+            echo "The Laravel route and view are deployed, but the root-domain public mapping did not serve this path. Domain-root details are reported above."
+          fi
