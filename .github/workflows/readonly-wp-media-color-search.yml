@@ -14,25 +14,21 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 3
     steps:
-      - name: Search public media library for the exact Persian title
+      - name: Search media titles using shorter Persian terms
         shell: bash
         run: |
           set -euo pipefail
-          url='https://kargozarr.ir/wp-json/wp/v2/media?search=%D8%B1%D9%86%DA%AF%20%D9%82%D8%A7%D9%84%D8%A8&per_page=100&_fields=id,date,slug,link,source_url,alt_text,title,media_details'
-          code="$(curl --silent --show-error --location --max-time 30 --output /tmp/media.json --write-out '%{http_code}' "$url")"
-          echo "WORDPRESS_MEDIA_API_HTTP=$code"
-          python3 - <<'PY'
+          for term in '%D9%82%D8%A7%D9%84%D8%A8' '%D8%B1%D9%86%DA%AF'; do
+            url="https://kargozarr.ir/wp-json/wp/v2/media?search=$term&per_page=100&_fields=id,date,slug,link,source_url,alt_text,title,media_details"
+            code="$(curl --silent --show-error --location --max-time 30 --output /tmp/media.json --write-out '%{http_code}' "$url")"
+            echo "TERM=$term HTTP=$code"
+            python3 - <<'PY'
           import json
-          p='/tmp/media.json'
-          try:
-              data=json.load(open(p,encoding='utf-8'))
-          except Exception as e:
-              print(open(p,encoding='utf-8').read()[:3000])
-              raise SystemExit(f'API did not return JSON: {e}')
+          data=json.load(open('/tmp/media.json',encoding='utf-8'))
           if isinstance(data,dict):
-              print(json.dumps(data,ensure_ascii=False)[:5000])
-              raise SystemExit('Media search returned an API error object.')
+              print(json.dumps(data,ensure_ascii=False)[:3000])
+              raise SystemExit('Media API returned an error.')
           print(json.dumps(data,ensure_ascii=False,indent=2)[:12000])
-          if not data:
-              print('NO_MEDIA_MATCHES')
+          if not data: print('NO_MEDIA_MATCHES')
           PY
+          done
