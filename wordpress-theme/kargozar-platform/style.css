@@ -3120,3 +3120,47 @@ main.wrap,
 .kg-site-footer .kg-footer-site a:focus-visible{
   color:#FFFFFF!important;
 }
+
+
+/* Pre-login account screen: replace the legacy white canvas and login panel with the site dark palette.
+   Authenticated account views and the separate account subpage design remain untouched. */
+.kg-reference-page:not(.kg-account-authenticated) #page-account{
+  background:#0C0C0C!important;
+  color:#FFFFFF!important;
+}
+.kg-reference-page:not(.kg-account-authenticated) #page-account .account-page-intro,
+.kg-reference-page:not(.kg-account-authenticated) #page-account .account-page-intro h1,
+.kg-reference-page:not(.kg-account-authenticated) #page-account .kg-account-userbar{
+  color:#FFFFFF!important;
+}
+.kg-reference-page:not(.kg-account-authenticated) #page-account .account-grid .panel{
+  background:#0C0C0C!important;
+  color:#FFFFFF!important;
+  border:1px solid #FF9412!important;
+  box-shadow:0 8px 24px rgba(0,0,0,.24)!important;
+}
+.kg-reference-page:not(.kg-account-authenticated) #page-account .account-grid .panel h2,
+.kg-reference-page:not(.kg-account-authenticated) #page-account .account-grid .panel p,
+.kg-reference-page:not(.kg-account-authenticated) #page-account .account-grid .panel label,
+.kg-reference-page:not(.kg-account-authenticated) #page-account .account-grid .panel .muted{
+  color:#FFFFFF!important;
+}
+.kg-reference-page:not(.kg-account-authenticated) #page-account .account-grid .field input,
+.kg-reference-page:not(.kg-account-authenticated) #page-account .account-grid .field textarea{
+  background:#171717!important;
+  color:#FFFFFF!important;
+  -webkit-text-fill-color:#FFFFFF!important;
+  border:1px solid #FF9412!important;
+  caret-color:#FF9412!important;
+  color-scheme:dark!important;
+}
+.kg-reference-page:not(.kg-account-authenticated) #page-account .account-grid .field input::placeholder{
+  color:#AFAFAF!important;
+  -webkit-text-fill-color:#AFAFAF!important;
+  opacity:1!important;
+}
+.kg-reference-page:not(.kg-account-authenticated) #page-account .account-grid .primary{
+  background:#FF9412!important;
+  color:#0C0C0C!important;
+  border:1px solid #0C0C0C!important;
+}
