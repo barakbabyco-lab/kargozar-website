@@ -1,12 +1,12 @@
 <!doctype html>
 <html lang="fa" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#171321">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#08080D">
 <title>حسابداری جامع کارگزار | پیش‌نمایش صفحه اصلی</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:dark;--bg:#11101a;--panel:#191725;--panel2:#211d30;--line:#514a62;--text:#fff;--muted:#c4bdcf;--soft:#91899e;--red:#e30613;--purple:#4b0082}
+:root{color-scheme:dark;--bg:#08080d;--panel:#111018;--panel2:#17131e;--line:#403348;--text:#fff;--muted:#d0c4d2;--soft:#a69aa9;--red:#D50408;--purple:#330753;--glow:#CDA7B5}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:13px Vazirmatn,Tahoma,sans-serif}.app{min-height:100vh}
 .topbar{height:76px;display:flex;align-items:center;justify-content:space-between;gap:18px;padding:0 28px;background:#171421;border-bottom:1px solid var(--line)}
 .brand{display:flex;align-items:center;gap:12px}.brand-mark{width:43px;height:43px;display:grid;place-items:center;border-radius:11px;background:var(--red);font-size:23px;font-weight:900;box-shadow:0 5px 16px #e3061338}.brand-title{font-size:17px;font-weight:800}.brand-sub{display:block;color:var(--muted);font-size:10px;margin-top:3px}
@@ -22,6 +22,38 @@ main{max-width:1640px;margin:0 auto;padding:25px 30px 38px}.page-head{display:fl
 @media(max-width:1150px){.quick-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.navgroup{padding:0 8px}.group-label{display:none}}
 @media(max-width:850px){.topbar{padding:0 15px}.meta-box{min-width:0}.meta-box:nth-child(2){display:none}main{padding:19px 15px 28px}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.lower-grid{grid-template-columns:1fr}}
 @media(max-width:560px){.topbar{height:66px}.brand-title{font-size:14px}.brand-mark{width:37px;height:37px}.top-meta .meta-box{display:none}.modulebar{min-height:70px;padding:7px}.navgroup{padding:0 5px}.navitem{min-width:62px;padding:5px}.navitem b{font-size:9px}.page-head{align-items:flex-start;flex-direction:column}.page-head h1{font-size:18px}.period{width:100%;justify-content:space-between}.quick-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.quick{min-height:95px}.section{padding:13px}.kpi{padding:13px}.kpi-value{font-size:18px}}
+
+/* Desktop-first premium black + plum/champagne palette */
+body{background:radial-gradient(ellipse at 50% -18%,#24112f 0%,#0b0910 42%,#07070b 100%)}
+.topbar{background:#0d0b12;border-bottom-color:#49364f}
+.modulebar{background:#100d16;border-bottom-color:#49364f}
+.panel{background:linear-gradient(145deg,#17131e 0%,#0f0d14 100%);border-color:#49364f;box-shadow:0 12px 30px #0008,inset 0 1px #ffffff08}
+.kpi{min-height:130px;border-radius:13px}
+.kpi:before{background:linear-gradient(180deg,var(--glow),var(--red))}
+.kpi-icon{width:42px;height:42px;border-radius:50%;background:radial-gradient(circle at 30% 23%,#f2dce8 0%,#cda7b5 16%,#754a7d 42%,#330753 76%);border:1px solid #e8c9da;box-shadow:inset -5px -7px 12px #160522aa,inset 3px 3px 8px #fff9,0 6px 12px #000b,0 0 0 4px #cda7b51a;color:#fff;text-shadow:0 1px 3px #1a0825}
+.quick-grid{gap:16px}
+.quick{min-height:155px;align-items:center;justify-content:flex-start;gap:12px;padding:15px 10px 13px;border:1px solid #57405f;border-radius:13px;background:linear-gradient(150deg,#201629 0%,#121018 68%);box-shadow:0 9px 20px #0008,inset 0 1px #ffffff0b;position:relative;overflow:visible;transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease}
+.quick:hover{transform:translateY(-3px);border-color:#cda7b5;box-shadow:0 15px 26px #000a,0 0 0 1px #cda7b533}
+.quick strong{font-size:11px;text-align:center;color:#fff;margin-top:3px}
+.quick small{text-align:center;color:#cbbdce;line-height:1.7}
+.orb-wrap{width:68px;height:70px;display:grid;place-items:start center;position:relative;isolation:isolate;margin:0 auto 2px}
+.orb-wrap:before{content:"";position:absolute;z-index:-1;bottom:1px;left:50%;width:58px;height:13px;transform:translateX(-50%);border-radius:50%;background:radial-gradient(ellipse,#000 0%,#0009 42%,transparent 75%);filter:blur(4px)}
+.orb-wrap:after{content:"";position:absolute;z-index:-1;bottom:5px;left:50%;width:43px;height:10px;transform:translateX(-50%);border-radius:50%;background:linear-gradient(180deg,#cda7b5,#51305f 60%,#1b1024);box-shadow:0 5px 8px #000b,inset 0 1px 2px #fff9}
+.quick-icon{width:55px;height:55px;display:grid;place-items:center;border-radius:50%;font-size:23px;color:#fff;background:radial-gradient(circle at 29% 21%,#fff2 0 7%,#e7c7d9 8%,#a879a9 24%,#603276 48%,#330753 74%,#180a25 100%);border:1px solid #e4c3d6;box-shadow:inset -7px -9px 14px #12051eaa,inset 3px 4px 8px #ffffffb0,0 8px 12px #000b,0 2px 0 #f2dce8;position:relative}
+.quick-icon:after{content:"";position:absolute;inset:5px 9px auto auto;width:14px;height:7px;border-radius:50%;background:#fff8;filter:blur(2px);transform:rotate(-35deg)}
+.quick:nth-child(2n) .quick-icon{background:radial-gradient(circle at 29% 21%,#fff3 0 7%,#f2c4cb 8%,#cc596a 25%,#8d172d 51%,#4b081a 78%,#210711 100%);border-color:#efb6c0}
+.quick:nth-child(3n) .quick-icon{background:radial-gradient(circle at 29% 21%,#fff3 0 7%,#f0d7b1 8%,#b58a54 27%,#775027 53%,#392313 78%,#1c1009 100%);border-color:#e8c99a}
+.kpi-icon{flex:0 0 auto}
+.navitem .ico{width:34px;height:34px;border-radius:50%;background:radial-gradient(circle at 30% 22%,#cda7b5,#754b82 40%,#330753 78%);border:1px solid #a87cae;box-shadow:inset -3px -4px 7px #160522aa,inset 2px 2px 4px #fff8,0 4px 8px #0008}
+.navitem.active .ico{background:radial-gradient(circle at 30% 22%,#ffdadd,#ed5960 34%,#D50408 72%,#690006);border-color:#ffc1c4}
+.navitem.active{background:#24152b;border-color:#805b88;box-shadow:inset 0 -2px var(--red),0 5px 15px #0006}
+.chart-placeholder{background:linear-gradient(180deg,#1b1422,#100d14);border-color:#795c82}
+.chart-bars i{background:linear-gradient(180deg,#cda7b5,#75458a 55%,#330753)}
+.activity-empty{border-color:#795c82}
+.preview-note{background:#1b1221;border-right-color:var(--glow)}
+@media(min-width:1500px){main{max-width:1760px;padding:30px 38px 44px}.quick{min-height:166px}.quick-grid{gap:18px}.kpis{gap:17px}}
+@media(max-width:850px){.quick-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:560px){.quick-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.quick{min-height:145px}}
 </style></head>
 <body><div class="app">
 <header class="topbar"><div class="brand"><div class="brand-mark">ک</div><div><div class="brand-title">حسابداری جامع کارگزار</div><span class="brand-sub">سامانه یکپارچه مدیریت مالی و کسب‌وکار</span></div></div><div class="top-meta"><div class="meta-box"><small>فضای فعال</small><strong>نام کسب‌وکار</strong></div><div class="meta-box"><small>دوره مالی</small><strong>سال مالی جاری</strong></div><div class="avatar">ح</div></div></header>
@@ -40,7 +72,7 @@ main{max-width:1640px;margin:0 auto;padding:25px 30px 38px}.page-head{display:fl
 <div class="panel kpi"><div class="kpi-head"><span class="kpi-label">پرداخت‌ها</span><span class="kpi-icon">↑</span></div><div class="kpi-value">—</div><div class="kpi-foot">وضعیت وجوه پرداختی</div></div>
 </section>
 <section class="panel section"><div class="section-head"><h2>دسترسی سریع به عملیات</h2><small>میانبر بخش‌های پرکاربرد حسابداری</small></div><div class="quick-grid">
-<div class="quick"><span class="quick-icon">▣</span><strong>فاکتور فروش</strong><small>فروش و برگشت از فروش</small></div><div class="quick"><span class="quick-icon">▧</span><strong>فاکتور خرید</strong><small>خرید و برگشت از خرید</small></div><div class="quick"><span class="quick-icon">♙</span><strong>مدیریت اشخاص</strong><small>مشتریان و تأمین‌کنندگان</small></div><div class="quick"><span class="quick-icon">▤</span><strong>کالا و خدمات</strong><small>تعریف و طبقه‌بندی اقلام</small></div><div class="quick"><span class="quick-icon">▥</span><strong>مدیریت انبار</strong><small>موجودی و گردش کالا</small></div><div class="quick"><span class="quick-icon">⇄</span><strong>خزانه‌داری</strong><small>صندوق، بانک و چک‌ها</small></div>
+<div class="quick"><span class="orb-wrap"><span class="quick-icon">▣</span></span><strong>فاکتور فروش</strong><small>فروش و برگشت از فروش</small></div><div class="quick"><span class="orb-wrap"><span class="quick-icon">▧</span></span><strong>فاکتور خرید</strong><small>خرید و برگشت از خرید</small></div><div class="quick"><span class="orb-wrap"><span class="quick-icon">♙</span></span><strong>مدیریت اشخاص</strong><small>مشتریان و تأمین‌کنندگان</small></div><div class="quick"><span class="orb-wrap"><span class="quick-icon">▤</span></span><strong>کالا و خدمات</strong><small>تعریف و طبقه‌بندی اقلام</small></div><div class="quick"><span class="orb-wrap"><span class="quick-icon">▥</span></span><strong>مدیریت انبار</strong><small>موجودی و گردش کالا</small></div><div class="quick"><span class="orb-wrap"><span class="quick-icon">⇄</span></span><strong>خزانه‌داری</strong><small>صندوق، بانک و چک‌ها</small></div>
 </div></section>
 <div class="lower-grid"><section class="panel section"><div class="section-head"><h2>نمای کلی گردش مالی</h2><small>محل نمایش نمودارهای مالی</small></div><div class="chart-placeholder"><div class="chart-lines"><i></i><i></i><i></i><i></i></div><div class="chart-bars"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><span class="chart-caption">نمودار نمایشی — بدون داده واقعی</span></div></section>
 <section class="panel section"><div class="section-head"><h2>آخرین فعالیت‌ها</h2><small>اسناد و رویدادهای اخیر</small></div><div class="activity-empty"><div><b>محل نمایش فعالیت‌های اخیر</b>فهرست اسناد، فاکتورها و تراکنش‌ها در این قسمت قرار می‌گیرد.</div></div></section></div>
