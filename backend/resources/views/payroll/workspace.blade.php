@@ -2,7 +2,7 @@
 <html lang="fa" dir="rtl">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>حقوق و دستمزد کارگزار</title>
+<title>حقوق و دستمزد جامع کارگزار</title>
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&display=swap');
 :root{color-scheme:dark;--bg:#0C0C0C;--panel:#171717;--panel2:#202020;--line:#5c452b;--orange:#FF9412;--text:#fff;--muted:#c9c9c9}
@@ -26,10 +26,10 @@ main{max-width:1600px;margin:auto;padding:27px 32px 50px}.head{display:flex;just
 <!-- payroll route deployment verification -->
 </head>
 <body><div class="shell">
-<header class="top"><div class="brand"><span class="mark">ک</span><span>حقوق و دستمزد کارگزار<small>مدیریت منابع انسانی و پرداخت کارکنان</small></span></div><div class="topmeta"><span class="business-label">فضای کسب‌وکار فعال</span><select aria-label="فضای کسب‌وکار"><option>فضای پیش‌نمایش کارگزار</option></select><span>نسخه اولیه داشبورد</span></div></header>
+<header class="top"><div class="brand"><span class="mark">ک</span><span>حقوق و دستمزد جامع کارگزار<small>مدیریت منابع انسانی و پرداخت کارکنان</small></span></div><div class="topmeta"><span class="business-label">فضای کسب‌وکار فعال</span><select aria-label="فضای کسب‌وکار"><option>فضای پیش‌نمایش کارگزار</option></select><span>نسخه اولیه داشبورد</span></div></header>
 <nav class="nav" aria-label="منوی حقوق و دستمزد"><a class="active" href="#dashboard">داشبورد</a><a href="#personnel">اطلاعات پرسنلی</a><a href="#orders">احکام کارگزینی</a><a href="#attendance">کارکرد و حضور و غیاب</a><a href="#payroll">محاسبه حقوق</a><a href="#payslips">فیش حقوقی</a><a href="#reports">گزارش‌ها</a><a href="#settings">تنظیمات</a></nav>
 <main id="dashboard">
-<div class="head"><div><div class="crumb">کارگزار / ماژول‌ها / حقوق و دستمزد / نمای مدیریتی</div><h1>داشبورد مدیریتی حقوق و دستمزد</h1><p>نمای یکپارچه وضعیت کارکنان، محاسبات حقوق، پرداخت‌ها و تعهدات قانونی</p></div><div class="actions"><button class="btn">دوره مالی: ماه جاری</button><button class="btn primary">＋ شروع محاسبه حقوق</button></div></div>
+<div class="head"><div><h1>حقوق و دستمزد جامع کارگزار</h1><p>نمای یکپارچه وضعیت کارکنان، محاسبات حقوق، پرداخت‌ها و تعهدات قانونی</p></div><div class="actions"><button class="btn">دوره مالی: ماه جاری</button><button class="btn primary">＋ شروع محاسبه حقوق</button></div></div>
 <div class="grid">
 <div class="card kpi"><small>پرسنل فعال</small><strong>—</strong><em>پس از ثبت اطلاعات کارکنان</em></div>
 <div class="card kpi"><small>ناخالص حقوق دوره</small><strong>—</strong><em>حقوق پایه و مزایای مشمول</em></div>
@@ -67,5 +67,5 @@ main{max-width:1600px;margin:auto;padding:27px 32px 50px}.head{display:flex;just
 </div></section>
 </div>
 <section class="section"><div class="section-title"><h2>آخرین فیش‌ها و پرداخت‌ها</h2><span>فهرست پس از فعال‌سازی عملیات نمایش داده می‌شود</span></div><div class="empty">هنوز اطلاعاتی ثبت نشده است.</div></section>
-<div class="footnote">این صفحه، نمای اولیه داشبورد مدیریتی ماژول حقوق و دستمزد کارگزار است. شاخص‌ها و بخش‌های عملیاتی فعلاً ساختار نمایشی دارند؛ اتصال به اطلاعات واقعی، محاسبات قانونی، چاپ فیش و احکام در مراحل بعدی توسعه انجام می‌شود.</div>
+<div class="footnote">این صفحه، نمای اولیه نرم‌افزار حقوق و دستمزد جامع کارگزار است. شاخص‌ها و بخش‌های عملیاتی فعلاً ساختار نمایشی دارند؛ اتصال به اطلاعات واقعی، محاسبات قانونی، چاپ فیش و احکام در مراحل بعدی توسعه انجام می‌شود.</div>
 </main></div></body></html>
