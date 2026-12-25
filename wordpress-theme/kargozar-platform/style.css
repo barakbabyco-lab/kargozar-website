@@ -4082,3 +4082,45 @@ button,input,textarea,select,option{
   background:#080808!important;
   color:#FFFFFF!important;
 }
+
+
+
+/* Account subpage title bars: all account destinations share the same black title treatment. */
+.kg-reference-page.kg-account-subpage-mode .kg-account-subpage-bar,
+.kg-reference-page.kg-account-subpage-mode .kg-documents-topbar,
+.kg-reference-page.kg-account-subpage-mode .kg-account-drawer-heading,
+.kg-reference-page.kg-account-subpage-mode .account-page-intro,
+.kg-reference-page.kg-account-subpage-mode .kg-profile-page-heading,
+.kg-reference-page.kg-account-subpage-mode .kg-documents-heading,
+.kg-reference-page.kg-account-subpage-mode .kg-legal-hero,
+.kg-reference-page.kg-account-subpage-mode #kg-service-page-title{
+  background:#0C0C0C!important;
+  background-color:#0C0C0C!important;
+  color:#FFFFFF!important;
+  border-color:#FF9412!important;
+}
+.kg-reference-page.kg-account-subpage-mode .kg-account-subpage-bar *,
+.kg-reference-page.kg-account-subpage-mode .kg-documents-topbar *,
+.kg-reference-page.kg-account-subpage-mode .kg-account-drawer-heading *,
+.kg-reference-page.kg-account-subpage-mode .account-page-intro *,
+.kg-reference-page.kg-account-subpage-mode .kg-profile-page-heading *,
+.kg-reference-page.kg-account-subpage-mode .kg-documents-heading *,
+.kg-reference-page.kg-account-subpage-mode .kg-legal-hero *,
+.kg-reference-page.kg-account-subpage-mode #kg-service-page-title *{
+  color:#FFFFFF!important;
+}
+.kg-reference-page.kg-account-subpage-mode .kg-account-subpage-bar,
+.kg-reference-page.kg-account-subpage-mode .kg-documents-topbar{
+  border-bottom:1px solid #FF9412!important;
+  box-shadow:none!important;
+}
+.kg-reference-page.kg-account-subpage-mode .kg-account-subpage-bar{
+  min-height:46px!important;
+}
+.kg-reference-page.kg-account-subpage-mode .kg-account-subpage-back{
+  background:#171717!important;color:#FFFFFF!important;border:1px solid #FF9412!important;
+}
+.kg-reference-page.kg-account-subpage-mode .kg-documents-topbar h1,
+.kg-reference-page.kg-account-subpage-mode #kg-service-page-title{
+  background:#0C0C0C!important;color:#FFFFFF!important;
+}
