@@ -3236,3 +3236,113 @@ main.wrap,
   border:0!important;
   background:#171717!important;
 }
+
+
+/* Account subpages: consistent black/orange system for profile, documents, requests, support and inbox. */
+.kg-reference-page.kg-account-subpage-mode,
+.kg-reference-page.kg-account-subpage-mode > .page,
+.kg-reference-page.kg-account-subpage-mode .kg-reference-service-blank,
+.kg-reference-page.kg-account-subpage-mode .kg-account-legal-placeholder{
+  background:#0C0C0C!important;
+  color:#FFFFFF!important;
+}
+.kg-reference-page.kg-account-subpage-mode > .page,
+.kg-reference-page.kg-account-subpage-mode .kg-reference-service-blank{
+  border-color:rgba(255,148,18,.55)!important;
+}
+.kg-reference-page.kg-account-subpage-mode h1,
+.kg-reference-page.kg-account-subpage-mode h2,
+.kg-reference-page.kg-account-subpage-mode h3,
+.kg-reference-page.kg-account-subpage-mode p,
+.kg-reference-page.kg-account-subpage-mode label,
+.kg-reference-page.kg-account-subpage-mode strong,
+.kg-reference-page.kg-account-subpage-mode small,
+.kg-reference-page.kg-account-subpage-mode li,
+.kg-reference-page.kg-account-subpage-mode .muted{
+  color:#FFFFFF!important;
+}
+.kg-reference-page.kg-account-subpage-mode .kg-documents-topbar,
+.kg-reference-page.kg-account-subpage-mode .kg-profile-page,
+.kg-reference-page.kg-account-subpage-mode .kg-documents-page,
+.kg-reference-page.kg-account-subpage-mode .kg-account-requests-list,
+.kg-reference-page.kg-account-subpage-mode .kg-account-plugin-root{
+  background:#0C0C0C!important;color:#FFFFFF!important;
+}
+.kg-reference-page.kg-account-subpage-mode .kg-documents-topbar{
+  border-bottom:1px solid #FF9412!important;
+}
+.kg-reference-page.kg-account-subpage-mode .kg-documents-topbar h1,
+.kg-reference-page.kg-account-subpage-mode .kg-profile-page-heading,
+.kg-reference-page.kg-account-subpage-mode .kg-profile-page-heading h1,
+.kg-reference-page.kg-account-subpage-mode .kg-documents-heading,
+.kg-reference-page.kg-account-subpage-mode .kg-documents-heading p{
+  color:#FFFFFF!important;
+}
+.kg-reference-page.kg-account-subpage-mode .kg-customer-profile-form,
+.kg-reference-page.kg-account-subpage-mode .kg-document-card,
+.kg-reference-page.kg-account-subpage-mode .kg-account-requests-list > *,
+.kg-reference-page.kg-account-subpage-mode .kg-account-plugin-root > *,
+.kg-reference-page.kg-account-subpage-mode .kg-support-contact-card,
+.kg-reference-page.kg-account-subpage-mode .kg-account-legal-section{
+  background:#111111!important;
+  color:#FFFFFF!important;
+  border:1px solid #FF9412!important;
+  box-shadow:none!important;
+}
+.kg-reference-page.kg-account-subpage-mode .kg-customer-profile-form *,
+.kg-reference-page.kg-account-subpage-mode .kg-document-card *,
+.kg-reference-page.kg-account-subpage-mode .kg-account-requests-list *,
+.kg-reference-page.kg-account-subpage-mode .kg-account-plugin-root *,
+.kg-reference-page.kg-account-subpage-mode .kg-support-contact-card *{
+  color:inherit;
+}
+.kg-reference-page.kg-account-subpage-mode input:not([type="checkbox"]):not([type="radio"]),
+.kg-reference-page.kg-account-subpage-mode select,
+.kg-reference-page.kg-account-subpage-mode textarea{
+  background:#171717!important;color:#FFFFFF!important;
+  border:1px solid #FF9412!important;caret-color:#FF9412!important;color-scheme:dark!important;
+}
+.kg-reference-page.kg-account-subpage-mode input::placeholder,
+.kg-reference-page.kg-account-subpage-mode textarea::placeholder{
+  color:#AFAFAF!important;-webkit-text-fill-color:#AFAFAF!important;opacity:1!important;
+}
+.kg-reference-page.kg-account-subpage-mode input:focus,
+.kg-reference-page.kg-account-subpage-mode select:focus,
+.kg-reference-page.kg-account-subpage-mode textarea:focus{
+  outline:none!important;border-color:#FF9412!important;box-shadow:0 0 0 2px rgba(255,148,18,.18)!important;
+}
+.kg-reference-page.kg-account-subpage-mode button,
+.kg-reference-page.kg-account-subpage-mode .kg-document-upload,
+.kg-reference-page.kg-account-subpage-mode .kg-document-action,
+.kg-reference-page.kg-account-subpage-mode .kg-profile-form-footer button{
+  background:#FF9412!important;color:#0C0C0C!important;border:1px solid #FF9412!important;
+}
+.kg-reference-page.kg-account-subpage-mode .kg-document-preview,
+.kg-reference-page.kg-account-subpage-mode .kg-document-editor,
+.kg-reference-page.kg-account-subpage-mode .kg-document-viewer,
+.kg-reference-page.kg-account-subpage-mode .kg-document-editor-panel{
+  background:#171717!important;color:#FFFFFF!important;border-color:rgba(255,148,18,.65)!important;
+}
+.kg-reference-page.kg-account-subpage-mode .kg-document-file-name,
+.kg-reference-page.kg-account-subpage-mode .kg-document-card small,
+.kg-reference-page.kg-account-subpage-mode .kg-document-history{
+  color:#D0D0D0!important;
+}
+.kg-reference-page.kg-account-subpage-mode .kg-account-legal-placeholder{
+  min-height:180px!important;padding:20px!important;
+}
+.kg-reference-page.kg-account-subpage-mode .kg-account-legal-placeholder h1{
+  color:#FFFFFF!important;border-bottom:1px solid #FF9412!important;padding-bottom:14px!important;
+}
+.kg-reference-page.kg-account-subpage-mode .kg-account-legal-placeholder p{color:#D0D0D0!important}
+.kg-reference-page.kg-account-subpage-mode .kg-account-legal-section{
+  margin:14px 0;padding:16px;border-radius:12px;line-height:2;
+}
+.kg-reference-page.kg-account-subpage-mode .kg-account-legal-section h2{
+  margin:0 0 8px;color:#FF9412!important;font-size:15px;
+}
+.kg-reference-page.kg-account-subpage-mode .kg-account-legal-section p{
+  margin:0 0 8px;color:#E5E5E5!important;font-size:13px;
+}
+.kg-reference-page.kg-account-subpage-mode .kg-account-legal-section ul{margin:8px 0;padding-right:22px}
+.kg-reference-page.kg-account-subpage-mode .kg-account-legal-section li{margin:5px 0;color:#E5E5E5!important}
