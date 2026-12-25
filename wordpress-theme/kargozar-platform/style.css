@@ -2490,3 +2490,65 @@ body.kg-account-drawer-open{overflow:hidden!important}
  .kg-site-footer .kg-trust-logo img{max-height:48px!important}
  .kg-site-footer .kg-trust-logo-nobavagan img{max-height:48px!important}
 }
+
+
+/* Final five-logo row: identical card dimensions and one-line fit on all screens. */
+.kg-site-footer .kg-trust-logos{
+  box-sizing:border-box!important;
+  display:grid!important;
+  grid-template-columns:repeat(5,minmax(0,1fr))!important;
+  grid-auto-flow:row!important;
+  align-items:stretch!important;
+  justify-items:stretch!important;
+  gap:5px!important;
+  width:100%!important;
+  max-width:100%!important;
+  margin:5px 0!important;
+  padding:0!important;
+}
+.kg-site-footer .kg-trust-logo{
+  box-sizing:border-box!important;
+  display:flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  min-width:0!important;
+  width:100%!important;
+  height:64px!important;
+  min-height:64px!important;
+  max-height:64px!important;
+  padding:3px!important;
+  border:1px solid #fff!important;
+  border-radius:8px!important;
+  overflow:hidden!important;
+}
+.kg-site-footer .kg-trust-logo a{
+  display:flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  width:100%!important;
+  height:100%!important;
+  min-width:0!important;
+}
+.kg-site-footer .kg-trust-logo img{
+  display:block!important;
+  width:auto!important;
+  height:auto!important;
+  max-width:100%!important;
+  max-height:52px!important;
+  object-fit:contain!important;
+}
+@media(max-width:600px){
+  .kg-site-footer .kg-trust-logos{
+    grid-template-columns:repeat(5,minmax(0,1fr))!important;
+    gap:3px!important;
+    margin:4px 0!important;
+  }
+  .kg-site-footer .kg-trust-logo{
+    height:54px!important;
+    min-height:54px!important;
+    max-height:54px!important;
+    padding:2px!important;
+    border-radius:6px!important;
+  }
+  .kg-site-footer .kg-trust-logo img{max-height:46px!important}
+}
