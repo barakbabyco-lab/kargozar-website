@@ -3745,3 +3745,11 @@ button,input,textarea,select,option{
 .kg-reference-page-account #page-account .account-page-intro .kg-account-userbar{
   background:#0C0C0C!important;
 }
+
+
+/* Identity gateway cards on the left column: keep all four headings on one line. */
+.kg-reference-page .kg-inline-identity-grid > .kg-identity-item:nth-child(even) .kg-identity-card-title{
+  font-size:clamp(10px,1.1vw,12px)!important;
+  line-height:1.35!important;
+  white-space:nowrap!important;
+}
