@@ -362,7 +362,7 @@ $kg_sections['modules'] = '<section class="kg-modules-page" aria-label="ماژو
 <style>
 @import url("https://fonts.googleapis.com/css2?family=Vazirmatn:wght@600;700;800;900&display=swap");
 .kg-modules-page{--kg-tool-ink:#f2f0f5;--kg-tool-tile:#24242b;background:#0b0b0e;color:var(--kg-tool-ink);padding:10px 0 64px;min-height:60vh}
-.kg-module-card-link{display:block;color:inherit;text-decoration:none!important;cursor:pointer;outline-offset:4px}.kg-module-card-link:focus-visible{outline:2px solid #FF9412;border-radius:14px}.kg-module-card-link:hover .kg-module-product-card{filter:brightness(1.08)}
+.kg-module-card-link{display:block;color:inherit;text-decoration:none!important;cursor:pointer;outline-offset:4px}.kg-module-card-link:focus-visible{outline:2px solid #FF9412;border-radius:14px}.kg-module-product-title-link{display:inline-block;color:inherit;text-decoration:none!important}.kg-module-product-title-link:hover{color:#FF9412}.kg-module-free-link{display:flex;align-items:center;justify-content:center;text-decoration:none!important;color:inherit;cursor:pointer}.kg-module-free-link:hover{filter:brightness(1.12)}.kg-module-disabled{opacity:.65;cursor:not-allowed}.kg-module-card-link:hover .kg-module-product-card{filter:brightness(1.08)}
 .kg-tool-section{margin:0 0 48px}.kg-tool-section[aria-labelledby="kg-services-title"]{margin-bottom:0;padding-bottom:18px}.kg-tool-section[aria-labelledby="kg-services-title"] .kg-tool-section-title{position:relative;top:-12px;margin-bottom:22px}
 .kg-tool-section-title{font-size:clamp(19px,2vw,24px);font-weight:700;line-height:1.6;text-align:right;margin:0 0 10px;padding:0}
 .kg-tools-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:20px 18px;width:100%;max-width:none;margin:0;justify-items:stretch}
@@ -484,7 +484,7 @@ $kg_sections['modules'] = '<section class="kg-modules-page" aria-label="ماژو
  <h2 class="kg-tool-section-title" id="kg-modules-title">ماژول‌ها</h2>
  <div class="kg-inline-identity-section kg-module-card-demo" aria-label="ماژول‌های کارگزار">
   <div class="kg-inline-identity-grid" aria-label="شش کارت ماژول">
-  <a class="kg-module-card-link" href="/?pagename=accounting-software" aria-label="ورود به نرم‌افزار حسابداری جامع">
+  <div class="kg-module-card-link" data-module="accounting-software">
   <section class="kg-identity-item kg-module-item">
    <h2 class="kg-identity-card-title" aria-hidden="true">نرم‌افزار حسابداری جامع</h2>
    <article class="kg-identity-card kg-module-product-card" aria-label="نرم‌افزار حسابداری جامع کارگزار">
@@ -492,16 +492,16 @@ $kg_sections['modules'] = '<section class="kg-modules-page" aria-label="ماژو
      <div class="kg-module-tile">اندروید</div>
      <div class="kg-module-tile">iOS</div>
      <div class="kg-module-tile kg-module-web">نسخه ویندوز</div>
-     <div class="kg-module-tile kg-module-free">استفاده رایگان</div>
+     <a class="kg-module-tile kg-module-free kg-module-free-link" href="https://api.barakmod.ir/accounting" target="_blank" rel="noopener noreferrer" aria-label="ورود به محیط نرم‌افزار accounting-software">استفاده رایگان</a>
     </div>
     <div class="kg-module-product-name">
-     <span class="kg-module-product-title">نرم‌افزار حسابداری جامع</span>
+     <a class="kg-module-product-title-link" href="/?pagename=accounting-software"><span class="kg-module-product-title">نرم‌افزار حسابداری جامع</span></a>
      <span class="kg-module-brand"><span>کار</span><span>گزار</span></span>
     </div>
    </article>
   </section>
-  </a>
-  <a class="kg-module-card-link" href="/?pagename=customer-relationship-management" aria-label="ورود به نرم‌افزار مدیریت مشتریان و ارتباط با مشتری (CRM)">
+  </div>
+  <div class="kg-module-card-link" data-module="customer-relationship-management">
   <section class="kg-identity-item kg-module-item">
    <h2 class="kg-identity-card-title" aria-hidden="true">نرم‌افزار مدیریت مشتریان و ارتباط با مشتری (CRM)</h2>
    <article class="kg-identity-card kg-module-product-card" aria-label="نرم‌افزار مدیریت مشتریان و ارتباط با مشتری (CRM) کارگزار">
@@ -509,16 +509,16 @@ $kg_sections['modules'] = '<section class="kg-modules-page" aria-label="ماژو
      <div class="kg-module-tile">اندروید</div>
      <div class="kg-module-tile">iOS</div>
      <div class="kg-module-tile kg-module-web">نسخه ویندوز</div>
-     <div class="kg-module-tile kg-module-free">استفاده رایگان</div>
+     <a class="kg-module-tile kg-module-free kg-module-free-link" href="https://api.barakmod.ir/crm" target="_blank" rel="noopener noreferrer" aria-label="ورود به محیط نرم‌افزار customer-relationship-management">استفاده رایگان</a>
     </div>
     <div class="kg-module-product-name">
-     <span class="kg-module-product-title">نرم‌افزار مدیریت مشتریان و ارتباط با مشتری (<span class="kg-module-title-latin">CRM</span>)</span>
+     <a class="kg-module-product-title-link" href="/?pagename=customer-relationship-management"><span class="kg-module-product-title">نرم‌افزار مدیریت مشتریان و ارتباط با مشتری (<span class="kg-module-title-latin">CRM</span></a>)</span>
      <span class="kg-module-brand"><span>کار</span><span>گزار</span></span>
     </div>
    </article>
   </section>
-  </a>
-  <a class="kg-module-card-link" href="/?pagename=contract-management" aria-label="ورود به نرم‌افزار مدیریت قراردادها">
+  </div>
+  <div class="kg-module-card-link" data-module="contract-management">
   <section class="kg-identity-item kg-module-item">
    <h2 class="kg-identity-card-title" aria-hidden="true">نرم‌افزار مدیریت قراردادها</h2>
    <article class="kg-identity-card kg-module-product-card" aria-label="نرم‌افزار مدیریت قراردادها کارگزار">
@@ -526,16 +526,16 @@ $kg_sections['modules'] = '<section class="kg-modules-page" aria-label="ماژو
      <div class="kg-module-tile">اندروید</div>
      <div class="kg-module-tile">iOS</div>
      <div class="kg-module-tile kg-module-web">نسخه ویندوز</div>
-     <div class="kg-module-tile kg-module-free">استفاده رایگان</div>
+     <a class="kg-module-tile kg-module-free kg-module-free-link" href="https://api.barakmod.ir/contracts" target="_blank" rel="noopener noreferrer" aria-label="ورود به محیط نرم‌افزار contract-management">استفاده رایگان</a>
     </div>
     <div class="kg-module-product-name">
-     <span class="kg-module-product-title">نرم‌افزار مدیریت قراردادها</span>
+     <a class="kg-module-product-title-link" href="/?pagename=contract-management"><span class="kg-module-product-title">نرم‌افزار مدیریت قراردادها</span></a>
      <span class="kg-module-brand"><span>کار</span><span>گزار</span></span>
     </div>
    </article>
   </section>
-  </a>
-  <a class="kg-module-card-link" href="/?pagename=point-of-sale" aria-label="ورود به نرم‌افزار صندوق فروشگاهی">
+  </div>
+  <div class="kg-module-card-link" data-module="point-of-sale">
   <section class="kg-identity-item kg-module-item">
    <h2 class="kg-identity-card-title" aria-hidden="true">نرم‌افزار صندوق فروشگاهی</h2>
    <article class="kg-identity-card kg-module-product-card" aria-label="نرم‌افزار صندوق فروشگاهی کارگزار">
@@ -543,16 +543,16 @@ $kg_sections['modules'] = '<section class="kg-modules-page" aria-label="ماژو
      <div class="kg-module-tile">اندروید</div>
      <div class="kg-module-tile">iOS</div>
      <div class="kg-module-tile kg-module-web">نسخه ویندوز</div>
-     <div class="kg-module-tile kg-module-free">استفاده رایگان</div>
+     <a class="kg-module-tile kg-module-free kg-module-free-link" href="https://api.barakmod.ir/pos" target="_blank" rel="noopener noreferrer" aria-label="ورود به محیط نرم‌افزار point-of-sale">استفاده رایگان</a>
     </div>
     <div class="kg-module-product-name">
-     <span class="kg-module-product-title">نرم‌افزار صندوق فروشگاهی</span>
+     <a class="kg-module-product-title-link" href="/?pagename=point-of-sale"><span class="kg-module-product-title">نرم‌افزار صندوق فروشگاهی</span></a>
      <span class="kg-module-brand"><span>کار</span><span>گزار</span></span>
     </div>
    </article>
   </section>
-  </a>
-  <a class="kg-module-card-link" href="/?pagename=payroll-software" aria-label="ورود به نرم‌افزار مدیریت حقوق و دستمزد">
+  </div>
+  <div class="kg-module-card-link" data-module="payroll-software">
   <section class="kg-identity-item kg-module-item">
    <h2 class="kg-identity-card-title" aria-hidden="true">نرم‌افزار مدیریت حقوق و دستمزد</h2>
    <article class="kg-identity-card kg-module-product-card" aria-label="نرم‌افزار مدیریت حقوق و دستمزد کارگزار">
@@ -560,16 +560,16 @@ $kg_sections['modules'] = '<section class="kg-modules-page" aria-label="ماژو
      <div class="kg-module-tile">اندروید</div>
      <div class="kg-module-tile">iOS</div>
      <div class="kg-module-tile kg-module-web">نسخه ویندوز</div>
-     <div class="kg-module-tile kg-module-free">استفاده رایگان</div>
+     <a class="kg-module-tile kg-module-free kg-module-free-link" href="https://api.barakmod.ir/payroll" target="_blank" rel="noopener noreferrer" aria-label="ورود به محیط نرم‌افزار payroll-software">استفاده رایگان</a>
     </div>
     <div class="kg-module-product-name">
-     <span class="kg-module-product-title">نرم‌افزار مدیریت حقوق و دستمزد</span>
+     <a class="kg-module-product-title-link" href="/?pagename=payroll-software"><span class="kg-module-product-title">نرم‌افزار مدیریت حقوق و دستمزد</span></a>
      <span class="kg-module-brand"><span>کار</span><span>گزار</span></span>
     </div>
    </article>
   </section>
-  </a>
-  <a class="kg-module-card-link" href="/?pagename=product-passport" aria-label="ورود به نرم‌افزار شناسنامه تولید محصول">
+  </div>
+  <div class="kg-module-card-link" data-module="product-passport">
   <section class="kg-identity-item kg-module-item">
    <h2 class="kg-identity-card-title" aria-hidden="true">نرم‌افزار شناسنامه تولید محصول</h2>
    <article class="kg-identity-card kg-module-product-card" aria-label="نرم‌افزار شناسنامه تولید محصول کارگزار">
@@ -577,15 +577,15 @@ $kg_sections['modules'] = '<section class="kg-modules-page" aria-label="ماژو
      <div class="kg-module-tile">اندروید</div>
      <div class="kg-module-tile">iOS</div>
      <div class="kg-module-tile kg-module-web">نسخه ویندوز</div>
-     <div class="kg-module-tile kg-module-free">استفاده رایگان</div>
+     <div class="kg-module-tile kg-module-free kg-module-disabled" aria-disabled="true" title="داشبورد این ماژول هنوز منتشر نشده است">محیط در حال آماده‌سازی</div>
     </div>
     <div class="kg-module-product-name">
-     <span class="kg-module-product-title">نرم‌افزار شناسنامه تولید محصول</span>
+     <a class="kg-module-product-title-link" href="/?pagename=product-passport"><span class="kg-module-product-title">نرم‌افزار شناسنامه تولید محصول</span></a>
      <span class="kg-module-brand"><span>کار</span><span>گزار</span></span>
     </div>
    </article>
   </section>
-  </a>
+  </div>
   </div>
  </div>
 </div>
