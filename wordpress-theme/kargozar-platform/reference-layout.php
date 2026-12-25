@@ -483,88 +483,94 @@ $kg_sections['modules'] = '<section class="kg-modules-page" aria-label="ماژو
  <h2 class="kg-tool-section-title" id="kg-modules-title">ماژول‌ها</h2>
  <div class="kg-inline-identity-section kg-module-card-demo" aria-label="ماژول‌های کارگزار">
   <div class="kg-inline-identity-grid" aria-label="شش کارت ماژول">
-  <section class="kg-identity-item">
-   <h2 class="kg-identity-card-title" aria-hidden="true"></h2>
-   <article class="kg-identity-card" data-unconnected-gateway>
-    <form class="kg-identity-gateway-form">
-     <div class="kg-identity-fields">
-      <label class="kg-identity-field"><span aria-hidden="true">&nbsp;</span><input type="text" name="national_code" inputmode="numeric" maxlength="10" data-numeric-width="10" dir="ltr"></label>
-      <label class="kg-identity-field"><span aria-hidden="true">&nbsp;</span><input type="text" name="birth_date" maxlength="10" dir="ltr"></label>
-      <label class="kg-identity-field kg-field-wide"><span aria-hidden="true">&nbsp;</span><input type="text" name="card_number" inputmode="numeric" maxlength="16" data-numeric-width="16" dir="ltr"></label>
-     </div>
-     <button class="kg-identity-submit" type="submit"></button>
-    </form>
-    <div class="kg-identity-result" role="status" aria-live="polite"></div>
+  <section class="kg-identity-item kg-module-item">
+   <h2 class="kg-identity-card-title" aria-hidden="true">نرم‌افزار حسابداری جامع</h2>
+   <article class="kg-identity-card kg-module-product-card" aria-label="نرم‌افزار حسابداری جامع کارگزار">
+    <div class="kg-module-platforms" aria-label="نسخه‌های نرم‌افزار">
+     <div class="kg-module-tile">اندروید</div>
+     <div class="kg-module-tile">iOS</div>
+     <div class="kg-module-tile kg-module-web">نسخه تحت وب</div>
+     <div class="kg-module-tile kg-module-free">استفاده رایگان</div>
+    </div>
+    <div class="kg-module-product-name">
+     <span class="kg-module-product-title">نرم‌افزار حسابداری جامع</span>
+     <span class="kg-module-brand"><span>کار</span><span>گزار</span></span>
+    </div>
    </article>
   </section>
-  <section class="kg-identity-item">
-   <h2 class="kg-identity-card-title" aria-hidden="true"></h2>
-   <article class="kg-identity-card" data-unconnected-gateway>
-    <form class="kg-identity-gateway-form">
-     <div class="kg-identity-fields">
-      <label class="kg-identity-field"><span aria-hidden="true">&nbsp;</span><input type="text" name="national_code" inputmode="numeric" maxlength="10" data-numeric-width="10" dir="ltr"></label>
-      <label class="kg-identity-field"><span aria-hidden="true">&nbsp;</span><input type="text" name="birth_date" maxlength="10" dir="ltr"></label>
-      <label class="kg-identity-field kg-field-wide"><span aria-hidden="true">&nbsp;</span><input type="text" name="card_number" inputmode="numeric" maxlength="16" data-numeric-width="16" dir="ltr"></label>
-     </div>
-     <button class="kg-identity-submit" type="submit"></button>
-    </form>
-    <div class="kg-identity-result" role="status" aria-live="polite"></div>
+  <section class="kg-identity-item kg-module-item">
+   <h2 class="kg-identity-card-title" aria-hidden="true">نرم‌افزار مدیریت مشتریان و ارتباط با مشتری (CRM)</h2>
+   <article class="kg-identity-card kg-module-product-card" aria-label="نرم‌افزار مدیریت مشتریان و ارتباط با مشتری (CRM) کارگزار">
+    <div class="kg-module-platforms" aria-label="نسخه‌های نرم‌افزار">
+     <div class="kg-module-tile">اندروید</div>
+     <div class="kg-module-tile">iOS</div>
+     <div class="kg-module-tile kg-module-web">نسخه تحت وب</div>
+     <div class="kg-module-tile kg-module-free">استفاده رایگان</div>
+    </div>
+    <div class="kg-module-product-name">
+     <span class="kg-module-product-title">نرم‌افزار مدیریت مشتریان و ارتباط با مشتری (CRM)</span>
+     <span class="kg-module-brand"><span>کار</span><span>گزار</span></span>
+    </div>
    </article>
   </section>
-  <section class="kg-identity-item">
-   <h2 class="kg-identity-card-title" aria-hidden="true"></h2>
-   <article class="kg-identity-card" data-unconnected-gateway>
-    <form class="kg-identity-gateway-form">
-     <div class="kg-identity-fields">
-      <label class="kg-identity-field"><span aria-hidden="true">&nbsp;</span><input type="text" name="national_code" inputmode="numeric" maxlength="10" data-numeric-width="10" dir="ltr"></label>
-      <label class="kg-identity-field"><span aria-hidden="true">&nbsp;</span><input type="text" name="birth_date" maxlength="10" dir="ltr"></label>
-      <label class="kg-identity-field kg-field-wide"><span aria-hidden="true">&nbsp;</span><input type="text" name="card_number" inputmode="numeric" maxlength="16" data-numeric-width="16" dir="ltr"></label>
-     </div>
-     <button class="kg-identity-submit" type="submit"></button>
-    </form>
-    <div class="kg-identity-result" role="status" aria-live="polite"></div>
+  <section class="kg-identity-item kg-module-item">
+   <h2 class="kg-identity-card-title" aria-hidden="true">نرم‌افزار مدیریت قراردادها</h2>
+   <article class="kg-identity-card kg-module-product-card" aria-label="نرم‌افزار مدیریت قراردادها کارگزار">
+    <div class="kg-module-platforms" aria-label="نسخه‌های نرم‌افزار">
+     <div class="kg-module-tile">اندروید</div>
+     <div class="kg-module-tile">iOS</div>
+     <div class="kg-module-tile kg-module-web">نسخه تحت وب</div>
+     <div class="kg-module-tile kg-module-free">استفاده رایگان</div>
+    </div>
+    <div class="kg-module-product-name">
+     <span class="kg-module-product-title">نرم‌افزار مدیریت قراردادها</span>
+     <span class="kg-module-brand"><span>کار</span><span>گزار</span></span>
+    </div>
    </article>
   </section>
-  <section class="kg-identity-item">
-   <h2 class="kg-identity-card-title" aria-hidden="true"></h2>
-   <article class="kg-identity-card" data-unconnected-gateway>
-    <form class="kg-identity-gateway-form">
-     <div class="kg-identity-fields">
-      <label class="kg-identity-field"><span aria-hidden="true">&nbsp;</span><input type="text" name="national_code" inputmode="numeric" maxlength="10" data-numeric-width="10" dir="ltr"></label>
-      <label class="kg-identity-field"><span aria-hidden="true">&nbsp;</span><input type="text" name="birth_date" maxlength="10" dir="ltr"></label>
-      <label class="kg-identity-field kg-field-wide"><span aria-hidden="true">&nbsp;</span><input type="text" name="card_number" inputmode="numeric" maxlength="16" data-numeric-width="16" dir="ltr"></label>
-     </div>
-     <button class="kg-identity-submit" type="submit"></button>
-    </form>
-    <div class="kg-identity-result" role="status" aria-live="polite"></div>
+  <section class="kg-identity-item kg-module-item">
+   <h2 class="kg-identity-card-title" aria-hidden="true">نرم‌افزار صندوق فروشگاهی</h2>
+   <article class="kg-identity-card kg-module-product-card" aria-label="نرم‌افزار صندوق فروشگاهی کارگزار">
+    <div class="kg-module-platforms" aria-label="نسخه‌های نرم‌افزار">
+     <div class="kg-module-tile">اندروید</div>
+     <div class="kg-module-tile">iOS</div>
+     <div class="kg-module-tile kg-module-web">نسخه تحت وب</div>
+     <div class="kg-module-tile kg-module-free">استفاده رایگان</div>
+    </div>
+    <div class="kg-module-product-name">
+     <span class="kg-module-product-title">نرم‌افزار صندوق فروشگاهی</span>
+     <span class="kg-module-brand"><span>کار</span><span>گزار</span></span>
+    </div>
    </article>
   </section>
-  <section class="kg-identity-item">
-   <h2 class="kg-identity-card-title" aria-hidden="true"></h2>
-   <article class="kg-identity-card" data-unconnected-gateway>
-    <form class="kg-identity-gateway-form">
-     <div class="kg-identity-fields">
-      <label class="kg-identity-field"><span aria-hidden="true">&nbsp;</span><input type="text" name="national_code" inputmode="numeric" maxlength="10" data-numeric-width="10" dir="ltr"></label>
-      <label class="kg-identity-field"><span aria-hidden="true">&nbsp;</span><input type="text" name="birth_date" maxlength="10" dir="ltr"></label>
-      <label class="kg-identity-field kg-field-wide"><span aria-hidden="true">&nbsp;</span><input type="text" name="card_number" inputmode="numeric" maxlength="16" data-numeric-width="16" dir="ltr"></label>
-     </div>
-     <button class="kg-identity-submit" type="submit"></button>
-    </form>
-    <div class="kg-identity-result" role="status" aria-live="polite"></div>
+  <section class="kg-identity-item kg-module-item">
+   <h2 class="kg-identity-card-title" aria-hidden="true">نرم‌افزار مدیریت حقوق و دستمزد</h2>
+   <article class="kg-identity-card kg-module-product-card" aria-label="نرم‌افزار مدیریت حقوق و دستمزد کارگزار">
+    <div class="kg-module-platforms" aria-label="نسخه‌های نرم‌افزار">
+     <div class="kg-module-tile">اندروید</div>
+     <div class="kg-module-tile">iOS</div>
+     <div class="kg-module-tile kg-module-web">نسخه تحت وب</div>
+     <div class="kg-module-tile kg-module-free">استفاده رایگان</div>
+    </div>
+    <div class="kg-module-product-name">
+     <span class="kg-module-product-title">نرم‌افزار مدیریت حقوق و دستمزد</span>
+     <span class="kg-module-brand"><span>کار</span><span>گزار</span></span>
+    </div>
    </article>
   </section>
-  <section class="kg-identity-item">
-   <h2 class="kg-identity-card-title" aria-hidden="true"></h2>
-   <article class="kg-identity-card" data-unconnected-gateway>
-    <form class="kg-identity-gateway-form">
-     <div class="kg-identity-fields">
-      <label class="kg-identity-field"><span aria-hidden="true">&nbsp;</span><input type="text" name="national_code" inputmode="numeric" maxlength="10" data-numeric-width="10" dir="ltr"></label>
-      <label class="kg-identity-field"><span aria-hidden="true">&nbsp;</span><input type="text" name="birth_date" maxlength="10" dir="ltr"></label>
-      <label class="kg-identity-field kg-field-wide"><span aria-hidden="true">&nbsp;</span><input type="text" name="card_number" inputmode="numeric" maxlength="16" data-numeric-width="16" dir="ltr"></label>
-     </div>
-     <button class="kg-identity-submit" type="submit"></button>
-    </form>
-    <div class="kg-identity-result" role="status" aria-live="polite"></div>
+  <section class="kg-identity-item kg-module-item">
+   <h2 class="kg-identity-card-title" aria-hidden="true">نرم‌افزار مدیریت کسب‌وکار</h2>
+   <article class="kg-identity-card kg-module-product-card" aria-label="نرم‌افزار مدیریت کسب‌وکار کارگزار">
+    <div class="kg-module-platforms" aria-label="نسخه‌های نرم‌افزار">
+     <div class="kg-module-tile">اندروید</div>
+     <div class="kg-module-tile">iOS</div>
+     <div class="kg-module-tile kg-module-web">نسخه تحت وب</div>
+     <div class="kg-module-tile kg-module-free">استفاده رایگان</div>
+    </div>
+    <div class="kg-module-product-name">
+     <span class="kg-module-product-title">نرم‌افزار مدیریت کسب‌وکار</span>
+     <span class="kg-module-brand"><span>کار</span><span>گزار</span></span>
+    </div>
    </article>
   </section>
   </div>
