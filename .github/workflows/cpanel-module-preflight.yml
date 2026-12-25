@@ -81,3 +81,5 @@ jobs:
           done
           echo
           echo "Read-only preflight completed. No files or database objects were changed."
+
+# Trigger a read-only inventory of the current Laravel application root.
