@@ -1944,10 +1944,10 @@ main.wrap.kg-reference-page{width:100%!important;max-width:none!important;margin
 .kg-reference-page header.site-head .kg-account-trigger{
  position:absolute!important;left:18px!important;right:auto!important;top:50%!important;transform:translateY(-50%)!important;
  width:40px!important;height:40px!important;display:grid!important;place-items:center!important;
- padding:0!important;border:1px solid #e6e2eb!important;border-radius:50%!important;
- background:#fff!important;color:#4b0082!important;box-shadow:0 2px 8px rgba(35,20,55,.08)!important;cursor:pointer!important;z-index:6!important
+ padding:0!important;border:1px solid rgba(255,148,18,.78)!important;border-radius:50%!important;
+ background:#0C0C0C!important;color:#FF9412!important;box-shadow:0 2px 8px rgba(0,0,0,.32)!important;cursor:pointer!important;z-index:6!important
 }
-.kg-account-trigger svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.kg-reference-page header.site-head .kg-account-trigger svg{width:23px;height:23px;fill:none!important;stroke:#FF9412!important;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .kg-account-trigger:focus-visible{outline:2px solid #e30613;outline-offset:3px}
 .kg-account-drawer[hidden]{display:none!important}
 .kg-account-drawer{position:fixed;inset:0;z-index:10000}
