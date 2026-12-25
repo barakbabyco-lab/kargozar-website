@@ -465,207 +465,109 @@ $kg_sections['modules'] = '<section class="kg-modules-page" aria-label="ماژو
  text-align:right!important;
 }
 
-/* Module area: six gateway-style cards without individual title labels. */
-.kg-module-card-demo{margin:0!important;padding:0!important}
-.kg-module-card-demo .kg-inline-identity-grid{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:14px!important}
-.kg-module-card-demo .kg-identity-item{min-width:0!important;gap:0!important}
-.kg-module-card-demo .kg-identity-card{width:100%!important;min-height:220px!important;aspect-ratio:3/4!important}
-@media(max-width:640px){.kg-module-card-demo .kg-inline-identity-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important}.kg-module-card-demo .kg-identity-card{min-height:210px!important}}
-
-
-.kg-module-card-demo .kg-module-product-title{
- display:flex!important;
- align-items:center!important;
- justify-content:center!important;
- width:100%!important;
- min-height:100%!important;
- box-sizing:border-box!important;
- padding:3px 5px!important;
- color:#FFFFFF!important;
- -webkit-text-fill-color:#FFFFFF!important;
- text-align:center!important;
- text-align-last:center!important;
- direction:rtl!important;
- font-family:inherit!important;
- font-size:clamp(10px,1.15vw,14px)!important;
- font-weight:900!important;
- line-height:1.4!important;
- white-space:normal!important;
- overflow-wrap:anywhere!important;
+.kg-module-card-demo .kg-identity-card-title{
+ height:calc(1.35em + 2px)!important;
+ min-height:0!important;
+ margin:0!important;
+ padding:0 1px 2px!important;
+ visibility:hidden!important;
 }
-
-
-/* Module card web field and dedicated lower title area. */
-.kg-module-card-demo .kg-identity-field.kg-field-wide input{
- width:100%!important;
- min-height:42px!important;
- box-sizing:border-box!important;
- border:1px solid #FF9412!important;
- border-radius:8px!important;
- background:#0C0C0C!important;
- color:#FFFFFF!important;
- -webkit-text-fill-color:#FFFFFF!important;
- text-align:center!important;
- direction:rtl!important;
- font-family:Vazirmatn,Tahoma,Arial,sans-serif!important;
- font-size:12px!important;
- font-weight:700!important;
-}
-.kg-module-card-demo .kg-identity-field.kg-field-wide input::placeholder{
- color:#FFFFFF!important;
- -webkit-text-fill-color:#FFFFFF!important;
- opacity:1!important;
- text-align:center!important;
- font-family:Vazirmatn,Tahoma,Arial,sans-serif!important;
- font-weight:700!important;
-}
-.kg-module-card-demo .kg-module-product-name{
- display:flex!important;
- align-items:center!important;
- justify-content:center!important;
- flex:1 1 auto!important;
- min-height:48px!important;
- width:100%!important;
- margin-top:4px!important;
- padding:5px 4px!important;
- border:0!important;
- background:transparent!important;
- color:#FFFFFF!important;
- text-align:center!important;
- overflow:visible!important;
-}
-.kg-module-card-demo .kg-module-product-name span{
- display:block!important;
- width:100%!important;
- color:#FFFFFF!important;
- -webkit-text-fill-color:#FFFFFF!important;
- text-align:center!important;
- direction:rtl!important;
- font-family:Vazirmatn,Tahoma,Arial,sans-serif!important;
- font-size:clamp(11px,1.15vw,15px)!important;
- font-weight:900!important;
- line-height:1.55!important;
- overflow-wrap:anywhere!important;
-}
-
-/* Module cards: crisp white, centered and bold copy. */
-.kg-module-card-demo,
-.kg-module-card-demo *{
- color:#FFFFFF!important;
-}
-.kg-module-card-demo .kg-identity-field input{
- color:#FFFFFF!important;
- -webkit-text-fill-color:#FFFFFF!important;
- text-align:center!important;
- text-align-last:center!important;
- direction:rtl!important;
- font-weight:800!important;
-}
-.kg-module-card-demo .kg-identity-field input::placeholder{
- color:#FFFFFF!important;
- -webkit-text-fill-color:#FFFFFF!important;
- opacity:1!important;
- text-align:center!important;
- text-align-last:center!important;
- direction:rtl!important;
- font-weight:800!important;
-}
-.kg-module-card-demo .kg-identity-submit,
-.kg-module-card-demo .kg-identity-submit:visited,
-.kg-module-card-demo .kg-identity-submit:hover,
-.kg-module-card-demo .kg-identity-submit:focus{
- color:#FFFFFF!important;
- -webkit-text-fill-color:#FFFFFF!important;
- text-align:center!important;
- font-weight:800!important;
+@media(max-width:600px){
+ .kg-module-card-demo .kg-identity-card-title{
+  height:calc(1.3em + 2px)!important;
+ }
 }
 </style>
 <img class="kg-modules-poster" src="https://kargozarr.ir/wp-content/uploads/2026/12/Poster.png" alt="" loading="eager" decoding="async" width="2172" height="446">
-<div class="kg-tool-section" aria-labelledby="kg-modules-title">
- <h1 class="kg-tool-section-title" id="kg-modules-title">ماژول‌ها</h1>
+<div class="kg-tool-section" aria-label="ماژول‌ها">
  <div class="kg-inline-identity-section kg-module-card-demo" aria-label="ماژول‌های کارگزار">
   <div class="kg-inline-identity-grid" aria-label="شش کارت ماژول">
   <section class="kg-identity-item">
+   <h2 class="kg-identity-card-title" aria-hidden="true"></h2>
    <article class="kg-identity-card" data-unconnected-gateway>
-        <form class="kg-identity-gateway-form">
-         <div class="kg-identity-fields">
-          <label class="kg-identity-field"><input type="text" name="national_code" inputmode="numeric" maxlength="10" data-numeric-width="10" dir="ltr" placeholder="اپلیکیشن اندروید"></label>
-          <label class="kg-identity-field"><input type="text" name="birth_date" maxlength="10" dir="ltr" placeholder="اپلیکیشن iOS"></label>
-          <label class="kg-identity-field kg-field-wide"><input type="text" name="card_number" inputmode="text" maxlength="32" dir="rtl" placeholder="نسخهٔ تحت وب"></label>
-         </div>
-         <button class="kg-identity-submit" type="submit">همینجا امتحان کن</button>
-        </form>
-        <div class="kg-identity-result kg-module-product-name" role="status" aria-live="polite"><span>نرم‌افزار حسابداری جامع کارگزار</span></div>
-       </article>
+    <form class="kg-identity-gateway-form">
+     <div class="kg-identity-fields">
+      <label class="kg-identity-field"><span aria-hidden="true">&nbsp;</span><input type="text" name="national_code" inputmode="numeric" maxlength="10" data-numeric-width="10" dir="ltr"></label>
+      <label class="kg-identity-field"><span aria-hidden="true">&nbsp;</span><input type="text" name="birth_date" maxlength="10" dir="ltr"></label>
+      <label class="kg-identity-field kg-field-wide"><span aria-hidden="true">&nbsp;</span><input type="text" name="card_number" inputmode="numeric" maxlength="16" data-numeric-width="16" dir="ltr"></label>
+     </div>
+     <button class="kg-identity-submit" type="submit"></button>
+    </form>
+    <div class="kg-identity-result" role="status" aria-live="polite"></div>
+   </article>
   </section>
   <section class="kg-identity-item">
+   <h2 class="kg-identity-card-title" aria-hidden="true"></h2>
    <article class="kg-identity-card" data-unconnected-gateway>
-        <form class="kg-identity-gateway-form">
-         <div class="kg-identity-fields">
-          <label class="kg-identity-field"><input type="text" name="national_code" inputmode="numeric" maxlength="10" data-numeric-width="10" dir="ltr" placeholder="اپلیکیشن اندروید"></label>
-          <label class="kg-identity-field"><input type="text" name="birth_date" maxlength="10" dir="ltr" placeholder="اپلیکیشن iOS"></label>
-          <label class="kg-identity-field kg-field-wide"><input type="text" name="card_number" inputmode="text" maxlength="32" dir="rtl" placeholder="نسخهٔ تحت وب"></label>
-         </div>
-         <button class="kg-identity-submit" type="submit">همینجا امتحان کن</button>
-        </form>
-        <div class="kg-identity-result kg-module-product-name" role="status" aria-live="polite"><span>نرم‌افزار مدیریت مشتریان و CRM کارگزار</span></div>
-       </article>
+    <form class="kg-identity-gateway-form">
+     <div class="kg-identity-fields">
+      <label class="kg-identity-field"><span aria-hidden="true">&nbsp;</span><input type="text" name="national_code" inputmode="numeric" maxlength="10" data-numeric-width="10" dir="ltr"></label>
+      <label class="kg-identity-field"><span aria-hidden="true">&nbsp;</span><input type="text" name="birth_date" maxlength="10" dir="ltr"></label>
+      <label class="kg-identity-field kg-field-wide"><span aria-hidden="true">&nbsp;</span><input type="text" name="card_number" inputmode="numeric" maxlength="16" data-numeric-width="16" dir="ltr"></label>
+     </div>
+     <button class="kg-identity-submit" type="submit"></button>
+    </form>
+    <div class="kg-identity-result" role="status" aria-live="polite"></div>
+   </article>
   </section>
   <section class="kg-identity-item">
+   <h2 class="kg-identity-card-title" aria-hidden="true"></h2>
    <article class="kg-identity-card" data-unconnected-gateway>
-        <form class="kg-identity-gateway-form">
-         <div class="kg-identity-fields">
-          <label class="kg-identity-field"><input type="text" name="national_code" inputmode="numeric" maxlength="10" data-numeric-width="10" dir="ltr" placeholder="اپلیکیشن اندروید"></label>
-          <label class="kg-identity-field"><input type="text" name="birth_date" maxlength="10" dir="ltr" placeholder="اپلیکیشن iOS"></label>
-          <label class="kg-identity-field kg-field-wide"><input type="text" name="card_number" inputmode="text" maxlength="32" dir="rtl" placeholder="نسخهٔ تحت وب"></label>
-         </div>
-         <button class="kg-identity-submit" type="submit">همینجا امتحان کن</button>
-        </form>
-        <div class="kg-identity-result kg-module-product-name" role="status" aria-live="polite"><span>نرم‌افزار حقوق و دستمزد کارگزار</span></div>
-       </article>
+    <form class="kg-identity-gateway-form">
+     <div class="kg-identity-fields">
+      <label class="kg-identity-field"><span aria-hidden="true">&nbsp;</span><input type="text" name="national_code" inputmode="numeric" maxlength="10" data-numeric-width="10" dir="ltr"></label>
+      <label class="kg-identity-field"><span aria-hidden="true">&nbsp;</span><input type="text" name="birth_date" maxlength="10" dir="ltr"></label>
+      <label class="kg-identity-field kg-field-wide"><span aria-hidden="true">&nbsp;</span><input type="text" name="card_number" inputmode="numeric" maxlength="16" data-numeric-width="16" dir="ltr"></label>
+     </div>
+     <button class="kg-identity-submit" type="submit"></button>
+    </form>
+    <div class="kg-identity-result" role="status" aria-live="polite"></div>
+   </article>
   </section>
   <section class="kg-identity-item">
+   <h2 class="kg-identity-card-title" aria-hidden="true"></h2>
    <article class="kg-identity-card" data-unconnected-gateway>
-        <form class="kg-identity-gateway-form">
-         <div class="kg-identity-fields">
-          <label class="kg-identity-field"><input type="text" name="national_code" inputmode="numeric" maxlength="10" data-numeric-width="10" dir="ltr" placeholder="اپلیکیشن اندروید"></label>
-          <label class="kg-identity-field"><input type="text" name="birth_date" maxlength="10" dir="ltr" placeholder="اپلیکیشن iOS"></label>
-          <label class="kg-identity-field kg-field-wide"><input type="text" name="card_number" inputmode="text" maxlength="32" dir="rtl" placeholder="نسخهٔ تحت وب"></label>
-         </div>
-         <button class="kg-identity-submit" type="submit">همینجا امتحان کن</button>
-        </form>
-        <div class="kg-identity-result kg-module-product-name" role="status" aria-live="polite"><span>نرم‌افزار مدیریت قراردادهای کارگزار</span></div>
-       </article>
+    <form class="kg-identity-gateway-form">
+     <div class="kg-identity-fields">
+      <label class="kg-identity-field"><span aria-hidden="true">&nbsp;</span><input type="text" name="national_code" inputmode="numeric" maxlength="10" data-numeric-width="10" dir="ltr"></label>
+      <label class="kg-identity-field"><span aria-hidden="true">&nbsp;</span><input type="text" name="birth_date" maxlength="10" dir="ltr"></label>
+      <label class="kg-identity-field kg-field-wide"><span aria-hidden="true">&nbsp;</span><input type="text" name="card_number" inputmode="numeric" maxlength="16" data-numeric-width="16" dir="ltr"></label>
+     </div>
+     <button class="kg-identity-submit" type="submit"></button>
+    </form>
+    <div class="kg-identity-result" role="status" aria-live="polite"></div>
+   </article>
   </section>
   <section class="kg-identity-item">
+   <h2 class="kg-identity-card-title" aria-hidden="true"></h2>
    <article class="kg-identity-card" data-unconnected-gateway>
-        <form class="kg-identity-gateway-form">
-         <div class="kg-identity-fields">
-          <label class="kg-identity-field"><input type="text" name="national_code" inputmode="numeric" maxlength="10" data-numeric-width="10" dir="ltr" placeholder="اپلیکیشن اندروید"></label>
-          <label class="kg-identity-field"><input type="text" name="birth_date" maxlength="10" dir="ltr" placeholder="اپلیکیشن iOS"></label>
-          <label class="kg-identity-field kg-field-wide"><input type="text" name="card_number" inputmode="text" maxlength="32" dir="rtl" placeholder="نسخهٔ تحت وب"></label>
-         </div>
-         <button class="kg-identity-submit" type="submit">همینجا امتحان کن</button>
-        </form>
-        <div class="kg-identity-result kg-module-product-name" role="status" aria-live="polite"><span>شناسنامه محصول کارگزار</span></div>
-       </article>
+    <form class="kg-identity-gateway-form">
+     <div class="kg-identity-fields">
+      <label class="kg-identity-field"><span aria-hidden="true">&nbsp;</span><input type="text" name="national_code" inputmode="numeric" maxlength="10" data-numeric-width="10" dir="ltr"></label>
+      <label class="kg-identity-field"><span aria-hidden="true">&nbsp;</span><input type="text" name="birth_date" maxlength="10" dir="ltr"></label>
+      <label class="kg-identity-field kg-field-wide"><span aria-hidden="true">&nbsp;</span><input type="text" name="card_number" inputmode="numeric" maxlength="16" data-numeric-width="16" dir="ltr"></label>
+     </div>
+     <button class="kg-identity-submit" type="submit"></button>
+    </form>
+    <div class="kg-identity-result" role="status" aria-live="polite"></div>
+   </article>
   </section>
   <section class="kg-identity-item">
+   <h2 class="kg-identity-card-title" aria-hidden="true"></h2>
    <article class="kg-identity-card" data-unconnected-gateway>
-        <form class="kg-identity-gateway-form">
-         <div class="kg-identity-fields">
-          <label class="kg-identity-field"><input type="text" name="national_code" inputmode="numeric" maxlength="10" data-numeric-width="10" dir="ltr" placeholder="اپلیکیشن اندروید"></label>
-          <label class="kg-identity-field"><input type="text" name="birth_date" maxlength="10" dir="ltr" placeholder="اپلیکیشن iOS"></label>
-          <label class="kg-identity-field kg-field-wide"><input type="text" name="card_number" inputmode="text" maxlength="32" dir="rtl" placeholder="نسخهٔ تحت وب"></label>
-         </div>
-         <button class="kg-identity-submit" type="submit">همینجا امتحان کن</button>
-        </form>
-        <div class="kg-identity-result kg-module-product-name" role="status" aria-live="polite"><span>صندوق فروشگاهی کارگزار</span></div>
-       </article>
+    <form class="kg-identity-gateway-form">
+     <div class="kg-identity-fields">
+      <label class="kg-identity-field"><span aria-hidden="true">&nbsp;</span><input type="text" name="national_code" inputmode="numeric" maxlength="10" data-numeric-width="10" dir="ltr"></label>
+      <label class="kg-identity-field"><span aria-hidden="true">&nbsp;</span><input type="text" name="birth_date" maxlength="10" dir="ltr"></label>
+      <label class="kg-identity-field kg-field-wide"><span aria-hidden="true">&nbsp;</span><input type="text" name="card_number" inputmode="numeric" maxlength="16" data-numeric-width="16" dir="ltr"></label>
+     </div>
+     <button class="kg-identity-submit" type="submit"></button>
+    </form>
+    <div class="kg-identity-result" role="status" aria-live="polite"></div>
+   </article>
   </section>
   </div>
  </div>
-
 </div>
 <div class="kg-tool-section" aria-labelledby="kg-services-title">
  <h2 class="kg-tool-section-title" id="kg-services-title">فروشگاه خدمات</h2>
