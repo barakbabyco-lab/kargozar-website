@@ -24,13 +24,14 @@ jobs:
           from PIL import Image
           from collections import Counter
           from io import BytesIO
+          from urllib.parse import quote
           urls = {
             "media_22": "https://kargozarr.ir/wp-content/uploads/2026/12/طراحی-بدون-عنوان_20261220_052541_۰۰۰۰.png",
             "media_55": "https://kargozarr.ir/wp-content/uploads/2026/12/طراحی-بدون-عنوان_20261220_052541_۰۰۰۰-1.png",
           }
           for name,url in urls.items():
               try:
-                  raw=urlopen(url,timeout=25).read()
+                  raw=urlopen(quote(url,safe=':/?=&'),timeout=25).read()
                   im=Image.open(BytesIO(raw)).convert("RGB")
                   im.thumbnail((500,500))
                   # Quantize all visible pixels and report the dominant palette.
