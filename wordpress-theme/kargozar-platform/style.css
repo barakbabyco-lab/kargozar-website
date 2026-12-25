@@ -3493,3 +3493,10 @@ main.wrap,
     font-size:13px!important;
   }
 }
+
+
+/* Module layout: raise the wider second-row field slightly while preserving the two upper fields. */
+.kg-module-card-demo .kg-identity-fields > .kg-field-wide{
+ position:relative!important;
+ top:-6px!important;
+}
