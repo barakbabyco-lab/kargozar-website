@@ -512,7 +512,7 @@ $kg_sections['modules'] = '<section class="kg-modules-page" aria-label="ماژو
      <a class="kg-module-tile kg-module-free kg-module-free-link" href="https://api.barakmod.ir/crm" target="_blank" rel="noopener noreferrer" aria-label="ورود به محیط نرم‌افزار customer-relationship-management">استفاده رایگان</a>
     </div>
     <div class="kg-module-product-name">
-     <a class="kg-module-product-title-link" href="/?pagename=customer-relationship-management"><span class="kg-module-product-title">نرم‌افزار مدیریت مشتریان و ارتباط با مشتری (<span class="kg-module-title-latin">CRM</span></a>)</span>
+     <a class="kg-module-product-title-link" href="/?pagename=customer-relationship-management"><span class="kg-module-product-title">نرم‌افزار مدیریت مشتریان و ارتباط با مشتری (<span class="kg-module-title-latin">CRM</span>)</span></a>
      <span class="kg-module-brand"><span>کار</span><span>گزار</span></span>
     </div>
    </article>
