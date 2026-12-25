@@ -1,0 +1,114 @@
+name: Deploy Live KarGozar Accounting Workspace UI
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/cpanel-deploy-accounting-workspace-ui.yml'
+      - 'backend/resources/views/accounting/workspace-v2.blade.php'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cpanel-accounting-workspace-ui
+  cancel-in-progress: false
+
+jobs:
+  deploy-live-workspace-ui:
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate the actual accounting workspace source
+        run: |
+          set -euo pipefail
+          test -s backend/resources/views/accounting/workspace-v2.blade.php
+          grep -q 'KARGozar LIVE ACCOUNTING THEME' backend/resources/views/accounting/workspace-v2.blade.php
+          grep -q 'FF9412' backend/resources/views/accounting/workspace-v2.blade.php
+          grep -q '0C0C0C' backend/resources/views/accounting/workspace-v2.blade.php
+          grep -q "Route::view('/accounting', 'accounting.workspace-v2')" backend/routes/web.php
+
+      - name: Back up, publish, read back, and verify the live accounting workspace
+        shell: bash
+        env:
+          CPANEL_HOST: wphost2.unitedhost.org
+          CPANEL_USERNAME: onnusrbl
+          CPANEL_API_TOKEN: ${{ secrets.CPANEL_API_TOKEN1 }}
+        run: |
+          set -euo pipefail
+          [[ -n "$CPANEL_API_TOKEN" ]] || { echo "::error::Missing cPanel API token"; exit 1; }
+          base="https://$CPANEL_HOST:2083/execute"
+          views="/home/$CPANEL_USERNAME/apps/kargozar-api-new/public/app/resources/views/accounting"
+          work="$RUNNER_TEMP/accounting-workspace-ui"
+          mkdir -p "$work"
+          uapi_call() {
+            local module="$1" function="$2"
+            shift 2
+            curl --silent --show-error --connect-timeout 15 --max-time 60 \
+              --get --header "Authorization: cpanel $CPANEL_USERNAME:$CPANEL_API_TOKEN" \
+              "$base/$module/$function" "$@"
+          }
+
+          echo "Backing up the current live workspace view."
+          uapi_call Fileman get_file_content \
+            --data-urlencode "dir=$views" --data-urlencode "file=workspace-v2.blade.php" \
+            --data-urlencode "to_charset=utf-8" > "$work/current.json"
+          python3 - "$work/current.json" "$work/current.blade.php" <<'PY'
+          import json,sys
+          o=json.load(open(sys.argv[1]))
+          if o.get("status") != 1: raise SystemExit("Could not read the current workspace view.")
+          s=(o.get("data") or {}).get("content","")
+          if not s: raise SystemExit("Current workspace view is empty; refusing to overwrite.")
+          open(sys.argv[2],"w",encoding="utf-8").write(s)
+          PY
+          backup="workspace-v2.blade.php.pre-live-ui-$GITHUB_RUN_ID"
+          code="$(curl --silent --show-error --connect-timeout 15 --max-time 90 --output "$work/backup.json" --write-out "%{http_code}" --request POST --header "Authorization: cpanel $CPANEL_USERNAME:$CPANEL_API_TOKEN" --data-urlencode "dir=$views" --data-urlencode "file=$backup" --data-urlencode "content@$work/current.blade.php" --data-urlencode "charset=utf-8" "$base/Fileman/save_file_content")"
+          [[ "$code" == "200" ]]
+          python3 - "$work/backup.json" <<'PY'
+          import json,sys
+          o=json.load(open(sys.argv[1]))
+          if o.get("status") != 1: raise SystemExit("Backup failed: "+str(o.get("errors")))
+          PY
+          echo "Backup created: $backup"
+
+          echo "Publishing workspace-v2.blade.php to the real /accounting route."
+          code="$(curl --silent --show-error --connect-timeout 15 --max-time 90 --output "$work/upload.json" --write-out "%{http_code}" --request POST --header "Authorization: cpanel $CPANEL_USERNAME:$CPANEL_API_TOKEN" --data-urlencode "dir=$views" --data-urlencode "file=workspace-v2.blade.php" --data-urlencode "content@backend/resources/views/accounting/workspace-v2.blade.php" --data-urlencode "charset=utf-8" "$base/Fileman/save_file_content")"
+          [[ "$code" == "200" ]]
+          python3 - "$work/upload.json" <<'PY'
+          import json,sys
+          o=json.load(open(sys.argv[1]))
+          if o.get("status") != 1: raise SystemExit("Workspace upload failed: "+str(o.get("errors")))
+          PY
+
+          echo "Reading back the deployed file and comparing it with GitHub source."
+          uapi_call Fileman get_file_content \
+            --data-urlencode "dir=$views" --data-urlencode "file=workspace-v2.blade.php" \
+            --data-urlencode "to_charset=utf-8" > "$work/verify.json"
+          python3 - "$work/verify.json" "$work/live.blade.php" <<'PY'
+          import json,sys
+          o=json.load(open(sys.argv[1]))
+          if o.get("status") != 1: raise SystemExit("Could not read back the deployed workspace.")
+          s=(o.get("data") or {}).get("content","")
+          if not s: raise SystemExit("Deployed workspace is empty.")
+          open(sys.argv[2],"w",encoding="utf-8").write(s)
+          PY
+          python3 - "$GITHUB_WORKSPACE/backend/resources/views/accounting/workspace-v2.blade.php" "$work/live.blade.php" <<'PY'
+          import re,sys
+          def norm(p):
+              with open(p,encoding="utf-8-sig",newline=None) as f: s=f.read()
+              return re.sub(r">\\s+<","><",s).rstrip("\\n")
+          a,b=map(norm,sys.argv[1:])
+          for marker in ["KARGozar LIVE ACCOUNTING THEME","FF9412","0C0C0C","داشبورد جامع حسابداری و مالی"]:
+              if marker not in b: raise SystemExit("Live workspace missing marker: "+marker)
+          if a != b: raise SystemExit("Deployed workspace differs from repository source.")
+          print("SUCCESS: live accounting workspace file matches GitHub source.")
+          PY
+
+          echo "Verifying the actual signed-in workspace route."
+          http="$(curl --silent --show-error --location --max-time 40 --output "$work/accounting.html" --write-out "%{http_code}" "https://api.barakmod.ir/accounting?ui-deploy-check=$GITHUB_RUN_ID")"
+          echo "LIVE_ACCOUNTING_HTTP=$http"
+          [[ "$http" == "200" ]] || { echo "::error::Live accounting route returned HTTP $http"; exit 1; }
+          grep -q 'داشبورد جامع حسابداری و مالی' "$work/accounting.html" || { echo "::error::Live accounting route did not render the expected workspace."; exit 1; }
+          echo "SUCCESS: the real /accounting route publicly renders the updated workspace."
