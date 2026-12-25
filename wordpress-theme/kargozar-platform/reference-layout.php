@@ -561,7 +561,7 @@ $kg_sections['modules'] = '<section class="kg-modules-page" aria-label="ماژو
     </article>
    </section>
    <section class="kg-identity-item">
-    <h2 class="kg-identity-card-title">درگاه احراز هویت ویدیویی و زنده‌بودن (Liveness)</h2>
+    <h2 class="kg-identity-card-title">درگاه احراز هویت ویدیویی و زنده‌بودن</h2>
     <article class="kg-identity-card" data-unconnected-gateway>
      <form class="kg-identity-gateway-form">
       <div class="kg-identity-fields">
