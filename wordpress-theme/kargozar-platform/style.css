@@ -3697,3 +3697,21 @@ button,input,textarea,select,option{
     line-height:1.35!important;
   }
 }
+
+
+/* Precisely widen the four inner module-card fields while keeping each centered. */
+.kg-reference-page .kg-modules-page .kg-module-card-demo .kg-module-platforms > .kg-module-tile:not(.kg-module-web):not(.kg-module-free){
+  width:calc(100% + 1px)!important;
+  justify-self:center!important;
+  margin-inline:-0.5px!important;
+}
+.kg-reference-page .kg-modules-page .kg-module-card-demo .kg-module-web,
+.kg-reference-page .kg-modules-page .kg-module-card-demo .kg-module-free,
+.kg-reference-page .kg-modules-page .kg-module-card-demo .kg-module-product-name{
+  width:calc(100% + 2px)!important;
+  min-width:calc(100% + 2px)!important;
+  max-width:none!important;
+  justify-self:center!important;
+  margin-inline:-1px!important;
+  box-sizing:border-box!important;
+}
