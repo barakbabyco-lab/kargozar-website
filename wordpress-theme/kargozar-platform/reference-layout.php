@@ -1106,7 +1106,7 @@ $kg_legal_content = array(
  min-height:76px!important;
  padding:12px 10px!important;
  margin:0!important;
- background:#FF9412!important;
+ background:#0C0C0C!important;
  border:1px solid #FF9412!important;
  border-radius:10px!important;
  color:#FFFFFF!important;
@@ -1123,8 +1123,8 @@ $kg_legal_content = array(
  text-align:center!important;
 }
 .kg-modules-page .kg-services-tools-grid > .kg-tool-card:hover{
- background:#FF9412!important;
- border-color:#FFFFFF!important;
+ background:#0C0C0C!important;
+ border-color:#FF9412!important;
  transform:translateY(-2px);
 }
 @media(max-width:640px){
