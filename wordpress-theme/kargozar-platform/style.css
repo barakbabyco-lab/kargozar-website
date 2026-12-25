@@ -4060,3 +4060,25 @@ button,input,textarea,select,option{
  .kg-reference-page.kg-reference-page-privacy-policy.kg-account-subpage-mode .kg-account-legal-section p,
  .kg-reference-page.kg-reference-page-terms.kg-account-subpage-mode .kg-account-legal-section p{font-size:14px!important}
 }
+
+
+
+/* Correct target: the legal page title is the H1 below the brand hero, not the hero itself. */
+.kg-reference-page.kg-reference-page-terms.kg-account-subpage-mode #kg-service-page-title,
+.kg-reference-page.kg-reference-page-privacy-policy.kg-account-subpage-mode #kg-service-page-title{
+  background:#080808!important;
+  background-color:#080808!important;
+  color:#FFFFFF!important;
+  border:1px solid rgba(255,148,18,.65)!important;
+  border-radius:12px!important;
+  box-shadow:0 6px 20px rgba(0,0,0,.28)!important;
+  padding:14px 18px!important;
+  margin:16px auto 12px!important;
+  font-size:20px!important;
+  line-height:1.9!important;
+}
+.kg-reference-page.kg-reference-page-terms.kg-account-subpage-mode #kg-service-page-title *,
+.kg-reference-page.kg-reference-page-privacy-policy.kg-account-subpage-mode #kg-service-page-title *{
+  background:#080808!important;
+  color:#FFFFFF!important;
+}
