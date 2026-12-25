@@ -49,7 +49,8 @@ jobs:
             curl --silent --show-error --connect-timeout 15 --max-time 60 --get --header "Authorization: cpanel $CPANEL_USERNAME:$CPANEL_API_TOKEN" "$base/$module/$function" "$@"
           }
           ensure_dir() {
-            local name="$1" response="$work/mkdir-$name.json"
+            local name="$1"
+            local response="$work/mkdir-$name.json"
             curl --silent --show-error --connect-timeout 15 --max-time 40 --output "$response" --header "Authorization: cpanel $CPANEL_USERNAME:$CPANEL_API_TOKEN" --get "https://$CPANEL_HOST:2083/json-api/cpanel" --data-urlencode "cpanel_jsonapi_user=$CPANEL_USERNAME" --data-urlencode "cpanel_jsonapi_apiversion=2" --data-urlencode "cpanel_jsonapi_module=Fileman" --data-urlencode "cpanel_jsonapi_func=mkdir" --data-urlencode "path=$app/resources/views" --data-urlencode "name=$name" --data-urlencode "permissions=0755"
             python3 - "$response" "$name" <<'PY'
           import json,sys
