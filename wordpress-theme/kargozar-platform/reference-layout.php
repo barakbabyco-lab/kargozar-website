@@ -453,18 +453,12 @@ $kg_sections['modules'] = '<section class="kg-modules-page" aria-label="ماژو
 <div class="kg-tool-section" aria-labelledby="kg-modules-title">
  <h1 class="kg-tool-section-title" id="kg-modules-title">ماژول‌ها</h1>
  <div class="kg-tools-grid" aria-label="فهرست ماژول‌ها">
-  <div class="kg-tool-card"><span class="kg-tool-icon-box" aria-hidden="true"></span><span class="kg-tool-name">نرم‌افزار حسابداری جامع</span></div>
-  <div class="kg-tool-card"><span class="kg-tool-icon-box" aria-hidden="true"></span><span class="kg-tool-name">مدیریت مشتریان (CRM)</span></div>
-  <a class="kg-tool-card" href="https://api.barakmod.ir/payroll" aria-label="ورود به ماژول حقوق و دستمزد کارگزار"><span class="kg-tool-icon-box" aria-hidden="true"></span><span class="kg-tool-name">نرم‌افزار حقوق و دستمزد</span></a>
-  <a class="kg-tool-card" href="https://api.barakmod.ir/contracts" aria-label="ورود به ماژول مدیریت قراردادهای کارگزار"><span class="kg-tool-icon-box" aria-hidden="true"></span><span class="kg-tool-name">مدیریت قراردادها</span></a>
-  <div class="kg-tool-card"><span class="kg-tool-icon-box" aria-hidden="true"></span><span class="kg-tool-name">شناسنامه محصول</span></div>
-  <div class="kg-tool-card"><span class="kg-tool-icon-box" aria-hidden="true"></span><span class="kg-tool-name">صندوق فروشگاهی</span></div>
-  <div class="kg-tool-card"><span class="kg-tool-icon-box" aria-hidden="true"></span><span class="kg-tool-name">مدیریت املاک و فایلینگ</span></div>
-  <div class="kg-tool-card"><span class="kg-tool-icon-box" aria-hidden="true"></span><span class="kg-tool-name">پروژه‌نگار</span></div>
-  <div class="kg-tool-card"><span class="kg-tool-icon-box" aria-hidden="true"></span><span class="kg-tool-name">دستیار پرامپت‌نویسی</span></div>
-  <div class="kg-tool-card"><span class="kg-tool-icon-box" aria-hidden="true"></span><span class="kg-tool-name">مدیریت مشاغل تخصصی</span></div>
-  <div class="kg-tool-card kg-tool-card-planned"><span class="kg-tool-icon-box" aria-hidden="true"></span><span class="kg-tool-name">ماژول در دست طراحی</span></div>
-  <div class="kg-tool-card kg-tool-card-planned"><span class="kg-tool-icon-box" aria-hidden="true"></span><span class="kg-tool-name">ماژول تخصصی آینده</span></div>
+  <div class="kg-tool-card"><span class="kg-tool-name">نرم‌افزار حسابداری جامع</span></div>
+  <div class="kg-tool-card"><span class="kg-tool-name">نرم‌افزار مدیریت مشتریان (CRM)</span></div>
+  <a class="kg-tool-card" href="https://api.barakmod.ir/payroll" aria-label="ورود به ماژول حقوق و دستمزد کارگزار"><span class="kg-tool-name">نرم‌افزار حقوق و دستمزد</span></a>
+  <a class="kg-tool-card" href="https://api.barakmod.ir/contracts" aria-label="ورود به ماژول مدیریت قراردادهای کارگزار"><span class="kg-tool-name">نرم‌افزار مدیریت قراردادها</span></a>
+  <div class="kg-tool-card"><span class="kg-tool-name">نرم‌افزار شناسنامه محصول</span></div>
+  <div class="kg-tool-card"><span class="kg-tool-name">نرم‌افزار صندوق فروشگاهی</span></div>
  </div>
 </div>
 <div class="kg-tool-section" aria-labelledby="kg-services-title">
@@ -1143,43 +1137,99 @@ $kg_legal_content = array(
   line-height:1.4!important;
  }
 }
+
+/* Module cards: six full-width alternating rows, compact and centered. */
+.kg-modules-page .kg-tools-grid[aria-label="فهرست ماژول‌ها"]{
+ display:grid!important;
+ grid-template-columns:minmax(0,1fr)!important;
+ grid-auto-flow:row!important;
+ gap:10px!important;
+ width:100%!important;
+ max-width:none!important;
+}
+.kg-modules-page .kg-tools-grid[aria-label="فهرست ماژول‌ها"] > .kg-tool-card{
+ display:flex!important;
+ flex-direction:row!important;
+ align-items:center!important;
+ justify-content:center!important;
+ width:100%!important;
+ min-width:0!important;
+ min-height:84px!important;
+ height:84px!important;
+ box-sizing:border-box!important;
+ margin:0!important;
+ padding:10px 16px!important;
+ border:1px solid #FF9412!important;
+ border-radius:11px!important;
+ color:#FFFFFF!important;
+ text-align:center!important;
+ background:#0C0C0C!important;
+}
+.kg-modules-page .kg-tools-grid[aria-label="فهرست ماژول‌ها"] > .kg-tool-card:nth-child(odd){
+ background:#FF9412!important;
+}
+.kg-modules-page .kg-tools-grid[aria-label="فهرست ماژول‌ها"] > .kg-tool-card:nth-child(even){
+ background:#0C0C0C!important;
+}
+.kg-modules-page .kg-tools-grid[aria-label="فهرست ماژول‌ها"] > .kg-tool-card .kg-tool-name{
+ display:block!important;
+ width:100%!important;
+ margin:0!important;
+ padding:0!important;
+ color:#FFFFFF!important;
+ font-size:15px!important;
+ font-weight:700!important;
+ line-height:1.5!important;
+ text-align:center!important;
+}
+.kg-modules-page .kg-tools-grid[aria-label="فهرست ماژول‌ها"] > .kg-tool-card:hover{
+ transform:translateY(-1px);
+ border-color:#FF9412!important;
+}
+@media(max-width:640px){
+ .kg-modules-page .kg-tools-grid[aria-label="فهرست ماژول‌ها"]{grid-template-columns:minmax(0,1fr)!important;gap:8px!important}
+ .kg-modules-page .kg-tools-grid[aria-label="فهرست ماژول‌ها"] > .kg-tool-card{min-height:84px!important;height:84px!important;padding:9px 12px!important}
+ .kg-modules-page .kg-tools-grid[aria-label="فهرست ماژول‌ها"] > .kg-tool-card .kg-tool-name{font-size:14px!important}
+}
+
+.kg-modules-page .kg-services-tools-grid > .kg-tool-card{
+ transition:background-color .3s ease,box-shadow .3s ease,border-color .3s ease;
+}
+.kg-modules-page .kg-services-tools-grid > .kg-tool-card.kg-service-light-active{
+ background:#FF9412!important;
+ border-color:#FF9412!important;
+ box-shadow:0 0 12px rgba(255,148,18,.9),0 0 24px rgba(255,148,18,.55)!important;
+}
+.kg-modules-page .kg-services-tools-grid > .kg-tool-card.kg-service-light-active .kg-tool-name{
+ color:#FFFFFF!important;
+}
 </style>
 <script>
 (function(){
- const grid=document.querySelector('.kg-modules-page .kg-tools-grid[aria-label="فهرست ماژول‌ها"]');
- if(!grid || grid.dataset.lightTest==='running') return;
+ const grid=document.querySelector('.kg-modules-page .kg-services-tools-grid[aria-label="فهرست خدمات کارگزار"]');
+ if(!grid || grid.dataset.serviceLight==='running') return;
  const cards=Array.from(grid.querySelectorAll(':scope > .kg-tool-card'));
- if(cards.length!==12) return;
- grid.dataset.lightTest='running';
- const active=new Map();
- let lastPicked=[];
- const pickRandom=(pool)=>{
-  if(!pool.length) return null;
+ if(cards.length!==20) return;
+ grid.dataset.serviceLight='running';
+ let previous=-1;
+ let active=null;
+ const choose=()=>{
+  const pool=cards.map((card,index)=>index).filter(index=>index!==previous);
   return pool[Math.floor(Math.random()*pool.length)];
  };
- const step=()=>{
-  const now=Date.now();
-  for(const [index,expiresAt] of active){
-   if(expiresAt<=now){
-    active.delete(index);
-    cards[index].classList.remove('kg-light-active');
-   }
+ const cycle=()=>{
+  if(active!==null){
+   cards[active].classList.remove('kg-service-light-active');
+   previous=active;
+   active=null;
+   window.setTimeout(cycle,450+Math.floor(Math.random()*950));
+   return;
   }
-  if(active.size<4){
-   const available=cards.map((card,index)=>index).filter(index=>!active.has(index));
-   const fresh=available.filter(index=>!lastPicked.includes(index));
-   const next=pickRandom(fresh.length?fresh:available);
-   if(next!==null){
-    const duration=1050+Math.floor(Math.random()*500);
-    active.set(next,now+duration);
-    cards[next].classList.add('kg-light-active');
-    lastPicked=[...lastPicked,next].slice(-3);
-   }
-  }
-  window.setTimeout(step,300+Math.floor(Math.random()*180));
+  active=choose();
+  cards[active].classList.add('kg-service-light-active');
+  window.setTimeout(cycle,650+Math.floor(Math.random()*850));
  };
- step();
-})();
-</script>
+ cycle();
+})();</script>
 
 <?php /* Footer visual refinements are defined in style.css. */ ?>
