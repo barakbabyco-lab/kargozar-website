@@ -3509,3 +3509,8 @@ main.wrap,
  position:relative!important;
  top:-6px!important;
 }
+
+/* Modules section: lift only the six module cards by exactly 2px for visual review. */
+.kg-reference-page .kg-modules-page .kg-module-card-demo .kg-identity-card{
+  transform:translateY(-2px)!important;
+}
