@@ -1079,4 +1079,41 @@ $kg_legal_content = array(
 <?php if (!$kg_is_service_blank_page && !isset($kg_card_detail_pages[$kg_slug]) && isset($kg_sections[$kg_slug])) { $kg_section_inline_style = ($kg_account_panel_mode && $kg_slug === 'account') ? 'class="page active" style="display:block!important;visibility:visible!important;opacity:1!important;min-height:280px!important;background:#0C0C0C!important;color:#FFFFFF!important;"' : 'class="page active" style="display:block!important;visibility:visible!important;opacity:1!important;min-height:280px!important;background:#f7f7fa!important;color:#252333!important;"'; echo str_replace('class="page active"', $kg_section_inline_style, $kg_sections[$kg_slug]); } ?>
 </main>
 
+<style>
+/* Temporary module-card light test: one randomly selected orange glow at a time. */
+.kg-modules-page .kg-tools-grid[aria-label="فهرست ماژول‌ها"] .kg-tool-icon-box{
+ transition:background-color .35s ease,box-shadow .35s ease,border-color .35s ease;
+}
+.kg-modules-page .kg-tools-grid[aria-label="فهرست ماژول‌ها"] .kg-tool-card.kg-light-active .kg-tool-icon-box{
+ background:rgba(255,148,18,.20)!important;
+ border-color:#FFB13B!important;
+ box-shadow:0 0 9px rgba(255,148,18,.78),0 0 22px rgba(255,148,18,.48),inset 0 0 18px rgba(255,148,18,.20)!important;
+}
+.kg-modules-page .kg-tools-grid[aria-label="فهرست ماژول‌ها"] .kg-tool-card.kg-light-active .kg-tool-name{
+ color:#FFB13B!important;
+ text-shadow:0 0 8px rgba(255,148,18,.45);
+}
+@media(prefers-reduced-motion:reduce){
+ .kg-modules-page .kg-tools-grid[aria-label="فهرست ماژول‌ها"] .kg-tool-icon-box{transition:none}
+}
+</style>
+<script>
+(function(){
+ const grid=document.querySelector('.kg-modules-page .kg-tools-grid[aria-label="فهرست ماژول‌ها"]');
+ if(!grid || grid.dataset.lightTest==='running') return;
+ const cards=Array.from(grid.querySelectorAll(':scope > .kg-tool-card'));
+ if(cards.length!==12) return;
+ grid.dataset.lightTest='running';
+ let previous=-1;
+ const illuminateRandomCard=()=>{
+  let next=Math.floor(Math.random()*cards.length);
+  if(cards.length>1 && next===previous) next=(next+1+Math.floor(Math.random()*(cards.length-1)))%cards.length;
+  cards.forEach((card,index)=>card.classList.toggle('kg-light-active',index===next));
+  previous=next;
+ };
+ illuminateRandomCard();
+ window.setInterval(illuminateRandomCard,1000);
+})();
+</script>
+
 <?php /* Footer visual refinements are defined in style.css. */ ?>
