@@ -65,7 +65,8 @@ jobs:
           print("Payroll view directory confirmed.")
           PY
           backup_file() {
-            local dir="$1" file="$2" label="$3" response="$work/read-$label.json"
+            local dir="$1" file="$2" label="$3"
+            local response="$work/read-$label.json"
             uapi Fileman get_file_content --data-urlencode "dir=$dir" --data-urlencode "file=$file" --data-urlencode "to_charset=utf-8" > "$response"
             python3 - "$response" "$work/$label.txt" <<'PY'
           import json,sys
@@ -93,7 +94,8 @@ jobs:
             fi
           }
           upload_file() {
-            local source="$1" dir="$2" file="$3" label="$4" response="$work/upload-$label.json" code
+            local source="$1" dir="$2" file="$3" label="$4"
+            local response="$work/upload-$label.json" code
             backup_file "$dir" "$file" "$label"
             code="$(curl --silent --show-error --connect-timeout 15 --max-time 120 --output "$response" --write-out "%{http_code}" --request POST --header "Authorization: cpanel $CPANEL_USERNAME:$CPANEL_API_TOKEN" --form-string "dir=$dir" --form-string "overwrite=1" --form "file-0=@$source;filename=$file" "$base/Fileman/upload_files")"
             [[ "$code" == "200" ]]
