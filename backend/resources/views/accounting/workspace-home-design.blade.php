@@ -59,6 +59,7 @@ body{background:#0C0C0C;color:#fff}
 @media(min-width:1500px){main{max-width:1760px;padding:30px 38px 44px}.quick{min-height:166px}.quick-grid{gap:18px}.kpis{gap:17px}}
 @media(max-width:850px){.quick-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:560px){.quick-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.quick{min-height:145px}}
+/* experimental palette preview revision */
 </style></head>
 <body><div class="app">
 <header class="topbar"><div class="brand"><div class="brand-mark">ک</div><div><div class="brand-title">حسابداری جامع کارگزار</div><span class="brand-sub">سامانه یکپارچه مدیریت مالی و کسب‌وکار</span></div></div><div class="top-meta"><div class="meta-box"><small>فضای فعال</small><strong>نام کسب‌وکار</strong></div><div class="meta-box"><small>دوره مالی</small><strong>سال مالی جاری</strong></div><div class="avatar">ح</div></div></header>
