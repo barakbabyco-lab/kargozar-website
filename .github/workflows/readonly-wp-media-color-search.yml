@@ -14,25 +14,34 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 3
     steps:
-      - name: Inspect recent media titles and color reference candidates
+      - name: Extract dominant colors from recent design-image candidates
         shell: bash
         run: |
           set -euo pipefail
-          for page in 1 2 3 4 5; do
-            url="https://kargozarr.ir/wp-json/wp/v2/media?per_page=100&page=$page&orderby=date&order=desc&_fields=id,date,slug,source_url,alt_text,title,media_details"
-            code="$(curl --silent --show-error --location --max-time 30 --output /tmp/media.json --write-out '%{http_code}' "$url")"
-            echo "PAGE=$page HTTP=$code"
-            python3 - <<'PY'
-          import json
-          data=json.load(open('/tmp/media.json',encoding='utf-8'))
-          if isinstance(data,dict):
-              print(json.dumps(data,ensure_ascii=False)[:2000])
-              raise SystemExit('Media API returned an error.')
-          for x in data:
-              title=x.get('title',{}).get('rendered','')
-              alt=x.get('alt_text','')
-              print(f"ID={x.get('id')} DATE={x.get('date')} TITLE={title!r} ALT={alt!r} URL={x.get('source_url')}")
-          if not data: print('END_OF_MEDIA')
+          python3 -m pip install --quiet pillow
+          python3 - <<'PY'
+          from urllib.request import urlopen
+          from PIL import Image
+          from collections import Counter
+          from io import BytesIO
+          urls = {
+            "media_22": "https://kargozarr.ir/wp-content/uploads/2026/12/طراحی-بدون-عنوان_20261220_052541_۰۰۰۰.png",
+            "media_55": "https://kargozarr.ir/wp-content/uploads/2026/12/طراحی-بدون-عنوان_20261220_052541_۰۰۰۰-1.png",
+          }
+          for name,url in urls.items():
+              try:
+                  raw=urlopen(url,timeout=25).read()
+                  im=Image.open(BytesIO(raw)).convert("RGB")
+                  im.thumbnail((500,500))
+                  # Quantize all visible pixels and report the dominant palette.
+                  q=im.quantize(colors=18,method=Image.Quantize.MEDIANCUT)
+                  pal=q.getpalette()
+                  counts=Counter(q.getdata())
+                  print(f"IMAGE={name} SIZE={im.size} BYTES={len(raw)}")
+                  total=sum(counts.values())
+                  for idx,n in counts.most_common(14):
+                      rgb=tuple(pal[idx*3:idx*3+3])
+                      print(f"  #{rgb[0]:02X}{rgb[1]:02X}{rgb[2]:02X} {n/total:.2%}")
+              except Exception as e:
+                  print(f"IMAGE={name} ERROR={type(e).__name__}: {e}")
           PY
-            [[ "$code" == "200" ]] || exit 1
-          done
