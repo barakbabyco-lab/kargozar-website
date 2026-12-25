@@ -2392,3 +2392,28 @@ body.kg-account-drawer-open{overflow:hidden!important}
   .kg-footer-social{padding-top:3px!important;padding-bottom:2px!important}
   .kg-footer-rights{margin-top:3mm!important;padding-top:3mm!important}
 }
+
+
+/* Footer rearrangement: social icons occupy the former top logo row; trust marks sit between link columns and legal text. */
+.kg-social-before-footer{
+  box-sizing:border-box!important;display:flex!important;align-items:center!important;justify-content:center!important;
+  gap:20px!important;margin:3px 0 5px!important;padding:4px 0!important;border:0!important;
+}
+.kg-social-before-footer .kg-social-icon{
+  width:48px!important;height:48px!important;border:1px solid rgba(255,255,255,.55)!important;
+  border-radius:50%!important;background:rgba(255,255,255,.07)!important;
+}
+.kg-social-before-footer .kg-social-icon svg{width:26px!important;height:26px!important}
+.kg-site-footer .kg-trust-logos{margin:3px 0 4px!important;padding:0!important;border:0!important;gap:9px!important}
+.kg-site-footer .kg-footer-grid{padding-bottom:0!important;margin-bottom:0!important}
+.kg-site-footer .kg-footer-rights{margin:2px auto 3px!important;padding:3mm 4px 0!important}
+.kg-site-footer{padding-top:4px!important;padding-bottom:3px!important}
+.kg-site-footer .kg-footer-site{margin:0!important;padding:0!important}
+@media(max-width:600px){
+ .kg-social-before-footer{gap:11px!important;margin:2px 0 4px!important;padding:3px 0!important}
+ .kg-social-before-footer .kg-social-icon{width:40px!important;height:40px!important}
+ .kg-social-before-footer .kg-social-icon svg{width:22px!important;height:22px!important}
+ .kg-site-footer .kg-trust-logos{gap:5px!important;margin:2px 0 3px!important}
+ .kg-site-footer .kg-footer-rights{margin:2px auto 2px!important;padding-top:3mm!important}
+ .kg-site-footer{padding-top:3px!important;padding-bottom:2px!important}
+}
