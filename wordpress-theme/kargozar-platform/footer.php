@@ -25,7 +25,6 @@ $kg_footer_class = $kg_is_light_footer_page ? 'kg-site-footer kg-site-footer-lig
           <li><a href="<?php echo esc_url(home_url('/#kg-modules-title')); ?>">حقوق و دستمزد</a></li>
           <li><a href="<?php echo esc_url(home_url('/#kg-design-studio-title')); ?>">استودیو طراحی</a></li>
           <li><a href="<?php echo esc_url(home_url('/#kg-modules-title')); ?>">مدیریت قراردادها</a></li>
-          <li><a href="<?php echo esc_url(home_url('/#kg-knowledge-media')); ?>">دانش، آموزش و رسانه</a></li>
         </ul>
       </section>
 
