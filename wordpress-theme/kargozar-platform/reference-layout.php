@@ -449,108 +449,24 @@ $kg_sections['modules'] = '<section class="kg-modules-page" aria-label="ماژو
  }
 
 
-/* Module cards: exact visual structure copied from gateway card eight. */
-.kg-module-card-demo{margin:0!important;padding:0!important}
-.kg-module-card-demo .kg-inline-identity-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:14px!important}
-.kg-module-card-demo .kg-identity-item{min-width:0!important}
-.kg-module-card-demo .kg-identity-card-title{min-height:0!important}
-.kg-module-card-demo .kg-identity-card{aspect-ratio:3/4!important;min-height:220px!important}
-@media(max-width:640px){
- .kg-module-card-demo .kg-inline-identity-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important}
- .kg-module-card-demo .kg-identity-card{min-height:210px!important}
+/* Gateway titles: keep labels, remove decorative title boxes only. */
+#kg-identity-gateways .kg-inline-identity-grid .kg-identity-card-title{
+ display:block!important;
+ min-height:0!important;
+ margin:0 0 2px!important;
+ padding:0!important;
+ border:0!important;
+ border-radius:0!important;
+ outline:0!important;
+ background:transparent!important;
+ box-shadow:none!important;
+ color:#FFFFFF!important;
+ text-align:right!important;
 }
 </style>
 <img class="kg-modules-poster" src="https://kargozarr.ir/wp-content/uploads/2026/12/Poster.png" alt="" loading="eager" decoding="async" width="2172" height="446">
 <div class="kg-tool-section" aria-labelledby="kg-modules-title">
  <h1 class="kg-tool-section-title" id="kg-modules-title">ماژول‌ها</h1>
- <div class="kg-inline-identity-section kg-module-card-demo" aria-label="ماژول‌های کارگزار">
-  <div class="kg-inline-identity-grid" aria-label="شش کارت ماژول">
-   <section class="kg-identity-item">
-    <h2 class="kg-identity-card-title">درگاه تطبیق شماره ملی با کارت بانکی</h2>
-    <article class="kg-identity-card" data-unconnected-gateway>
-     <form class="kg-identity-gateway-form">
-      <div class="kg-identity-fields">
-       <label class="kg-identity-field"><span>کد ملی</span><input type="text" name="national_code" inputmode="numeric" maxlength="10" data-numeric-width="10" dir="ltr"></label>
-       <label class="kg-identity-field"><span>تاریخ تولد</span><input type="text" name="birth_date" maxlength="10" placeholder="YYYY/MM/DD" dir="ltr"></label>
-       <label class="kg-identity-field kg-field-wide"><span>شماره ۱۶ رقمی کارت بانکی</span><input type="text" name="card_number" inputmode="numeric" maxlength="16" data-numeric-width="16" dir="ltr"></label>
-      </div>
-      <button class="kg-identity-submit" type="submit">استعلام</button>
-     </form>
-     <div class="kg-identity-result" role="status" aria-live="polite"></div>
-    </article>
-   </section>
-   <section class="kg-identity-item">
-    <h2 class="kg-identity-card-title">درگاه تطبیق شماره ملی با کارت بانکی</h2>
-    <article class="kg-identity-card" data-unconnected-gateway>
-     <form class="kg-identity-gateway-form">
-      <div class="kg-identity-fields">
-       <label class="kg-identity-field"><span>کد ملی</span><input type="text" name="national_code" inputmode="numeric" maxlength="10" data-numeric-width="10" dir="ltr"></label>
-       <label class="kg-identity-field"><span>تاریخ تولد</span><input type="text" name="birth_date" maxlength="10" placeholder="YYYY/MM/DD" dir="ltr"></label>
-       <label class="kg-identity-field kg-field-wide"><span>شماره ۱۶ رقمی کارت بانکی</span><input type="text" name="card_number" inputmode="numeric" maxlength="16" data-numeric-width="16" dir="ltr"></label>
-      </div>
-      <button class="kg-identity-submit" type="submit">استعلام</button>
-     </form>
-     <div class="kg-identity-result" role="status" aria-live="polite"></div>
-    </article>
-   </section>
-   <section class="kg-identity-item">
-    <h2 class="kg-identity-card-title">درگاه تطبیق شماره ملی با کارت بانکی</h2>
-    <article class="kg-identity-card" data-unconnected-gateway>
-     <form class="kg-identity-gateway-form">
-      <div class="kg-identity-fields">
-       <label class="kg-identity-field"><span>کد ملی</span><input type="text" name="national_code" inputmode="numeric" maxlength="10" data-numeric-width="10" dir="ltr"></label>
-       <label class="kg-identity-field"><span>تاریخ تولد</span><input type="text" name="birth_date" maxlength="10" placeholder="YYYY/MM/DD" dir="ltr"></label>
-       <label class="kg-identity-field kg-field-wide"><span>شماره ۱۶ رقمی کارت بانکی</span><input type="text" name="card_number" inputmode="numeric" maxlength="16" data-numeric-width="16" dir="ltr"></label>
-      </div>
-      <button class="kg-identity-submit" type="submit">استعلام</button>
-     </form>
-     <div class="kg-identity-result" role="status" aria-live="polite"></div>
-    </article>
-   </section>
-   <section class="kg-identity-item">
-    <h2 class="kg-identity-card-title">درگاه تطبیق شماره ملی با کارت بانکی</h2>
-    <article class="kg-identity-card" data-unconnected-gateway>
-     <form class="kg-identity-gateway-form">
-      <div class="kg-identity-fields">
-       <label class="kg-identity-field"><span>کد ملی</span><input type="text" name="national_code" inputmode="numeric" maxlength="10" data-numeric-width="10" dir="ltr"></label>
-       <label class="kg-identity-field"><span>تاریخ تولد</span><input type="text" name="birth_date" maxlength="10" placeholder="YYYY/MM/DD" dir="ltr"></label>
-       <label class="kg-identity-field kg-field-wide"><span>شماره ۱۶ رقمی کارت بانکی</span><input type="text" name="card_number" inputmode="numeric" maxlength="16" data-numeric-width="16" dir="ltr"></label>
-      </div>
-      <button class="kg-identity-submit" type="submit">استعلام</button>
-     </form>
-     <div class="kg-identity-result" role="status" aria-live="polite"></div>
-    </article>
-   </section>
-   <section class="kg-identity-item">
-    <h2 class="kg-identity-card-title">درگاه تطبیق شماره ملی با کارت بانکی</h2>
-    <article class="kg-identity-card" data-unconnected-gateway>
-     <form class="kg-identity-gateway-form">
-      <div class="kg-identity-fields">
-       <label class="kg-identity-field"><span>کد ملی</span><input type="text" name="national_code" inputmode="numeric" maxlength="10" data-numeric-width="10" dir="ltr"></label>
-       <label class="kg-identity-field"><span>تاریخ تولد</span><input type="text" name="birth_date" maxlength="10" placeholder="YYYY/MM/DD" dir="ltr"></label>
-       <label class="kg-identity-field kg-field-wide"><span>شماره ۱۶ رقمی کارت بانکی</span><input type="text" name="card_number" inputmode="numeric" maxlength="16" data-numeric-width="16" dir="ltr"></label>
-      </div>
-      <button class="kg-identity-submit" type="submit">استعلام</button>
-     </form>
-     <div class="kg-identity-result" role="status" aria-live="polite"></div>
-    </article>
-   </section>
-   <section class="kg-identity-item">
-    <h2 class="kg-identity-card-title">درگاه تطبیق شماره ملی با کارت بانکی</h2>
-    <article class="kg-identity-card" data-unconnected-gateway>
-     <form class="kg-identity-gateway-form">
-      <div class="kg-identity-fields">
-       <label class="kg-identity-field"><span>کد ملی</span><input type="text" name="national_code" inputmode="numeric" maxlength="10" data-numeric-width="10" dir="ltr"></label>
-       <label class="kg-identity-field"><span>تاریخ تولد</span><input type="text" name="birth_date" maxlength="10" placeholder="YYYY/MM/DD" dir="ltr"></label>
-       <label class="kg-identity-field kg-field-wide"><span>شماره ۱۶ رقمی کارت بانکی</span><input type="text" name="card_number" inputmode="numeric" maxlength="16" data-numeric-width="16" dir="ltr"></label>
-      </div>
-      <button class="kg-identity-submit" type="submit">استعلام</button>
-     </form>
-     <div class="kg-identity-result" role="status" aria-live="polite"></div>
-    </article>
-   </section>
-  </div>
- </div>>
 </div>
 <div class="kg-tool-section" aria-labelledby="kg-services-title">
  <h2 class="kg-tool-section-title" id="kg-services-title">فروشگاه خدمات</h2>
