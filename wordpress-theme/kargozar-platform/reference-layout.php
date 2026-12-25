@@ -363,13 +363,13 @@ $kg_sections['modules'] = '<section class="kg-modules-page" aria-label="ماژو
 .kg-modules-page{--kg-tool-ink:#f2f0f5;--kg-tool-tile:#24242b;background:#0b0b0e;color:var(--kg-tool-ink);padding:10px 0 64px;min-height:60vh}
 .kg-tool-section{margin:0 0 48px}.kg-tool-section[aria-labelledby="kg-services-title"]{margin-bottom:0;padding-bottom:18px}.kg-tool-section[aria-labelledby="kg-services-title"] .kg-tool-section-title{position:relative;top:-12px;margin-bottom:22px}
 .kg-tool-section-title{font-size:clamp(19px,2vw,24px);font-weight:700;line-height:1.6;text-align:right;margin:0 0 10px;padding:0}
-.kg-tools-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px 24px;max-width:900px;margin:0 auto 0 0}
+.kg-tools-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px 24px;width:100%;max-width:none;margin:0;justify-items:stretch}
 .kg-tool-card{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:10px;min-width:0;text-align:center;text-decoration:none;color:inherit;padding:0 2px}
 .kg-tool-icon-box{width:100%;max-width:220px;aspect-ratio:1.18/1;display:flex;align-items:center;justify-content:center;background:var(--kg-tool-tile);border:1px solid #393941;border-radius:13px;color:#f2f0f5;position:relative;overflow:hidden}.kg-tool-card-image{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:contain;border-radius:inherit}.kg-tool-icon-box-image{background:transparent!important;border:0!important}
 .kg-tool-icon{display:flex;align-items:center;justify-content:center;width:32px;height:32px;font-size:28px;line-height:1;font-weight:400}
 .kg-tool-icon svg{display:block;width:29px;height:29px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .kg-tool-name{font-size:13px;font-weight:500;line-height:1.55;color:var(--kg-tool-ink);overflow-wrap:anywhere}
-.kg-services-tools-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:24px 18px;max-width:100%}.kg-services-tools-grid .kg-tool-icon-box{background:#ededf1;border:1px solid #dedee5;color:#4b0082}.kg-services-tools-grid .kg-tool-icon{width:34px;height:34px;font-size:30px}
+.kg-services-tools-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:18px 14px;width:100%;max-width:none;justify-items:stretch}.kg-services-tools-grid .kg-tool-icon-box{background:#ededf1;border:1px solid #dedee5;color:#4b0082}.kg-services-tools-grid .kg-tool-icon{width:34px;height:34px;font-size:30px}
 .kg-reference-page{background:#0b0b0e!important}
 .kg-reference-page-documents{background:#0b0b0e!important}
 .kg-tool-section{container-type:inline-size}
@@ -401,24 +401,50 @@ $kg_sections['modules'] = '<section class="kg-modules-page" aria-label="ماژو
  .kg-trust-logo.kg-trust-logo-kargozar img{max-width:62px;max-height:62px}
  .kg-trust-logo.kg-trust-logo-enamad img{max-width:54px;max-height:60px}
  .kg-trust-logo.kg-trust-logo-mojavez img{max-width:78px;max-height:58px}
- @media(max-width:640px){.kg-knowledge-section{margin:26px 0 32px}.kg-knowledge-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.kg-knowledge-card{min-height:118px;padding:11px 9px;border-radius:11px;gap:8px}.kg-knowledge-card-title{font-size:12px}.kg-knowledge-card-copy{font-size:9.5px;line-height:1.7}.kg-knowledge-card-link{font-size:9px}.kg-trust-logos{gap:6px;margin-top:20px;padding:12px 4px 0}.kg-trust-logo{height:52px}.kg-trust-logo img{max-width:58px;max-height:46px}.kg-trust-logo.kg-trust-logo-kargozar img{max-width:48px;max-height:48px}.kg-trust-logo.kg-trust-logo-enamad img{max-width:42px;max-height:48px}.kg-trust-logo.kg-trust-logo-mojavez img{max-width:60px;max-height:44px}}
- /* Normalize vertical rhythm across all homepage sections to match the Modules heading/card spacing */
- .kg-modules-page{padding-top:10px!important;padding-bottom:32px!important}
- .kg-tool-section{margin:0 0 32px!important;padding:0!important}
- .kg-tool-section-title{box-sizing:border-box;display:flex;align-items:center;position:static!important;top:auto!important;min-height:0;margin:0 0 10px!important;padding:7px 12px!important;border:1px solid rgba(75,0,130,.18);border-radius:10px;background:#fff;color:#30213f;font-weight:900;line-height:1.35!important;text-align:right}
- .kg-tool-section[aria-labelledby="kg-services-title"]{margin-bottom:32px!important;padding:0!important}
- .kg-tool-section[aria-labelledby="kg-services-title"] .kg-tool-section-title{position:static!important;top:auto!important;margin:0 0 10px!important}
- .kg-services-bottom-poster{margin:12px 0 0!important}
- .kg-design-studio-section{margin:0 0 32px!important;padding:0!important}
- .kg-knowledge-section{margin:0 0 32px!important;padding:0!important}
+ @media(max-width:640px){.kg-knowledge-section{margin:26px 0 32px}.kg-knowledge-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.kg-knowledge-card{min-height:118px;padding:11px 9px;border-radius:11px;gap:8px}.kg-knowledge-card-title{font-size:12px}.kg-knowledge-card-copy{font-size:9.5px;line-height:1.7}.kg-knowledge-card-link{font-size:9px}.kg-trust-logos{gap:6px;margin-top:20px;padding:12px 4px 0}.kg-trust-logo{height:52px}.kg-trust-logo img{max-width:58px;max-height:46px}.kg-trust-logo.kg-trust-logo-kargozar img{max-width:48px;max-height:48px}.kg-trust-logo.kg-trust-logo-enamad img{max-width:42px;max-height:48px}.kg-trust-logo.kg- /* Site-wide spacing and responsive layout standards: 10px before each section heading, 5px between heading and its content. */
+ .kg-modules-page{box-sizing:border-box;width:100%;max-width:100%;padding:10px 0 32px!important}
+ .kg-modules-poster{margin:0 0 10px!important}
+ .kg-tool-section{box-sizing:border-box;width:100%;max-width:100%;margin:10px 0 0!important;padding:0!important}
+ .kg-tool-section-title{box-sizing:border-box;display:flex;align-items:center;position:static!important;top:auto!important;min-height:0;margin:0 0 5px!important;padding:7px 12px!important;border:1px solid rgba(75,0,130,.18);border-radius:10px;background:#fff;color:#30213f;font-weight:900;line-height:1.35!important;text-align:right}
+ .kg-tool-section[aria-labelledby="kg-services-title"]{margin:10px 0 0!important;padding:0!important}
+ .kg-tool-section[aria-labelledby="kg-services-title"] .kg-tool-section-title{position:static!important;top:auto!important;margin:0 0 5px!important}
+ .kg-tools-grid,.kg-services-tools-grid{width:100%;max-width:none;margin:0;box-sizing:border-box}
+ .kg-tools-grid{grid-template-columns:repeat(3,minmax(0,1fr));justify-items:stretch;gap:18px 20px}
+ .kg-services-tools-grid{grid-template-columns:repeat(4,minmax(0,1fr));justify-items:stretch;gap:16px 14px}
+ .kg-tool-card{min-width:0}
+ .kg-tool-icon-box{max-width:220px;width:100%;margin-inline:auto}
+ .kg-services-bottom-poster{margin:10px 0 0!important}
+ .kg-design-studio-section{margin:10px 0 0!important;padding:0!important}
+ .kg-design-studio-section .kg-tool-section-title{margin-bottom:5px!important}
+ .kg-knowledge-section{margin:10px 0 0!important;padding:0!important}
+ .kg-inline-identity-section{margin-top:10px!important;padding-top:0!important}
+ .kg-inline-identity-heading{margin:0 0 5px!important}
+ @media(max-width:900px){
+  .kg-modules-page{padding-top:10px!important}
+  .kg-tools-grid{gap:16px 14px}
+  .kg-services-tools-grid{gap:14px 10px}
+ }
  @media(max-width:640px){
   .kg-modules-page{padding-top:8px!important;padding-bottom:28px!important}
-  .kg-tool-section{margin-bottom:28px!important}
-  .kg-tool-section-title{margin-bottom:10px!important}
-  .kg-tool-section[aria-labelledby="kg-services-title"]{margin-bottom:28px!important}
-  .kg-tool-section[aria-labelledby="kg-services-title"] .kg-tool-section-title{margin-bottom:10px!important}
+  .kg-tool-section,.kg-tool-section[aria-labelledby="kg-services-title"]{margin-top:10px!important;margin-bottom:0!important}
+  .kg-tool-section-title,.kg-tool-section[aria-labelledby="kg-services-title"] .kg-tool-section-title{margin:0 0 5px!important}
+  .kg-tools-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 9px;max-width:none}
+  .kg-services-tools-grid{grid-template-columns:repeat(12,minmax(0,1fr));gap:14px 7px;max-width:none}
+  .kg-services-tools-grid>.kg-tool-card:nth-child(-n+8){grid-column:span 3}
+  .kg-services-tools-grid>.kg-tool-card:nth-child(n+9){grid-column:span 2}
+  .kg-tool-icon-box{max-width:none;aspect-ratio:1.18/1;border-radius:11px}
+  .kg-tool-icon{width:27px;height:27px;font-size:25px}
+  .kg-tool-icon svg{width:25px;height:25px}
+  .kg-tool-name{font-size:11.5px;line-height:1.45}
+  .kg-services-tools-grid .kg-tool-icon{width:25px;height:25px;font-size:23px}
+  .kg-services-tools-grid>.kg-tool-card:nth-child(n+9) .kg-tool-icon{width:19px;height:19px;font-size:18px}
+  .kg-services-tools-grid>.kg-tool-card:nth-child(n+9) .kg-tool-icon svg{width:18px;height:18px}
+  .kg-services-tools-grid>.kg-tool-card:nth-child(n+9) .kg-tool-name{font-size:9px;line-height:1.35}
   .kg-services-bottom-poster{margin-top:10px!important}
-  .kg-design-studio-section,.kg-knowledge-section{margin-bottom:28px!important}
+  .kg-design-studio-section,.kg-knowledge-section{margin:10px 0 0!important}
+  .kg-inline-identity-section{margin-top:10px!important}
+ }
+ .kg-knowledge-section{margin-bottom:28px!important}
  }
 
 </style>
