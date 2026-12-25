@@ -2470,3 +2470,7 @@ body.kg-account-drawer-open{overflow:hidden!important}
  .kg-site-footer .kg-footer-links{gap:6px!important}
  .kg-site-footer .kg-footer-links a{font-size:10px!important;line-height:1.65!important}
 }
+
+/* Keep the established footer hook for the deployment verifier while rendering the row above the footer. */
+.kg-social-above-footer.kg-footer-social{border-top:0!important;padding:8px 12px 9px!important;margin:0!important}
+@media(max-width:600px){.kg-social-above-footer.kg-footer-social{padding:7px 5px 8px!important}}
