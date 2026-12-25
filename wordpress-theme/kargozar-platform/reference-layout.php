@@ -482,7 +482,7 @@ $kg_sections['modules'] = '<section class="kg-modules-page" aria-label="ماژو
          <div class="kg-identity-fields">
           <label class="kg-identity-field"><input type="text" name="national_code" inputmode="numeric" maxlength="10" data-numeric-width="10" dir="ltr" placeholder="اپلیکیشن اندروید"></label>
           <label class="kg-identity-field"><input type="text" name="birth_date" maxlength="10" dir="ltr" placeholder="اپلیکیشن iOS"></label>
-          <label class="kg-identity-field kg-field-wide"><input type="text" name="card_number" inputmode="numeric" maxlength="16" data-numeric-width="16" dir="ltr" placeholder="نرم‌افزار تحت وب"></label>
+          <label class="kg-identity-field kg-field-wide"><input type="text" name="card_number" inputmode="numeric" maxlength="16" data-numeric-width="16" dir="ltr" placeholder="نسخهٔ تحت وب"></label>
          </div>
          <button class="kg-identity-submit" type="submit">همینجا امتحان کن</button>
         </form>
@@ -495,7 +495,7 @@ $kg_sections['modules'] = '<section class="kg-modules-page" aria-label="ماژو
          <div class="kg-identity-fields">
           <label class="kg-identity-field"><input type="text" name="national_code" inputmode="numeric" maxlength="10" data-numeric-width="10" dir="ltr" placeholder="اپلیکیشن اندروید"></label>
           <label class="kg-identity-field"><input type="text" name="birth_date" maxlength="10" dir="ltr" placeholder="اپلیکیشن iOS"></label>
-          <label class="kg-identity-field kg-field-wide"><input type="text" name="card_number" inputmode="numeric" maxlength="16" data-numeric-width="16" dir="ltr" placeholder="نرم‌افزار تحت وب"></label>
+          <label class="kg-identity-field kg-field-wide"><input type="text" name="card_number" inputmode="numeric" maxlength="16" data-numeric-width="16" dir="ltr" placeholder="نسخهٔ تحت وب"></label>
          </div>
          <button class="kg-identity-submit" type="submit">همینجا امتحان کن</button>
         </form>
@@ -508,7 +508,7 @@ $kg_sections['modules'] = '<section class="kg-modules-page" aria-label="ماژو
          <div class="kg-identity-fields">
           <label class="kg-identity-field"><input type="text" name="national_code" inputmode="numeric" maxlength="10" data-numeric-width="10" dir="ltr" placeholder="اپلیکیشن اندروید"></label>
           <label class="kg-identity-field"><input type="text" name="birth_date" maxlength="10" dir="ltr" placeholder="اپلیکیشن iOS"></label>
-          <label class="kg-identity-field kg-field-wide"><input type="text" name="card_number" inputmode="numeric" maxlength="16" data-numeric-width="16" dir="ltr" placeholder="نرم‌افزار تحت وب"></label>
+          <label class="kg-identity-field kg-field-wide"><input type="text" name="card_number" inputmode="numeric" maxlength="16" data-numeric-width="16" dir="ltr" placeholder="نسخهٔ تحت وب"></label>
          </div>
          <button class="kg-identity-submit" type="submit">همینجا امتحان کن</button>
         </form>
@@ -521,7 +521,7 @@ $kg_sections['modules'] = '<section class="kg-modules-page" aria-label="ماژو
          <div class="kg-identity-fields">
           <label class="kg-identity-field"><input type="text" name="national_code" inputmode="numeric" maxlength="10" data-numeric-width="10" dir="ltr" placeholder="اپلیکیشن اندروید"></label>
           <label class="kg-identity-field"><input type="text" name="birth_date" maxlength="10" dir="ltr" placeholder="اپلیکیشن iOS"></label>
-          <label class="kg-identity-field kg-field-wide"><input type="text" name="card_number" inputmode="numeric" maxlength="16" data-numeric-width="16" dir="ltr" placeholder="نرم‌افزار تحت وب"></label>
+          <label class="kg-identity-field kg-field-wide"><input type="text" name="card_number" inputmode="numeric" maxlength="16" data-numeric-width="16" dir="ltr" placeholder="نسخهٔ تحت وب"></label>
          </div>
          <button class="kg-identity-submit" type="submit">همینجا امتحان کن</button>
         </form>
@@ -534,7 +534,7 @@ $kg_sections['modules'] = '<section class="kg-modules-page" aria-label="ماژو
          <div class="kg-identity-fields">
           <label class="kg-identity-field"><input type="text" name="national_code" inputmode="numeric" maxlength="10" data-numeric-width="10" dir="ltr" placeholder="اپلیکیشن اندروید"></label>
           <label class="kg-identity-field"><input type="text" name="birth_date" maxlength="10" dir="ltr" placeholder="اپلیکیشن iOS"></label>
-          <label class="kg-identity-field kg-field-wide"><input type="text" name="card_number" inputmode="numeric" maxlength="16" data-numeric-width="16" dir="ltr" placeholder="نرم‌افزار تحت وب"></label>
+          <label class="kg-identity-field kg-field-wide"><input type="text" name="card_number" inputmode="numeric" maxlength="16" data-numeric-width="16" dir="ltr" placeholder="نسخهٔ تحت وب"></label>
          </div>
          <button class="kg-identity-submit" type="submit">همینجا امتحان کن</button>
         </form>
@@ -547,7 +547,7 @@ $kg_sections['modules'] = '<section class="kg-modules-page" aria-label="ماژو
          <div class="kg-identity-fields">
           <label class="kg-identity-field"><input type="text" name="national_code" inputmode="numeric" maxlength="10" data-numeric-width="10" dir="ltr" placeholder="اپلیکیشن اندروید"></label>
           <label class="kg-identity-field"><input type="text" name="birth_date" maxlength="10" dir="ltr" placeholder="اپلیکیشن iOS"></label>
-          <label class="kg-identity-field kg-field-wide"><input type="text" name="card_number" inputmode="numeric" maxlength="16" data-numeric-width="16" dir="ltr" placeholder="نرم‌افزار تحت وب"></label>
+          <label class="kg-identity-field kg-field-wide"><input type="text" name="card_number" inputmode="numeric" maxlength="16" data-numeric-width="16" dir="ltr" placeholder="نسخهٔ تحت وب"></label>
          </div>
          <button class="kg-identity-submit" type="submit">همینجا امتحان کن</button>
         </form>
