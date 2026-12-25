@@ -470,26 +470,26 @@ $kg_sections['modules'] = '<section class="kg-modules-page" aria-label="ماژو
 <div class="kg-tool-section" aria-labelledby="kg-services-title">
  <h2 class="kg-tool-section-title" id="kg-services-title">فروشگاه خدمات</h2>
  <div class="kg-tools-grid kg-services-tools-grid" aria-label="فهرست خدمات کارگزار">
-  <div class="kg-tool-card"><span class="kg-tool-icon-box kg-service-icon-box"><span class="kg-tool-icon" aria-hidden="true">▣</span></span><span class="kg-tool-name">جواز کسب صنفی</span></div>
-  <div class="kg-tool-card"><span class="kg-tool-icon-box kg-service-icon-box"><span class="kg-tool-icon" aria-hidden="true">⌂</span></span><span class="kg-tool-name">جواز کسب خانگی</span></div>
-  <div class="kg-tool-card"><span class="kg-tool-icon-box kg-service-icon-box"><span class="kg-tool-icon" aria-hidden="true">⚙</span></span><span class="kg-tool-name">جواز تأسیس</span></div>
-  <div class="kg-tool-card"><span class="kg-tool-icon-box kg-service-icon-box"><span class="kg-tool-icon" aria-hidden="true">▤</span></span><span class="kg-tool-name">پروانه بهره‌برداری</span></div>
-  <div class="kg-tool-card"><span class="kg-tool-icon-box kg-service-icon-box"><span class="kg-tool-icon" aria-hidden="true">▥</span></span><span class="kg-tool-name">ثبت شرکت</span></div>
-  <div class="kg-tool-card"><span class="kg-tool-icon-box kg-service-icon-box"><span class="kg-tool-icon" aria-hidden="true">™</span></span><span class="kg-tool-name">ثبت برند</span></div>
-  <div class="kg-tool-card"><span class="kg-tool-icon-box kg-service-icon-box"><span class="kg-tool-icon" aria-hidden="true">✎</span></span><span class="kg-tool-name">ثبت طرح صنعتی</span></div>
-  <div class="kg-tool-card"><span class="kg-tool-icon-box kg-service-icon-box"><span class="kg-tool-icon" aria-hidden="true">✧</span></span><span class="kg-tool-name">ثبت اختراع</span></div>
-  <div class="kg-tool-card"><span class="kg-tool-icon-box kg-service-icon-box"><span class="kg-tool-icon" aria-hidden="true">▣</span></span><span class="kg-tool-name">کارت بازرگانی</span></div>
-  <div class="kg-tool-card"><span class="kg-tool-icon-box kg-service-icon-box"><span class="kg-tool-icon" aria-hidden="true">✚</span></span><span class="kg-tool-name">کارت بهداشت</span></div>
-  <div class="kg-tool-card"><span class="kg-tool-icon-box kg-service-icon-box"><span class="kg-tool-icon" aria-hidden="true">§</span></span><span class="kg-tool-name">گواهی احکام تجارت</span></div>
-  <div class="kg-tool-card"><span class="kg-tool-icon-box kg-service-icon-box"><span class="kg-tool-icon" aria-hidden="true">♧</span></span><span class="kg-tool-name">تأییدیه پلیس اماکن</span></div>
-  <div class="kg-tool-card"><span class="kg-tool-icon-box kg-service-icon-box"><span class="kg-tool-icon" aria-hidden="true">⚒</span></span><span class="kg-tool-name">گواهینامه فنی و حرفه‌ای</span></div>
-  <div class="kg-tool-card"><span class="kg-tool-icon-box kg-service-icon-box"><span class="kg-tool-icon" aria-hidden="true">✓</span></span><span class="kg-tool-name">علامت استاندارد</span></div>
-  <div class="kg-tool-card"><span class="kg-tool-icon-box kg-service-icon-box"><span class="kg-tool-icon" aria-hidden="true">✿</span></span><span class="kg-tool-name">سیب سلامت</span></div>
-  <div class="kg-tool-card"><span class="kg-tool-icon-box kg-service-icon-box"><span class="kg-tool-icon" aria-hidden="true">▤</span></span><span class="kg-tool-name">پرونده مالیاتی</span></div>
-  <div class="kg-tool-card"><span class="kg-tool-icon-box kg-service-icon-box"><span class="kg-tool-icon" aria-hidden="true">⌁</span></span><span class="kg-tool-name">کد رهگیری</span></div>
-  <div class="kg-tool-card"><span class="kg-tool-icon-box kg-service-icon-box"><span class="kg-tool-icon" aria-hidden="true">▣</span></span><span class="kg-tool-name">افتتاح حساب جاری</span></div>
-  <div class="kg-tool-card"><span class="kg-tool-icon-box kg-service-icon-box"><span class="kg-tool-icon" aria-hidden="true">↻</span></span><span class="kg-tool-name">رفع سوءاثر چک</span></div>
-  <div class="kg-tool-card"><span class="kg-tool-icon-box kg-service-icon-box"><span class="kg-tool-icon" aria-hidden="true">▦</span></span><span class="kg-tool-name">دستگاه کارت‌خوان</span></div>
+  <div class="kg-tool-card"><span class="kg-tool-name">جواز کسب صنفی</span></div>
+  <div class="kg-tool-card"><span class="kg-tool-name">جواز کسب خانگی</span></div>
+  <div class="kg-tool-card"><span class="kg-tool-name">جواز تأسیس</span></div>
+  <div class="kg-tool-card"><span class="kg-tool-name">پروانه بهره‌برداری</span></div>
+  <div class="kg-tool-card"><span class="kg-tool-name">ثبت شرکت</span></div>
+  <div class="kg-tool-card"><span class="kg-tool-name">ثبت برند</span></div>
+  <div class="kg-tool-card"><span class="kg-tool-name">ثبت طرح صنعتی</span></div>
+  <div class="kg-tool-card"><span class="kg-tool-name">ثبت اختراع</span></div>
+  <div class="kg-tool-card"><span class="kg-tool-name">کارت بازرگانی</span></div>
+  <div class="kg-tool-card"><span class="kg-tool-name">کارت بهداشت</span></div>
+  <div class="kg-tool-card"><span class="kg-tool-name">گواهی احکام تجارت</span></div>
+  <div class="kg-tool-card"><span class="kg-tool-name">تأییدیه پلیس اماکن</span></div>
+  <div class="kg-tool-card"><span class="kg-tool-name">گواهینامه فنی و حرفه‌ای</span></div>
+  <div class="kg-tool-card"><span class="kg-tool-name">علامت استاندارد</span></div>
+  <div class="kg-tool-card"><span class="kg-tool-name">سیب سلامت</span></div>
+  <div class="kg-tool-card"><span class="kg-tool-name">پرونده مالیاتی</span></div>
+  <div class="kg-tool-card"><span class="kg-tool-name">کد رهگیری</span></div>
+  <div class="kg-tool-card"><span class="kg-tool-name">افتتاح حساب جاری</span></div>
+  <div class="kg-tool-card"><span class="kg-tool-name">رفع سوءاثر چک</span></div>
+  <div class="kg-tool-card"><span class="kg-tool-name">دستگاه کارت‌خوان</span></div>
  </div>
  <img class="kg-services-bottom-poster" src="https://kargozarr.ir/wp-content/uploads/2026/12/Poster3.png" alt="پوستر معرفی خدمات کارگزار" loading="lazy" decoding="async" width="400" height="75">
 </div>
