@@ -3638,3 +3638,21 @@ main.wrap,
   font-size:clamp(18px,4.5vw,23px)!important;
  }
 }
+
+/* Requested correction: restore the free-use tile to the full inner card width
+   and render the complete Kargozar wordmark in one uniform white color. */
+.kg-reference-page .kg-modules-page .kg-module-card-demo .kg-module-free{
+  grid-column:1 / -1!important;
+  justify-self:stretch!important;
+  width:100%!important;
+  min-width:100%!important;
+  max-width:100%!important;
+  box-sizing:border-box!important;
+}
+.kg-reference-page .kg-modules-page .kg-module-card-demo .kg-module-brand,
+.kg-reference-page .kg-modules-page .kg-module-card-demo .kg-module-brand span,
+.kg-reference-page .kg-modules-page .kg-module-card-demo .kg-module-brand span:first-child,
+.kg-reference-page .kg-modules-page .kg-module-card-demo .kg-module-brand span:last-child{
+  color:#FFFFFF!important;
+  -webkit-text-fill-color:#FFFFFF!important;
+}
