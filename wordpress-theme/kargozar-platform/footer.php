@@ -79,6 +79,7 @@ $kg_footer_class = $kg_is_light_footer_page ? 'kg-site-footer kg-site-footer-lig
       <span class="kg-trust-logo kg-trust-logo-mojavez"><a href="https://mojavez.ir/" target="_blank" rel="noopener noreferrer"><img src="https://kargozarr.ir/wp-content/uploads/2026/12/mojavez-national-portal.jpg" alt="لوگوی درگاه ملی مجوزهای کشور" loading="lazy" decoding="async"></a></span>
       <span class="kg-trust-logo kg-trust-logo-payment"><a onclick="window.open(&quot;https://panel.aqayepardakht.ir/trustGateway/111259&quot;,null,&quot;width=400, height=600, scrollbars=no, resizable=no&quot;)" href="javascript:void(0)" referrerpolicy="strict-origin-when-cross-origin" title="پرداخت امن آقای پرداخت"><img style="border-radius: 0px;margin-right: 10px;" src="https://cdn.aqayepardakht.ir/trustlogo/1.svg" alt="پرداخت امن آقای پرداخت"></a></span>
       <span class="kg-trust-logo kg-trust-logo-kargozar"><img src="https://kargozarr.ir/wp-content/uploads/2026/12/kargozar-logo-512x512-1.png" alt="لوگوی کارگزار" loading="lazy" decoding="async"></span>
+      <span class="kg-trust-logo kg-trust-logo-nobavagan"><img src="https://kargozarr.ir/wp-content/uploads/2026/12/file_00000000aedc8210b0a3635a134f8885.png" alt="لوگوی شرکت نوباوگان شکوه بارانا" title="نوباوگان شکوه بارانا" loading="lazy" decoding="async"></span>
      </div>
 
     <div class="kg-footer-rights">
