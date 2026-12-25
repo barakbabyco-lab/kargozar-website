@@ -1,6 +1,9 @@
 name: cPanel Read-only Document Root Audit
 
 on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/cpanel-readonly-documentroot-audit.yml']
   workflow_dispatch:
 
 permissions:
