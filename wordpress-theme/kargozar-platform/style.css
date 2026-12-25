@@ -3684,3 +3684,16 @@ body *:not(i):not([class*="icon"]):not([class^="fa"]):not([class*=" fa-"]):not(s
 button,input,textarea,select,option{
   font-family:'IranianSans',sans-serif!important;
 }
+
+
+/* Match every module product title to the Kargozar wordmark size. */
+.kg-reference-page .kg-modules-page .kg-module-card-demo .kg-module-product-title{
+  font-size:clamp(21px,2.4vw,29px)!important;
+  line-height:1.35!important;
+}
+@media(max-width:640px){
+  .kg-reference-page .kg-modules-page .kg-module-card-demo .kg-module-product-title{
+    font-size:clamp(18px,4.5vw,23px)!important;
+    line-height:1.35!important;
+  }
+}
