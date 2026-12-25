@@ -2656,3 +2656,49 @@ a:hover{color:#FF9412}
   color:#FF9412!important;
   background:rgba(255,148,18,.10)!important;
 }
+
+
+/* Kargozar site canvas correction: override legacy white page wrappers. */
+html,body{
+  background:#0C0C0C!important;
+  color:#FFFFFF!important;
+}
+.kg-reference-page,
+.kg-reference-page-documents,
+.kg-content,
+.kg-content-card,
+.kg-container,
+#content,
+.site-content,
+.site-main,
+main.wrap,
+.kg-modules-page,
+.kg-page,
+.kg-main,
+.kg-main-content,
+.kg-page-content{
+  background-color:#0C0C0C!important;
+  color:#FFFFFF!important;
+}
+.kg-site-header,
+.kg-reference-page header.site-head,
+.site-head,
+.kg-header-inner,
+.kg-nav,
+.kg-nav.is-open{
+  background-color:#0C0C0C!important;
+  color:#FFFFFF!important;
+  border-color:rgba(255,148,18,.28)!important;
+}
+.kg-tool-section-title,
+.kg-tool-name{color:#FFFFFF!important}
+.kg-tool-icon-box{
+  background:#171717!important;
+  border-color:rgba(255,148,18,.28)!important;
+  color:#FFFFFF!important;
+}
+.kg-trust-strip{
+  background:#111111!important;
+  color:#FFFFFF!important;
+  border-color:rgba(255,148,18,.25)!important;
+}
