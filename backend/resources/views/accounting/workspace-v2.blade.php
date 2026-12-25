@@ -29,7 +29,6 @@ html,body,.shell,main{background:#0C0C0C!important;color:#FFFFFF!important}
 .btn{background:#191919!important;border-color:#FF9412!important;color:#FFFFFF!important}
 .btn.red{background:#FF9412!important;border-color:#FF9412!important;color:#0C0C0C!important}
 .operation-tile{background:#171717!important;border-color:#FF9412!important;color:#FFFFFF!important}
-.operation-tile>b{color:inherit!important;background:transparent!important;border:0!important;box-shadow:none!important}
 .operation-tile i,.report-grid b{color:#FF9412!important}
 .report-grid button,.quick button{background:#171717!important;border-color:#FF9412!important;color:#FFFFFF!important}
 .field input,.field select,.field textarea,.top select,.lineinput{background:#0C0C0C!important;border-color:#8b5a24!important;color:#FFFFFF!important}
