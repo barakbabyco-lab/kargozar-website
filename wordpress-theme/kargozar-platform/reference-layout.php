@@ -637,7 +637,7 @@ $kg_service_blank_pages = array(
 );
 $kg_is_service_blank_page = isset($kg_service_blank_pages[$kg_slug]);
 ?>
-<main class="wrap kg-reference-page kg-reference-page-<?php echo esc_attr($kg_slug); ?><?php echo $kg_account_subpage_mode ? ' kg-account-subpage-mode' : ''; ?>" data-kargozar-page="<?php echo esc_attr($kg_slug); ?>" style="display:block!important;visibility:visible!important;opacity:1!important;min-height:<?php echo $kg_is_service_blank_page ? '0' : '320px'; ?>!important;background:<?php echo ($kg_account_panel_mode || $kg_account_subpage_mode) ? '#fff' : '#0C0C0C'; ?>!important;color:<?php echo ($kg_account_panel_mode || $kg_account_subpage_mode) ? '#24202b' : '#FFFFFF'; ?>!important;">
+<main class="wrap kg-reference-page kg-reference-page-<?php echo esc_attr($kg_slug); ?><?php echo $kg_account_subpage_mode ? ' kg-account-subpage-mode' : ''; ?>" data-kargozar-page="<?php echo esc_attr($kg_slug); ?>" style="display:block!important;visibility:visible!important;opacity:1!important;min-height:<?php echo $kg_is_service_blank_page ? '0' : '320px'; ?>!important;background:<?php echo ($kg_account_panel_mode && $kg_slug === 'account') ? '#0C0C0C' : (($kg_account_panel_mode || $kg_account_subpage_mode) ? '#fff' : '#0C0C0C'); ?>!important;color:<?php echo ($kg_account_panel_mode && $kg_slug === 'account') ? '#FFFFFF' : (($kg_account_panel_mode || $kg_account_subpage_mode) ? '#24202b' : '#FFFFFF'); ?>!important;">
 <?php if (!$kg_account_panel_mode) : ?>
 <header class="site-head">
  <a class="brand" href="<?php echo esc_url(home_url('/#kg-modules-title')); ?>" aria-label="صفحه اصلی کارگزار"><img class="brand-mark" src="https://raw.githubusercontent.com/barakbabyco-lab/kargozar-website/main/backend/public/kargozar-logo-transparent.svg" alt="لوگوی کارگزار"></a>
@@ -1037,7 +1037,7 @@ $kg_internet_nested = ($kg_internet_category === 'graphic' && $kg_internet_selec
 <?php else : ?>
 <?php if (!$kg_account_panel_mode && $kg_slug !== 'modules') { kg_slider_render_shared_banner(); do_action('kg_kargozar_marquee_render'); } ?>
 <?php endif; ?>
-<?php if (!$kg_is_service_blank_page && !isset($kg_card_detail_pages[$kg_slug]) && isset($kg_sections[$kg_slug])) { echo str_replace('class="page active"', 'class="page active" style="display:block!important;visibility:visible!important;opacity:1!important;min-height:280px!important;background:#f7f7fa!important;color:#252333!important;"', $kg_sections[$kg_slug]); } ?>
+<?php if (!$kg_is_service_blank_page && !isset($kg_card_detail_pages[$kg_slug]) && isset($kg_sections[$kg_slug])) { $kg_section_inline_style = ($kg_account_panel_mode && $kg_slug === 'account') ? 'class="page active" style="display:block!important;visibility:visible!important;opacity:1!important;min-height:280px!important;background:#0C0C0C!important;color:#FFFFFF!important;"' : 'class="page active" style="display:block!important;visibility:visible!important;opacity:1!important;min-height:280px!important;background:#f7f7fa!important;color:#252333!important;"'; echo str_replace('class="page active"', $kg_section_inline_style, $kg_sections[$kg_slug]); } ?>
 </main>
 
 <?php /* Footer visual refinements are defined in style.css. */ ?>
