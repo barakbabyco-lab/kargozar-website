@@ -1,0 +1,131 @@
+name: Deploy KarGozar CRM Dashboard
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/cpanel-deploy-crm-dashboard.yml'
+      - 'backend/routes/web.php'
+      - 'backend/resources/views/crm/workspace.blade.php'
+permissions:
+  contents: read
+concurrency:
+  group: cpanel-crm-dashboard
+  cancel-in-progress: false
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate CRM route and dashboard source
+        run: |
+          set -euo pipefail
+          test -s backend/resources/views/crm/workspace.blade.php
+          grep -q "Route::view('/crm', 'crm.workspace')" backend/routes/web.php
+          grep -q 'داشبورد مدیریتی ارتباط با مشتریان' backend/resources/views/crm/workspace.blade.php
+          grep -q '#FF9412' backend/resources/views/crm/workspace.blade.php
+          grep -q '#0C0C0C' backend/resources/views/crm/workspace.blade.php
+      - name: Back up and publish CRM view and route
+        shell: bash
+        env:
+          CPANEL_HOST: wphost2.unitedhost.org
+          CPANEL_USERNAME: onnusrbl
+          CPANEL_API_TOKEN: ${{ secrets.CPANEL_API_TOKEN1 }}
+        run: |
+          set -euo pipefail
+          [[ -n "$CPANEL_API_TOKEN" ]] || { echo "::error::Missing cPanel API token"; exit 1; }
+          base="https://$CPANEL_HOST:2083/execute"
+          app="/home/$CPANEL_USERNAME/apps/kargozar-api-new/public/app"
+          work="$RUNNER_TEMP/crm-deploy"
+          mkdir -p "$work"
+          uapi() {
+            local module="$1" function="$2"
+            shift 2
+            curl --silent --show-error --connect-timeout 15 --max-time 60 --get \
+              --header "Authorization: cpanel $CPANEL_USERNAME:$CPANEL_API_TOKEN" \
+              "$base/$module/$function" "$@"
+          }
+          mkdir_response="$RUNNER_TEMP/mkdir.json"
+          curl --silent --show-error --connect-timeout 15 --max-time 40 --get \
+            --output "$mkdir_response" --header "Authorization: cpanel $CPANEL_USERNAME:$CPANEL_API_TOKEN" \
+            "https://$CPANEL_HOST:2083/json-api/cpanel" \
+            --data-urlencode "cpanel_jsonapi_user=$CPANEL_USERNAME" \
+            --data-urlencode "cpanel_jsonapi_apiversion=2" \
+            --data-urlencode "cpanel_jsonapi_module=Fileman" \
+            --data-urlencode "cpanel_jsonapi_func=mkdir" \
+            --data-urlencode "path=$app/resources/views" \
+            --data-urlencode "name=crm" \
+            --data-urlencode "permissions=0755"
+          python3 - "$mkdir_response" <<'PY'
+          import json,sys
+          o=json.load(open(sys.argv[1])).get("cpanelresult",{})
+          if not (o.get("event",{}).get("result")==1 or any(x.get("result")==1 for x in o.get("data",[]))):
+              print(o); raise SystemExit("Could not ensure CRM view directory.")
+          print("CRM view directory confirmed.")
+          PY
+          backup_file() {
+            local dir="$1" file="$2" label="$3"
+            local response="$work/read-$label.json"
+            uapi Fileman get_file_content --data-urlencode "dir=$dir" --data-urlencode "file=$file" --data-urlencode "to_charset=utf-8" > "$response"
+            python3 - "$response" "$work/$label.txt" <<'PY'
+          import json,sys
+          o=json.load(open(sys.argv[1]))
+          if o.get("status") != 1:
+              print("NO_EXISTING_FILE")
+              raise SystemExit(0)
+          content=(o.get("data") or {}).get("content","")
+          if not content:
+              print("EMPTY_EXISTING_FILE")
+              raise SystemExit(0)
+          open(sys.argv[2],"w",encoding="utf-8").write(content)
+          print("EXISTING_FILE_READ")
+          PY
+            if [[ -s "$work/$label.txt" ]]; then
+              local code
+              code="$(curl --silent --show-error --connect-timeout 15 --max-time 90 --output "$work/backup-$label.json" --write-out "%{http_code}" --request POST --header "Authorization: cpanel $CPANEL_USERNAME:$CPANEL_API_TOKEN" --data-urlencode "dir=$dir" --data-urlencode "file=$file.pre-crm-$GITHUB_RUN_ID" --data-urlencode "content@$work/$label.txt" --data-urlencode "charset=utf-8" "$base/Fileman/save_file_content")"
+              [[ "$code" == "200" ]]
+              python3 - "$work/backup-$label.json" <<'PY'
+          import json,sys
+          o=json.load(open(sys.argv[1]))
+          if o.get("status") != 1: raise SystemExit("Backup failed: "+str(o.get("errors")))
+          PY
+              echo "BACKUP_CREATED $dir/$file.pre-crm-$GITHUB_RUN_ID"
+            fi
+          }
+          upload_file() {
+            local source="$1" dir="$2" file="$3" label="$4"
+            local response="$work/upload-$label.json" code
+            backup_file "$dir" "$file" "$label"
+            code="$(curl --silent --show-error --connect-timeout 15 --max-time 120 --output "$response" --write-out "%{http_code}" --request POST --header "Authorization: cpanel $CPANEL_USERNAME:$CPANEL_API_TOKEN" --form-string "dir=$dir" --form-string "overwrite=1" --form "file-0=@$source;filename=$file" "$base/Fileman/upload_files")"
+            [[ "$code" == "200" ]]
+            python3 - "$response" "$file" <<'PY'
+          import json,sys
+          o=json.load(open(sys.argv[1])); result=o.get("result",o)
+          uploads=(result.get("data") or {}).get("uploads",[])
+          if result.get("status") != 1 or not any(x.get("file")==sys.argv[2] and x.get("status")==1 for x in uploads):
+              raise SystemExit("Upload not confirmed: "+str(result))
+          print("UPLOAD_CONFIRMED",sys.argv[2])
+          PY
+          }
+          upload_file backend/routes/web.php "$app/routes" web.php routes
+          upload_file backend/resources/views/crm/workspace.blade.php "$app/resources/views/crm" workspace.blade.php view
+          echo "Reading back deployed CRM files."
+          uapi Fileman get_file_content --data-urlencode "dir=$app/routes" --data-urlencode "file=web.php" --data-urlencode "to_charset=utf-8" > "$work/routes-verify.json"
+          uapi Fileman get_file_content --data-urlencode "dir=$app/resources/views/crm" --data-urlencode "file=workspace.blade.php" --data-urlencode "to_charset=utf-8" > "$work/view-verify.json"
+          python3 - "$work/routes-verify.json" "$work/view-verify.json" <<'PY'
+          import json,sys
+          route=json.load(open(sys.argv[1])); view=json.load(open(sys.argv[2]))
+          rs=(route.get("data") or {}).get("content","")
+          vs=(view.get("data") or {}).get("content","")
+          if route.get("status")!=1 or "Route::view('/crm', 'crm.workspace')" not in rs:
+              raise SystemExit("Live Laravel CRM route read-back failed.")
+          if view.get("status")!=1 or "داشبورد مدیریتی ارتباط با مشتریان" not in vs or "#FF9412" not in vs:
+              raise SystemExit("Live CRM dashboard read-back failed.")
+          print("SUCCESS: CRM route and dashboard read back from cPanel.")
+          PY
+          http="$(curl --silent --show-error --location --max-time 40 --output "$work/crm.html" --write-out "%{http_code}" "https://api.barakmod.ir/crm?deploy-check=$GITHUB_RUN_ID")"
+          echo "LIVE_CRM_HTTP=$http"
+          [[ "$http" == "200" ]] || { echo "::error::CRM route returned HTTP $http"; exit 1; }
+          grep -q 'داشبورد مدیریتی ارتباط با مشتریان' "$work/crm.html" || { echo "::error::Live CRM page did not render expected dashboard."; exit 1; }
+          echo "SUCCESS: https://api.barakmod.ir/crm renders the new CRM dashboard."
