@@ -3164,3 +3164,52 @@ main.wrap,
   color:#0C0C0C!important;
   border:1px solid #0C0C0C!important;
 }
+
+
+/* Authenticated account menu: dark drawer canvas, white navigation labels and orange logout action. */
+.kg-account-drawer-panel{
+  background:#0C0C0C!important;
+  border-color:#FF9412!important;
+}
+.kg-account-drawer-heading{
+  background:#0C0C0C!important;
+  color:#FFFFFF!important;
+  border-bottom:1px solid #FF9412!important;
+}
+.kg-account-drawer-heading strong{color:#FFFFFF!important}
+.kg-account-drawer-heading button{
+  background:#171717!important;color:#FF9412!important;
+  border:1px solid #FF9412!important;
+}
+.kg-account-drawer-panel iframe{background:#0C0C0C!important}
+.kg-reference-page.kg-account-authenticated #page-account{
+  background:#0C0C0C!important;color:#FFFFFF!important;
+}
+.kg-reference-page.kg-account-authenticated #page-account .account-page-intro,
+.kg-reference-page.kg-account-authenticated #page-account #accountHeading,
+.kg-reference-page.kg-account-authenticated #page-account .kg-account-userbar,
+.kg-reference-page.kg-account-authenticated #page-account .account-welcome,
+.kg-reference-page.kg-account-authenticated #page-account .account-welcome p{
+  background:#0C0C0C!important;color:#FFFFFF!important;
+}
+.kg-reference-page.kg-account-authenticated #page-account .kg-account-menu{
+  background:#0C0C0C!important;color:#FFFFFF!important;
+}
+.kg-reference-page.kg-account-authenticated #page-account .kg-account-menu .account-menu-item{
+  background:#0C0C0C!important;
+  color:#FFFFFF!important;
+  border-bottom:1px solid rgba(255,148,18,.48)!important;
+}
+.kg-reference-page.kg-account-authenticated #page-account .kg-account-menu .account-menu-item:active,
+.kg-reference-page.kg-account-authenticated #page-account .kg-account-menu .account-menu-item:focus-visible{
+  background:#171717!important;color:#FF9412!important;
+}
+.kg-reference-page #page-account .kg-account-menu .account-logout-menu,
+.kg-reference-page #page-account .account-menu-actions .account-logout-menu{
+  background:#FF9412!important;
+  color:#0C0C0C!important;
+  border:1px solid #0C0C0C!important;
+}
+.kg-reference-page #page-account .account-menu-actions #kgAccountDrawerInstall{
+  background:#FF9412!important;color:#0C0C0C!important;
+}
