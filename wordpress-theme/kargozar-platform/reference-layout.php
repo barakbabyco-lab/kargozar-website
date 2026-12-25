@@ -365,7 +365,7 @@ $kg_sections['modules'] = '<section class="kg-modules-page" aria-label="ماژو
 .kg-tool-section-title{font-size:clamp(19px,2vw,24px);font-weight:700;line-height:1.6;text-align:right;margin:0 0 10px;padding:0}
 .kg-tools-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px 24px;width:100%;max-width:none;margin:0;justify-items:stretch}
 .kg-tool-card{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:10px;min-width:0;text-align:center;text-decoration:none;color:inherit;padding:0 2px}
-.kg-tool-icon-box{width:100%;max-width:220px;aspect-ratio:1.18/1;display:flex;align-items:center;justify-content:center;background:var(--kg-tool-tile);border:1px solid #393941;border-radius:13px;color:#f2f0f5;position:relative;overflow:hidden}.kg-tool-card-image{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:contain;border-radius:inherit}.kg-tool-icon-box-image{background:transparent!important;border:0!important}
+.kg-tool-icon-box{width:100%;max-width:220px;aspect-ratio:1.18/1;display:flex;align-items:center;justify-content:center;background:transparent!important;border:1px solid #FF9412!important;border-radius:13px;color:#FFFFFF;position:relative;overflow:hidden}
 .kg-tool-icon{display:flex;align-items:center;justify-content:center;width:32px;height:32px;font-size:28px;line-height:1;font-weight:400}
 .kg-tool-icon svg{display:block;width:29px;height:29px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .kg-tool-name{font-size:13px;font-weight:500;line-height:1.55;color:var(--kg-tool-ink);overflow-wrap:anywhere}
@@ -452,12 +452,12 @@ $kg_sections['modules'] = '<section class="kg-modules-page" aria-label="ماژو
 <div class="kg-tool-section" aria-labelledby="kg-modules-title">
  <h1 class="kg-tool-section-title" id="kg-modules-title">ماژول‌ها</h1>
  <div class="kg-tools-grid" aria-label="فهرست ماژول‌ها">
-  <div class="kg-tool-card"><span class="kg-tool-icon-box kg-tool-icon-box-image"><img class="kg-tool-card-image" src="https://kargozarr.ir/wp-content/uploads/2026/12/file_0000000096f09210a4cadeb88af07f3c.gif" alt="نرم‌افزار حسابداری جامع" loading="eager" decoding="async"></span><span class="kg-tool-name">نرم‌افزار حسابداری جامع</span></div>
-  <div class="kg-tool-card"><span class="kg-tool-icon-box kg-tool-icon-box-image"><img class="kg-tool-card-image" src="https://kargozarr.ir/wp-content/uploads/2026/12/file_0000000088bc9210acc2714e3351545a.gif" alt="مدیریت مشتریان (CRM)" loading="eager" decoding="async"></span><span class="kg-tool-name">مدیریت مشتریان (CRM)</span></div>
-  <a class="kg-tool-card" href="https://api.barakmod.ir/payroll" aria-label="ورود به ماژول حقوق و دستمزد کارگزار"><span class="kg-tool-icon-box kg-tool-icon-box-image"><img class="kg-tool-card-image" src="https://kargozarr.ir/wp-content/uploads/2026/12/file_0000000020289210b07460b8eef8b951.gif" alt="نرم‌افزار حقوق و دستمزد" loading="eager" decoding="async"></span><span class="kg-tool-name">نرم‌افزار حقوق و دستمزد</span></a>
-  <a class="kg-tool-card" href="https://api.barakmod.ir/contracts" aria-label="ورود به ماژول مدیریت قراردادهای کارگزار"><span class="kg-tool-icon-box kg-tool-icon-box-image"><img class="kg-tool-card-image" src="https://kargozarr.ir/wp-content/uploads/2026/12/file_00000000dc3092108ed00151efeea51a.gif" alt="مدیریت قراردادها" loading="eager" decoding="async"></span><span class="kg-tool-name">مدیریت قراردادها</span></a>
-  <div class="kg-tool-card"><span class="kg-tool-icon-box kg-tool-icon-box-image"><img class="kg-tool-card-image" src="https://kargozarr.ir/wp-content/uploads/2026/12/file_0000000096f09210a4cadeb88af07f3c-1.gif" alt="شناسنامه محصول" loading="eager" decoding="async"></span><span class="kg-tool-name">شناسنامه محصول</span></div>
-  <div class="kg-tool-card"><span class="kg-tool-icon-box kg-tool-icon-box-image"><img class="kg-tool-card-image" src="https://kargozarr.ir/wp-content/uploads/2026/12/file_0000000041009210b0e91333932e003f.gif" alt="صندوق فروشگاهی" loading="eager" decoding="async"></span><span class="kg-tool-name">صندوق فروشگاهی</span></div>
+  <div class="kg-tool-card"><span class="kg-tool-icon-box" aria-hidden="true"></span><span class="kg-tool-name">نرم‌افزار حسابداری جامع</span></div>
+  <div class="kg-tool-card"><span class="kg-tool-icon-box" aria-hidden="true"></span><span class="kg-tool-name">مدیریت مشتریان (CRM)</span></div>
+  <a class="kg-tool-card" href="https://api.barakmod.ir/payroll" aria-label="ورود به ماژول حقوق و دستمزد کارگزار"><span class="kg-tool-icon-box" aria-hidden="true"></span><span class="kg-tool-name">نرم‌افزار حقوق و دستمزد</span></a>
+  <a class="kg-tool-card" href="https://api.barakmod.ir/contracts" aria-label="ورود به ماژول مدیریت قراردادهای کارگزار"><span class="kg-tool-icon-box" aria-hidden="true"></span><span class="kg-tool-name">مدیریت قراردادها</span></a>
+  <div class="kg-tool-card"><span class="kg-tool-icon-box" aria-hidden="true"></span><span class="kg-tool-name">شناسنامه محصول</span></div>
+  <div class="kg-tool-card"><span class="kg-tool-icon-box" aria-hidden="true"></span><span class="kg-tool-name">صندوق فروشگاهی</span></div>
  </div>
 </div>
 <div class="kg-tool-section" aria-labelledby="kg-services-title">
