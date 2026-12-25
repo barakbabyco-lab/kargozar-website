@@ -363,12 +363,13 @@ $kg_sections['modules'] = '<section class="kg-modules-page" aria-label="ماژو
 .kg-modules-page{--kg-tool-ink:#f2f0f5;--kg-tool-tile:#24242b;background:#0b0b0e;color:var(--kg-tool-ink);padding:10px 0 64px;min-height:60vh}
 .kg-tool-section{margin:0 0 48px}.kg-tool-section[aria-labelledby="kg-services-title"]{margin-bottom:0;padding-bottom:18px}.kg-tool-section[aria-labelledby="kg-services-title"] .kg-tool-section-title{position:relative;top:-12px;margin-bottom:22px}
 .kg-tool-section-title{font-size:clamp(19px,2vw,24px);font-weight:700;line-height:1.6;text-align:right;margin:0 0 10px;padding:0}
-.kg-tools-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px 24px;width:100%;max-width:none;margin:0;justify-items:stretch}
+.kg-tools-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:20px 18px;width:100%;max-width:none;margin:0;justify-items:stretch}
 .kg-tool-card{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:10px;min-width:0;text-align:center;text-decoration:none;color:inherit;padding:0 2px}
 .kg-tool-icon-box{width:100%;max-width:220px;aspect-ratio:1.18/1;display:flex;align-items:center;justify-content:center;background:transparent!important;border:1px solid #FF9412!important;border-radius:13px;color:#FFFFFF;position:relative;overflow:hidden}
 .kg-tool-icon{display:flex;align-items:center;justify-content:center;width:32px;height:32px;font-size:28px;line-height:1;font-weight:400}
 .kg-tool-icon svg{display:block;width:29px;height:29px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .kg-tool-name{font-size:13px;font-weight:500;line-height:1.55;color:var(--kg-tool-ink);overflow-wrap:anywhere}
+ .kg-tool-card-planned .kg-tool-icon-box{border-style:dashed!important;opacity:.72}.kg-tool-card-planned .kg-tool-name{color:#c7c2cc}
 .kg-services-tools-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:18px 14px;width:100%;max-width:none;justify-items:stretch}.kg-services-tools-grid .kg-tool-icon-box{background:#ededf1;border:1px solid #dedee5;color:#4b0082}.kg-services-tools-grid .kg-tool-icon{width:34px;height:34px;font-size:30px}
 .kg-reference-page{background:#0b0b0e!important}
 .kg-reference-page-documents{background:#0b0b0e!important}
@@ -458,6 +459,12 @@ $kg_sections['modules'] = '<section class="kg-modules-page" aria-label="ماژو
   <a class="kg-tool-card" href="https://api.barakmod.ir/contracts" aria-label="ورود به ماژول مدیریت قراردادهای کارگزار"><span class="kg-tool-icon-box" aria-hidden="true"></span><span class="kg-tool-name">مدیریت قراردادها</span></a>
   <div class="kg-tool-card"><span class="kg-tool-icon-box" aria-hidden="true"></span><span class="kg-tool-name">شناسنامه محصول</span></div>
   <div class="kg-tool-card"><span class="kg-tool-icon-box" aria-hidden="true"></span><span class="kg-tool-name">صندوق فروشگاهی</span></div>
+  <div class="kg-tool-card"><span class="kg-tool-icon-box" aria-hidden="true"></span><span class="kg-tool-name">مدیریت املاک و فایلینگ</span></div>
+  <div class="kg-tool-card"><span class="kg-tool-icon-box" aria-hidden="true"></span><span class="kg-tool-name">پروژه‌نگار</span></div>
+  <div class="kg-tool-card"><span class="kg-tool-icon-box" aria-hidden="true"></span><span class="kg-tool-name">دستیار پرامپت‌نویسی</span></div>
+  <div class="kg-tool-card"><span class="kg-tool-icon-box" aria-hidden="true"></span><span class="kg-tool-name">مدیریت مشاغل تخصصی</span></div>
+  <div class="kg-tool-card kg-tool-card-planned"><span class="kg-tool-icon-box" aria-hidden="true"></span><span class="kg-tool-name">ماژول در دست طراحی</span></div>
+  <div class="kg-tool-card kg-tool-card-planned"><span class="kg-tool-icon-box" aria-hidden="true"></span><span class="kg-tool-name">ماژول تخصصی آینده</span></div>
  </div>
 </div>
 <div class="kg-tool-section" aria-labelledby="kg-services-title">
