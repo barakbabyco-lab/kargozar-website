@@ -23,6 +23,7 @@ main{max-width:1600px;margin:auto;padding:27px 32px 50px}.head{display:flex;just
 @media(max-width:850px){main{padding:18px 15px 35px}.top{padding:0 15px}.columns{grid-template-columns:1fr}.head{align-items:flex-start;flex-direction:column}.topmeta .business-label{display:none}}
 @media(max-width:560px){.topmeta{display:none}.brand{font-size:16px}.grid{gap:8px}.card{padding:12px}.kpi strong{font-size:19px}.ops{grid-template-columns:repeat(2,minmax(0,1fr))}.nav{padding:8px}.nav a{padding:8px 10px}.barrow{grid-template-columns:82px 1fr 40px}}
 </style>
+<!-- payroll route deployment verification -->
 </head>
 <body><div class="shell">
 <header class="top"><div class="brand"><span class="mark">ک</span><span>حقوق و دستمزد کارگزار<small>مدیریت منابع انسانی و پرداخت کارکنان</small></span></div><div class="topmeta"><span class="business-label">فضای کسب‌وکار فعال</span><select aria-label="فضای کسب‌وکار"><option>فضای پیش‌نمایش کارگزار</option></select><span>نسخه اولیه داشبورد</span></div></header>
