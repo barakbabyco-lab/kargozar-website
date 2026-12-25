@@ -2552,3 +2552,17 @@ body.kg-account-drawer-open{overflow:hidden!important}
   }
   .kg-site-footer .kg-trust-logo img{max-height:46px!important}
 }
+
+
+/* Compact the upper footer slightly and style the third Persian credit line. */
+.kg-site-footer .kg-footer-grid{margin-top:2.5mm!important;padding-bottom:4px!important}
+.kg-site-footer .kg-trust-logos{margin:3px 0 3px!important}
+.kg-site-footer .kg-footer-rights{margin-top:1px!important;padding-top:2mm!important}
+.kg-site-footer .kg-footer-credit{margin:2px 0 0!important;padding:0!important;font-size:11px!important;line-height:1.5!important;font-weight:500!important}
+.kg-site-footer .kg-footer-site{margin-top:1px!important}
+@media(max-width:600px){
+ .kg-site-footer .kg-footer-grid{margin-top:2.5mm!important;padding-bottom:3px!important}
+ .kg-site-footer .kg-trust-logos{margin:2px 0 2px!important}
+ .kg-site-footer .kg-footer-rights{margin-top:1px!important;padding-top:2mm!important}
+ .kg-site-footer .kg-footer-credit{font-size:9px!important;line-height:1.45!important}
+}
