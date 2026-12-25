@@ -694,7 +694,12 @@
 
     try {
       await request('/me/documents', { method: 'POST', body: formData });
-      setStatus(card, 'مدرک با موفقیت بارگذاری و ذخیره شد.', false);
+      setStatus(card, 'بارگذاری انجام شد؛ در حال بررسی ذخیره و بازیابی فایل…', false);
+      const persisted = await restoreSavedDocuments(type);
+      if (!persisted) {
+        throw new Error('سرور پاسخ بارگذاری را پذیرفت، اما فایل پس از بازیابی از فهرست مدارک پیدا نشد؛ ذخیره نهایی تأیید نشد.');
+      }
+      setStatus(card, 'ذخیره روی سرور و بازیابی مجدد تأیید شد.', false);
     } catch (error) {
       setStatus(card, error.message || 'خطا در بارگذاری مدرک.', true);
     } finally {
@@ -734,7 +739,7 @@
   const closeViewer = document.getElementById('kgCloseViewer');
   if (closeViewer && viewer) closeViewer.addEventListener('click', function () { viewer.hidden = true; });
 
-  async function restoreSavedDocuments() {
+  async function restoreSavedDocuments(targetType) {
     if (!token || !apiBase) {
       page.querySelectorAll('.kg-document-card').forEach(function (card) {
         setStatus(card, 'برای بارگذاری و مشاهده مدارک، ابتدا از حساب کاربری وارد شوید.', true);
@@ -751,6 +756,7 @@
         if (item && item.document_type && !latestByType.has(item.document_type)) latestByType.set(item.document_type, item);
       });
 
+      let restoredTarget = false;
       await Promise.all(Array.from(latestByType.entries()).map(async function (entry) {
         const type = entry[0];
         const item = entry[1];
@@ -758,22 +764,28 @@
         if (!card) return;
         try {
           const fileResponse = await window.fetch(apiBase + '/me/documents/' + encodeURIComponent(item.id), {
-            headers: { Authorization: 'Bearer ' + token }
+            headers: { Authorization: 'Bearer ' + token, Accept: '*/*' }
           });
           if (!fileResponse.ok) throw new Error('دریافت فایل ذخیره‌شده ناموفق بود.');
           const blob = await fileResponse.blob();
+          if (!blob.size) throw new Error('فایل ذخیره‌شده خالی دریافت شد.');
           const url = URL.createObjectURL(blob);
+          const previousUrl = objectUrls.get(type);
+          if (previousUrl) URL.revokeObjectURL(previousUrl);
           objectUrls.set(type, url);
           showFile(card, { name: item.name, type: item.mime_type }, url);
           setStatus(card, 'آخرین نسخه ذخیره‌شده', false);
+          if (targetType === type) restoredTarget = true;
         } catch (error) {
-          setStatus(card, 'نام فایل ثبت شده، اما دریافت پیش‌نمایش ممکن نشد.', true);
+          setStatus(card, 'نام فایل ثبت شده، اما دریافت فایل از سرور ممکن نشد.', true);
         }
       }));
+      return targetType ? restoredTarget : true;
     } catch (error) {
       page.querySelectorAll('.kg-document-card').forEach(function (card) {
         setStatus(card, error.message || 'دریافت مدارک ذخیره‌شده ممکن نشد.', true);
       });
+      return false;
     }
   }
 
