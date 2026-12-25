@@ -1085,9 +1085,9 @@ $kg_legal_content = array(
  transition:background-color .28s ease,box-shadow .28s ease,border-color .28s ease;
 }
 .kg-modules-page .kg-tools-grid[aria-label="فهرست ماژول‌ها"] .kg-tool-card.kg-light-active .kg-tool-icon-box{
- background:rgba(255,148,18,.38)!important;
+ background:#FF9412!important;
  border-color:#FF9412!important;
- box-shadow:0 0 11px rgba(255,148,18,.95),0 0 25px rgba(255,148,18,.68),inset 0 0 20px rgba(255,148,18,.32)!important;
+ box-shadow:0 0 11px rgba(255,148,18,.95),0 0 25px rgba(255,148,18,.68),inset 0 0 16px rgba(255,255,255,.16)!important;
 }
 .kg-modules-page .kg-tools-grid[aria-label="فهرست ماژول‌ها"] .kg-tool-card.kg-light-active .kg-tool-name{
  color:#FF9412!important;
