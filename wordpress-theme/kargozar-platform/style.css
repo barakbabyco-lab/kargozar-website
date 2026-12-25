@@ -3379,6 +3379,14 @@ main.wrap,
 .kg-reference-page .kg-modules-page > .kg-tool-section[aria-labelledby="kg-modules-title"] > .kg-tool-section-title{
   margin:0 0 15px!important;
 }
+/* Module cards: avoid stacking the section's 30px top margin under the title; keep a 15px title-to-card gap. */
+.kg-reference-page .kg-modules-page > .kg-tool-section[aria-labelledby="kg-modules-title"] > .kg-inline-identity-section.kg-module-card-demo{
+  margin-top:0!important;
+}
+/* Halve only the vertical spacing between module-card rows; preserve horizontal spacing. */
+.kg-reference-page .kg-modules-page .kg-module-card-demo .kg-inline-identity-grid{
+  row-gap:5px!important;
+}
 .kg-reference-page .kg-modules-page > .kg-tool-section[aria-labelledby="kg-services-title"]{
   margin:30px 0 0!important;
   padding:0!important;
@@ -3390,6 +3398,7 @@ main.wrap,
 }
 @media(max-width:640px){
   .kg-reference-page .kg-modules-page .kg-modules-poster{margin-bottom:30px!important}
+  .kg-reference-page .kg-modules-page .kg-module-card-demo .kg-inline-identity-grid{row-gap:3.5px!important}
   .kg-reference-page .kg-modules-page > .kg-tool-section[aria-labelledby="kg-modules-title"] > .kg-tool-section-title,
   .kg-reference-page .kg-modules-page > .kg-tool-section[aria-labelledby="kg-services-title"] > .kg-tool-section-title{
     margin-bottom:15px!important;
