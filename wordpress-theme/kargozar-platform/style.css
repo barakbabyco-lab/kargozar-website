@@ -3717,8 +3717,15 @@ button,input,textarea,select,option{
 }
 
 
-/* Reduce only the Latin CRM acronym in the customer-management module title. */
-.kg-reference-page .kg-modules-page .kg-module-card-demo .kg-module-title-latin{
-  font-size:calc(1em - 4px)!important;
-  line-height:inherit!important;
+/* Reduce the entire second module title by one size; keep the CRM letters at the same size as the Persian text. */
+.kg-reference-page .kg-modules-page .kg-module-card-demo .kg-inline-identity-grid > .kg-module-item:nth-child(2) .kg-module-product-title{
+  font-size:clamp(17px,calc(2.4vw - 4px),25px)!important;
+}
+.kg-reference-page .kg-modules-page .kg-module-card-demo .kg-inline-identity-grid > .kg-module-item:nth-child(2) .kg-module-title-latin{
+  font-size:inherit!important;
+}
+@media(max-width:640px){
+  .kg-reference-page .kg-modules-page .kg-module-card-demo .kg-inline-identity-grid > .kg-module-item:nth-child(2) .kg-module-product-title{
+    font-size:clamp(14px,calc(4.5vw - 4px),19px)!important;
+  }
 }
