@@ -3065,3 +3065,34 @@ main.wrap,
   border:1px solid #FF9412!important;
 }
 
+
+
+/* Homepage quick-access navigation: orange fill, black outline, white labels. */
+.kg-reference-page .kg-home-anchor-nav a,
+.kg-reference-page .kg-home-anchor-nav a:visited{
+  background:#FF9412!important;
+  border:1px solid #0C0C0C!important;
+  color:#FFFFFF!important;
+  box-shadow:0 2px 7px rgba(0,0,0,.22);
+}
+.kg-reference-page .kg-home-anchor-nav a:hover,
+.kg-reference-page .kg-home-anchor-nav a:focus-visible,
+.kg-reference-page .kg-home-anchor-nav a:active{
+  background:#FF9412!important;
+  border-color:#0C0C0C!important;
+  color:#FFFFFF!important;
+  filter:brightness(1.06);
+}
+/* Header logo sits on the same orange/black treatment; preserve its dimensions. */
+.kg-reference-page .site-head .brand-mark{
+  background:#FF9412!important;
+  border:1px solid #0C0C0C!important;
+  border-radius:8px;
+  padding:2px;
+  box-sizing:border-box;
+}
+.kg-reference-page .site-head .header-brand-copy,
+.kg-reference-page .site-head .brand-name,
+.kg-reference-page .site-head .brand-tag{
+  color:#FFFFFF!important;
+}
