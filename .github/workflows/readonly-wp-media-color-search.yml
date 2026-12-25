@@ -24,6 +24,7 @@ jobs:
           from PIL import Image
           from collections import Counter
           from io import BytesIO
+          import base64
           from urllib.parse import quote
           urls = {
             "media_22": "https://kargozarr.ir/wp-content/uploads/2026/12/طراحی-بدون-عنوان_20261220_052541_۰۰۰۰.png",
@@ -43,6 +44,11 @@ jobs:
                   for idx,n in counts.most_common(14):
                       rgb=tuple(pal[idx*3:idx*3+3])
                       print(f"  #{rgb[0]:02X}{rgb[1]:02X}{rgb[2]:02X} {n/total:.2%}")
+              thumb=im.copy()
+                  thumb.thumbnail((420,240))
+                  out=BytesIO()
+                  thumb.save(out,format="JPEG",quality=45)
+                  print("THUMB_BASE64_"+name+"="+base64.b64encode(out.getvalue()).decode("ascii"))
               except Exception as e:
                   print(f"IMAGE={name} ERROR={type(e).__name__}: {e}")
           PY
