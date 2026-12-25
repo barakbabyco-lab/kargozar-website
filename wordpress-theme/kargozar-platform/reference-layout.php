@@ -360,7 +360,7 @@ $kg_card_detail_pages = array(
 
 $kg_sections['modules'] = '<section class="kg-modules-page" aria-label="ماژول‌های کارگزار">
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Vazirmatn:wght@600;700;800;900&display=swap');
+@import url("https://fonts.googleapis.com/css2?family=Vazirmatn:wght@600;700;800;900&display=swap");
 .kg-modules-page{--kg-tool-ink:#f2f0f5;--kg-tool-tile:#24242b;background:#0b0b0e;color:var(--kg-tool-ink);padding:10px 0 64px;min-height:60vh}
 .kg-tool-section{margin:0 0 48px}.kg-tool-section[aria-labelledby="kg-services-title"]{margin-bottom:0;padding-bottom:18px}.kg-tool-section[aria-labelledby="kg-services-title"] .kg-tool-section-title{position:relative;top:-12px;margin-bottom:22px}
 .kg-tool-section-title{font-size:clamp(19px,2vw,24px);font-weight:700;line-height:1.6;text-align:right;margin:0 0 10px;padding:0}
