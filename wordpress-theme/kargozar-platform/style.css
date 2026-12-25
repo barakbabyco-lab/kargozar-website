@@ -3512,5 +3512,5 @@ main.wrap,
 
 /* Modules section: lift only the six module cards by exactly 2px for visual review. */
 .kg-reference-page .kg-modules-page .kg-module-card-demo .kg-identity-card{
-  transform:translateY(-5px)!important;
+  transform:translateY(-8px)!important;
 }
