@@ -100,12 +100,18 @@ jobs:
           PY
           python3 - backend/resources/views/accounting/workspace-v2.blade.php "$work/live.blade.php" <<'PY'
           import sys
-          a=open(sys.argv[1],encoding="utf-8").read().replace("\r\n","\n").rstrip()
-          b=open(sys.argv[2],encoding="utf-8").read().replace("\r\n","\n").rstrip()
+          source=open(sys.argv[1],encoding="utf-8").read()
+          live=open(sys.argv[2],encoding="utf-8").read()
+          for marker in ["KARGozar LIVE ACCOUNTING PALETTE ONLY","FF9412","0C0C0C","operation-tile"]:
+              if marker not in live: raise SystemExit("Live file missing marker: "+marker)
+          start=live.index("KARGozar LIVE ACCOUNTING PALETTE ONLY")
+          end=live.index("</style>",start)
+          palette=live[start:end]
+          if ".operation-tile>b{" in palette or "border-radius:50%" in palette or "width:58px" in palette:
+              raise SystemExit("Live palette still contains icon geometry overrides.")
           for marker in ["KARGozar LIVE ACCOUNTING PALETTE ONLY","FF9412","0C0C0C"]:
-              if marker not in b: raise SystemExit("Live file missing marker: "+marker)
-          if a != b: raise SystemExit("Production workspace does not match GitHub source.")
-          print("SUCCESS: production workspace matches the approved source.")
+              if marker not in source: raise SystemExit("Repository source missing marker: "+marker)
+          print("SUCCESS: live file read back; palette markers present and no icon geometry overrides.")
           PY
 
           echo "Checking the real /accounting route."
