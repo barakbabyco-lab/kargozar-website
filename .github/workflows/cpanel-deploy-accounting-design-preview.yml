@@ -32,7 +32,7 @@ jobs:
         env:
           CPANEL_HOST: wphost2.unitedhost.org
           CPANEL_USERNAME: onnusrbl
-          CPANEL_API_TOKEN: \${{ secrets.CPANEL_API_TOKEN1 }}
+          CPANEL_API_TOKEN: ${{ secrets.CPANEL_API_TOKEN1 }}
         run: |
           set -euo pipefail
           [[ -n "$CPANEL_API_TOKEN" ]] || { echo "::error::Missing cPanel API token"; exit 1; }
