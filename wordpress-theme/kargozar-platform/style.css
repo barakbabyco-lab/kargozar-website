@@ -3729,3 +3729,19 @@ button,input,textarea,select,option{
     font-size:clamp(14px,calc(4.5vw - 4px),19px)!important;
   }
 }
+
+
+/* Account drawer: make the top account identity box match the black panel. */
+.kg-reference-page-account #page-account .account-page-intro{
+  background:#0C0C0C!important;
+  border-color:#FF9412!important;
+  color:#FFFFFF!important;
+}
+.kg-reference-page-account #page-account .account-page-intro,
+.kg-reference-page-account #page-account .account-page-intro *{
+  color:#FFFFFF!important;
+}
+.kg-reference-page-account #page-account .account-page-intro #accountHeading,
+.kg-reference-page-account #page-account .account-page-intro .kg-account-userbar{
+  background:#0C0C0C!important;
+}
