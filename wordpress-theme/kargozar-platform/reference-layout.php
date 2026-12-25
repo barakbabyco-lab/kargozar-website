@@ -360,6 +360,7 @@ $kg_card_detail_pages = array(
 
 $kg_sections['modules'] = '<section class="kg-modules-page" aria-label="ماژول‌های کارگزار">
 <style>
+@import url('https://fonts.googleapis.com/css2?family=Vazirmatn:wght@600;700;800;900&display=swap');
 .kg-modules-page{--kg-tool-ink:#f2f0f5;--kg-tool-tile:#24242b;background:#0b0b0e;color:var(--kg-tool-ink);padding:10px 0 64px;min-height:60vh}
 .kg-tool-section{margin:0 0 48px}.kg-tool-section[aria-labelledby="kg-services-title"]{margin-bottom:0;padding-bottom:18px}.kg-tool-section[aria-labelledby="kg-services-title"] .kg-tool-section-title{position:relative;top:-12px;margin-bottom:22px}
 .kg-tool-section-title{font-size:clamp(19px,2vw,24px);font-weight:700;line-height:1.6;text-align:right;margin:0 0 10px;padding:0}
@@ -493,6 +494,60 @@ $kg_sections['modules'] = '<section class="kg-modules-page" aria-label="ماژو
  overflow-wrap:anywhere!important;
 }
 
+
+/* Module card web field and dedicated lower title area. */
+.kg-module-card-demo .kg-identity-field.kg-field-wide input{
+ width:100%!important;
+ min-height:42px!important;
+ box-sizing:border-box!important;
+ border:1px solid #FF9412!important;
+ border-radius:8px!important;
+ background:#0C0C0C!important;
+ color:#FFFFFF!important;
+ -webkit-text-fill-color:#FFFFFF!important;
+ text-align:center!important;
+ direction:rtl!important;
+ font-family:'Vazirmatn',Tahoma,Arial,sans-serif!important;
+ font-size:12px!important;
+ font-weight:700!important;
+}
+.kg-module-card-demo .kg-identity-field.kg-field-wide input::placeholder{
+ color:#FFFFFF!important;
+ -webkit-text-fill-color:#FFFFFF!important;
+ opacity:1!important;
+ text-align:center!important;
+ font-family:'Vazirmatn',Tahoma,Arial,sans-serif!important;
+ font-weight:700!important;
+}
+.kg-module-card-demo .kg-module-product-name{
+ display:flex!important;
+ align-items:center!important;
+ justify-content:center!important;
+ flex:1 1 auto!important;
+ min-height:48px!important;
+ width:100%!important;
+ margin-top:4px!important;
+ padding:5px 4px!important;
+ border:0!important;
+ background:transparent!important;
+ color:#FFFFFF!important;
+ text-align:center!important;
+ overflow:visible!important;
+}
+.kg-module-card-demo .kg-module-product-name span{
+ display:block!important;
+ width:100%!important;
+ color:#FFFFFF!important;
+ -webkit-text-fill-color:#FFFFFF!important;
+ text-align:center!important;
+ direction:rtl!important;
+ font-family:'Vazirmatn',Tahoma,Arial,sans-serif!important;
+ font-size:clamp(11px,1.15vw,15px)!important;
+ font-weight:900!important;
+ line-height:1.55!important;
+ overflow-wrap:anywhere!important;
+}
+
 /* Module cards: crisp white, centered and bold copy. */
 .kg-module-card-demo,
 .kg-module-card-demo *{
@@ -536,11 +591,11 @@ $kg_sections['modules'] = '<section class="kg-modules-page" aria-label="ماژو
          <div class="kg-identity-fields">
           <label class="kg-identity-field"><input type="text" name="national_code" inputmode="numeric" maxlength="10" data-numeric-width="10" dir="ltr" placeholder="اپلیکیشن اندروید"></label>
           <label class="kg-identity-field"><input type="text" name="birth_date" maxlength="10" dir="ltr" placeholder="اپلیکیشن iOS"></label>
-          <label class="kg-identity-field kg-field-wide"><span class="kg-module-product-title">نرم‌افزار حسابداری جامع کارگزار</span></label>
+          <label class="kg-identity-field kg-field-wide"><input type="text" name="card_number" inputmode="text" maxlength="32" dir="rtl" placeholder="نسخهٔ تحت وب"></label>
          </div>
          <button class="kg-identity-submit" type="submit">همینجا امتحان کن</button>
         </form>
-        <div class="kg-identity-result" role="status" aria-live="polite"></div>
+        <div class="kg-identity-result kg-module-product-name" role="status" aria-live="polite"><span>نرم‌افزار حسابداری جامع کارگزار</span></div>
        </article>
   </section>
   <section class="kg-identity-item">
@@ -549,11 +604,11 @@ $kg_sections['modules'] = '<section class="kg-modules-page" aria-label="ماژو
          <div class="kg-identity-fields">
           <label class="kg-identity-field"><input type="text" name="national_code" inputmode="numeric" maxlength="10" data-numeric-width="10" dir="ltr" placeholder="اپلیکیشن اندروید"></label>
           <label class="kg-identity-field"><input type="text" name="birth_date" maxlength="10" dir="ltr" placeholder="اپلیکیشن iOS"></label>
-          <label class="kg-identity-field kg-field-wide"><span class="kg-module-product-title">نرم‌افزار مدیریت مشتریان و CRM کارگزار</span></label>
+          <label class="kg-identity-field kg-field-wide"><input type="text" name="card_number" inputmode="text" maxlength="32" dir="rtl" placeholder="نسخهٔ تحت وب"></label>
          </div>
          <button class="kg-identity-submit" type="submit">همینجا امتحان کن</button>
         </form>
-        <div class="kg-identity-result" role="status" aria-live="polite"></div>
+        <div class="kg-identity-result kg-module-product-name" role="status" aria-live="polite"><span>نرم‌افزار مدیریت مشتریان و CRM کارگزار</span></div>
        </article>
   </section>
   <section class="kg-identity-item">
@@ -562,11 +617,11 @@ $kg_sections['modules'] = '<section class="kg-modules-page" aria-label="ماژو
          <div class="kg-identity-fields">
           <label class="kg-identity-field"><input type="text" name="national_code" inputmode="numeric" maxlength="10" data-numeric-width="10" dir="ltr" placeholder="اپلیکیشن اندروید"></label>
           <label class="kg-identity-field"><input type="text" name="birth_date" maxlength="10" dir="ltr" placeholder="اپلیکیشن iOS"></label>
-          <label class="kg-identity-field kg-field-wide"><span class="kg-module-product-title">نرم‌افزار حقوق و دستمزد کارگزار</span></label>
+          <label class="kg-identity-field kg-field-wide"><input type="text" name="card_number" inputmode="text" maxlength="32" dir="rtl" placeholder="نسخهٔ تحت وب"></label>
          </div>
          <button class="kg-identity-submit" type="submit">همینجا امتحان کن</button>
         </form>
-        <div class="kg-identity-result" role="status" aria-live="polite"></div>
+        <div class="kg-identity-result kg-module-product-name" role="status" aria-live="polite"><span>نرم‌افزار حقوق و دستمزد کارگزار</span></div>
        </article>
   </section>
   <section class="kg-identity-item">
@@ -575,11 +630,11 @@ $kg_sections['modules'] = '<section class="kg-modules-page" aria-label="ماژو
          <div class="kg-identity-fields">
           <label class="kg-identity-field"><input type="text" name="national_code" inputmode="numeric" maxlength="10" data-numeric-width="10" dir="ltr" placeholder="اپلیکیشن اندروید"></label>
           <label class="kg-identity-field"><input type="text" name="birth_date" maxlength="10" dir="ltr" placeholder="اپلیکیشن iOS"></label>
-          <label class="kg-identity-field kg-field-wide"><span class="kg-module-product-title">نرم‌افزار مدیریت قراردادهای کارگزار</span></label>
+          <label class="kg-identity-field kg-field-wide"><input type="text" name="card_number" inputmode="text" maxlength="32" dir="rtl" placeholder="نسخهٔ تحت وب"></label>
          </div>
          <button class="kg-identity-submit" type="submit">همینجا امتحان کن</button>
         </form>
-        <div class="kg-identity-result" role="status" aria-live="polite"></div>
+        <div class="kg-identity-result kg-module-product-name" role="status" aria-live="polite"><span>نرم‌افزار مدیریت قراردادهای کارگزار</span></div>
        </article>
   </section>
   <section class="kg-identity-item">
@@ -588,11 +643,11 @@ $kg_sections['modules'] = '<section class="kg-modules-page" aria-label="ماژو
          <div class="kg-identity-fields">
           <label class="kg-identity-field"><input type="text" name="national_code" inputmode="numeric" maxlength="10" data-numeric-width="10" dir="ltr" placeholder="اپلیکیشن اندروید"></label>
           <label class="kg-identity-field"><input type="text" name="birth_date" maxlength="10" dir="ltr" placeholder="اپلیکیشن iOS"></label>
-          <label class="kg-identity-field kg-field-wide"><span class="kg-module-product-title">شناسنامه محصول کارگزار</span></label>
+          <label class="kg-identity-field kg-field-wide"><input type="text" name="card_number" inputmode="text" maxlength="32" dir="rtl" placeholder="نسخهٔ تحت وب"></label>
          </div>
          <button class="kg-identity-submit" type="submit">همینجا امتحان کن</button>
         </form>
-        <div class="kg-identity-result" role="status" aria-live="polite"></div>
+        <div class="kg-identity-result kg-module-product-name" role="status" aria-live="polite"><span>شناسنامه محصول کارگزار</span></div>
        </article>
   </section>
   <section class="kg-identity-item">
@@ -601,11 +656,11 @@ $kg_sections['modules'] = '<section class="kg-modules-page" aria-label="ماژو
          <div class="kg-identity-fields">
           <label class="kg-identity-field"><input type="text" name="national_code" inputmode="numeric" maxlength="10" data-numeric-width="10" dir="ltr" placeholder="اپلیکیشن اندروید"></label>
           <label class="kg-identity-field"><input type="text" name="birth_date" maxlength="10" dir="ltr" placeholder="اپلیکیشن iOS"></label>
-          <label class="kg-identity-field kg-field-wide"><span class="kg-module-product-title">صندوق فروشگاهی کارگزار</span></label>
+          <label class="kg-identity-field kg-field-wide"><input type="text" name="card_number" inputmode="text" maxlength="32" dir="rtl" placeholder="نسخهٔ تحت وب"></label>
          </div>
          <button class="kg-identity-submit" type="submit">همینجا امتحان کن</button>
         </form>
-        <div class="kg-identity-result" role="status" aria-live="polite"></div>
+        <div class="kg-identity-result kg-module-product-name" role="status" aria-live="polite"><span>صندوق فروشگاهی کارگزار</span></div>
        </article>
   </section>
   </div>
