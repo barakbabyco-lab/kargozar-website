@@ -51,15 +51,6 @@ jobs:
               --get --header "Authorization: cpanel $CPANEL_USERNAME:$CPANEL_API_TOKEN" \
               "$uapi/$module/$function" "$@"
           }
-          uapi_upload_file() {
-            local dir="$1" local_file="$2" remote_file="$3"
-            curl --fail --silent --show-error --connect-timeout 15 --max-time 90 \
-              --header "Authorization: cpanel $CPANEL_USERNAME:$CPANEL_API_TOKEN" \
-              --form "dir=$dir" --form "overwrite=1" \
-              --form "file-1=@$local_file;filename=$remote_file" \
-              "$uapi/Fileman/upload_files"
-          }
-
           echo "Checking for an existing design view and preserving it if present."
           uapi_call Fileman get_file_content \
             --data-urlencode "dir=$views" --data-urlencode "file=workspace-home-design.blade.php" \
@@ -74,7 +65,8 @@ jobs:
           PY
           then
             backup="workspace-home-design.blade.php.pre-design-$GITHUB_RUN_ID"
-            uapi_upload_file "$views" "$work/current.backup" "$backup" > "$work/backup.json"
+            code="$(curl --silent --show-error --connect-timeout 15 --max-time 90 --output "$work/backup.json" --write-out "%{http_code}" --request POST --header "Authorization: cpanel $CPANEL_USERNAME:$CPANEL_API_TOKEN" --data-urlencode "dir=$views" --data-urlencode "file=$backup" --data-urlencode "content@$work/current.backup" --data-urlencode "charset=utf-8" "$uapi/Fileman/save_file_content")"
+            [[ "$code" == "200" ]]
             python3 - "$work/backup.json" <<'PY'
           import json,sys
           obj=json.load(open(sys.argv[1]))
@@ -86,13 +78,14 @@ jobs:
           fi
 
           echo "Uploading the design-only Blade view."
-          uapi_upload_file "$views" "$work/source.blade.php" "workspace-home-design.blade.php" > "$work/upload.json"
+          code="$(curl --silent --show-error --connect-timeout 15 --max-time 90 --output "$work/upload.json" --write-out "%{http_code}" --request POST --header "Authorization: cpanel $CPANEL_USERNAME:$CPANEL_API_TOKEN" --data-urlencode "dir=$views" --data-urlencode "file=workspace-home-design.blade.php" --data-urlencode "content@$work/source.blade.php" --data-urlencode "charset=utf-8" "$uapi/Fileman/save_file_content")"
+          [[ "$code" == "200" ]]
           python3 - "$work/upload.json" <<'PY'
           import json,sys
           obj=json.load(open(sys.argv[1]))
           if obj.get("status") != 1:
               print(json.dumps(obj,ensure_ascii=False)[:2000])
-              raise SystemExit("Design view upload failed.")
+              raise SystemExit("Design view publish failed.")
           PY
 
           echo "Reading back the deployed view."
