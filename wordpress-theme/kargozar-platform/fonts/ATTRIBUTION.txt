@@ -1,0 +1,7 @@
+Iranian Sans (IranianSans)
+
+Original project: https://github.com/font-store/font-Iranian
+Original authors: Hooman Mehr and Hadi Navid.
+The font project states that its maintainers obtained permission from Hooman Mehr to republish the family under the SIL Open Font License 1.1.
+This theme includes the Regular and Bold web-font files from Web-fonts/IranianSans.
+See OFL.txt for the complete license terms.

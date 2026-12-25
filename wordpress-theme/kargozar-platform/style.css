@@ -3656,3 +3656,31 @@ main.wrap,
   color:#FFFFFF!important;
   -webkit-text-fill-color:#FFFFFF!important;
 }
+
+
+/* Iranian Sans (IranianSans) webfont — SIL Open Font License 1.1.
+   Font files and license are included in the theme's /fonts directory. */
+@font-face{
+  font-family:'IranianSans';
+  src:url('./fonts/IranianSansWeb-Regular.woff') format('woff');
+  font-style:normal;
+  font-weight:400;
+  font-display:swap;
+}
+@font-face{
+  font-family:'IranianSans';
+  src:url('./fonts/IranianSansWeb-Bold.woff') format('woff');
+  font-style:normal;
+  font-weight:700 900;
+  font-display:swap;
+}
+/* Site-wide typography. Preserve icon glyph fonts while unifying all text. */
+html,body{
+  font-family:'IranianSans',sans-serif!important;
+}
+body *:not(i):not([class*="icon"]):not([class^="fa"]):not([class*=" fa-"]):not(svg):not(svg *){
+  font-family:inherit!important;
+}
+button,input,textarea,select,option{
+  font-family:'IranianSans',sans-serif!important;
+}
