@@ -481,6 +481,110 @@ $kg_sections['modules'] = '<section class="kg-modules-page" aria-label="ماژو
         <form class="kg-identity-gateway-form">
          <div class="kg-identity-fields">
           <label class="kg-identity-field"><input type="text" name="national_code" inputmode="numeric" maxlength="10" data-numeric-width="10" dir="ltr" placeholder="اپلیکیشن اندروید"></label>
+          <label class="kg-identity-field"><input type="text" name="birth_date" maxlength="10" dir="ltr" placeholder="iOS اپلیکیشن"></label>
+          <label class="kg-identity-field kg-field-wide"><input type="text" name="card_number" inputmode="numeric" maxlength="16" data-numeric-width="16" dir="ltr" placeholder="نسخهٔ تحت وب"></label>
+         </div>
+         <button class="kg-identity-submit" type="submit">همینجا امتحان کن</button>
+        </form>
+        <div class="kg-identity-result" role="status" aria-live="polite"></div>
+       </article>
+  </section>
+  <section class="kg-identity-item">
+   <article class="kg-identity-card" data-unconnected-gateway>
+        <form class="kg-identity-gateway-form">
+         <div class="kg-identity-fields">
+          <label class="kg-identity-field"><input type="text" name="national_code" inputmode="numeric" maxlength="10" data-numeric-width="10" dir="ltr" placeholder="اپلیکیشن اندروید"></label>
+          <label class="kg-identity-field"><input type="text" name="birth_date" maxlength="10" dir="ltr" placeholder="iOS اپلیکیشن"></label>
+          <label class="kg-identity-field kg-field-wide"><input type="text" name="card_number" inputmode="numeric" maxlength="16" data-numeric-width="16" dir="ltr" placeholder="نسخهٔ تحت وب"></label>
+         </div>
+         <button class="kg-identity-submit" type="submit">همینجا امتحان کن</button>
+        </form>
+        <div class="kg-identity-result" role="status" aria-live="polite"></div>
+       </article>
+  </section>
+  <section class="kg-identity-item">
+   <article class="kg-identity-card" data-unconnected-gateway>
+        <form class="kg-identity-gateway-form">
+         <div class="kg-identity-fields">
+          <label class="kg-identity-field"><input type="text" name="national_code" inputmode="numeric" maxlength="10" data-numeric-width="10" dir="ltr" placeholder="اپلیکیشن اندروید"></label>
+          <label class="kg-identity-field"><input type="text" name="birth_date" maxlength="10" dir="ltr" placeholder="iOS اپلیکیشن"></label>
+          <label class="kg-identity-field kg-field-wide"><input type="text" name="card_number" inputmode="numeric" maxlength="16" data-numeric-width="16" dir="ltr" placeholder="نسخهٔ تحت وب"></label>
+         </div>
+         <button class="kg-identity-submit" type="submit">همینجا امتحان کن</button>
+        </form>
+        <div class="kg-identity-result" role="status" aria-live="polite"></div>
+       </article>
+  </section>
+  <section class="kg-identity-item">
+   <article class="kg-identity-card" data-unconnected-gateway>
+        <form class="kg-identity-gateway-form">
+         <div class="kg-identity-fields">
+          <label class="kg-identity-field"><input type="text" name="national_code" inputmode="numeric" maxlength="10" data-numeric-width="10" dir="ltr" placeholder="اپلیکیشن اندروید"></label>
+          <label class="kg-identity-field"><input type="text" name="birth_date" maxlength="10" dir="ltr" placeholder="iOS اپلیکیشن"></label>
+          <label class="kg-identity-field kg-field-wide"><input type="text" name="card_number" inputmode="numeric" maxlength="16" data-numeric-width="16" dir="ltr" placeholder="نسخهٔ تحت وب"></label>
+         </div>
+         <button class="kg-identity-submit" type="submit">همینجا امتحان کن</button>
+        </form>
+        <div class="kg-identity-result" role="status" aria-live="polite"></div>
+       </article>
+  </section>
+  <section class="kg-identity-item">
+   <article class="kg-identity-card" data-unconnected-gateway>
+        <form class="kg-identity-gateway-form">
+         <div class="kg-identity-fields">
+          <label class="kg-identity-field"><input type="text" name="national_code" inputmode="numeric" maxlength="10" data-numeric-width="10" dir="ltr" placeholder="اپلیکیشن اندروید"></label>
+          <label class="kg-identity-field"><input type="text" name="birth_date" maxlength="10" dir="ltr" placeholder="iOS اپلیکیشن"></label>
+          <label class="kg-identity-field kg-field-wide"><input type="text" name="card_number" inputmode="numeric" maxlength="16" data-numeric-width="16" dir="ltr" placeholder="نسخهٔ تحت وب"></label>
+         </div>
+         <button class="kg-identity-submit" type="submit">همینجا امتحان کن</button>
+        </form>
+        <div class="kg-identity-result" role="status" aria-live="polite"></div>
+       </article>
+  </section>
+  <section class="kg-identity-item">
+   <article class="kg-identity-card" data-unconnected-gateway>
+        <form class="kg-identity-gateway-form">
+         <div class="kg-identity-fields">
+          <label class="kg-identity-field"><input type="text" name="national_code" inputmode="numeric" maxlength="10" data-numeric-width="10" dir="ltr" placeholder="اپلیکیشن اندروید"></label>
+          <label class="kg-identity-field"><input type="text" name="birth_date" maxlength="10" dir="ltr" placeholder="iOS اپلیکیشن"></label>
+          <label class="kg-identity-field kg-field-wide"><input type="text" name="card_number" inputmode="numeric" maxlength="16" data-numeric-width="16" dir="ltr" placeholder="نسخهٔ تحت وب"></label>
+         </div>
+         <button class="kg-identity-submit" type="submit">همینجا امتحان کن</button>
+        </form>
+        <div class="kg-identity-result" role="status" aria-live="polite"></div>
+       </article>
+  </section>
+  </div>
+ </div>
+
+</div>
+
+/* Module card labels and CTA: centered, white typography. */
+.kg-module-card-demo .kg-identity-field input{
+ text-align:center!important;
+ color:#FFFFFF!important;
+}
+.kg-module-card-demo .kg-identity-field input::placeholder{
+ color:#FFFFFF!important;
+ opacity:1!important;
+ text-align:center!important;
+}
+.kg-module-card-demo .kg-identity-submit,
+.kg-module-card-demo .kg-identity-submit:visited{
+ color:#FFFFFF!important;
+ text-align:center!important;
+}
+</style>
+<img class="kg-modules-poster" src="https://kargozarr.ir/wp-content/uploads/2026/12/Poster.png" alt="" loading="eager" decoding="async" width="2172" height="446">
+<div class="kg-tool-section" aria-labelledby="kg-modules-title">
+ <h1 class="kg-tool-section-title" id="kg-modules-title">ماژول‌ها</h1>
+ <div class="kg-inline-identity-section kg-module-card-demo" aria-label="ماژول‌های کارگزار">
+  <div class="kg-inline-identity-grid" aria-label="شش کارت ماژول">
+  <section class="kg-identity-item">
+   <article class="kg-identity-card" data-unconnected-gateway>
+        <form class="kg-identity-gateway-form">
+         <div class="kg-identity-fields">
+          <label class="kg-identity-field"><input type="text" name="national_code" inputmode="numeric" maxlength="10" data-numeric-width="10" dir="ltr" placeholder="اپلیکیشن اندروید"></label>
           <label class="kg-identity-field"><input type="text" name="birth_date" maxlength="10" dir="ltr" placeholder="اپلیکیشن iOS"></label>
           <label class="kg-identity-field kg-field-wide"><input type="text" name="card_number" inputmode="numeric" maxlength="16" data-numeric-width="16" dir="ltr" placeholder="نسخهٔ تحت وب"></label>
          </div>
