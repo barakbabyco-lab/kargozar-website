@@ -85,6 +85,7 @@ $kg_footer_class = $kg_is_light_footer_page ? 'kg-site-footer kg-site-footer-lig
     <div class="kg-footer-rights">
       <p>تمامی حقوق مادی و معنوی این وب‌سایت و محتوای منتشرشده در آن متعلق به مجموعه کارگزار است.</p>
       <p>استفاده از مطالب وب‌سایت با درج یا ذکر منبع مجاز است.</p>
+      <p class="kg-footer-credit">قدرت‌گرفته از کارگزار | طراحی و توسعه وب‌سایت: حسین کشوری</p>
     </div>
     <div class="kg-footer-site"><a href="<?php echo esc_url(home_url('/')); ?>">www.kargozarr.ir</a></div>
   </div>
