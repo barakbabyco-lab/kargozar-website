@@ -508,7 +508,7 @@ $kg_sections['modules'] = '<section class="kg-modules-page" aria-label="ماژو
      <div class="kg-module-tile kg-module-free">استفاده رایگان</div>
     </div>
     <div class="kg-module-product-name">
-     <span class="kg-module-product-title">نرم‌افزار مدیریت مشتریان و ارتباط با مشتری (CRM)</span>
+     <span class="kg-module-product-title">نرم‌افزار مدیریت مشتریان و ارتباط با مشتری (<span class="kg-module-title-latin">CRM</span>)</span>
      <span class="kg-module-brand"><span>کار</span><span>گزار</span></span>
     </div>
    </article>
