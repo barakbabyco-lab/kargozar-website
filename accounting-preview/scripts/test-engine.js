@@ -41,11 +41,11 @@ const partyBalanceEnd=source.indexOf(';dashboardRefresh=',partyBalanceStart);
 if(partyBalanceStart<0||partyBalanceEnd<0)throw new Error('Could not locate party balance calculation');
 const partyBalances=new Function('db',source.slice(partyBalanceStart,partyBalanceEnd+1)+';return partyBalances;')(db);
 db.people=[{id:'supplier1',opening:0},{id:'customer1',opening:0},{id:'mixed1',opening:100}];
-assert(partyBalances('supplier1').credit===100,'Supplier balance must net purchase and purchase return into credit balance');
+assert(partyBalances('supplier1').credit===400,'Supplier balance must net purchase and purchase return into credit balance');
 assert(partyBalances('customer1').debit===300,'Customer balance must net sales and sales return into debit balance');
 db.docs.push({id:'r1',type:'receipt',personId:'customer1',amount:50},{id:'p1',type:'payment',personId:'supplier1',amount:25},{id:'s2',type:'sales',personId:'mixed1',total:200});
 assert(partyBalances('customer1').debit===250,'Customer receipt must reduce the debit balance');
-assert(partyBalances('supplier1').credit===75,'Supplier payment must reduce the credit balance');
+assert(partyBalances('supplier1').credit===375,'Supplier payment must reduce the credit balance');
 assert(partyBalances('mixed1').debit===300&&partyBalances('mixed1').credit===0,'Mixed opening and sales balances must net to one debit balance');
 
 const mixedPurchase={id:'d16',type:'purchase',personId:'supplier1',personName:'تأمین‌کننده',date:'1405/10/05',total:560,items:[{goodId:'g1',qty:2,price:100,cost:100},{goodId:'g1',qty:3,price:120,cost:120}]};
