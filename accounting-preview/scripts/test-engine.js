@@ -21,6 +21,22 @@ post(sale);db.docs.push(sale);
 assert(db.stock.g1===2,'Sale must decrease stock to 2');
 assert(balanced(db.journal[0]),'Sales journal must balance');
 assert(db.journal[0].lines.some(x=>x.account==='بهای تمام‌شده'&&x.debit===300),'Sales must record COGS');
+const purchaseReturn={id:'d12',type:'purchase_return',originalInvoiceId:'d1',personId:'supplier1',personName:'تأمین‌کننده',total:100,items:[{goodId:'g1',qty:1,price:100,cost:100}]};
+post(purchaseReturn);db.docs.push(purchaseReturn);
+assert(db.stock.g1===1,'Purchase return must decrease stock');
+assert(balanced(db.journal[0]),'Purchase return journal must balance');
+assert(db.journal[0].lines.some(x=>x.account==='حساب پرداختنی'&&x.debit===100),'Purchase return must reduce payable');
+let returnRejected=false;try{post({id:'d13',type:'purchase_return',originalInvoiceId:'d1',personId:'supplier1',total:500,items:[{goodId:'g1',qty:5,price:100,cost:100}]})}catch(e){returnRejected=/بیشتر/.test(e.message)}
+assert(returnRejected&&db.stock.g1===1,'Purchase return beyond original quantity must be rejected without stock mutation');
+const salesReturn={id:'d14',type:'sales_return',originalInvoiceId:'d2',personId:'customer1',personName:'مشتری',total:150,items:[{goodId:'g1',qty:1,price:150,cost:100}]};
+post(salesReturn);db.docs.push(salesReturn);
+assert(db.stock.g1===2,'Sales return must increase stock');
+assert(balanced(db.journal[0]),'Sales return journal must balance');
+assert(db.journal[0].lines.some(x=>x.account==='برگشت از فروش'&&x.debit===150),'Sales return must reverse sales revenue');
+assert(db.journal[0].lines.some(x=>x.account==='بهای تمام‌شده'&&x.credit===100),'Sales return must reverse COGS');
+returnRejected=false;try{post({id:'d15',type:'sales_return',originalInvoiceId:'d2',personId:'customer1',total:450,items:[{goodId:'g1',qty:3,price:150,cost:100}]})}catch(e){returnRejected=/بیشتر/.test(e.message)}
+assert(returnRejected&&db.stock.g1===2,'Sales return beyond original quantity must be rejected without stock mutation');
+
 const beforeStock=db.stock.g1,beforeJournals=db.journal.length;
 let rejected=false;try{post({id:'d3',type:'sales',date:'1405/10/05',total:450,items:[{goodId:'g1',qty:3,price:150,cost:100}]})}catch(e){rejected=/موجودی/.test(e.message)}
 assert(rejected,'Overselling must be rejected');
@@ -41,4 +57,4 @@ rejected=false;try{post({id:'d11',type:'receipt',date:'1405/10/05',amount:20})}c
 assert(rejected,'Receipt without a valid cash account must be rejected');
 rejected=false;try{post(purchase)}catch(e){rejected=/قبلاً/.test(e.message)}
 assert(rejected,'Duplicate posting must be rejected');
-console.log('PASS: purchase, sale, COGS, oversell guard, opening stock, stock adjustment, cash movements, balanced journals and duplicate guard');
+console.log('PASS: purchase, sale, purchase and sales returns, original-invoice quantity limits, COGS reversal, oversell guard, opening stock, stock adjustment, cash movements, balanced journals and duplicate guard');
