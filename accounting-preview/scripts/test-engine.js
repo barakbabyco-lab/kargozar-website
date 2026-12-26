@@ -165,3 +165,19 @@ assert(nextOpening.journal.lines.some(x=>x.account==='سود و زیان انب�
 let openingTwiceRejected=false;try{periodApi.createPeriodOpeningEntry(periodDb,p1.id,p2.id,periodNext)}catch(e){openingTwiceRejected=/قبلاً ایجاد/.test(e.message)}
 assert(openingTwiceRejected,'A period opening journal must not be duplicated');
 console.log('PASS: financial period ranges, overlap and date guards, balanced closing, profit transfer, duplicate-close guard and next-period opening');
+
+
+const periodPostStart=source.indexOf('const post=doc=>'),periodPostEnd=source.indexOf('\nconst createOpeningEntry=',periodPostStart);
+const periodPostDb={goods:[],stock:{},docs:[],journal:[],cashAccounts:[{id:'period-cash',name:'صندوق دوره',type:'صندوق نقدی'}],counters:{},financialPeriods:periodDb.financialPeriods,activeFinancialPeriodId:p2.id};
+const periodPost=new Function('db','next','findFinancialPeriod',source.slice(periodPostStart,periodPostEnd+1)+';return post;')(periodPostDb,periodNext,periodApi.findFinancialPeriod);
+const inPeriodExpense={id:'period-expense',type:'expense',date:'۱۴۰۶/۰۲/۰۱',amount:10,cashAccountId:'period-cash'};
+periodPost(inPeriodExpense);
+assert(inPeriodExpense.financialPeriodId===p2.id&&periodPostDb.journal[0].financialPeriodId===p2.id,'Posted documents and journals must retain their active period identity');
+let closedPeriodPostRejected=false;try{periodPost({id:'closed-period-expense',type:'expense',date:'۱۴۰۵/۰۲/۰۱',amount:5,cashAccountId:'period-cash'})}catch(e){closedPeriodPostRejected=true}
+assert(closedPeriodPostRejected&&periodPostDb.journal.length===1,'Posting into a closed or inactive period must be rejected without journal mutation');
+const statementsFnStart=source.indexOf('const buildStatements='),statementsFnEnd=source.indexOf('\nconst reportsView=',statementsFnStart);
+const periodStatementsFn=new Function(source.slice(statementsFnStart,statementsFnEnd)+';return buildStatements;')();
+const afterCloseStatements=periodStatementsFn([{code:'3040',debit:0,credit:40},{code:'4000',debit:0,credit:0},{code:'5000',debit:0,credit:0},{code:'6000',debit:0,credit:0}], [{type:'sales',total:100},{type:'expense',amount:40}], [{kind:'sale',lines:[{account:'بهای تمام‌شده',debit:20,credit:0}]},{kind:'financial-closing',lines:[{account:'بهای تمام‌شده',debit:0,credit:20}]}]);
+assert(afterCloseStatements.cogs===20&&afterCloseStatements.netProfit===40,'Closing journal must not erase the reported period COGS or operating result');
+assert(afterCloseStatements.balanceProfit===0&&afterCloseStatements.totalEquity===40,'Closed-period result must remain in retained earnings without double counting balance-sheet equity');
+console.log('PASS: document-to-period posting guard, closed-period write rejection, and post-closing financial statement integrity');
