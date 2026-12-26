@@ -55,7 +55,7 @@ document.getElementById('quickAdd').onclick=()=>{if(document.getElementById('sec
 const qbox=document.getElementById('quickSearch');if(qbox)qbox.addEventListener('input',e=>{let k=kind(),has=k==='people'?db.people.length:k==='goods'?db.goods.length:db.docs.some(x=>k==='payments'?['receipt','payment'].includes(x.type):k==='income'?['expense','income'].includes(x.type):x.type===k);if(!has)return;e.stopImmediatePropagation();refresh(k);let q=qbox.value.toLowerCase();document.querySelectorAll('#recordsList .record').forEach(el=>el.style.display=el.textContent.toLowerCase().includes(q)?'':'none')},true);
 
 const BACKUP_FORMAT='kargozar-accounting-backup',BACKUP_VERSION=2,BACKUP_KDF_ITERATIONS=250000;
-const bytesToBase64=bytes=>btoa(String.fromCharCode(...new Uint8Array(bytes)));
+const bytesToBase64=bytes=>{const a=new Uint8Array(bytes);let raw='';for(let i=0;i<a.length;i+=32768)raw+=String.fromCharCode(...a.subarray(i,i+32768));return btoa(raw)};
 const base64ToBytes=value=>Uint8Array.from(atob(value),c=>c.charCodeAt(0));
 async function deriveBackupKey(passphrase,salt){const material=await crypto.subtle.importKey('raw',new TextEncoder().encode(passphrase),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:BACKUP_KDF_ITERATIONS,hash:'SHA-256'},material,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
 function openBackupCenter(){
