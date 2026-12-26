@@ -223,7 +223,7 @@ const buildStatements=(ledger,docs,journals)=>{
  const grossProfit=sales-cogs,netProfit=grossProfit-expenses+income+inventoryAdjustment;
  const assets=[{code:'1000',name:'بانک و صندوق',value:balance('1000')},{code:'1010',name:'حساب‌های دریافتنی',value:balance('1010')},{code:'1020',name:'موجودی کالا',value:balance('1020')}];
  const liabilities=[{code:'2000',name:'حساب‌های پرداختنی',value:-balance('2000')},{code:'2010',name:'اضافه برداشت بانکی',value:-balance('2010')}];
- const capital=balance('3000')-Math.max(0,balance('3010'));
+ const capital=-balance('3000')-Math.max(0,balance('3010'));
  const totalAssets=assets.reduce((n,x)=>n+x.value,0),totalLiabilities=liabilities.reduce((n,x)=>n+x.value,0),totalEquity=capital+netProfit;
  return {sales,cogs,grossProfit,expenses,income,inventoryAdjustment,netProfit,assets,liabilities,capital,totalAssets,totalLiabilities,totalEquity,balanceDifference:totalAssets-totalLiabilities-totalEquity};
 };
