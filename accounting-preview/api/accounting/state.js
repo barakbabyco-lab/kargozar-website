@@ -30,10 +30,14 @@ function canonicalize(payload) {
           if (!Number.isFinite(qty) || qty <= 0 || !Number.isFinite(price) || price < 0) return { error: 'تعداد یا قیمت یکی از اقلام فاکتور معتبر نیست.' };
           subtotal += qty * price;
           const product = productById.get(String(item.goodId));
-          const cost = Number(item.cost ?? product?.buy ?? 0);
+          if (!product) return { error: 'یکی از کالاهای فاکتور در فهرست کالاها وجود ندارد.' };
+          const cost = Number(item.cost ?? product.buy ?? 0);
+          if (!Number.isFinite(cost) || cost < 0) return { error: 'بهای خرید کالا معتبر نیست.' };
           if (doc.type === 'purchase') stock[item.goodId] = (stock[item.goodId] || 0) + qty;
           else {
-            stock[item.goodId] = (stock[item.goodId] || 0) - qty;
+            const remaining = (stock[item.goodId] || 0) - qty;
+            if (remaining < -0.000001) return { error: 'موجودی کالا برای فاکتور ' + (doc.number || '') + ' کافی نیست.' };
+            stock[item.goodId] = Math.max(0, remaining);
             const costTotal = round2(cost * qty);
             lines.push({ account: 'بهای تمام‌شده', debit: costTotal, credit: 0 }, { account: 'موجودی کالا', debit: 0, credit: costTotal });
           }
@@ -56,10 +60,15 @@ function canonicalize(payload) {
         const product = productById.get(String(doc.goodId));
         const qty = Number(doc.qty);
         if (!product || !Number.isFinite(qty) || qty <= 0) return { error: 'رسید انبار دارای کالا یا تعداد نامعتبر است.' };
-        stock[doc.goodId] = (stock[doc.goodId] || 0) + qty;
+        const decrease = doc.direction === 'decrease';
+        const remaining = (stock[doc.goodId] || 0) + (decrease ? -qty : qty);
+        if (remaining < -0.000001) return { error: 'موجودی کالا برای اصلاح کاهشی ' + (doc.number || '') + ' کافی نیست.' };
+        stock[doc.goodId] = Math.max(0, remaining);
         const value = round2(Number(product.buy || 0) * qty);
         doc.amount = value; doc.total = value;
-        lines = [{ account: 'موجودی کالا', debit: value, credit: 0 }, { account: 'تعدیلات موجودی', debit: 0, credit: value }];
+        lines = decrease
+          ? [{ account: 'کسری و تعدیلات موجودی', debit: value, credit: 0 }, { account: 'موجودی کالا', debit: 0, credit: value }]
+          : [{ account: 'موجودی کالا', debit: value, credit: 0 }, { account: 'تعدیلات موجودی', debit: 0, credit: value }];
       }
       doc.posted = true;
       doc.journalId = doc.journalId || ('J-' + doc.id);
