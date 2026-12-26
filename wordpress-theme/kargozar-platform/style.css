@@ -4303,3 +4303,45 @@ button,input,textarea,select,option{
 #kg-identity-gateways .kg-identity-field>span{
   color:#FFFFFF!important;
 }
+
+
+/* Final visual correction: target the actual visible service tiles (icon boxes),
+   not their text-link wrappers. Keep the service-store section title untouched. */
+body .kg-reference-page .kg-modules-page .kg-tool-section[aria-labelledby="kg-services-title"] .kg-services-tools-grid > .kg-tool-card > .kg-tool-icon-box,
+body .kg-reference-page .kg-modules-page .kg-tool-section[aria-labelledby="kg-services-title"] .kg-services-tools-grid > .kg-tool-card.kg-service-light-active > .kg-tool-icon-box{
+  background:#24242b!important;
+  background-color:#24242b!important;
+  border:0!important;
+  outline:0!important;
+  box-shadow:none!important;
+  color:#FFFFFF!important;
+}
+body .kg-reference-page .kg-modules-page .kg-tool-section[aria-labelledby="kg-services-title"] .kg-services-tools-grid > .kg-tool-card:hover > .kg-tool-icon-box{
+  background:#2b2b34!important;
+  background-color:#2b2b34!important;
+  border:0!important;
+  outline:0!important;
+  box-shadow:none!important;
+}
+
+/* Knowledge and media: charcoal, borderless content cards; preserve the section heading. */
+body .kg-reference-page .kg-modules-page #kg-knowledge-media .kg-knowledge-grid > .kg-knowledge-card{
+  background:#24242b!important;
+  background-color:#24242b!important;
+  border:0!important;
+  outline:0!important;
+  box-shadow:none!important;
+  color:#FFFFFF!important;
+}
+body .kg-reference-page .kg-modules-page #kg-knowledge-media .kg-knowledge-grid > .kg-knowledge-card:hover{
+  background:#2b2b34!important;
+  background-color:#2b2b34!important;
+  border:0!important;
+  outline:0!important;
+  box-shadow:none!important;
+}
+body .kg-reference-page .kg-modules-page #kg-knowledge-media .kg-knowledge-card-title,
+body .kg-reference-page .kg-modules-page #kg-knowledge-media .kg-knowledge-card-copy,
+body .kg-reference-page .kg-modules-page #kg-knowledge-media .kg-knowledge-card-link{
+  color:#FFFFFF!important;
+}
