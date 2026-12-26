@@ -4,7 +4,9 @@ const SHELL_FILES = [
   './index.html',
   './engine.js',
   './manifest.webmanifest',
-  './icon.svg'
+  './icon.svg',
+  './icons/icon-192.png',
+  './icons/icon-512.png'
 ];
 
 self.addEventListener('install', event => {
