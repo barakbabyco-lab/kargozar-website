@@ -201,10 +201,10 @@ const resolveAccount=(line,docType)=>{
  const item=accountCatalog.find(a=>a.name===name);
  return item||{code:'9999',name,group:'نیازمند کدینگ',nature:'debit'};
 };
-const buildLedger=journals=>{
+const buildLedger=(journals,docs=[])=>{
  const map=new Map();
  for(const j of journals||[])for(const line of j.lines||[]){
-  const docType=j.docType||'';
+  const docType=j.docType||docs.find(d=>d.id===j.docId)?.type||'';
   const account=resolveAccount(line,docType),key=account.code+'|'+(line.partyId?'P:'+line.partyId:line.cashAccountId?'C:'+line.cashAccountId:'');
   if(!map.has(key))map.set(key,{...account,detailId:line.partyId||line.cashAccountId||'',detailName:line.partyName||line.cashAccountName||'',debit:0,credit:0,movements:[]});
   const row=map.get(key),debit=Number(line.debit)||0,credit=Number(line.credit)||0;
@@ -217,7 +217,7 @@ const reportsView=()=>{
  const docs=db.docs||[],journals=db.journal||[],sum=(type,field='total')=>docs.filter(x=>x.type===type).reduce((n,x)=>n+Number(x[field]??x.total??0),0);
  const sales=sum('sales')-sum('sales_return'),purchases=sum('purchase')-sum('purchase_return'),expenses=sum('expense','amount'),income=sum('income','amount');
  const costOfSales=journals.reduce((n,j)=>n+j.lines.filter(l=>l.account==='بهای تمام‌شده').reduce((v,l)=>v+Number(l.debit||0)-Number(l.credit||0),0),0),grossProfit=sales-costOfSales,netProfit=grossProfit-expenses+income;
- const ledger=buildLedger(journals),debitTotal=ledger.reduce((n,a)=>n+a.debit,0),creditTotal=ledger.reduce((n,a)=>n+a.credit,0);
+ const ledger=buildLedger(journals,docs),debitTotal=ledger.reduce((n,a)=>n+a.debit,0),creditTotal=ledger.reduce((n,a)=>n+a.credit,0);
  const accountRows=ledger.map(a=>'<tr><td>'+a.code+'</td><td>'+esc(a.name)+'</td><td>'+esc(a.detailName||'—')+'</td><td>'+money(a.debit)+'</td><td>'+money(a.credit)+'</td><td>'+money(Math.abs(a.debit-a.credit))+' '+(a.debit>=a.credit?'بدهکار':'بستانکار')+'</td></tr>').join('');
  const trialReady=!!db.openingEntry?.posted&&journals.length>0&&Math.abs(debitTotal-creditTotal)<0.0001;
  const catalogRows=accountCatalog.map(a=>'<tr><td>'+a.code+'</td><td>'+esc(a.name)+'</td><td>'+esc(a.group)+'</td><td>'+(a.nature==='debit'?'بدهکار':'بستانکار')+'</td></tr>').join('');
