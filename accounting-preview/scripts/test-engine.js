@@ -95,7 +95,7 @@ const stockOpen=createOpeningEntry(stockDb,p=>p+'-s',()=> '1405/10/06');
 assert(stockOpen.inventoryJournals===1&&stockDb.journal[0].lines.some(x=>x.account==='سرمایه مالک'&&x.credit===500),'Opening inventory counterpart must move to owner equity');
 console.log('PASS: balanced opening entry, owner equity, party/cash mappings, duplicate guard, opening inventory reclassification');
 
-const catalogStart=source.indexOf('const accountCatalog='),catalogEnd=source.indexOf(';const reportsView=',catalogStart);
+const catalogStart=source.indexOf('const accountCatalog='),catalogEnd=source.indexOf(';const resolveAccount=',catalogStart);
 if(catalogStart<0||catalogEnd<0)throw Error('Could not locate account catalog');
 const accountCatalog=new Function(source.slice(catalogStart,catalogEnd+1)+';return accountCatalog;')();
 const resolverStart=source.indexOf('const resolveAccount='),resolverEnd=source.indexOf(';const buildLedger=',resolverStart);
