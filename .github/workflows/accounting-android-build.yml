@@ -39,9 +39,16 @@ jobs:
       - name: Configure standalone Android identity
         working-directory: accounting-android
         run: python3 tool/configure_android.py
+      - name: Test accounting engine regression suite
+        run: node accounting-preview/scripts/test-engine.js
+      - name: Test encrypted backup regression suite
+        run: node accounting-preview/scripts/test-backup.js
       - name: Install dependencies
         working-directory: accounting-android
         run: flutter pub get
+      - name: Generate branded Android launcher icons
+        working-directory: accounting-android
+        run: dart run flutter_launcher_icons
       - name: Analyze Flutter code
         working-directory: accounting-android
         run: flutter analyze lib --no-fatal-infos
