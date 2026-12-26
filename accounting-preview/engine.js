@@ -100,7 +100,36 @@ const add=()=>{let k=kind();if(k==='people')addPerson();else if(k==='goods')addG
 document.getElementById('mainGrid').addEventListener('click',()=>setTimeout(()=>refresh(kind()),0),true);
 document.getElementById('bankShortcut').addEventListener('click',()=>setTimeout(()=>refresh('cash'),0),true);
 document.getElementById('addRecord').onclick=add;
-document.getElementById('recordsList').addEventListener('click',e=>{let el=e.target.closest('.record');if(!el)return;e.stopImmediatePropagation();let k=kind(),id=el.dataset.wdoc;if(id){let d=db.docs.find(x=>x.id===id);if(d){showDoc(d);return}let a=(k==='people'?db.people:k==='goods'||k==='inventory'?db.goods:k==='cash'?(db.cashAccounts||[]):[]).find(x=>x.id===id);if(a){start(k==='people'?'پرونده شخص':'مشخصات کالا',a.code,'<div class="wc">'+Object.entries(a).map(x=>'<p><b>'+esc(x[0])+'</b>: '+esc(x[1])+'</p>').join('')+'</div>');return}}let vals=[...el.querySelectorAll('.field')].map(x=>({label:x.querySelector('small')?.textContent||'',value:x.querySelector('b')?.textContent||''}));start('جزئیات سند / مورد ثبت‌شده','نمایش مستقل با قالب سفید','<div class="wc wg">'+vals.map(x=>'<div class="wf"><label>'+esc(x.label)+'</label><input readonly value="'+esc(x.value)+'"></div>').join('')+'</div><div class="wa no-print"><button id="genericprint" class="dark">چاپ</button></div>');root.querySelector('#genericprint').onclick=()=>{let ps=document.createElement('style');ps.textContent='@page{size:'+(k==='purchase'||k==='sales'||k==='reports'?'A4':'A5')+';margin:10mm}';document.head.appendChild(ps);window.onafterprint=()=>{ps.remove();window.onafterprint=null};window.print()}},true);
+const showEntity=(k,a)=>{
+ const labels={people:'پرونده شخص',goods:'مشخصات کالا',inventory:'مشخصات کالا و موجودی',cash:'مشخصات حساب'};
+ const rows=Object.entries(a).filter(([key])=>key!=='id').map(([key,value])=>'<div class="wf"><label>'+esc(key)+'</label><input readonly value="'+esc(value??'—')+'"></div>').join('');
+ start(labels[k]||'جزئیات مورد ثبت‌شده',a.code||a.name||a.id,'<div class="wc"><div class="wg">'+rows+'</div></div><div class="wa no-print"><button id="editEntity" class="dark">ویرایش اطلاعات</button></div>');
+ root.querySelector('#editEntity').onclick=()=>editEntity(k,a);
+};
+const editEntity=(k,a)=>{
+ let body='',title='';
+ if(k==='people'){
+  title='ویرایش پرونده شخص';
+  body=field('کد طرف حساب','code','text',a.code||'')+field('نام شخص / شرکت','name','text',a.name||'')+'<div class="wf"><label>نوع شخص</label><select id="type"><option '+(a.type==='حقیقی'?'selected':'')+'>حقیقی</option><option '+(a.type==='حقوقی'?'selected':'')+'>حقوقی</option></select></div>'+field('کد ملی / شناسه ملی','national','text',a.national||'')+field('شماره همراه','mobile','tel',a.mobile||'')+field('تلفن ثابت','phone','tel',a.phone||'')+field('کد اقتصادی','economic','text',a.economic||'')+field('کد پستی','postal','text',a.postal||'')+field('نشانی','address','text',a.address||'')+field('مانده افتتاحیه (تومان)','opening','number',String(a.opening||0));
+ }else if(k==='goods'||k==='inventory'){
+  title='ویرایش مشخصات کالا';
+  body=field('کد کالا','code','text',a.code||'')+field('نام کالا','name','text',a.name||'')+field('بارکد','barcode','text',a.barcode||'')+field('گروه کالا','group','text',a.group||'')+field('واحد اندازه‌گیری','unit','text',a.unit||'عدد')+field('قیمت خرید (تومان)','buy','number',String(a.buy||0))+field('قیمت فروش (تومان)','sell','number',String(a.sell||0));
+ }else if(k==='cash'){
+  title='ویرایش حساب بانکی / صندوق';
+  body=field('کد حساب','code','text',a.code||'')+field('عنوان حساب','name','text',a.name||'')+'<div class="wf"><label>نوع حساب</label><select id="type">'+['بانکی','صندوق نقدی','تنخواه'].map(x=>'<option '+(a.type===x?'selected':'')+'>'+x+'</option>').join('')+'</select></div>'+field('نام بانک','bank','text',a.bank||'')+field('شماره حساب / کارت','account','text',a.account||'')+field('مانده افتتاحیه (تومان)','opening','number',String(a.opening||0));
+ }else return;
+ start(title,'شناسه داخلی: '+a.id,'<form id="editEntityForm"><div class="wc"><div class="wg">'+body+'</div></div><button class="dark" type="submit">ذخیره تغییرات</button><div id="werr" class="werr"></div></form>');
+ root.querySelector('#editEntityForm').onsubmit=e=>{
+  e.preventDefault();
+  const val=id=>root.querySelector('#'+id)?.value??'';
+  if(!val('name').trim()){root.querySelector('#werr').textContent='عنوان یا نام الزامی است';return}
+  if(k==='people')Object.assign(a,{code:val('code'),name:val('name').trim(),type:val('type'),national:val('national'),mobile:val('mobile'),phone:val('phone'),economic:val('economic'),postal:val('postal'),address:val('address'),opening:Number(val('opening'))||0,updatedAt:date()});
+  else if(k==='goods'||k==='inventory')Object.assign(a,{code:val('code'),name:val('name').trim(),barcode:val('barcode'),group:val('group'),unit:val('unit'),buy:Number(val('buy'))||0,sell:Number(val('sell'))||0,updatedAt:date()});
+  else Object.assign(a,{code:val('code'),name:val('name').trim(),type:val('type'),bank:val('bank'),account:val('account'),opening:Number(val('opening'))||0,updatedAt:date()});
+  save();close();refresh(k);
+ };
+};
+document.getElementById('recordsList').addEventListener('click',e=>{let el=e.target.closest('.record');if(!el)return;e.stopImmediatePropagation();let k=kind(),id=el.dataset.wdoc;if(id){let d=db.docs.find(x=>x.id===id);if(d){showDoc(d);return}let a=(k==='people'?db.people:k==='goods'||k==='inventory'?db.goods:k==='cash'?(db.cashAccounts||[]):[]).find(x=>x.id===id);if(a){showEntity(k,a);return}}let vals=[...el.querySelectorAll('.field')].map(x=>({label:x.querySelector('small')?.textContent||'',value:x.querySelector('b')?.textContent||''}));start('جزئیات سند / مورد ثبت‌شده','نمایش مستقل با قالب سفید','<div class="wc wg">'+vals.map(x=>'<div class="wf"><label>'+esc(x.label)+'</label><input readonly value="'+esc(x.value)+'"></div>').join('')+'</div><div class="wa no-print"><button id="genericprint" class="dark">چاپ</button></div>');root.querySelector('#genericprint').onclick=()=>{let ps=document.createElement('style');ps.textContent='@page{size:'+(k==='purchase'||k==='sales'||k==='reports'?'A4':'A5')+';margin:10mm}';document.head.appendChild(ps);window.onafterprint=()=>{ps.remove();window.onafterprint=null};window.print()}},true);
 document.getElementById('quickAdd').onclick=()=>{if(document.getElementById('sectionPage').classList.contains('hidden')){start('افزودن سریع','نوع عملیات را انتخاب کنید','<div class="wg"><button id="qaPurchase">فاکتور خرید</button><button id="qaSales">فاکتور فروش</button><button id="qaReceipt">رسید دریافت</button><button id="qaPayment">رسید پرداخت</button><button id="qaExpense">ثبت هزینه</button></div>');root.querySelector('#qaPurchase').onclick=()=>invoice('purchase');root.querySelector('#qaSales').onclick=()=>invoice('sales');root.querySelector('#qaReceipt').onclick=()=>simple('receipt');root.querySelector('#qaPayment').onclick=()=>simple('payment');root.querySelector('#qaExpense').onclick=()=>simple('expense')}else add()};
 const qbox=document.getElementById('quickSearch');if(qbox)qbox.addEventListener('input',e=>{let k=kind(),has=k==='people'?db.people.length:k==='goods'?db.goods.length:db.docs.some(x=>k==='payments'?['receipt','payment'].includes(x.type):k==='income'?['expense','income'].includes(x.type):x.type===k);if(!has)return;e.stopImmediatePropagation();refresh(k);let q=qbox.value.toLowerCase();document.querySelectorAll('#recordsList .record').forEach(el=>el.style.display=el.textContent.toLowerCase().includes(q)?'':'none')},true);
 
