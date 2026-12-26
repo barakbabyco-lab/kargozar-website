@@ -183,8 +183,10 @@ const accountCatalog=[
  {code:'1000',name:'بانک و صندوق',group:'دارایی جاری',nature:'debit'},
  {code:'1010',name:'حساب دریافتنی',group:'دارایی جاری',nature:'debit'},
  {code:'1020',name:'موجودی کالا',group:'دارایی جاری',nature:'debit'},
+ {code:'1030',name:'پیش‌پرداخت به تأمین‌کنندگان',group:'دارایی جاری',nature:'debit'},
  {code:'2000',name:'حساب پرداختنی',group:'بدهی جاری',nature:'credit'},
  {code:'2010',name:'اضافه برداشت بانکی',group:'بدهی جاری',nature:'credit'},
+ {code:'2020',name:'پیش‌دریافت از مشتریان',group:'بدهی جاری',nature:'credit'},
  {code:'3000',name:'سرمایه مالک',group:'حقوق مالکانه',nature:'credit'},
  {code:'3010',name:'برداشت مالک',group:'حقوق مالکانه',nature:'debit'},
  {code:'4000',name:'فروش',group:'درآمد عملیاتی',nature:'credit'},
@@ -221,8 +223,9 @@ const buildStatements=(ledger,docs,journals)=>{
  const cogs=(journals||[]).reduce((n,j)=>n+(j.lines||[]).filter(l=>l.account==='بهای تمام‌شده').reduce((v,l)=>v+Number(l.debit||0)-Number(l.credit||0),0),0);
  const inventoryAdjustment=-balance('6020')-balance('6010');
  const grossProfit=sales-cogs,netProfit=grossProfit-expenses+income+inventoryAdjustment;
- const assets=[{code:'1000',name:'بانک و صندوق',value:balance('1000')},{code:'1010',name:'حساب‌های دریافتنی',value:balance('1010')},{code:'1020',name:'موجودی کالا',value:balance('1020')}];
- const liabilities=[{code:'2000',name:'حساب‌های پرداختنی',value:-balance('2000')},{code:'2010',name:'اضافه برداشت بانکی',value:-balance('2010')}];
+ const receivables=balance('1010'),payables=balance('2000');
+ const assets=[{code:'1000',name:'بانک و صندوق',value:balance('1000')},{code:'1010',name:'حساب‌های دریافتنی',value:Math.max(0,receivables)},{code:'1030',name:'پیش‌پرداخت به تأمین‌کنندگان',value:Math.max(0,payables)},{code:'1020',name:'موجودی کالا',value:balance('1020')}];
+ const liabilities=[{code:'2000',name:'حساب‌های پرداختنی',value:Math.max(0,-payables)},{code:'2010',name:'اضافه برداشت بانکی',value:Math.max(0,-balance('2010'))},{code:'2020',name:'پیش‌دریافت از مشتریان',value:Math.max(0,-receivables)}];
  const capital=-balance('3000')-Math.max(0,balance('3010'));
  const totalAssets=assets.reduce((n,x)=>n+x.value,0),totalLiabilities=liabilities.reduce((n,x)=>n+x.value,0),totalEquity=capital+netProfit;
  return {sales,cogs,grossProfit,expenses,income,inventoryAdjustment,netProfit,assets,liabilities,capital,totalAssets,totalLiabilities,totalEquity,balanceDifference:totalAssets-totalLiabilities-totalEquity};
