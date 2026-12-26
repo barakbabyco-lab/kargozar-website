@@ -78,3 +78,19 @@ assert(rejected,'Receipt without a valid cash account must be rejected');
 rejected=false;try{post(purchase)}catch(e){rejected=/قبلاً/.test(e.message)}
 assert(rejected,'Duplicate posting must be rejected');
 console.log('PASS: purchase, sale, purchase and sales returns, original-invoice quantity limits, COGS reversal, oversell guard, opening stock, stock adjustment, cash movements, balanced journals and duplicate guard');
+
+const openingDb={people:[{id:'p-debit',name:'مشتری بدهکار',opening:300},{id:'p-credit',name:'تأمین‌کننده بستانکار',opening:-120}],goods:[],stock:{},docs:[],journal:[],cashAccounts:[{id:'c1',name:'بانک آزمون',opening:500}],counters:{}};
+const os=source.indexOf('const createOpeningEntry='),oe=source.indexOf(';const showDoc=',os);
+if(os<0||oe<0)throw new Error('Could not locate opening entry function');
+const createOpeningEntry=new Function(source.slice(os,oe+1)+';return createOpeningEntry;')();
+const opened=createOpeningEntry(openingDb,p=>p+'-'+(++serial),()=> '1405/10/06');
+assert(opened.journal.debit===800&&opened.journal.credit===800,'Opening entry must balance');
+assert(opened.journal.lines.some(x=>x.account==='سرمایه مالک'&&x.credit===680),'Owner equity must be the balancing credit');
+assert(opened.journal.lines.some(x=>x.account==='حساب دریافتنی'&&x.debit===300),'Debit party opening must map to receivables');
+assert(opened.journal.lines.some(x=>x.account==='حساب پرداختنی'&&x.credit===120),'Credit party opening must map to payables');
+let duplicate=false;try{createOpeningEntry(openingDb,p=>p+'-dup',()=> '1405/10/06')}catch(e){duplicate=/قبلاً/.test(e.message)}
+assert(duplicate,'Duplicate opening must be rejected');
+const stockDb={people:[],goods:[],stock:{g1:5},docs:[{id:'inv-open',type:'inventory',reason:'موجودی افتتاحیه'}],journal:[{id:'j1',docId:'inv-open',lines:[{account:'موجودی کالا',debit:500,credit:0},{account:'تعدیلات موجودی',debit:0,credit:500}],debit:500,credit:500}],cashAccounts:[],counters:{}};
+const stockOpen=createOpeningEntry(stockDb,p=>p+'-s',()=> '1405/10/06');
+assert(stockOpen.inventoryJournals===1&&stockDb.journal[0].lines.some(x=>x.account==='سرمایه مالک'&&x.credit===500),'Opening inventory counterpart must move to owner equity');
+console.log('PASS: balanced opening entry, owner equity, party/cash mappings, duplicate guard, opening inventory reclassification');
