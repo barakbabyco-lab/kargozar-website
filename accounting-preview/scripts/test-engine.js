@@ -66,3 +66,5 @@ assert(rejected,'Receipt without a valid cash account must be rejected');
 rejected=false;try{post(purchase)}catch(e){rejected=/قبلاً/.test(e.message)}
 assert(rejected,'Duplicate posting must be rejected');
 console.log('PASS: purchase, sale, purchase and sales returns, original-invoice quantity limits, COGS reversal, oversell guard, opening stock, stock adjustment, cash movements, balanced journals and duplicate guard');
+
+// CI validation branch: exercise invoice-linked return regressions against the latest feature head.
