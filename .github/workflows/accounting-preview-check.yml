@@ -44,10 +44,15 @@ jobs:
             throw new Error('PWA manifest is missing required fields');
           }
           const html = fs.readFileSync('accounting-preview/index.html', 'utf8');
-          const scripts = [...html.matchAll(/<script\\b([^>]*)>([\\s\\S]*?)<\\/script>/gi)]
-            .filter(match => !/\\bsrc\\s*=/.test(match[1]))
-            .filter(match => !/\\btype\\s*=\\s*["']application\\/(?:ld\\+)?json["']/i.test(match[1]));
+          const scripts = html.split('<script').slice(1).map(tag => {
+            const close = tag.indexOf('</script>');
+            const open = tag.indexOf('>');
+            if (close < 0 || open < 0 || open > close) return null;
+            return { attributes: tag.slice(0, open), source: tag.slice(open + 1, close) };
+          }).filter(Boolean)
+            .filter(tag => !tag.attributes.includes('src='))
+            .filter(tag => !tag.attributes.includes('application/json') && !tag.attributes.includes('application/ld+json'));
           if (!scripts.length) throw new Error('No inline scripts found to validate');
-          scripts.forEach((match, index) => new vm.Script(match[2], { filename: `index-inline-${index + 1}.js` }));
-          console.log(`Validated manifest and ${scripts.length} inline scripts`);
+          scripts.forEach((tag, index) => new vm.Script(tag.source, { filename: 'index-inline-' + (index + 1) + '.js' }));
+          console.log('Validated manifest and ' + scripts.length + ' inline scripts');
           NODE
