@@ -117,3 +117,16 @@ assert(ledger.some(a=>a.code==='1000'&&a.debit===100&&a.credit===50),'General le
 assert(ledger.some(a=>a.code==='1010'&&a.detailId==='p1'&&a.credit===100),'Customer receipt must appear in receivable subsidiary ledger');
 assert(ledger.some(a=>a.code==='2000'&&a.detailId==='p2'&&a.debit===50),'Supplier payment must appear in payable subsidiary ledger');
 console.log('PASS: chart of accounts, account nature, receipt/payment control mapping and subsidiary general ledger');
+
+const statementsStart=source.indexOf('const buildStatements='),statementsEnd=source.indexOf('\nconst reportsView=',statementsStart);
+if(statementsStart<0||statementsEnd<0)throw new Error('Could not locate financial statements helper');
+const buildStatements=new Function(source.slice(statementsStart,statementsEnd)+';return buildStatements;')();
+const statementLedger=[{code:'1000',debit:1000,credit:0},{code:'1010',debit:500,credit:0},{code:'1020',debit:300,credit:0},{code:'2000',debit:0,credit:200},{code:'3000',debit:0,credit:1000},{code:'4000',debit:0,credit:800},{code:'5000',debit:300,credit:0},{code:'6000',debit:100,credit:0},{code:'4020',debit:0,credit:100}];
+const statementDocs=[{type:'sales',total:800},{type:'expense',amount:100},{type:'income',amount:100}];
+const statementJournals=[{lines:[{account:'بهای تمام‌شده',debit:300,credit:0}]}];
+const statements=buildStatements(statementLedger,statementDocs,statementJournals);
+assert(statements.sales===800&&statements.cogs===300&&statements.grossProfit===500,'Income statement must calculate net sales, COGS and gross profit');
+assert(statements.netProfit===500,'Income statement must include expenses and other income');
+assert(statements.totalAssets===1800&&statements.totalLiabilities===200&&statements.totalEquity===1500,'Balance sheet must classify assets, liabilities, owner equity and current result');
+assert(Math.abs(statements.balanceDifference-100)<0.001,'Balance sheet must expose the accounting equation difference instead of concealing an imbalance');
+console.log('PASS: income statement, balance sheet classification and accounting equation control');
