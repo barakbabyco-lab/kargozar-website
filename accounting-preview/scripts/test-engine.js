@@ -9,7 +9,7 @@ let serial=0;
 const makeDb=()=>({goods:[{id:'g1',name:'کالای آزمایشی',buy:100,sell:150}],stock:{},docs:[],journal:[],cashAccounts:[{id:'cash1',name:'صندوق آزمون'}],counters:{}});
 const db=makeDb();
 const next=prefix=>prefix+'-'+(++serial);
-const post=new Function('db','next',postSource+';return post;')(db,next);
+const post=new Function('db','next','findFinancialPeriod',postSource+';return post;')(db,next,()=>null);
 const assert=(condition,message)=>{if(!condition)throw new Error(message)};
 const balanced=j=>Math.abs(j.debit-j.credit)<0.0001;
 const purchase={id:'d1',type:'purchase',personId:'supplier1',personName:'تأمین‌کننده',date:'1405/10/05',total:500,items:[{goodId:'g1',qty:5,price:100,cost:100}]};
