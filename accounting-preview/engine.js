@@ -145,7 +145,7 @@ const createOpeningEntry=(db,next,date)=>{
  for(const j of invJournals)for(const l of j.lines||[])if(l.account==='تعدیلات موجودی'){l.openingReclassifiedFrom=l.account;l.account='سرمایه مالک'}
  const debit=lines.reduce((n,l)=>n+Number(l.debit||0),0),credit=lines.reduce((n,l)=>n+Number(l.credit||0),0);
  if(!lines.length&&!invJournals.length)throw Error('هیچ مانده افتتاحیه‌ای برای ثبت وجود ندارد');
- if(debit>credit)lines.push({account:'سرمایه مالک',debit:0,credit:debit-credit});else if(credit>debit)lines.push({account:'برداشت مالک',debit:credit-debit,credit:0});
+ if(debit>credit)lines.push({account:'سرمایه مالک',debit:0,credit:debit-credit});else if(credit>debit)lines.push({account:'سرمایه مالک',debit:credit-debit,credit:0});
  const d=lines.reduce((n,l)=>n+Number(l.debit||0),0),c=lines.reduce((n,l)=>n+Number(l.credit||0),0);
  if(lines.length&&Math.abs(d-c)>0.0001)throw Error('سند افتتاحیه متوازن نیست');
  const doc={id:next('OPEN'),number:next('OP'),type:'opening',date:date(),status:'ثبت‌شده',posted:true,openingEntry:true,total:Math.max(d,c),amount:Math.max(d,c)};
