@@ -110,7 +110,7 @@ document.getElementById('bankShortcut').addEventListener('click',()=>setTimeout(
 document.getElementById('addRecord').onclick=add;
 const showEntity=(k,a)=>{
  const labels={people:'پرونده شخص',goods:'مشخصات کالا',inventory:'مشخصات کالا و موجودی',cash:'مشخصات حساب'};
- const rows=Object.entries(a).filter(([key])=>key!=='id').map(([key,value])=>'<div class="wf"><label>'+esc(key)+'</label><input readonly value="'+esc(value??'—')+'"></div>').join('');
+ const entityData=k==='cash'?{...a,currentBalance:money(cashBalance(a.id))}:a;const rows=Object.entries(entityData).filter(([key])=>key!=='id').map(([key,value])=>'<div class="wf"><label>'+esc(key)+'</label><input readonly value="'+esc(value??'—')+'"></div>').join('');
  start(labels[k]||'جزئیات مورد ثبت‌شده',a.code||a.name||a.id,'<div class="wc"><div class="wg">'+rows+'</div></div><div class="wa no-print"><button id="editEntity" class="dark">ویرایش اطلاعات</button></div>');
  root.querySelector('#editEntity').onclick=()=>editEntity(k,a);
 };
