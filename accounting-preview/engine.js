@@ -135,7 +135,7 @@ const post=doc=>{
  if(!lines.length||lines.some(line=>!line.account||![Number(line.debit||0),Number(line.credit||0)].every(v=>Number.isFinite(v)&&v>=0))||debit<=0||Math.abs(debit-credit)>0.0001)throw Error('سند حسابداری تراز نیست یا دارای مبلغ نامعتبر است');
  for(const [id,delta] of Object.entries(stockDelta))db.stock[id]=(Number(db.stock[id])||0)+delta;
  doc.posted=true;doc.journalId=next('J');
- db.journal.unshift({id:doc.journalId,docId:doc.id,date:doc.date,docType:doc.type,lines,debit,credit});
+ db.journal.unshift({id:doc.journalId,docId:doc.id,date:doc.date,docType:doc.type,financialPeriodId:doc.financialPeriodId||'',lines,debit,credit});
 };
 const createOpeningEntry=(db,next,date)=>{
  if(db.openingEntry?.posted||(db.docs||[]).some(d=>d.type==='opening')||(db.journal||[]).some(j=>j.kind==='opening'))throw Error('سند افتتاحیه قبلاً ثبت شده است');
