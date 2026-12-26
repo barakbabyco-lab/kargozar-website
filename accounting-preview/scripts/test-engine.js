@@ -82,7 +82,7 @@ console.log('PASS: purchase, sale, purchase and sales returns, original-invoice 
 const openingDb={people:[{id:'p-debit',name:'مشتری بدهکار',opening:300},{id:'p-credit',name:'تأمین‌کننده بستانکار',opening:-120}],goods:[],stock:{},docs:[],journal:[],cashAccounts:[{id:'c1',name:'بانک آزمون',opening:500}],counters:{}};
 const os=source.indexOf('const createOpeningEntry='),oe=source.indexOf('\nconst showDoc=',os);
 if(os<0||oe<0)throw new Error('Could not locate opening entry function');
-const createOpeningEntry=new Function(source.slice(os,oe+1)+';return createOpeningEntry;')();
+const createOpeningEntry=new Function('findFinancialPeriod',source.slice(os,oe+1)+';return createOpeningEntry;')(()=>null);
 const opened=createOpeningEntry(openingDb,p=>p+'-'+(++serial),()=> '1405/10/06');
 assert(opened.journal.debit===800&&opened.journal.credit===800,'Opening entry must balance');
 assert(opened.journal.lines.some(x=>x.account==='سرمایه مالک'&&x.credit===680),'Owner equity must be the balancing credit');
