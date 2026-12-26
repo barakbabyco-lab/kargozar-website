@@ -1,0 +1,35 @@
+name: Accounting Preview Validation
+
+on:
+  push:
+    branches:
+      - preview/accounting-standalone-ui
+    paths:
+      - "accounting-preview/**"
+      - ".github/workflows/accounting-preview-check.yml"
+  pull_request:
+    branches:
+      - preview/accounting-standalone-ui
+
+permissions:
+  contents: read
+
+jobs:
+  syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Validate frontend engine syntax
+        run: node --check accounting-preview/engine.js
+      - name: Validate API syntax
+        run: |
+          find accounting-preview/api -type f -name "*.js" -print0 | xargs -0 -n1 node --check
+      - name: Validate database scripts syntax
+        run: |
+          node --check accounting-preview/scripts/migrate.js
+          node --check accounting-preview/scripts/check-db.js
