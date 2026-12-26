@@ -95,7 +95,7 @@ module.exports = async function handler(req, res) {
     if (!r.rowCount) { await client.query('ROLLBACK'); return res.status(409).json({ error: 'اطلاعات در دستگاه دیگری تغییر کرده است. ابتدا نسخه تازه را دریافت کنید.' }); }
     await client.query('INSERT INTO audit_log (organization_id, actor, action, entity_type, metadata) VALUES ($1,$2,$3,$4,$5::jsonb)', [session.organizationId, session.sub, 'state.sync', 'accounting_state', JSON.stringify({ version: r.rows[0].version })]);
     await client.query('COMMIT');
-    return res.status(200).json({ ok: true, version: Number(r.rows[0].version), updatedAt: r.rows[0].updated_at });
+    return res.status(200).json({ ok: true, version: Number(r.rows[0].version), updatedAt: r.rows[0].updated_at, payload: checked.payload });
   } catch (error) {
     await client.query('ROLLBACK').catch(()=>{});
     return res.status(500).json({ error: 'ذخیره‌سازی مرکزی ناموفق بود.' });
