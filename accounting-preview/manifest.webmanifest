@@ -1,0 +1,24 @@
+{
+  "id": "./",
+  "name": "حسابداری جامع کارگزار",
+  "short_name": "حسابداری کارگزار",
+  "description": "نرم‌افزار حسابداری و مدیریت بازرگانی کارگزار",
+  "lang": "fa",
+  "dir": "rtl",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "any",
+  "background_color": "#090a0d",
+  "theme_color": "#090a0d",
+  "categories": ["business", "finance", "productivity"],
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
