@@ -94,3 +94,23 @@ const stockDb={people:[],goods:[],stock:{g1:5},docs:[{id:'inv-open',type:'invent
 const stockOpen=createOpeningEntry(stockDb,p=>p+'-s',()=> '1405/10/06');
 assert(stockOpen.inventoryJournals===1&&stockDb.journal[0].lines.some(x=>x.account==='سرمایه مالک'&&x.credit===500),'Opening inventory counterpart must move to owner equity');
 console.log('PASS: balanced opening entry, owner equity, party/cash mappings, duplicate guard, opening inventory reclassification');
+
+const catalogStart=source.indexOf('const accountCatalog='),catalogEnd=source.indexOf(';const reportsView=',catalogStart);
+if(catalogStart<0||catalogEnd<0)throw Error('Could not locate account catalog');
+const accountCatalog=new Function(source.slice(catalogStart,catalogEnd+1)+';return accountCatalog;')();
+const resolverStart=source.indexOf('const resolveAccount='),resolverEnd=source.indexOf(';const buildLedger=',resolverStart);
+const resolveAccount=new Function(source.slice(resolverStart,resolverEnd+1)+';return resolveAccount;')();
+const ledgerStart=source.indexOf('const buildLedger='),ledgerEnd=source.indexOf(';const reportsView=',ledgerStart);
+const buildLedger=new Function(source.slice(ledgerStart,ledgerEnd+1)+';return buildLedger;')();
+assert(accountCatalog.length>=14,'Chart of accounts must include the core accounting groups');
+assert(accountCatalog.some(a=>a.code==='1000'&&a.name==='بانک و صندوق'&&a.nature==='debit'),'Cash account must be a current asset');
+assert(accountCatalog.some(a=>a.code==='2000'&&a.name==='حساب پرداختنی'&&a.nature==='credit'),'Payables must be a liability');
+assert(accountCatalog.some(a=>a.code==='3000'&&a.name==='سرمایه مالک'&&a.nature==='credit'),'Owner equity must be credit nature');
+assert(accountCatalog.some(a=>a.code==='4000'&&a.name==='فروش'&&a.nature==='credit'),'Sales must be revenue');
+assert(resolveAccount({account:'حساب طرف حساب'},'receipt').name==='حساب دریافتنی','Receipt counterparty ledger must map to receivables');
+assert(resolveAccount({account:'حساب طرف حساب'},'payment').name==='حساب پرداختنی','Payment counterparty ledger must map to payables');
+const ledger=buildLedger([{id:'j1',docId:'d1',date:'1405/01/01',docType:'receipt',lines:[{account:'بانک و صندوق',cashAccountId:'c1',cashAccountName:'صندوق',debit:100,credit:0},{account:'حساب طرف حساب',partyId:'p1',partyName:'مشتری',debit:0,credit:100}]},{id:'j2',docId:'d2',date:'1405/01/02',docType:'payment',lines:[{account:'حساب طرف حساب',partyId:'p2',partyName:'تأمین‌کننده',debit:50,credit:0},{account:'بانک و صندوق',cashAccountId:'c1',cashAccountName:'صندوق',debit:0,credit:50}]}]);
+assert(ledger.some(a=>a.code==='1000'&&a.debit===100&&a.credit===50),'General ledger must aggregate cash movements');
+assert(ledger.some(a=>a.code==='1010'&&a.detailId==='p1'&&a.credit===100),'Customer receipt must appear in receivable subsidiary ledger');
+assert(ledger.some(a=>a.code==='2000'&&a.detailId==='p2'&&a.debit===50),'Supplier payment must appear in payable subsidiary ledger');
+console.log('PASS: chart of accounts, account nature, receipt/payment control mapping and subsidiary general ledger');
