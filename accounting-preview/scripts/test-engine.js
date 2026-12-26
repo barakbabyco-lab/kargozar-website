@@ -36,6 +36,14 @@ assert(db.journal[0].lines.some(x=>x.account==='برگشت از فروش'&&x.deb
 assert(db.journal[0].lines.some(x=>x.account==='بهای تمام‌شده'&&x.credit===100),'Sales return must reverse COGS');
 returnRejected=false;try{post({id:'d15',type:'sales_return',originalInvoiceId:'d2',personId:'customer1',total:450,items:[{goodId:'g1',qty:3,price:150,cost:100}]})}catch(e){returnRejected=/بیشتر/.test(e.message)}
 assert(returnRejected&&db.stock.g1===2,'Sales return beyond original quantity must be rejected without stock mutation');
+const mixedPurchase={id:'d16',type:'purchase',personId:'supplier1',personName:'تأمین‌کننده',date:'1405/10/05',total:560,items:[{goodId:'g1',qty:2,price:100,cost:100},{goodId:'g1',qty:3,price:120,cost:120}]};
+post(mixedPurchase);db.docs.push(mixedPurchase);
+const mixedReturn={id:'d17',type:'purchase_return',originalInvoiceId:'d16',personId:'supplier1',personName:'تأمین‌کننده',total:448,items:[{goodId:'g1',qty:4,price:112,cost:112}]};
+post(mixedReturn);
+assert(db.stock.g1===3,'Partial return across duplicate invoice lines must reduce stock correctly');
+assert(db.journal[0].lines.some(x=>x.account==='حساب پرداختنی'&&x.debit===448),'Aggregated return must use weighted-average original invoice price');
+assert(balanced(db.journal[0]),'Aggregated return journal must balance');
+
 
 const beforeStock=db.stock.g1,beforeJournals=db.journal.length;
 let rejected=false;try{post({id:'d3',type:'sales',date:'1405/10/05',total:450,items:[{goodId:'g1',qty:3,price:150,cost:100}]})}catch(e){rejected=/موجودی/.test(e.message)}
