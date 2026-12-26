@@ -31,6 +31,7 @@ class _AccountingHomeState extends State<AccountingHome> {
   WebViewController? _webView;
   String? _error;
   bool _ready = false;
+  static const _localPort = 17654;
   static const _assetFiles = <String, String>{
     'index.html': 'text/html; charset=utf-8', 'engine.js': 'text/javascript; charset=utf-8',
     'manifest.webmanifest': 'application/manifest+json', 'icon.svg': 'image/svg+xml',
@@ -39,7 +40,7 @@ class _AccountingHomeState extends State<AccountingHome> {
 
   Future<void> _start() async {
     try {
-      final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+      final server = await HttpServer.bind(InternetAddress.loopbackIPv4, _localPort);
       _server = server;
       server.listen(_serveAsset, onError: (Object error) {});
       final controller = WebViewController();
