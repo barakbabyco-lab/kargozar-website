@@ -218,6 +218,6 @@ class _AccountingHomeState extends State<AccountingHome> {
         Text(_error!, textAlign: TextAlign.center), const SizedBox(height: 16),
         FilledButton(onPressed: () { _server?.close(force: true); setState(() { _error = null; _ready = false; }); _start(); }, child: const Text('تلاش دوباره'))]))));
     if (!_ready || _webView == null) return const Scaffold(body: Center(child: CircularProgressIndicator(color: Color(0xFFE36A24))));
-    return WillPopScope(onWillPop: _handleBack, child: Scaffold(body: SafeArea(top: false, bottom: false, child: WebViewWidget(controller: _webView!))));
+    return WillPopScope(onWillPop: _handleBack, child: Scaffold(body: SafeArea(top: true, bottom: false, child: WebViewWidget(controller: _webView!))));
   }
 }
