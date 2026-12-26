@@ -26,6 +26,10 @@ jobs:
           node-version: "22"
       - name: Validate frontend engine syntax
         run: node --check accounting-preview/engine.js
+      - name: Run accounting posting regression tests
+        run: node accounting-preview/scripts/test-engine.js
+      - name: Run encrypted backup regression tests
+        run: node accounting-preview/scripts/test-backup.js
       - name: Validate API syntax
         run: |
           find accounting-preview/api -type f -name "*.js" -print0 | xargs -0 -n1 node --check
