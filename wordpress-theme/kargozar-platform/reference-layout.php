@@ -1239,7 +1239,7 @@ $kg_legal_content = array(
  margin:0!important;
  padding:10px 8px!important;
  background:#0C0C0C!important;
- border:1px solid #FF9412!important;
+ border:none!important;
  border-radius:10px!important;
  color:#FFFFFF!important;
  text-align:center!important;
@@ -1257,12 +1257,13 @@ $kg_legal_content = array(
 }
 .kg-modules-page .kg-tool-section[aria-labelledby="kg-services-title"] .kg-services-tools-grid > .kg-tool-card.kg-service-light-active{
  background:#0C0C0C!important;
- border-color:#FF9412!important;
- box-shadow:0 0 9px rgba(255,148,18,.95),0 0 20px rgba(255,148,18,.7),inset 0 0 14px rgba(255,148,18,.16)!important;
+ border:none!important;
+ box-shadow:none!important;
 }
 .kg-modules-page .kg-tool-section[aria-labelledby="kg-services-title"] .kg-services-tools-grid > .kg-tool-card:hover{
  background:#0C0C0C!important;
- border-color:#FF9412!important;
+ border:none!important;
+ box-shadow:none!important;
 }
 @media(max-width:640px){
  .kg-modules-page .kg-tool-section[aria-labelledby="kg-services-title"] .kg-services-tools-grid{
