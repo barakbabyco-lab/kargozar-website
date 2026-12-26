@@ -19,7 +19,7 @@ function canonicalize(payload) {
     for (const doc of [...docs].reverse()) {
       if (!doc || !doc.id || !doc.type) return { error: 'یکی از اسناد شناسه یا نوع معتبر ندارد.' };
       const amount = round2(doc.total ?? doc.amount ?? 0);
-      if (['purchase','sales','receipt','payment','expense','income','inventory'].includes(doc.type) && amount <= 0) return { error: 'مبلغ سند ' + (doc.number || '') + ' باید بیشتر از صفر باشد.' };
+      if (['purchase','sales','receipt','payment','expense','income'].includes(doc.type) && amount <= 0) return { error: 'مبلغ سند ' + (doc.number || '') + ' باید بیشتر از صفر باشد.' };
       let lines = [];
       if (doc.type === 'purchase' || doc.type === 'sales') {
         if (!Array.isArray(doc.items) || !doc.items.length) return { error: 'فاکتور ' + (doc.number || '') + ' فاقد اقلام است.' };
