@@ -4222,3 +4222,24 @@ button,input,textarea,select,option{
   outline:0!important;
   box-shadow:none!important;
 }
+
+
+/* Actual visible service-store tiles are the inner icon boxes, not the outer links. */
+.kg-reference-page .kg-modules-page .kg-services-tools-grid .kg-tool-icon-box{
+  background:#24242b!important;
+  background-color:#24242b!important;
+  border:0!important;
+  outline:0!important;
+  box-shadow:none!important;
+  color:#FFFFFF!important;
+}
+.kg-reference-page .kg-modules-page .kg-services-tools-grid > .kg-tool-card .kg-tool-name{
+  color:#FFFFFF!important;
+}
+.kg-reference-page .kg-modules-page .kg-services-tools-grid > .kg-tool-card:hover .kg-tool-icon-box{
+  background:#2b2b34!important;
+  background-color:#2b2b34!important;
+  border:0!important;
+  outline:0!important;
+  box-shadow:none!important;
+}
