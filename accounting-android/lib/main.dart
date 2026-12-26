@@ -101,6 +101,15 @@ class _AccountingHomeState extends State<AccountingHome> {
             }).catch(() => alert('آماده‌سازی فایل پشتیبان ناموفق بود.'));
           }
         }, true);
+        Object.defineProperty(navigator, 'canShare', {configurable:true, value:payload => !!(payload && payload.files && payload.files.length)});
+        Object.defineProperty(navigator, 'share', {configurable:true, value:async payload => {
+          const file = payload.files && payload.files[0];
+          if (!file) throw new Error('فایل پشتیبان انتخاب نشده است.');
+          const bytes = new Uint8Array(await file.arrayBuffer());
+          let binary = '';
+          for (let offset=0; offset<bytes.length; offset+=32768) binary += String.fromCharCode(...bytes.subarray(offset, offset+32768));
+          KargozarAndroid.postMessage(JSON.stringify({type:'shareBackup', name:file.name || 'kargozar-backup.json', data:btoa(binary)}));
+        }});
         window.__kargozarReceiveBackup = (name, encoded) => {
           const input = document.getElementById('backupFile');
           if (!input) { alert('فرم بازیابی هنوز آماده نیست. دوباره تلاش کنید.'); return; }
@@ -155,7 +164,7 @@ class _AccountingHomeState extends State<AccountingHome> {
       child: Column(mainAxisSize: MainAxisSize.min, children: [
         const Icon(Icons.error_outline, size: 44), const SizedBox(height: 16),
         Text(_error!, textAlign: TextAlign.center), const SizedBox(height: 16),
-        FilledButton(onPressed: () => setState(() { _error = null; _ready = false; _start(); }), child: const Text('تلاش دوباره'))]))));
+        FilledButton(onPressed: () { _server?.close(force: true); setState(() { _error = null; _ready = false; }); _start(); }, child: const Text('تلاش دوباره'))]))));
     if (!_ready || _webView == null) return const Scaffold(body: Center(child: CircularProgressIndicator(color: Color(0xFFE36A24))));
     return WillPopScope(onWillPop: _handleBack, child: Scaffold(body: SafeArea(top: false, bottom: false, child: WebViewWidget(controller: _webView!))));
   }
