@@ -36,7 +36,7 @@ const cashBalance=id=>{const account=(db.cashAccounts||[]).find(x=>x.id===id);if
 const refresh=k=>{
  const box=document.getElementById('recordsList');if(!box)return;
  let rows=[];
- const docRows=types=>db.docs.filter(x=>types.includes(x.type)).map(x=>({id:x.id,values:[x.number||'—',x.personName||x.goodName||'—',x.date||'—',money(x.total??x.amount??0)],labels:['شماره سند','طرف حساب / کالا','تاریخ','مبلغ']}));
+ const docRows=types=>db.docs.filter(x=>types.includes(x.type)).map(x=>({id:x.id,values:[x.number||'—',x.personName||x.goodName||'—',money(x.total??x.amount??0),x.date||'—'],labels:['شماره فاکتور','طرف حساب','مبلغ فاکتور','تاریخ']}));
  if(k==='people')rows=db.people.map(x=>({id:x.id,values:[x.name,x.code,x.type,x.mobile||x.phone||'—'],labels:['نام شخص','کد','نوع','تماس']}));
  else if(k==='goods')rows=db.goods.map(x=>({id:x.id,values:[x.name,x.code+(x.barcode?' / '+x.barcode:''),x.group||'—',x.unit||'—'],labels:['نام کالا','کد / بارکد','گروه','واحد']}));
  else if(k==='inventory')rows=db.goods.map(x=>({id:x.id,values:[x.name,x.code,fa(db.stock[x.id]||0)+' '+(x.unit||'عدد'),money((db.stock[x.id]||0)*(x.buy||0))],labels:['نام کالا','کد','موجودی','ارزش موجودی']}));
