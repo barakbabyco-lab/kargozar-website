@@ -226,7 +226,7 @@ const editEntity=(k,a)=>{
   e.preventDefault();
   const val=id=>root.querySelector('#'+id)?.value??'';
   if(!val('name').trim()){root.querySelector('#werr').textContent='عنوان یا نام الزامی است';return}
-  if(k==='people'){if(db.openingEntry?.posted&&Number(val('opening'))!==(Number(a.opening)||0))throw Error('پس از ثبت سند افتتاحیه، تغییر مانده افتتاحیه شخص مجاز نیست؛ سند تعدیلی ثبت کنید');Object.assign(a,{code:val('code'),name:val('name').trim(),type:val('type'),national:val('national'),mobile:val('mobile'),phone:val('phone'),economic:val('economic'),postal:val('postal'),address:val('address'),opening:Number(val('opening'))||0,updatedAt:date()})};
+  if(k==='people'){if(db.openingEntry?.posted&&Number(val('opening'))!==(Number(a.opening)||0))throw Error('پس از ثبت سند افتتاحیه، تغییر مانده افتتاحیه شخص مجاز نیست؛ سند تعدیلی ثبت کنید');Object.assign(a,{code:val('code'),name:val('name').trim(),type:val('type'),national:val('national'),mobile:val('mobile'),phone:val('phone'),economic:val('economic'),postal:val('postal'),address:val('address'),opening:Number(val('opening'))||0,updatedAt:date()})}
   else if(k==='goods'||k==='inventory')Object.assign(a,{code:val('code'),name:val('name').trim(),barcode:val('barcode'),group:val('group'),unit:val('unit'),buy:Number(val('buy'))||0,sell:Number(val('sell'))||0,updatedAt:date()});
   else {if(db.openingEntry?.posted&&Number(val('opening'))!==(Number(a.opening)||0))throw Error('پس از ثبت سند افتتاحیه، تغییر مانده افتتاحیه حساب مجاز نیست؛ سند تعدیلی ثبت کنید');Object.assign(a,{code:val('code'),name:val('name').trim(),type:val('type'),bank:val('bank'),account:val('account'),opening:Number(val('opening'))||0,updatedAt:date()})};
   save();close();refresh(k);
