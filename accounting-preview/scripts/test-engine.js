@@ -36,6 +36,18 @@ assert(db.journal[0].lines.some(x=>x.account==='برگشت از فروش'&&x.deb
 assert(db.journal[0].lines.some(x=>x.account==='بهای تمام‌شده'&&x.credit===100),'Sales return must reverse COGS');
 returnRejected=false;try{post({id:'d15',type:'sales_return',originalInvoiceId:'d2',personId:'customer1',total:450,items:[{goodId:'g1',qty:3,price:150,cost:100}]})}catch(e){returnRejected=/بیشتر/.test(e.message)}
 assert(returnRejected&&db.stock.g1===2,'Sales return beyond original quantity must be rejected without stock mutation');
+const partyBalanceStart=source.indexOf('const partyBalances=id=>');
+const partyBalanceEnd=source.indexOf(';dashboardRefresh=',partyBalanceStart);
+if(partyBalanceStart<0||partyBalanceEnd<0)throw new Error('Could not locate party balance calculation');
+const partyBalances=new Function('db',source.slice(partyBalanceStart,partyBalanceEnd+1)+';return partyBalances;')(db);
+db.people=[{id:'supplier1',opening:0},{id:'customer1',opening:0},{id:'mixed1',opening:100}];
+assert(partyBalances('supplier1').credit===100,'Supplier balance must net purchase and purchase return into credit balance');
+assert(partyBalances('customer1').debit===300,'Customer balance must net sales and sales return into debit balance');
+db.docs.push({id:'r1',type:'receipt',personId:'customer1',amount:50},{id:'p1',type:'payment',personId:'supplier1',amount:25},{id:'s2',type:'sales',personId:'mixed1',total:200});
+assert(partyBalances('customer1').debit===250,'Customer receipt must reduce the debit balance');
+assert(partyBalances('supplier1').credit===75,'Supplier payment must reduce the credit balance');
+assert(partyBalances('mixed1').debit===300&&partyBalances('mixed1').credit===0,'Mixed opening and sales balances must net to one debit balance');
+
 const mixedPurchase={id:'d16',type:'purchase',personId:'supplier1',personName:'تأمین‌کننده',date:'1405/10/05',total:560,items:[{goodId:'g1',qty:2,price:100,cost:100},{goodId:'g1',qty:3,price:120,cost:120}]};
 post(mixedPurchase);db.docs.push(mixedPurchase);
 const mixedReturn={id:'d17',type:'purchase_return',originalInvoiceId:'d16',personId:'supplier1',personName:'تأمین‌کننده',total:448,items:[{goodId:'g1',qty:4,price:112,cost:112}]};
