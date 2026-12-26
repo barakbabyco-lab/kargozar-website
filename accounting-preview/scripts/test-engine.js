@@ -90,6 +90,9 @@ assert(opened.journal.lines.some(x=>x.account==='حساب دریافتنی'&&x.d
 assert(opened.journal.lines.some(x=>x.account==='حساب پرداختنی'&&x.credit===120),'Credit party opening must map to payables');
 let duplicate=false;try{createOpeningEntry(openingDb,p=>p+'-dup',()=> '1405/10/06')}catch(e){duplicate=/قبلاً/.test(e.message)}
 assert(duplicate,'Duplicate opening must be rejected');
+const negativeEquityDb={people:[{id:'p-credit',name:'تأمین‌کننده',opening:-300}],goods:[],stock:{},docs:[],journal:[],cashAccounts:[{id:'c-small',name:'بانک',opening:100}],counters:{}};
+const negativeEquity=createOpeningEntry(negativeEquityDb,p=>p+'-negative',()=> '1405/10/06');
+assert(negativeEquity.journal.lines.some(x=>x.account==='سرمایه مالک'&&x.debit===200),'Liabilities exceeding assets must create a debit balance in owner equity, not an assumed owner withdrawal');
 const stockDb={people:[],goods:[],stock:{g1:5},docs:[{id:'inv-open',type:'inventory',reason:'موجودی افتتاحیه'}],journal:[{id:'j1',docId:'inv-open',lines:[{account:'موجودی کالا',debit:500,credit:0},{account:'تعدیلات موجودی',debit:0,credit:500}],debit:500,credit:500}],cashAccounts:[],counters:{}};
 const stockOpen=createOpeningEntry(stockDb,p=>p+'-s',()=> '1405/10/06');
 assert(stockOpen.inventoryJournals===1&&stockDb.journal[0].lines.some(x=>x.account==='سرمایه مالک'&&x.credit===500),'Opening inventory counterpart must move to owner equity');
