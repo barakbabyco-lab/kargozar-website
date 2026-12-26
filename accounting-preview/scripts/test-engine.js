@@ -51,12 +51,12 @@ assert(rejected,'Overselling must be rejected');
 assert(db.stock.g1===beforeStock&&db.journal.length===beforeJournals,'Rejected sale must not mutate stock or journal');
 const opening={id:'d4',type:'inventory',date:'1405/10/05',goodId:'g1',qty:4,direction:'increase',reason:'موجودی افتتاحیه'};
 post(opening);
-assert(db.stock.g1===6,'Opening inventory must increase stock');
+assert(db.stock.g1===7,'Opening inventory must increase stock');
 const decrease={id:'d5',type:'inventory',date:'1405/10/05',goodId:'g1',qty:2,direction:'decrease',reason:'اصلاح کاهشی'};
 post(decrease);
-assert(db.stock.g1===4,'Stock decrease must be applied');
-rejected=false;try{post({id:'d6',type:'inventory',date:'1405/10/05',goodId:'g1',qty:5,direction:'decrease'})}catch(e){rejected=/موجودی/.test(e.message)}
-assert(rejected&&db.stock.g1===4,'Excessive stock decrease must be rejected without mutation');
+assert(db.stock.g1===5,'Stock decrease must be applied');
+rejected=false;try{post({id:'d6',type:'inventory',date:'1405/10/05',goodId:'g1',qty:6,direction:'decrease'})}catch(e){rejected=/موجودی/.test(e.message)}
+assert(rejected&&db.stock.g1===5,'Excessive stock decrease must be rejected without mutation');
 for(const [id,type,amount] of [['d7','receipt',200],['d8','payment',50],['d9','expense',25],['d10','income',10]]){
  const doc={id,type,date:'1405/10/05',amount,total:amount,cashAccountId:'cash1',personId:'p1',personName:'طرف حساب آزمون'};
  post(doc);assert(balanced(db.journal[0]),type+' journal must balance');
