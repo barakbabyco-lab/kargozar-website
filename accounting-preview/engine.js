@@ -14,11 +14,6 @@ let cloudEnabled=false,serverVersion=0,syncTimer=null;
 const persistDb=async(data)=>{try{await localDbPut(data);return true}catch(e){try{localStorage.setItem(KEY,JSON.stringify(data));cloudStatus('هشدار: ذخیره‌سازی اصلی دستگاه در دسترس نیست؛ اطلاعات موقتاً در حافظه مرورگر نگهداری شد. از برنامه خارج نشوید و نسخه پشتیبان تهیه کنید.')}catch(err){cloudStatus('خطای جدی: فضای ذخیره‌سازی محلی در دسترس نیست؛ اطلاعات جدید ذخیره نشد.')}return false}};
 const save=()=>{const snapshot=JSON.parse(JSON.stringify(db));const write=persistDb(snapshot);if(cloudEnabled){clearTimeout(syncTimer);syncTimer=setTimeout(syncCloudState,450)}return write};
 const cloudStatus=(message)=>{let el=document.getElementById('cloudStatus');if(!el){el=document.createElement('div');el.id='cloudStatus';el.style.cssText='position:fixed;bottom:14px;left:14px;z-index:200;background:#202329;color:#fff;border:1px solid #555;border-radius:8px;padding:8px 12px;font:12px Vazirmatn,Tahoma;max-width:85vw';document.body.appendChild(el)}el.textContent=message;el.hidden=false;setTimeout(()=>{if(el)el.hidden=true},5000)};
-function cloudStatus(message){
- let el=document.getElementById('cloudStatus');
- if(!el){el=document.createElement('div');el.id='cloudStatus';el.style.cssText='position:fixed;bottom:14px;left:14px;z-index:200;background:#202329;color:#fff;border:1px solid #555;border-radius:8px;padding:8px 12px;font:12px Vazirmatn,Tahoma;max-width:85vw';document.body.appendChild(el)}
- el.textContent=message;el.hidden=false;setTimeout(()=>{if(el)el.hidden=true},5000);
-}
 
 
 const fa=n=>new Intl.NumberFormat('fa-IR').format(Math.round(Number(n)||0));
