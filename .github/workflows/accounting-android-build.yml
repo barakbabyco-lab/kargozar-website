@@ -1,0 +1,69 @@
+name: Build Kargozar Accounting Android
+on:
+  push:
+    branches:
+      - preview/accounting-standalone-ui
+    paths:
+      - "accounting-android/**"
+      - "accounting-preview/index.html"
+      - "accounting-preview/engine.js"
+      - "accounting-preview/manifest.webmanifest"
+      - "accounting-preview/icon.svg"
+      - "accounting-preview/icons/**"
+      - ".github/workflows/accounting-android-build.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build-accounting-android:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.41.5"
+          cache: true
+      - name: Prepare the current accounting engine and UI
+        run: python3 accounting-android/tool/prepare_assets.py
+      - name: Generate Android platform files
+        working-directory: accounting-android
+        run: flutter create --platforms=android --project-name=kargozar_accounting --org=ir.kargozar --no-pub .
+      - name: Configure standalone Android identity
+        working-directory: accounting-android
+        run: python3 tool/configure_android.py
+      - name: Install dependencies
+        working-directory: accounting-android
+        run: flutter pub get
+      - name: Analyze Flutter code
+        working-directory: accounting-android
+        run: flutter analyze lib --no-fatal-infos
+      - name: Run Flutter tests
+        working-directory: accounting-android
+        run: flutter test
+      - name: Build debug APK
+        working-directory: accounting-android
+        run: flutter build apk --debug
+      - name: Verify APK exists and package identity
+        working-directory: accounting-android
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK="build/app/outputs/flutter-apk/app-debug.apk"
+          test -s "$APK"
+          AAPT="$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort -V | tail -n 1)"
+          test -x "$AAPT"
+          "$AAPT" dump badging "$APK" | grep -E "^(package:|sdkVersion:|targetSdkVersion:)"
+      - name: Upload accounting debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: kargozar-accounting-android-debug
+          path: accounting-android/build/app/outputs/flutter-apk/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14

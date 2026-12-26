@@ -1,0 +1,162 @@
+import 'dart:convert';
+import 'dart:io';
+import 'dart:typed_data';
+import 'package:cross_file/cross_file.dart';
+import 'package:file_picker/file_picker.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:share_plus/share_plus.dart';
+import 'package:webview_flutter/webview_flutter.dart';
+
+void main() {
+  WidgetsFlutterBinding.ensureInitialized();
+  SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
+    statusBarColor: Color(0xFF090A0D), statusBarIconBrightness: Brightness.light,
+    systemNavigationBarColor: Color(0xFF090A0D), systemNavigationBarIconBrightness: Brightness.light));
+  runApp(const KargozarAccountingApp());
+}
+class KargozarAccountingApp extends StatelessWidget {
+  const KargozarAccountingApp({super.key});
+  @override Widget build(BuildContext context) => const MaterialApp(
+    debugShowCheckedModeBanner: false, title: 'حسابداری کارگزار',
+    theme: ThemeData(brightness: Brightness.dark, scaffoldBackgroundColor: Color(0xFF090A0D),
+      colorScheme: ColorScheme.fromSeed(seedColor: Color(0xFFE36A24), brightness: Brightness.dark)),
+    home: AccountingHome());
+}
+class AccountingHome extends StatefulWidget {
+  const AccountingHome({super.key});
+  @override State<AccountingHome> createState() => _AccountingHomeState();
+}
+class _AccountingHomeState extends State<AccountingHome> {
+  HttpServer? _server;
+  WebViewController? _webView;
+  String? _error;
+  bool _ready = false;
+  static const _assetFiles = <String, String>{
+    'index.html': 'text/html; charset=utf-8', 'engine.js': 'text/javascript; charset=utf-8',
+    'manifest.webmanifest': 'application/manifest+json', 'icon.svg': 'image/svg+xml',
+    'icons/icon-192.png': 'image/png', 'icons/icon-512.png': 'image/png'};
+  @override void initState() { super.initState(); _start(); }
+
+  Future<void> _start() async {
+    try {
+      final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+      _server = server;
+      server.listen(_serveAsset, onError: (Object error) {});
+      final controller = WebViewController();
+      await controller.setJavaScriptMode(JavaScriptMode.unrestricted);
+      await controller.setBackgroundColor(const Color(0xFF090A0D));
+      await controller.addJavaScriptChannel('KargozarAndroid',
+        onMessageReceived: (message) => _handleBridge(message.message));
+      await controller.setNavigationDelegate(NavigationDelegate(
+        onNavigationRequest: (request) {
+          final uri = Uri.tryParse(request.url);
+          if (uri != null && (uri.host == '127.0.0.1' || uri.host == 'localhost')) return NavigationDecision.navigate;
+          return NavigationDecision.prevent;
+        },
+        onPageFinished: (_) => _installAndroidBridge(controller),
+        onWebResourceError: (error) {
+          if (error.isForMainFrame == true && mounted) setState(() => _error = 'بارگذاری برنامه ناموفق بود: ' + error.description);
+        }));
+      if (mounted) setState(() => _webView = controller);
+      await controller.loadRequest(Uri(scheme: 'http', host: '127.0.0.1', port: server.port, path: '/index.html'));
+      if (mounted) setState(() => _ready = true);
+    } catch (error) {
+      if (mounted) setState(() => _error = 'راه‌اندازی برنامه ناموفق بود: $error');
+    }
+  }
+
+  Future<void> _serveAsset(HttpRequest request) async {
+    final path = request.uri.pathSegments.join('/');
+    final asset = _assetFiles[path];
+    if (asset == null) { request.response.statusCode = HttpStatus.notFound; await request.response.close(); return; }
+    try {
+      final data = await rootBundle.load('assets/accounting/$path');
+      request.response.headers.contentType = ContentType.parse(asset);
+      request.response.headers.set(HttpHeaders.cacheControlHeader, 'no-store');
+      request.response.headers.set('X-Content-Type-Options', 'nosniff');
+      request.response.add(data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes));
+    } catch (_) { request.response.statusCode = HttpStatus.notFound; }
+    await request.response.close();
+  }
+
+  Future<void> _installAndroidBridge(WebViewController controller) async {
+    const script = r"""
+      (() => {
+        if (window.__kargozarAndroidBridgeInstalled) return;
+        window.__kargozarAndroidBridgeInstalled = true;
+        document.addEventListener('click', event => {
+          const input = event.target.closest && event.target.closest('input[type="file"]');
+          if (input) { event.preventDefault(); event.stopImmediatePropagation(); KargozarAndroid.postMessage(JSON.stringify({type:'pickBackup'})); return; }
+          const anchor = event.target.closest && event.target.closest('a[download]');
+          if (anchor && anchor.href && anchor.href.startsWith('blob:')) {
+            event.preventDefault(); event.stopImmediatePropagation();
+            fetch(anchor.href).then(response => response.blob()).then(blob => {
+              const reader = new FileReader();
+              reader.onload = () => KargozarAndroid.postMessage(JSON.stringify({
+                type:'saveBackup', name:anchor.download || 'kargozar-backup.json',
+                mime:blob.type || 'application/json', data:String(reader.result).split(',')[1] || ''
+              }));
+              reader.readAsDataURL(blob);
+            }).catch(() => alert('آماده‌سازی فایل پشتیبان ناموفق بود.'));
+          }
+        }, true);
+        window.__kargozarReceiveBackup = (name, encoded) => {
+          const input = document.getElementById('backupFile');
+          if (!input) { alert('فرم بازیابی هنوز آماده نیست. دوباره تلاش کنید.'); return; }
+          const raw = atob(encoded), bytes = new Uint8Array(raw.length);
+          for (let i=0; i<raw.length; i++) bytes[i] = raw.charCodeAt(i);
+          const transfer = new DataTransfer(); transfer.items.add(new File([bytes], name, {type:'application/json'}));
+          input.files = transfer.files; input.dispatchEvent(new Event('change', {bubbles:true}));
+        };
+      })();
+    """;
+    try { await controller.runJavaScript(script); } catch (_) {}
+  }
+
+  Future<void> _handleBridge(String raw) async {
+    try {
+      final message = jsonDecode(raw) as Map<String, dynamic>;
+      final type = message['type'];
+      if (type == 'pickBackup') {
+        final result = await FilePicker.platform.pickFiles(type: FileType.custom, allowedExtensions: const ['json'], withData: true);
+        if (result == null || result.files.isEmpty) return;
+        final file = result.files.single;
+        final bytes = file.bytes;
+        if (bytes == null) throw Exception('خواندن فایل انتخاب‌شده ناموفق بود.');
+        final js = 'window.__kargozarReceiveBackup(' + jsonEncode(file.name) + ',' + jsonEncode(base64Encode(bytes)) + ');';
+        await _webView?.runJavaScript(js);
+      } else if (type == 'saveBackup') {
+        final bytes = base64Decode(message['data'] as String);
+        final name = (message['name'] as String?) ?? 'kargozar-backup.json';
+        final saved = await FilePicker.platform.saveFile(dialogTitle: 'ذخیره نسخه پشتیبان حسابداری',
+          fileName: name, type: FileType.custom, allowedExtensions: const ['json'], bytes: Uint8List.fromList(bytes));
+        if (saved != null && mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('فایل پشتیبان ذخیره شد.')));
+      } else if (type == 'shareBackup') {
+        final bytes = base64Decode(message['data'] as String);
+        final name = (message['name'] as String?) ?? 'kargozar-backup.json';
+        await Share.shareXFiles([XFile.fromData(Uint8List.fromList(bytes), name: name, mimeType: 'application/json')],
+          text: 'نسخه پشتیبان رمزگذاری‌شده حسابداری کارگزار');
+      }
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('عملیات فایل انجام نشد: $error')));
+    }
+  }
+
+  Future<bool> _handleBack() async {
+    final controller = _webView;
+    if (controller != null && await controller.canGoBack()) { await controller.goBack(); return false; }
+    return true;
+  }
+  @override void dispose() { _server?.close(force: true); super.dispose(); }
+
+  @override Widget build(BuildContext context) {
+    if (_error != null) return Scaffold(body: Center(child: Padding(padding: const EdgeInsets.all(24),
+      child: Column(mainAxisSize: MainAxisSize.min, children: [
+        const Icon(Icons.error_outline, size: 44), const SizedBox(height: 16),
+        Text(_error!, textAlign: TextAlign.center), const SizedBox(height: 16),
+        FilledButton(onPressed: () => setState(() { _error = null; _ready = false; _start(); }), child: const Text('تلاش دوباره'))]))));
+    if (!_ready || _webView == null) return const Scaffold(body: Center(child: CircularProgressIndicator(color: Color(0xFFE36A24))));
+    return WillPopScope(onWillPop: _handleBack, child: Scaffold(body: SafeArea(top: false, bottom: false, child: WebViewWidget(controller: _webView!))));
+  }
+}
