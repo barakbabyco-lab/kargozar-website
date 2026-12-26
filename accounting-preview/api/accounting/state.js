@@ -8,6 +8,7 @@ function canonicalize(payload) {
   for (const key of ['people','goods','docs','cashAccounts']) if (payload[key] !== undefined && !Array.isArray(payload[key])) return { error: 'ساختار فهرست ' + key + ' معتبر نیست.' };
   const people = payload.people || [], goods = payload.goods || [], docs = payload.docs || [], cashAccounts = payload.cashAccounts || [];
   const productById = new Map(goods.map(x => [String(x.id), x]));
+  const cashById = new Map(cashAccounts.map(x => [String(x.id), x]));
   const stock = {}, journal = [];
   const pushEntry = (doc, lines, dateValue) => {
     const debit = round2(lines.reduce((n, x) => n + Number(x.debit || 0), 0));
@@ -42,10 +43,15 @@ function canonicalize(payload) {
         doc.subtotal = round2(subtotal);
         if (doc.type === 'purchase') lines.unshift({ account: 'موجودی کالا', debit: amount, credit: 0 }, { account: 'حساب پرداختنی', partyId: doc.personId, partyName: doc.personName, debit: 0, credit: amount });
         else lines.unshift({ account: 'حساب دریافتنی', partyId: doc.personId, partyName: doc.personName, debit: amount, credit: 0 }, { account: 'فروش', debit: 0, credit: amount });
-      } else if (doc.type === 'receipt') lines = [{ account: 'بانک و صندوق', debit: amount, credit: 0 }, { account: 'حساب طرف حساب', partyId: doc.personId, partyName: doc.personName, debit: 0, credit: amount }];
-      else if (doc.type === 'payment') lines = [{ account: 'حساب طرف حساب', partyId: doc.personId, partyName: doc.personName, debit: amount, credit: 0 }, { account: 'بانک و صندوق', debit: 0, credit: amount }];
-      else if (doc.type === 'expense') lines = [{ account: 'هزینه', debit: amount, credit: 0 }, { account: 'بانک و صندوق', debit: 0, credit: amount }];
-      else if (doc.type === 'income') lines = [{ account: 'بانک و صندوق', debit: amount, credit: 0 }, { account: 'درآمد', debit: 0, credit: amount }];
+      } else if (['receipt','payment','expense','income'].includes(doc.type)) {
+        const cash = cashById.get(String(doc.cashAccountId));
+        if (!cash) return { error: 'سند ' + (doc.number || '') + ' فاقد حساب بانکی یا صندوق معتبر است.' };
+        doc.cashAccountName = cash.name;
+        const cashLine = (debit, credit) => ({ account: 'بانک و صندوق', cashAccountId: cash.id, cashAccountName: cash.name, debit, credit });
+        if (doc.type === 'receipt') lines = [cashLine(amount, 0), { account: 'حساب طرف حساب', partyId: doc.personId, partyName: doc.personName, debit: 0, credit: amount }];
+        else if (doc.type === 'payment') lines = [{ account: 'حساب طرف حساب', partyId: doc.personId, partyName: doc.personName, debit: amount, credit: 0 }, cashLine(0, amount)];
+        else if (doc.type === 'expense') lines = [{ account: 'هزینه', debit: amount, credit: 0 }, cashLine(0, amount)];
+        else lines = [cashLine(amount, 0), { account: 'درآمد', debit: 0, credit: amount }];
       else if (doc.type === 'inventory') {
         const product = productById.get(String(doc.goodId));
         const qty = Number(doc.qty);
