@@ -2,7 +2,7 @@
 const fs=require('node:fs');
 const source=fs.readFileSync('accounting-preview/engine.js','utf8');
 const start=source.indexOf('const post=doc=>');
-const end=source.indexOf(';const showDoc=',start);
+const end=source.indexOf('\nconst createOpeningEntry=',start);
 if(start<0||end<0)throw new Error('Could not locate accounting posting engine');
 const postSource=source.slice(start,end+1);
 let serial=0;
@@ -80,7 +80,7 @@ assert(rejected,'Duplicate posting must be rejected');
 console.log('PASS: purchase, sale, purchase and sales returns, original-invoice quantity limits, COGS reversal, oversell guard, opening stock, stock adjustment, cash movements, balanced journals and duplicate guard');
 
 const openingDb={people:[{id:'p-debit',name:'مشتری بدهکار',opening:300},{id:'p-credit',name:'تأمین‌کننده بستانکار',opening:-120}],goods:[],stock:{},docs:[],journal:[],cashAccounts:[{id:'c1',name:'بانک آزمون',opening:500}],counters:{}};
-const os=source.indexOf('const createOpeningEntry='),oe=source.indexOf(';const showDoc=',os);
+const os=source.indexOf('const createOpeningEntry='),oe=source.indexOf('\nconst showDoc=',os);
 if(os<0||oe<0)throw new Error('Could not locate opening entry function');
 const createOpeningEntry=new Function(source.slice(os,oe+1)+';return createOpeningEntry;')();
 const opened=createOpeningEntry(openingDb,p=>p+'-'+(++serial),()=> '1405/10/06');
