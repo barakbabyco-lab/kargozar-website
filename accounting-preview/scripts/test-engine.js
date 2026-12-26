@@ -129,4 +129,8 @@ assert(statements.sales===800&&statements.cogs===300&&statements.grossProfit===5
 assert(statements.netProfit===500,'Income statement must include expenses and other income');
 assert(statements.totalAssets===1800&&statements.totalLiabilities===200&&statements.totalEquity===1500,'Balance sheet must classify assets, liabilities, owner equity and current result');
 assert(Math.abs(statements.balanceDifference-100)<0.001,'Balance sheet must expose the accounting equation difference instead of concealing an imbalance');
+const advanceStatements=buildStatements([{code:'1000',debit:100,credit:0},{code:'1010',debit:0,credit:75},{code:'2000',debit:40,credit:0},{code:'3000',debit:0,credit:65}],[],[]);
+assert(advanceStatements.assets.some(x=>x.code==='1030'&&x.value===40),'Debit supplier balance must be reclassified as a supplier advance asset');
+assert(advanceStatements.liabilities.some(x=>x.code==='2020'&&x.value===75),'Credit customer balance must be reclassified as a customer advance liability');
+
 console.log('PASS: income statement, balance sheet classification and accounting equation control');
