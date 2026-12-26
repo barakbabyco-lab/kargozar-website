@@ -29,7 +29,25 @@ jobs:
       - name: Validate API syntax
         run: |
           find accounting-preview/api -type f -name "*.js" -print0 | xargs -0 -n1 node --check
-      - name: Validate database scripts syntax
+      - name: Validate database scripts and service worker syntax
         run: |
           node --check accounting-preview/scripts/migrate.js
           node --check accounting-preview/scripts/check-db.js
+          node --check accounting-preview/sw.js
+      - name: Validate manifest and inline page scripts
+        run: |
+          node - <<'NODE'
+          const fs = require('node:fs');
+          const vm = require('node:vm');
+          const manifest = JSON.parse(fs.readFileSync('accounting-preview/manifest.webmanifest', 'utf8'));
+          if (!manifest.name || !manifest.start_url || !Array.isArray(manifest.icons) || !manifest.icons.length) {
+            throw new Error('PWA manifest is missing required fields');
+          }
+          const html = fs.readFileSync('accounting-preview/index.html', 'utf8');
+          const scripts = [...html.matchAll(/<script\\b([^>]*)>([\\s\\S]*?)<\\/script>/gi)]
+            .filter(match => !/\\bsrc\\s*=/.test(match[1]))
+            .filter(match => !/\\btype\\s*=\\s*["']application\\/(?:ld\\+)?json["']/i.test(match[1]));
+          if (!scripts.length) throw new Error('No inline scripts found to validate');
+          scripts.forEach((match, index) => new vm.Script(match[2], { filename: `index-inline-${index + 1}.js` }));
+          console.log(`Validated manifest and ${scripts.length} inline scripts`);
+          NODE
