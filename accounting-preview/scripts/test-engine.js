@@ -37,7 +37,7 @@ assert(db.journal[0].lines.some(x=>x.account==='بهای تمام‌شده'&&x.c
 returnRejected=false;try{post({id:'d15',type:'sales_return',originalInvoiceId:'d2',personId:'customer1',total:450,items:[{goodId:'g1',qty:3,price:150,cost:100}]})}catch(e){returnRejected=/بیشتر/.test(e.message)}
 assert(returnRejected&&db.stock.g1===2,'Sales return beyond original quantity must be rejected without stock mutation');
 const partyBalanceStart=source.indexOf('const partyBalances=id=>');
-const partyBalanceEnd=source.indexOf(';dashboardRefresh=',partyBalanceStart);
+const partyBalanceEnd=source.indexOf('\ndashboardRefresh=',partyBalanceStart);
 if(partyBalanceStart<0||partyBalanceEnd<0)throw new Error('Could not locate party balance calculation');
 const partyBalances=new Function('db',source.slice(partyBalanceStart,partyBalanceEnd+1)+';return partyBalances;')(db);
 db.people=[{id:'supplier1',opening:0},{id:'customer1',opening:0},{id:'mixed1',opening:100}];
