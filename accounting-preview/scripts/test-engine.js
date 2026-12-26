@@ -46,7 +46,7 @@ assert(balanced(db.journal[0]),'Aggregated return journal must balance');
 
 
 const beforeStock=db.stock.g1,beforeJournals=db.journal.length;
-let rejected=false;try{post({id:'d3',type:'sales',date:'1405/10/05',total:450,items:[{goodId:'g1',qty:3,price:150,cost:100}]})}catch(e){rejected=/موجودی/.test(e.message)}
+let rejected=false;try{post({id:'d3',type:'sales',date:'1405/10/05',total:600,items:[{goodId:'g1',qty:4,price:150,cost:100}]})}catch(e){rejected=/موجودی/.test(e.message)}
 assert(rejected,'Overselling must be rejected');
 assert(db.stock.g1===beforeStock&&db.journal.length===beforeJournals,'Rejected sale must not mutate stock or journal');
 const opening={id:'d4',type:'inventory',date:'1405/10/05',goodId:'g1',qty:4,direction:'increase',reason:'موجودی افتتاحیه'};
