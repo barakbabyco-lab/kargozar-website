@@ -99,9 +99,9 @@ const catalogStart=source.indexOf('const accountCatalog='),catalogEnd=source.ind
 if(catalogStart<0||catalogEnd<0)throw Error('Could not locate account catalog');
 const accountCatalog=new Function(source.slice(catalogStart,catalogEnd)+';return accountCatalog;')();
 const resolverStart=source.indexOf('const resolveAccount='),resolverEnd=source.indexOf('\nconst buildLedger=',resolverStart);
-const resolveAccount=new Function(source.slice(resolverStart,resolverEnd)+';return resolveAccount;')();
+const resolveAccount=new Function('accountCatalog',source.slice(resolverStart,resolverEnd)+';return resolveAccount;')(accountCatalog);
 const ledgerStart=source.indexOf('const buildLedger='),ledgerEnd=source.indexOf('\nconst reportsView=',ledgerStart);
-const buildLedger=new Function(source.slice(ledgerStart,ledgerEnd)+';return buildLedger;')();
+const buildLedger=new Function('resolveAccount',source.slice(ledgerStart,ledgerEnd)+';return buildLedger;')(resolveAccount);
 assert(accountCatalog.length>=14,'Chart of accounts must include the core accounting groups');
 assert(accountCatalog.some(a=>a.code==='1000'&&a.name==='بانک و صندوق'&&a.nature==='debit'),'Cash account must be a current asset');
 assert(accountCatalog.some(a=>a.code==='2000'&&a.name==='حساب پرداختنی'&&a.nature==='credit'),'Payables must be a liability');
