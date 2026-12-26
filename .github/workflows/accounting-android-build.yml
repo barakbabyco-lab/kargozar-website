@@ -55,23 +55,26 @@ jobs:
       - name: Run Flutter tests
         working-directory: accounting-android
         run: flutter test
-      - name: Build debug APK
+      - name: Build optimized installable ARM64 test APK
         working-directory: accounting-android
-        run: flutter build apk --debug
+        run: flutter build apk --release --target-platform android-arm64
       - name: Verify APK exists and package identity
         working-directory: accounting-android
         shell: bash
         run: |
           set -euo pipefail
-          APK="build/app/outputs/flutter-apk/app-debug.apk"
+          APK="build/app/outputs/flutter-apk/app-release.apk"
           test -s "$APK"
           AAPT="$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort -V | tail -n 1)"
+          APKSIGNER="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
           test -x "$AAPT"
+          test -x "$APKSIGNER"
+          "$APKSIGNER" verify --verbose --print-certs "$APK"
           "$AAPT" dump badging "$APK" | grep -E "^(package:|sdkVersion:|targetSdkVersion:)"
       - name: Upload accounting debug APK
         uses: actions/upload-artifact@v4
         with:
-          name: kargozar-accounting-android-debug
-          path: accounting-android/build/app/outputs/flutter-apk/app-debug.apk
+          name: kargozar-accounting-android-arm64-test
+          path: accounting-android/build/app/outputs/flutter-apk/app-release.apk
           if-no-files-found: error
           retention-days: 14
