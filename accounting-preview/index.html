@@ -80,4 +80,4 @@ document.getElementById('wBack').onclick=()=>{if(wizardStep>1){wizardStep--;draw
 document.getElementById('prefsBtn').onclick=()=>{let p=JSON.parse(localStorage.getItem('kargozar-prefs')||'{}');selectedLang=p.lang||lang;selectedCal=p.cal||cal;document.getElementById('country').value=p.country||country;document.getElementById('timezone').value=p.zone||zone;document.querySelectorAll('[data-lang]').forEach(b=>b.classList.toggle('active',b.dataset.lang===selectedLang));document.querySelectorAll('[data-cal]').forEach(b=>b.classList.toggle('active',b.dataset.cal===selectedCal));showWizard()};
 renderHome();
 const saved=JSON.parse(localStorage.getItem('kargozar-prefs')||'null');if(saved){lang=saved.lang||'fa';cal=saved.cal||'persian';zone=saved.zone||'Asia/Tehran';country=saved.country||'IR';selectedLang=lang;selectedCal=cal;applyLanguage()}else{applyLanguage();showWizard()}
-</script></body></html>
+</script><script src="./engine.js"></script></body></html>
