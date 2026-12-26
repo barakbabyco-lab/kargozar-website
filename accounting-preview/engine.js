@@ -186,5 +186,5 @@ function openBackupCenter(){
 document.getElementById('quickOps')?.addEventListener('click',openBackupCenter);
 await persistDb(db);
 if(navigator.storage?.persist){navigator.storage.persist().then(granted=>{if(!granted)cloudStatus('ذخیره‌سازی محلی فعال است؛ برای جلوگیری از حذف داده‌ها، پشتیبان منظم تهیه کنید.')}).catch(()=>{})}
-cloudStatus('ذخیره‌سازی محلی فعال است؛ همگام‌سازی ابری و چنددستگاهی در این نسخه غیرفعال است.');
+const lastBackupAt=Date.parse(localStorage.getItem('kargozar-last-backup')||'');const backupDue=!Number.isFinite(lastBackupAt)||!lastBackupAt||Date.now()-lastBackupAt>7*24*60*60*1000;cloudStatus(backupDue?'برای جلوگیری از ازدست‌رفتن اطلاعات، از بخش پشتیبان‌گیری نسخه امن تهیه کنید.':'ذخیره‌سازی محلی فعال است؛ همگام‌سازی ابری و چنددستگاهی در این نسخه غیرفعال است.');
 })();
