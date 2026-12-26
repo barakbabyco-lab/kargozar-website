@@ -138,7 +138,7 @@ console.log('PASS: income statement, balance sheet classification and accounting
 
 const periodStart=source.indexOf('const normalizeFinancialDate='),periodEnd=source.indexOf('const accountCatalog=',periodStart);
 if(periodStart<0||periodEnd<0)throw new Error('Could not locate financial period engine');
-const periodApi=new Function(source.slice(periodStart,periodEnd)+';return {normalizeFinancialDate,financialDateInRange,findFinancialPeriod,createFinancialPeriod,createPeriodOpeningEntry,closeFinancialPeriod};')();
+const periodApi=new Function(source.slice(periodStart,periodEnd)+';return {normalizeFinancialDate,isValidFinancialDate,financialDateInRange,findFinancialPeriod,createFinancialPeriod,createPeriodOpeningEntry,closeFinancialPeriod};')();
 const periodDb={docs:[],journal:[],financialPeriods:[],counters:{},stock:{}};
 const periodNext=prefix=>prefix+'-'+(++serial);
 const p1=periodApi.createFinancialPeriod(periodDb,{name:'سال مالی ۱۴۰۵',startDate:'۱۴۰۵/۰۱/۰۱',endDate:'۱۴۰۵/۱۲/۲۹'},periodNext);
