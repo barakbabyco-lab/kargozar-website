@@ -82,4 +82,17 @@ document.getElementById('wBack').onclick=()=>{if(wizardStep>1){wizardStep--;draw
 document.getElementById('prefsBtn').onclick=()=>{let p=JSON.parse(localStorage.getItem('kargozar-prefs')||'{}');selectedLang=p.lang||lang;selectedCal=p.cal||cal;document.getElementById('country').value=p.country||country;document.getElementById('timezone').value=p.zone||zone;document.querySelectorAll('[data-lang]').forEach(b=>b.classList.toggle('active',b.dataset.lang===selectedLang));document.querySelectorAll('[data-cal]').forEach(b=>b.classList.toggle('active',b.dataset.cal===selectedCal));showWizard()};
 renderHome();
 const saved=JSON.parse(localStorage.getItem('kargozar-prefs')||'null');if(saved){lang=saved.lang||'fa';cal=saved.cal||'persian';zone=saved.zone||'Asia/Tehran';country=saved.country||'IR';selectedLang=lang;selectedCal=cal;applyLanguage()}else{applyLanguage();showWizard()}
-</script><script src="./engine.js"></script><script>if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js',{scope:'./',updateViaCache:'none'}).catch(()=>{}));}</script></body></html>
+</script><script>
+(function(){
+  const params=new URLSearchParams(window.location.search);
+  const code=params.get('kg_sso_code');
+  if(!code) return;
+  params.delete('kg_sso_code');
+  const cleanUrl=window.location.pathname+(params.toString()?'?'+params.toString():'')+window.location.hash;
+  window.history.replaceState(null,document.title,cleanUrl);
+  fetch('/api/auth/wordpress-exchange',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify({code})})
+    .then(async response=>{const data=await response.json().catch(()=>({}));if(!response.ok||!data.ok)throw new Error(data.error||'ورود مرکزی انجام نشد.');window.dispatchEvent(new CustomEvent('kargozar:sso-authenticated',{detail:data.user}));})
+    .catch(error=>{const box=document.createElement('div');box.dir='rtl';box.style.cssText='position:fixed;z-index:1000;top:12px;left:12px;right:12px;max-width:520px;margin:auto;padding:14px 16px;border:1px solid #754d42;border-radius:12px;background:#211719;color:#f1d7d2;font:12px Vazirmatn,Tahoma,sans-serif;box-shadow:0 10px 35px #0008';box.textContent=error.message||'ورود مرکزی ناموفق بود.';document.body.appendChild(box);});
+})();
+</script>
+<script src="./engine.js"></script><script>if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js',{scope:'./',updateViaCache:'none'}).catch(()=>{}));}</script></body></html>
