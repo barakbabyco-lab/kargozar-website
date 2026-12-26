@@ -52,7 +52,7 @@ function canonicalize(payload) {
         else if (doc.type === 'payment') lines = [{ account: 'حساب طرف حساب', partyId: doc.personId, partyName: doc.personName, debit: amount, credit: 0 }, cashLine(0, amount)];
         else if (doc.type === 'expense') lines = [{ account: 'هزینه', debit: amount, credit: 0 }, cashLine(0, amount)];
         else lines = [cashLine(amount, 0), { account: 'درآمد', debit: 0, credit: amount }];
-      else if (doc.type === 'inventory') {
+      } else if (doc.type === 'inventory') {
         const product = productById.get(String(doc.goodId));
         const qty = Number(doc.qty);
         if (!product || !Number.isFinite(qty) || qty <= 0) return { error: 'رسید انبار دارای کالا یا تعداد نامعتبر است.' };
