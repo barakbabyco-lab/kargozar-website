@@ -1,7 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
-import 'package:cross_file/cross_file.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -17,7 +16,7 @@ void main() {
 }
 class KargozarAccountingApp extends StatelessWidget {
   const KargozarAccountingApp({super.key});
-  @override Widget build(BuildContext context) => const MaterialApp(
+  @override Widget build(BuildContext context) => MaterialApp(
     debugShowCheckedModeBanner: false, title: 'حسابداری کارگزار',
     theme: ThemeData(brightness: Brightness.dark, scaffoldBackgroundColor: Color(0xFF090A0D),
       colorScheme: ColorScheme.fromSeed(seedColor: Color(0xFFE36A24), brightness: Brightness.dark)),
