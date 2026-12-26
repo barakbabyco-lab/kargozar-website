@@ -118,6 +118,35 @@ class _AccountingHomeState extends State<AccountingHome> {
           const transfer = new DataTransfer(); transfer.items.add(new File([bytes], name, {type:'application/json'}));
           input.files = transfer.files; input.dispatchEvent(new Event('change', {bubbles:true}));
         };
+        window.__kargozarAndroidBack = () => {
+          const workbench = document.getElementById('workbench');
+          if (workbench && !workbench.hidden) {
+            if (workbench.children.length > 1) workbench.lastElementChild.remove();
+            else workbench.querySelector('#wclose')?.click();
+            return true;
+          }
+          const wizard = document.getElementById('wizard');
+          if (wizard && !wizard.classList.contains('hidden')) {
+            if (typeof wizardStep !== 'undefined' && wizardStep > 1) {
+              wizardStep--;
+              drawWizard();
+            } else {
+              wizard.classList.add('hidden');
+            }
+            return true;
+          }
+          const detail = document.getElementById('detailPage');
+          if (detail && !detail.classList.contains('hidden')) {
+            document.getElementById('detailBack')?.click();
+            return true;
+          }
+          const section = document.getElementById('sectionPage');
+          if (section && !section.classList.contains('hidden')) {
+            document.getElementById('homeBack')?.click();
+            return true;
+          }
+          return false;
+        };
       })();
     """;
     try { await controller.runJavaScript(script); } catch (_) {}
@@ -154,8 +183,31 @@ class _AccountingHomeState extends State<AccountingHome> {
 
   Future<bool> _handleBack() async {
     final controller = _webView;
-    if (controller != null && await controller.canGoBack()) { await controller.goBack(); return false; }
-    return true;
+    if (controller != null) {
+      try {
+        final handled = await controller.runJavaScriptReturningResult(
+          'window.__kargozarAndroidBack ? window.__kargozarAndroidBack() : false');
+        if (handled == true || handled.toString() == 'true') return false;
+      } catch (_) {}
+      if (await controller.canGoBack()) {
+        await controller.goBack();
+        return false;
+      }
+    }
+    if (!mounted) return false;
+    final shouldExit = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: const Color(0xFF17191F),
+        title: const Text('خروج از برنامه'),
+        content: const Text('آیا می‌خواهید از حسابداری کارگزار خارج شوید؟'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('ادامه کار')),
+          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('خروج')),
+        ],
+      ),
+    );
+    return shouldExit ?? false;
   }
   @override void dispose() { _server?.close(force: true); super.dispose(); }
 
