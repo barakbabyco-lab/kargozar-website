@@ -229,15 +229,16 @@ const buildStatements=(ledger,docs,journals)=>{
  const sales=(docs||[]).filter(d=>d.type==='sales').reduce((n,d)=>n+Number(d.total||0),0)-(docs||[]).filter(d=>d.type==='sales_return').reduce((n,d)=>n+Number(d.total||0),0);
  const expenses=(docs||[]).filter(d=>d.type==='expense').reduce((n,d)=>n+Number(d.amount??d.total??0),0);
  const income=(docs||[]).filter(d=>d.type==='income').reduce((n,d)=>n+Number(d.amount??d.total??0),0);
- const cogs=(journals||[]).reduce((n,j)=>n+(j.lines||[]).filter(l=>l.account==='بهای تمام‌شده').reduce((v,l)=>v+Number(l.debit||0)-Number(l.credit||0),0),0);
- const inventoryAdjustment=-balance('6020')-balance('6010');
- const grossProfit=sales-cogs,netProfit=grossProfit-expenses+income+inventoryAdjustment;
+ const operatingJournals=(journals||[]).filter(j=>j.kind!=='financial-closing');
+ const cogs=operatingJournals.reduce((n,j)=>n+(j.lines||[]).filter(l=>l.account==='بهای تمام‌شده').reduce((v,l)=>v+Number(l.debit||0)-Number(l.credit||0),0),0);
+ const inventoryAdjustment=-operatingJournals.reduce((n,j)=>n+(j.lines||[]).filter(l=>l.account==='تعدیلات موجودی'||l.account==='کسری و تعدیلات موجودی').reduce((v,l)=>v+Number(l.debit||0)-Number(l.credit||0),0),0);
+ const grossProfit=sales-cogs,netProfit=grossProfit-expenses+income+inventoryAdjustment,periodClosed=(journals||[]).some(j=>j.kind==='financial-closing'),balanceProfit=periodClosed?0:netProfit;
  const receivables=balance('1010'),payables=balance('2000');
  const assets=[{code:'1000',name:'بانک و صندوق',value:balance('1000')},{code:'1010',name:'حساب‌های دریافتنی',value:Math.max(0,receivables)},{code:'1030',name:'پیش‌پرداخت به تأمین‌کنندگان',value:Math.max(0,payables)},{code:'1020',name:'موجودی کالا',value:balance('1020')}];
  const liabilities=[{code:'2000',name:'حساب‌های پرداختنی',value:Math.max(0,-payables)},{code:'2010',name:'اضافه برداشت بانکی',value:Math.max(0,-balance('2010'))},{code:'2020',name:'پیش‌دریافت از مشتریان',value:Math.max(0,-receivables)}];
  const capital=-balance('3000')-Math.max(0,balance('3010'))-balance('3040');
- const totalAssets=assets.reduce((n,x)=>n+x.value,0),totalLiabilities=liabilities.reduce((n,x)=>n+x.value,0),totalEquity=capital+netProfit;
- return {sales,cogs,grossProfit,expenses,income,inventoryAdjustment,netProfit,assets,liabilities,capital,totalAssets,totalLiabilities,totalEquity,balanceDifference:totalAssets-totalLiabilities-totalEquity};
+ const totalAssets=assets.reduce((n,x)=>n+x.value,0),totalLiabilities=liabilities.reduce((n,x)=>n+x.value,0),totalEquity=capital+balanceProfit;
+ return {sales,cogs,grossProfit,expenses,income,inventoryAdjustment,netProfit,balanceProfit,periodClosed,assets,liabilities,capital,totalAssets,totalLiabilities,totalEquity,balanceDifference:totalAssets-totalLiabilities-totalEquity};
 };
 const reportsView=()=>{
  const allDocs=db.docs||[],allJournals=db.journal||[],selectedPeriod=(db.financialPeriods||[]).find(p=>p.id===db.reportFinancialPeriodId)||null,docs=selectedPeriod?allDocs.filter(d=>d.financialPeriodId===selectedPeriod.id||(!d.financialPeriodId&&financialDateInRange(d.date,selectedPeriod.startDate,selectedPeriod.endDate))):allDocs,journals=selectedPeriod?allJournals.filter(j=>j.financialPeriodId===selectedPeriod.id||(!j.financialPeriodId&&financialDateInRange(j.date,selectedPeriod.startDate,selectedPeriod.endDate))):allJournals,sum=(type,field='total')=>docs.filter(x=>x.type===type).reduce((n,x)=>n+Number(x[field]??x.total??0),0);
