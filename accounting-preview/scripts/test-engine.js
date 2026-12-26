@@ -144,6 +144,7 @@ const periodNext=prefix=>prefix+'-'+(++serial);
 const p1=periodApi.createFinancialPeriod(periodDb,{name:'سال مالی ۱۴۰۵',startDate:'۱۴۰۵/۰۱/۰۱',endDate:'۱۴۰۵/۱۲/۲۹'},periodNext);
 const p2=periodApi.createFinancialPeriod(periodDb,{name:'سال مالی ۱۴۰۶',startDate:'۱۴۰۶/۰۱/۰۱',endDate:'۱۴۰۶/۱۲/۲۹'},periodNext);
 assert(periodDb.activeFinancialPeriodId===p2.id,'New financial period must become active');
+assert(!periodApi.isValidFinancialDate('۱۴۰۵/۱۳/۰۱')&&!periodApi.isValidFinancialDate('۱۴۰۵/۰۱/۳۲')&&periodApi.isValidFinancialDate('۱۴۰۵/۱۲/۲۹'),'Jalali financial period dates must reject invalid month/day values');
 let overlapRejected=false;try{periodApi.createFinancialPeriod(periodDb,{name:'هم‌پوشان',startDate:'۱۴۰۵/۱۲/۲۰',endDate:'۱۴۰۶/۰۱/۲۰'},periodNext)}catch(e){overlapRejected=/هم‌پوشانی/.test(e.message)}
 assert(overlapRejected,'Overlapping financial periods must be rejected');
 assert(periodApi.findFinancialPeriod(periodDb,'۱۴۰۶/۰۲/۰۱').id===p2.id,'A document date must resolve to the active period');
