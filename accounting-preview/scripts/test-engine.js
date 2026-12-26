@@ -1,0 +1,44 @@
+'use strict';
+const fs=require('node:fs');
+const source=fs.readFileSync('accounting-preview/engine.js','utf8');
+const start=source.indexOf('const post=doc=>');
+const end=source.indexOf(';const showDoc=',start);
+if(start<0||end<0)throw new Error('Could not locate accounting posting engine');
+const postSource=source.slice(start,end+1);
+let serial=0;
+const makeDb=()=>({goods:[{id:'g1',name:'کالای آزمایشی',buy:100,sell:150}],stock:{},docs:[],journal:[],cashAccounts:[{id:'cash1',name:'صندوق آزمون'}],counters:{}});
+const db=makeDb();
+const next=prefix=>prefix+'-'+(++serial);
+const post=new Function('db','next',postSource+';return post;')(db,next);
+const assert=(condition,message)=>{if(!condition)throw new Error(message)};
+const balanced=j=>Math.abs(j.debit-j.credit)<0.0001;
+const purchase={id:'d1',type:'purchase',date:'1405/10/05',total:500,items:[{goodId:'g1',qty:5,price:100,cost:100}]};
+post(purchase);db.docs.push(purchase);
+assert(db.stock.g1===5,'Purchase must increase stock to 5');
+assert(balanced(db.journal[0]),'Purchase journal must balance');
+const sale={id:'d2',type:'sales',date:'1405/10/05',total:450,items:[{goodId:'g1',qty:3,price:150,cost:100}]};
+post(sale);db.docs.push(sale);
+assert(db.stock.g1===2,'Sale must decrease stock to 2');
+assert(balanced(db.journal[0]),'Sales journal must balance');
+assert(db.journal[0].lines.some(x=>x.account==='بهای تمام‌شده'&&x.debit===300),'Sales must record COGS');
+const beforeStock=db.stock.g1,beforeJournals=db.journal.length;
+let rejected=false;try{post({id:'d3',type:'sales',date:'1405/10/05',total:450,items:[{goodId:'g1',qty:3,price:150,cost:100}]})}catch(e){rejected=/موجودی/.test(e.message)}
+assert(rejected,'Overselling must be rejected');
+assert(db.stock.g1===beforeStock&&db.journal.length===beforeJournals,'Rejected sale must not mutate stock or journal');
+const opening={id:'d4',type:'inventory',date:'1405/10/05',goodId:'g1',qty:4,direction:'increase',reason:'موجودی افتتاحیه'};
+post(opening);
+assert(db.stock.g1===6,'Opening inventory must increase stock');
+const decrease={id:'d5',type:'inventory',date:'1405/10/05',goodId:'g1',qty:2,direction:'decrease',reason:'اصلاح کاهشی'};
+post(decrease);
+assert(db.stock.g1===4,'Stock decrease must be applied');
+rejected=false;try{post({id:'d6',type:'inventory',date:'1405/10/05',goodId:'g1',qty:5,direction:'decrease'})}catch(e){rejected=/موجودی/.test(e.message)}
+assert(rejected&&db.stock.g1===4,'Excessive stock decrease must be rejected without mutation');
+for(const [id,type,amount] of [['d7','receipt',200],['d8','payment',50],['d9','expense',25],['d10','income',10]]){
+ const doc={id,type,date:'1405/10/05',amount,total:amount,cashAccountId:'cash1',personId:'p1',personName:'طرف حساب آزمون'};
+ post(doc);assert(balanced(db.journal[0]),type+' journal must balance');
+}
+rejected=false;try{post({id:'d11',type:'receipt',date:'1405/10/05',amount:20})}catch(e){rejected=/حساب بانکی/.test(e.message)}
+assert(rejected,'Receipt without a valid cash account must be rejected');
+rejected=false;try{post(purchase)}catch(e){rejected=/قبلاً/.test(e.message)}
+assert(rejected,'Duplicate posting must be rejected');
+console.log('PASS: purchase, sale, COGS, oversell guard, opening stock, stock adjustment, cash movements, balanced journals and duplicate guard');
