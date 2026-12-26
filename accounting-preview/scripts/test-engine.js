@@ -134,3 +134,34 @@ assert(advanceStatements.assets.some(x=>x.code==='1030'&&x.value===40),'Debit su
 assert(advanceStatements.liabilities.some(x=>x.code==='2020'&&x.value===75),'Credit customer balance must be reclassified as a customer advance liability');
 
 console.log('PASS: income statement, balance sheet classification and accounting equation control');
+
+
+const periodStart=source.indexOf('const normalizeFinancialDate='),periodEnd=source.indexOf('const accountCatalog=',periodStart);
+if(periodStart<0||periodEnd<0)throw new Error('Could not locate financial period engine');
+const periodApi=new Function(source.slice(periodStart,periodEnd)+';return {normalizeFinancialDate,financialDateInRange,findFinancialPeriod,createFinancialPeriod,createPeriodOpeningEntry,closeFinancialPeriod};')();
+const periodDb={docs:[],journal:[],financialPeriods:[],counters:{},stock:{}};
+const periodNext=prefix=>prefix+'-'+(++serial);
+const p1=periodApi.createFinancialPeriod(periodDb,{name:'سال مالی ۱۴۰۵',startDate:'۱۴۰۵/۰۱/۰۱',endDate:'۱۴۰۵/۱۲/۲۹'},periodNext);
+const p2=periodApi.createFinancialPeriod(periodDb,{name:'سال مالی ۱۴۰۶',startDate:'۱۴۰۶/۰۱/۰۱',endDate:'۱۴۰۶/۱۲/۲۹'},periodNext);
+assert(periodDb.activeFinancialPeriodId===p2.id,'New financial period must become active');
+let overlapRejected=false;try{periodApi.createFinancialPeriod(periodDb,{name:'هم‌پوشان',startDate:'۱۴۰۵/۱۲/۲۰',endDate:'۱۴۰۶/۰۱/۲۰'},periodNext)}catch(e){overlapRejected=/هم‌پوشانی/.test(e.message)}
+assert(overlapRejected,'Overlapping financial periods must be rejected');
+assert(periodApi.findFinancialPeriod(periodDb,'۱۴۰۶/۰۲/۰۱').id===p2.id,'A document date must resolve to the active period');
+let outsideRejected=false;try{periodApi.findFinancialPeriod(periodDb,'۱۴۰۵/۰۲/۰۱')}catch(e){outsideRejected=/خارج از بازه/.test(e.message)}
+assert(outsideRejected,'Documents outside the active period must be rejected');
+periodDb.docs.push({id:'pd-sale',type:'sales',date:'۱۴۰۵/۰۲/۰۱',financialPeriodId:p1.id,posted:true,total:100},{id:'pd-expense',type:'expense',date:'۱۴۰۵/۰۳/۰۱',financialPeriodId:p1.id,posted:true,amount:40});
+periodDb.journal.push({id:'pj-sale',docId:'pd-sale',date:'۱۴۰۵/۰۲/۰۱',financialPeriodId:p1.id,debit:100,credit:100,lines:[{account:'حساب دریافتنی',partyId:'customer',partyName:'مشتری',debit:100,credit:0},{account:'فروش',debit:0,credit:100}]},{id:'pj-expense',docId:'pd-expense',date:'۱۴۰۵/۰۳/۰۱',financialPeriodId:p1.id,debit:40,credit:40,lines:[{account:'هزینه',debit:40,credit:0},{account:'بانک و صندوق',cashAccountId:'cash',cashAccountName:'بانک',debit:0,credit:40}]});
+const closed=periodApi.closeFinancialPeriod(periodDb,p1.id,periodNext);
+assert(p1.status==='closed'&&closed.journal.kind==='financial-closing','Closing a period must lock it and create an identified closing journal');
+assert(closed.journal.debit===100&&closed.journal.credit===100,'Closing journal must balance and close temporary accounts');
+assert(closed.journal.lines.some(x=>x.account==='سود و زیان انباشته'&&x.credit===60),'Period profit must transfer to retained earnings');
+let doubleCloseRejected=false;try{periodApi.closeFinancialPeriod(periodDb,p1.id,periodNext)}catch(e){doubleCloseRejected=/قبلاً بسته/.test(e.message)}
+assert(doubleCloseRejected,'A financial period must not be closed twice');
+const nextOpening=periodApi.createPeriodOpeningEntry(periodDb,p1.id,p2.id,periodNext);
+assert(nextOpening.debit===nextOpening.credit&&nextOpening.journal.financialPeriodId===p2.id,'Next period opening journal must balance and belong to the target period');
+assert(nextOpening.journal.lines.some(x=>x.account==='حساب دریافتنی'&&x.debit===100),'Next period must carry forward receivables');
+assert(nextOpening.journal.lines.some(x=>x.account==='بانک و صندوق'&&x.credit===40),'Next period must carry forward cash/payable-side balances');
+assert(nextOpening.journal.lines.some(x=>x.account==='سود و زیان انباشته'&&x.credit===60),'Next period must carry forward retained earnings');
+let openingTwiceRejected=false;try{periodApi.createPeriodOpeningEntry(periodDb,p1.id,p2.id,periodNext)}catch(e){openingTwiceRejected=/قبلاً ایجاد/.test(e.message)}
+assert(openingTwiceRejected,'A period opening journal must not be duplicated');
+console.log('PASS: financial period ranges, overlap and date guards, balanced closing, profit transfer, duplicate-close guard and next-period opening');
