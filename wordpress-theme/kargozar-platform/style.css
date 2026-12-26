@@ -4266,3 +4266,40 @@ button,input,textarea,select,option{
 .kg-reference-page .kg-modules-page .kg-services-tools-grid > .kg-tool-card .kg-tool-name{
   color:#fff!important;
 }
+
+
+/* Identity gateways: preserve each outer gateway frame; make nested input and result panels charcoal. */
+#kg-identity-gateways .kg-identity-card,
+#kg-identity-gateways .kg-identity-postal-card{
+  border:1px solid #FF9412!important;
+  background:#0C0C0C!important;
+  box-shadow:none!important;
+}
+#kg-identity-gateways .kg-identity-field input,
+#kg-identity-gateways .kg-identity-field select,
+#kg-identity-gateways .kg-identity-field textarea,
+#kg-identity-gateways .kg-identity-result,
+#kg-identity-gateways .kg-postal-result{
+  background:#24242b!important;
+  background-color:#24242b!important;
+  border:1px solid rgba(255,255,255,.07)!important;
+  outline:0!important;
+  box-shadow:none!important;
+  color:#FFFFFF!important;
+}
+#kg-identity-gateways .kg-identity-field input:focus,
+#kg-identity-gateways .kg-identity-field select:focus,
+#kg-identity-gateways .kg-identity-field textarea:focus{
+  background:#2b2b34!important;
+  border-color:rgba(255,255,255,.2)!important;
+  outline:0!important;
+  box-shadow:none!important;
+}
+#kg-identity-gateways .kg-identity-field input::placeholder,
+#kg-identity-gateways .kg-identity-field textarea::placeholder{
+  color:#a9a9b2!important;
+  opacity:1!important;
+}
+#kg-identity-gateways .kg-identity-field>span{
+  color:#FFFFFF!important;
+}
