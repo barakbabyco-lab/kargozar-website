@@ -64,11 +64,11 @@ const section=()=>document.getElementById('sectionTitle')?.textContent||'';
 const kind=()=>{let s=section();return s.includes('اشخاص')?'people':s.includes('کالا')?'goods':s.includes('خرید')?'purchase':s.includes('فروش')?'sales':s.includes('دریافت')||s.includes('پرداخت')?'payments':s.includes('انبار')?'inventory':s.includes('هزینه')||s.includes('درآمد')?'income':s.includes('گزارش')?'reports':s.includes('بانک')||s.includes('صندوق')?'cash':s.includes('تنظیمات')?'settings':'other'};
 const next=p=>{db.counters[p]=(db.counters[p]||0)+1;return p+'-'+String(db.counters[p]).padStart(5,'0')};
 const MODULE_COLORS={
- people:'#b58a5b',goods:'#58a18c',inventory:'#8d79b8',cash:'#c49b58',
- purchase:'#6f9bb9',sales:'#bd6d79',income:'#8ea968',payments:'#b68b57',
- reports:'#7d94c3',settings:'#a184a5'
+ people:'#aeb4bd',goods:'#aeb4bd',inventory:'#aeb4bd',cash:'#aeb4bd',
+ purchase:'#aeb4bd',sales:'#aeb4bd',income:'#aeb4bd',payments:'#aeb4bd',
+ reports:'#aeb4bd',settings:'#aeb4bd'
 };
-const setModuleColor=(id)=>{const c=MODULE_COLORS[id]||'#8b7ab0',el=document.getElementById('sectionPage'),detail=document.getElementById('detailPage');[el,detail,root].forEach(node=>{if(node){node.style.setProperty('--section-accent',c);node.style.setProperty('--section-accent-soft',c+'22');node.style.setProperty('--section-accent-line',c+'88')}})};
+const setModuleColor=(id)=>{const c=MODULE_COLORS[id]||'#aeb4bd',el=document.getElementById('sectionPage'),detail=document.getElementById('detailPage');[el,detail,root].forEach(node=>{if(node){node.style.setProperty('--section-accent',c);node.style.setProperty('--section-accent-soft',c+'22');node.style.setProperty('--section-accent-line',c+'88')}})};
 const showActivity=(message='در حال انجام عملیات...')=>{const el=document.getElementById('activityIndicator'),label=document.getElementById('activityMessage');if(label)label.textContent=message;if(el)el.classList.remove('hidden');if(window.__kargozarBusyTimer)clearTimeout(window.__kargozarBusyTimer)};
 const hideActivity=()=>{const el=document.getElementById('activityIndicator');if(el)el.classList.add('hidden')};
 document.addEventListener('click',event=>{const button=event.target.closest('button,[role="button"]');if(!button||button.disabled||button.dataset.noBusy==='true')return;showActivity(button.dataset.loadingText||'در حال انجام عملیات...');window.__kargozarBusyTimer=setTimeout(hideActivity,1300)},true);
