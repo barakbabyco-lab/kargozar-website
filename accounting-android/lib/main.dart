@@ -8,6 +8,14 @@ import 'package:share_plus/share_plus.dart';
 import 'package:printing/printing.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
+Future<HttpServer> bindAccountingServer({int preferredPort = 17654}) async {
+  try {
+    return await HttpServer.bind(InternetAddress.loopbackIPv4, preferredPort);
+  } on SocketException {
+    return HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+  }
+}
+
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
   SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
@@ -46,7 +54,7 @@ class _AccountingHomeState extends State<AccountingHome> with WidgetsBindingObse
 
   Future<void> _start() async {
     try {
-      final server = await HttpServer.bind(InternetAddress.loopbackIPv4, _localPort);
+      final server = await bindAccountingServer(preferredPort: _localPort);
       _server = server;
       server.listen(_serveAsset, onError: (Object error) {});
       final controller = WebViewController();
