@@ -62,7 +62,8 @@ function serve() {
       name: document.getElementById('dashBusinessName')?.textContent || '',
       meta: document.getElementById('dashBusinessMeta')?.textContent || '',
       legacyButtons: !!document.getElementById('businessProfileBtn') || !!document.getElementById('dashboardSettingsBtn'),
-      tileGradient: getComputedStyle(document.querySelector('#mainGrid .tile h3')).backgroundImage,\n      logoLoaded: (() => { const logo = document.querySelector('.brand-logo'); return !!logo && logo.complete && logo.naturalWidth > 0; })()
+      tileGradient: getComputedStyle(document.querySelector('#mainGrid .tile h3')).backgroundImage,
+      logoLoaded: (() => { const logo = document.querySelector('.brand-logo'); return !!logo && logo.complete && logo.naturalWidth > 0; })()
     }));
     if (dashboard.name || dashboard.meta || dashboard.legacyButtons || !dashboard.tileGradient.includes('linear-gradient') || !dashboard.logoLoaded) {
       throw new Error('Dashboard still shows business placeholders or removed shortcut controls.');
