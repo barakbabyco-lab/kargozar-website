@@ -249,23 +249,25 @@ const post=doc=>{
   if(!Array.isArray(doc.items)||!doc.items.length)throw Error('سند باید حداقل یک قلم کالا داشته باشد');
   const total=positive(doc.total,'مبلغ نهایی فاکتور'),subtotal=Number(doc.subtotal??total),discount=Math.max(0,Number(doc.discount)||0),tax=Math.max(0,Number(doc.tax)||0),netAmount=Math.max(0,subtotal-discount);
   if(!Number.isFinite(subtotal)||subtotal<0||Math.abs(total-(netAmount+tax))>0.02)throw Error('جمع فاکتور، تخفیف و مالیات با مبلغ نهایی هم‌خوانی ندارد');
-  let costTotal=0;
+  let costTotal=0,goodsGross=0,servicesGross=0;
   for(const item of doc.items){
    const good=db.goods.find(g=>g.id===item.goodId);
    if(!good)throw Error('یکی از کالاهای فاکتور در فهرست کالاها وجود ندارد');
    const qty=positive(item.qty,'تعداد کالا'),price=Number(item.price);
    if(!Number.isFinite(price)||price<0)throw Error('قیمت کالا نامعتبر است');
-   if(doc.type==='purchase')addStock(item.goodId,qty);
-   else{const cost=Number(item.cost??good.buy??0);if(!Number.isFinite(cost)||cost<0)throw Error('بهای خرید کالا نامعتبر است');costTotal+=cost*qty;addStock(item.goodId,-qty)}
+   const lineGross=qty*price;
+   if(good.type==='خدمات'){servicesGross+=lineGross;}
+   else{goodsGross+=lineGross;if(doc.type==='purchase')addStock(item.goodId,qty);else{const cost=Number(item.cost??good.buy??0);if(!Number.isFinite(cost)||cost<0)throw Error('بهای خرید کالا نامعتبر است');costTotal+=cost*qty;addStock(item.goodId,-qty)}}
   }
-  if(doc.type==='purchase'){if(netAmount>0)lines.push({account:'موجودی کالا',debit:netAmount,credit:0});if(tax>0)lines.push({account:'مالیات خرید قابل‌استرداد',debit:tax,credit:0});lines.push({account:'حساب پرداختنی',partyId:doc.personId,partyName:doc.personName,debit:0,credit:total})}
-  else{lines.push({account:'حساب دریافتنی',partyId:doc.personId,partyName:doc.personName,debit:total,credit:0},{account:'فروش',debit:0,credit:netAmount});if(tax>0)lines.push({account:'مالیات ارزش افزوده پرداختنی',debit:0,credit:tax});if(costTotal>0)lines.push({account:'بهای تمام‌شده',debit:costTotal,credit:0},{account:'موجودی کالا',debit:0,credit:costTotal})}
+  const allocationBase=goodsGross+servicesGross,netRatio=allocationBase>0?netAmount/allocationBase:0,goodsNet=goodsGross*netRatio,servicesNet=servicesGross*netRatio;
+  if(doc.type==='purchase'){if(goodsNet>0)lines.push({account:'موجودی کالا',debit:goodsNet,credit:0});if(servicesNet>0)lines.push({account:'هزینه خدمات خریداری‌شده',debit:servicesNet,credit:0});if(tax>0)lines.push({account:'مالیات خرید قابل‌استرداد',debit:tax,credit:0});lines.push({account:'حساب پرداختنی',partyId:doc.personId,partyName:doc.personName,debit:0,credit:total})}
+  else{lines.push({account:'حساب دریافتنی',partyId:doc.personId,partyName:doc.personName,debit:total,credit:0});if(goodsNet>0)lines.push({account:'فروش',debit:0,credit:goodsNet});if(servicesNet>0)lines.push({account:'درآمد خدمات',debit:0,credit:servicesNet});if(tax>0)lines.push({account:'مالیات ارزش افزوده پرداختنی',debit:0,credit:tax});if(costTotal>0)lines.push({account:'بهای تمام‌شده',debit:costTotal,credit:0},{account:'موجودی کالا',debit:0,credit:costTotal})}
  }else if(doc.type==='purchase_return'||doc.type==='sales_return'){
   const isPurchaseReturn=doc.type==='purchase_return',original=db.docs.find(x=>x.id===doc.originalInvoiceId&&x.type===(isPurchaseReturn?'purchase':'sales'));
   if(!original||!original.posted)throw Error('فاکتور اصلی معتبر و ثبت‌شده برای برگشت انتخاب نشده است');
   if(doc.personId!==original.personId)throw Error('طرف حساب برگشت با فاکتور اصلی یکسان نیست');
   if(!Array.isArray(doc.items)||!doc.items.length)throw Error('حداقل یک قلم برای برگشت انتخاب کنید');
-  let returnedValue=0,costTotal=0;
+  let returnedValue=0,costTotal=0,returnedGoodsValue=0,returnedServicesValue=0;
   for(const item of doc.items){
    const originalLines=original.items.filter(x=>x.goodId===item.goodId),sourceQty=originalLines.reduce((n,x)=>n+Number(x.qty||0),0);
    if(!originalLines.length)throw Error('کالای انتخاب‌شده در فاکتور اصلی وجود ندارد');
@@ -276,12 +278,13 @@ const post=doc=>{
    if(!Number.isFinite(price)||price<0||!Number.isFinite(cost)||cost<0)throw Error('قیمت یا بهای تمام‌شده فاکتور اصلی نامعتبر است');
    const good=db.goods.find(g=>g.id===item.goodId);if(!good)throw Error('کالای فاکتور اصلی دیگر در فهرست کالاها وجود ندارد');
    item.name=good.name;item.code=good.code;item.barcode=good.barcode||'';item.price=price;item.cost=cost;
-   returnedValue+=qty*price;costTotal+=qty*cost;addStock(item.goodId,isPurchaseReturn?-qty:qty);
+   const lineValue=qty*price;returnedValue+=lineValue;if(good.type==='خدمات')returnedServicesValue+=lineValue;else{returnedGoodsValue+=lineValue;if(!isPurchaseReturn)costTotal+=qty*cost;addStock(item.goodId,isPurchaseReturn?-qty:qty)}
   }
   const subtotal=Number(doc.subtotal??returnedValue),discount=Math.max(0,Number(doc.discount)||0),tax=Math.max(0,Number(doc.tax)||0),netAmount=Math.max(0,subtotal-discount),total=positive(doc.total??(netAmount+tax),'مبلغ برگشت');
   if(Math.abs(subtotal-returnedValue)>0.01||Math.abs(total-(netAmount+tax))>0.02)throw Error('مبلغ برگشت، تخفیف و مالیات با تعداد و قیمت اقلام فاکتور اصلی مطابقت ندارد');
-  if(isPurchaseReturn){lines.push({account:'حساب پرداختنی',partyId:doc.personId,partyName:doc.personName,debit:total,credit:0});if(netAmount>0)lines.push({account:'موجودی کالا',debit:0,credit:netAmount});if(tax>0)lines.push({account:'مالیات خرید قابل‌استرداد',debit:0,credit:tax})}
-  else{if(netAmount>0)lines.push({account:'برگشت از فروش',debit:netAmount,credit:0});if(tax>0)lines.push({account:'مالیات ارزش افزوده پرداختنی',debit:tax,credit:0});lines.push({account:'حساب دریافتنی',partyId:doc.personId,partyName:doc.personName,debit:0,credit:total});if(costTotal>0)lines.push({account:'موجودی کالا',debit:costTotal,credit:0},{account:'بهای تمام‌شده',debit:0,credit:costTotal})}
+  const returnRatio=returnedValue>0?netAmount/returnedValue:0,goodsReturnNet=returnedGoodsValue*returnRatio,servicesReturnNet=returnedServicesValue*returnRatio;
+  if(isPurchaseReturn){lines.push({account:'حساب پرداختنی',partyId:doc.personId,partyName:doc.personName,debit:total,credit:0});if(goodsReturnNet>0)lines.push({account:'موجودی کالا',debit:0,credit:goodsReturnNet});if(servicesReturnNet>0)lines.push({account:'هزینه خدمات خریداری‌شده',debit:0,credit:servicesReturnNet});if(tax>0)lines.push({account:'مالیات خرید قابل‌استرداد',debit:0,credit:tax})}
+  else{if(goodsReturnNet>0)lines.push({account:'برگشت از فروش',debit:goodsReturnNet,credit:0});if(servicesReturnNet>0)lines.push({account:'درآمد خدمات',debit:servicesReturnNet,credit:0});if(tax>0)lines.push({account:'مالیات ارزش افزوده پرداختنی',debit:tax,credit:0});lines.push({account:'حساب دریافتنی',partyId:doc.personId,partyName:doc.personName,debit:0,credit:total});if(costTotal>0)lines.push({account:'موجودی کالا',debit:costTotal,credit:0},{account:'بهای تمام‌شده',debit:0,credit:costTotal})}
  }else if(['receipt','payment','expense','income'].includes(doc.type)){
   const v=positive(amount,doc.type==='receipt'?'مبلغ دریافتی':doc.type==='payment'?'مبلغ پرداختی':doc.type==='expense'?'مبلغ هزینه':'مبلغ درآمد');
   if(doc.method==='چک'){
