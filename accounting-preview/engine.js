@@ -162,7 +162,7 @@ const GOOD_CATEGORIES=['عمومی','مواد اولیه','محصول نهایی
 const GOOD_UNITS=['عدد','دستگاه','بسته','کارتن','کیلوگرم','گرم','لیتر','متر','مترمربع','ساعت'];
 const warehouseOptions=()=>[...new Set([...(db.warehouses||[]).map(x=>typeof x==='string'?x:x.name),...(db.docs||[]).map(x=>x.warehouse),'انبار اصلی'].filter(Boolean))];
 const previewCode=ns=>{const spec=CODEBOOK[ns];return spec.prefix+String(Math.max(spec.start-1,Number(db.counters[codeCounterKey(ns)])||0)+1).padStart(4,'0')};
-const makeGoodBarcode=(code,type)=>{const n=Number(db.counters.BARCODE||0)+1;db.counters.BARCODE=n;const raw=(type==='خدمات'?'28':'20')+String(code).replace(/\\D/g,'').padStart(8,'0').slice(-8)+String(n%100).padStart(2,'0');let sum=0;for(let i=0;i<raw.length;i++)sum+=Number(raw[i])*(i%2===0?1:3);return raw+String((10-sum%10)%10)};
+const makeGoodBarcode=(code,type)=>{const n=Number(db.counters.BARCODE||0)+1;db.counters.BARCODE=n;const raw=(type==='خدمات'?'28':'20')+String(code).replace(/\D/g,'').padStart(8,'0').slice(-8)+String(n%100).padStart(2,'0');let sum=0;for(let i=0;i<raw.length;i++)sum+=Number(raw[i])*(i%2===0?1:3);return raw+String((10-sum%10)%10)};
 const openGoodForm=(existing=null)=>{
  const editing=!!existing,initialType=existing?.type==='خدمات'?'خدمات':'کالا',codeNs=type=>type==='خدمات'?'services':'goods';
  const select=(label,id,items,value)=>'<div class="wf"><label>'+label+'</label><select id="'+id+'">'+items.map(x=>'<option value="'+esc(x)+'" '+(x===value?'selected':'')+'>'+esc(x)+'</option>').join('')+'</select></div>';
