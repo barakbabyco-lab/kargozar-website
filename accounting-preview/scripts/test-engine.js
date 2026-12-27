@@ -25,7 +25,7 @@ assert(source.includes("a=db.cashAccounts.find(x=>x.id===id)")&&source.includes(
 assert(source.includes("people:'#aeb4bd',goods:'#aeb4bd',inventory:'#aeb4bd',cash:'#aeb4bd'")&&html.includes('--section-accent:#aeb4bd'),'All operation modules must use the same silver accent instead of per-module colors');
 assert(source.includes("const normalizeServiceStock=()=>")&&source.includes("if(good&&!isServiceGood(good))add(warehouse,doc.goodId"),'Legacy service inventory movements and carrying values must be removed from stock ledgers');
 assert(source.includes("},g=>!isServiceGood(g))"),'Service items must not be selectable in inventory adjustment receipts');
-const serviceStockStart=source.indexOf('const normalizeServiceStock='),serviceStockEnd=source.indexOf('\\nconst ensureWarehouseStock=',serviceStockStart);
+const serviceStockStart=source.indexOf('const normalizeServiceStock='),serviceStockEnd=source.indexOf('\nconst ensureWarehouseStock=',serviceStockStart);
 if(serviceStockStart<0||serviceStockEnd<0)throw new Error('Could not locate service stock normalizer');
 const serviceStockDb={goods:[{id:'service-1',type:'service'},{id:'goods-1',type:'کالا'}],stock:{'service-1':4,'goods-1':7},stockByWarehouse:{'انبار ۱':{'service-1':4,'goods-1':7}},stockValueByWarehouse:{'انبار ۱':{'service-1':900,'goods-1':1400}}};
 const normalizeServiceStock=new Function('db','isServiceGood',source.slice(serviceStockStart,serviceStockEnd)+';return normalizeServiceStock;')(serviceStockDb,isServiceGood);
