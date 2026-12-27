@@ -1,0 +1,59 @@
+name: Kargozar Accounting Validation Only
+
+on:
+  push:
+    branches:
+      - preview/accounting-standalone-ui
+      - fix/accounting-final-qa-20261227
+    paths:
+      - "accounting-android/**"
+      - "accounting-preview/index.html"
+      - "accounting-preview/engine.js"
+      - "accounting-preview/manifest.webmanifest"
+      - "accounting-preview/icon.svg"
+      - "accounting-preview/icons/**"
+      - "accounting-preview/scripts/**"
+      - ".github/workflows/accounting-validation-only.yml"
+  pull_request:
+    branches:
+      - preview/accounting-standalone-ui
+    paths:
+      - "accounting-android/**"
+      - "accounting-preview/index.html"
+      - "accounting-preview/engine.js"
+      - "accounting-preview/scripts/**"
+      - ".github/workflows/accounting-validation-only.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  validate-accounting-without-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.41.5"
+          cache: true
+      - name: Check JavaScript syntax
+        run: node --check accounting-preview/engine.js
+      - name: Run accounting engine regression suite
+        run: node accounting-preview/scripts/test-engine.js
+      - name: Run encrypted backup regression suite
+        run: node accounting-preview/scripts/test-backup.js
+      - name: Install Flutter dependencies
+        working-directory: accounting-android
+        run: flutter pub get
+      - name: Analyze Flutter application
+        working-directory: accounting-android
+        run: flutter analyze lib --no-fatal-infos
+      - name: Run Flutter tests
+        working-directory: accounting-android
+        run: flutter test
