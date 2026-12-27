@@ -560,7 +560,7 @@ const configureSectionUi=k=>{
  const title=document.getElementById('sectionTitle');const band=document.getElementById('sectionTitleBand');if(band&&title)band.setAttribute('aria-label',title.textContent);
 };
 document.getElementById('mainGrid').addEventListener('click',()=>{activeSub=null;inventoryWarehouseId=null;setTimeout(()=>{const k=kind();configureSectionUi(k);refresh(k);const add=document.getElementById('addRecord');if(add)add.classList.toggle('hidden',k==='settings');document.getElementById('listFilterPanel')?.classList.toggle('hidden',k==='settings');document.querySelector('#sectionPage .list-panel')?.classList.toggle('hidden',k==='settings')},0)},true);
-document.getElementById('bankShortcut').addEventListener('click',()=>{activeSub=null;setTimeout(()=>refresh('cash'),0)},true);
+document.getElementById('bankShortcut').addEventListener('click',()=>{activeSub=null;inventoryWarehouseId=null;openSection('cash');setTimeout(()=>{const k=kind();configureSectionUi(k);refresh(k)},0)},true);
 document.addEventListener('kargozar:subview',e=>{activeSub=e.detail||null;refresh(kind())});
 document.getElementById('addRecord').onclick=add;
 document.getElementById('deleteRecords').onclick=()=>{
