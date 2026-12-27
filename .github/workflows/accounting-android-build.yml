@@ -80,10 +80,37 @@ jobs:
           test -x "$APKSIGNER"
           "$APKSIGNER" verify --verbose --print-certs "$APK"
           "$AAPT" dump badging "$APK" | grep -E "^(package:|sdkVersion:|targetSdkVersion:)"
-      - name: Upload accounting debug APK
+      - name: Package reproducible source bundle and checksums
+        shell: bash
+        run: |
+          set -euo pipefail
+          VERSION_LINE="$(sed -n 's/^version: //p' accounting-android/pubspec.yaml)"
+          VERSION_NAME="${VERSION_LINE%%+*}"
+          BUILD_NUMBER="${VERSION_LINE##*+}"
+          PACKAGE="ir.kargozar.kargozar_accounting"
+          mkdir -p dist
+          SOURCE_ZIP="dist/Kargozar-Accounting-Source-${VERSION_NAME}-build${BUILD_NUMBER}.zip"
+          git archive --format=zip --prefix="Kargozar-Accounting-Source-${VERSION_NAME}-build${BUILD_NUMBER}/" HEAD accounting-preview accounting-android .github/workflows/accounting-android-build.yml > "$SOURCE_ZIP"
+          {
+            echo "Application: حسابداری کارگزار"
+            echo "Package: $PACKAGE"
+            echo "Version: $VERSION_NAME"
+            echo "Build: $BUILD_NUMBER"
+            echo "Git commit: $GITHUB_SHA"
+            echo "Architecture: Android ARM64"
+            echo "Signing: debug unless a private android/key.properties is supplied to the build"
+            echo "Source bundle: $(basename "$SOURCE_ZIP")"
+          } > dist/RELEASE-INFO.txt
+          sha256sum accounting-android/build/app/outputs/flutter-apk/app-release.apk "$SOURCE_ZIP" > dist/SHA256SUMS.txt
+          test -s "$SOURCE_ZIP"
+      - name: Upload accounting APK and complete source package
         uses: actions/upload-artifact@v4
         with:
-          name: kargozar-accounting-android-arm64-test
-          path: accounting-android/build/app/outputs/flutter-apk/app-release.apk
+          name: kargozar-accounting-release-candidate
+          path: |
+            accounting-android/build/app/outputs/flutter-apk/app-release.apk
+            dist/*.zip
+            dist/RELEASE-INFO.txt
+            dist/SHA256SUMS.txt
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 30
