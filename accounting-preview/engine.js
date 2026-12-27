@@ -335,7 +335,7 @@ const runDocumentOutput=async(node,{paper='A4',title='سند کارگزار'}={}
   const clone=node.cloneNode(true);clone.style.display='block';clone.style.position='fixed';clone.style.left='-100000px';clone.style.top='0';clone.style.visibility='hidden';clone.style.width=(node.scrollWidth||794)+'px';clone.style.maxWidth='none';clone.style.background='#fff';clone.style.color='#111';
   clone.querySelectorAll('.no-print,button,input,select,textarea').forEach(el=>el.remove());document.body.appendChild(clone);
   const measuredWidth=Math.max(node.scrollWidth||0,clone.scrollWidth||0,794),measuredHeight=Math.max(node.scrollHeight||0,clone.scrollHeight||0,1123);clone.remove();clone.style.position='static';clone.style.left='auto';clone.style.top='auto';clone.style.visibility='visible';
-  let css='';for(const sheet of [...document.styleSheets]){try{css+=[...sheet.cssRules].map(rule=>rule.cssText).join('\\n')}catch(e){}}
+  let css='';for(const sheet of [...document.styleSheets]){try{css+=[...sheet.cssRules].map(rule=>rule.cssText).join(' ')}catch(e){}}
   const width=Math.max(320,Math.min(2400,measuredWidth)),height=Math.max(400,Math.min(12000,measuredHeight));
   const markup='<div xmlns="http://www.w3.org/1999/xhtml" style="width:'+width+'px;min-height:'+height+'px;box-sizing:border-box;background:#fff;color:#111;direction:rtl"><style>'+css+'</style><style>table{width:100%;border-collapse:collapse}th,td{border:1px solid #999;padding:7px;text-align:right}h2{text-align:center}img{max-width:100%;object-fit:contain}body{margin:0;background:#fff;color:#111}</style>'+clone.outerHTML+'</div>';
   const svg='<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="'+width+'" height="'+height+'" viewBox="0 0 '+width+' '+height+'"><foreignObject width="100%" height="100%">'+markup+'</foreignObject></svg>';
@@ -347,19 +347,19 @@ const runDocumentOutput=async(node,{paper='A4',title='سند کارگزار'}={}
   if(fmt==='jpg'){
    blob=await new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(new Error('ساخت فایل JPG ناموفق بود.')),'image/jpeg',.92));mime='image/jpeg';extension='jpg';
   }else{
-   const enc=new TextEncoder(),pages=[],pageWidth=paper==='A5'?419.53:paper==='A4'?595.28:226.77,pageHeight=paper==='A5'?595.28:paper==='A4'?841.89:pageWidth*(canvas.height/canvas.width),sliceHeight=paper==='80mm auto'?canvas.height:Math.max(1,Math.floor(canvas.width*pageHeight/pageWidth));
+   const enc=new TextEncoder(),NL=String.fromCharCode(10),pages=[],pageWidth=paper==='A5'?419.53:paper==='A4'?595.28:226.77,pageHeight=paper==='A5'?595.28:paper==='A4'?841.89:pageWidth*(canvas.height/canvas.width),sliceHeight=paper==='80mm auto'?canvas.height:Math.max(1,Math.floor(canvas.width*pageHeight/pageWidth));
    for(let y=0;y<canvas.height;y+=sliceHeight){const h=Math.min(sliceHeight,canvas.height-y),part=document.createElement('canvas');part.width=canvas.width;part.height=h;const pc=part.getContext('2d');pc.fillStyle='#fff';pc.fillRect(0,0,part.width,part.height);pc.drawImage(canvas,0,y,canvas.width,h,0,0,canvas.width,h);const jb=await new Promise((resolve,reject)=>part.toBlob(b=>b?resolve(b):reject(new Error('آماده‌سازی صفحه PDF ناموفق بود.')),'image/jpeg',.94));pages.push({width:part.width,height:part.height,jpeg:new Uint8Array(await jb.arrayBuffer())});part.width=0;part.height=0}
    const chunks=[],offsets=[0];let byteLength=0;const push=part=>{chunks.push(part);byteLength+=part.length},ascii=value=>enc.encode(value);
-   push(ascii('%PDF-1.4\\n'));
-   const addObject=(number,parts)=>{offsets[number]=byteLength;push(ascii(number+' 0 obj\\n'));for(const part of parts)push(typeof part==='string'?ascii(part):part);push(ascii('\\nendobj\\n'))};
+   push(ascii('%PDF-1.4'+NL));
+   const addObject=(number,parts)=>{offsets[number]=byteLength;push(ascii(number+' 0 obj'+NL));for(const part of parts)push(typeof part==='string'?ascii(part):part);push(ascii(NL+'endobj'+NL))};
    const count=2+pages.length*3;addObject(1,['<< /Type /Catalog /Pages 2 0 R >>']);
    addObject(2,['<< /Type /Pages /Count '+pages.length+' /Kids ['+pages.map((_,i)=>(3+i*3)+' 0 R').join(' ')+'] >>']);
-   pages.forEach((page,i)=>{const pageObj=3+i*3,imageObj=pageObj+1,contentObj=pageObj+2,w=paper==='A5'?419.53:paper==='A4'?595.28:226.77,h=paper==='80mm auto'?w*(page.height/page.width):(paper==='A5'?595.28:841.89),drawH=w*(page.height/page.width),content='q\\n'+w+' 0 0 '+drawH+' 0 '+Math.max(0,h-drawH)+' cm\\n/Im0 Do\\nQ';
+   pages.forEach((page,i)=>{const pageObj=3+i*3,imageObj=pageObj+1,contentObj=pageObj+2,w=paper==='A5'?419.53:paper==='A4'?595.28:226.77,h=paper==='80mm auto'?w*(page.height/page.width):(paper==='A5'?595.28:841.89),drawH=w*(page.height/page.width),content='q'+NL+w+' 0 0 '+drawH+' 0 '+Math.max(0,h-drawH)+' cm'+NL+'/Im0 Do'+NL+'Q';
     addObject(pageObj,['<< /Type /Page /Parent 2 0 R /MediaBox [0 0 '+w+' '+h+'] /Resources << /XObject << /Im0 '+imageObj+' 0 R >> >> /Contents '+contentObj+' 0 R >>']);
-    addObject(imageObj,['<< /Type /XObject /Subtype /Image /Width '+page.width+' /Height '+page.height+' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length '+page.jpeg.length+' >>\\nstream\\n',page.jpeg,'\\nendstream']);
-    const cb=ascii(content);addObject(contentObj,['<< /Length '+cb.length+' >>\\nstream\\n',cb,'\\nendstream']);
+    addObject(imageObj,['<< /Type /XObject /Subtype /Image /Width '+page.width+' /Height '+page.height+' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length '+page.jpeg.length+' >>'+NL+'stream'+NL,page.jpeg,NL+'endstream']);
+    const cb=ascii(content);addObject(contentObj,['<< /Length '+cb.length+' >>'+NL+'stream'+NL,cb,NL+'endstream']);
    });
-   const xref=byteLength;let table='xref\\n0 '+(count+1)+'\\n0000000000 65535 f \\n';for(let i=1;i<=count;i++)table+=String(offsets[i]).padStart(10,'0')+' 00000 n \\n';push(ascii(table+'trailer\\n<< /Size '+(count+1)+' /Root 1 0 R >>\\nstartxref\\n'+xref+'\\n%%EOF'));
+   const xref=byteLength;let table='xref'+NL+'0 '+(count+1)+NL+'0000000000 65535 f '+NL;for(let i=1;i<=count;i++)table+=String(offsets[i]).padStart(10,'0')+' 00000 n '+NL;push(ascii(table+'trailer'+NL+'<< /Size '+(count+1)+' /Root 1 0 R >>'+NL+'startxref'+NL+xref+NL+'%%EOF'));
    blob=new Blob(chunks,{type:'application/pdf'});mime='application/pdf';extension='pdf';
   }
   const file=new File([blob],safeTitle+'.'+extension,{type:mime}),target=({bale:'بله',eitaa:'ایتا',telegram:'تلگرام'})[ex.shareTarget]||'برنامه اشتراک‌گذاری';
