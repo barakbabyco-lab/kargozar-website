@@ -151,8 +151,14 @@ serviceAuditPost(serviceAuditPurchase);serviceAuditDb.docs.push(serviceAuditPurc
 assert(Number(serviceAuditDb.stock.s1||0)===0&&Number(serviceAuditDb.stockByWarehouse['انبار خدمات']?.s1||0)===0,'Purchasing a service must not increase physical stock');
 assert(serviceAuditDb.journal[0].lines.some(x=>x.account==='هزینه خدمات خریداری‌شده'&&x.debit===300)&&!serviceAuditDb.journal[0].lines.some(x=>x.account==='موجودی کالا'),'Service purchases must debit the service expense account, not inventory');
 const serviceAuditSale={id:'service-s1',type:'sales',warehouse:'انبار خدمات',personId:'customer1',subtotal:500,discount:0,tax:0,total:500,items:[{goodId:'s1',qty:1,price:500,cost:300}]};
-serviceAuditPost(serviceAuditSale);
+serviceAuditPost(serviceAuditSale);serviceAuditDb.docs.push(serviceAuditSale);
 assert(Number(serviceAuditDb.stock.s1||0)===0&&Number(serviceAuditDb.stockByWarehouse['انبار خدمات']?.s1||0)===0&&!serviceAuditDb.journal[0].lines.some(x=>x.account==='بهای تمام‌شده'),'Selling a service must not decrement stock or create COGS');
+const serviceAuditPurchaseReturn={id:'service-pr1',type:'purchase_return',originalInvoiceId:'service-p1',warehouse:'انبار خدمات',personId:'supplier1',subtotal:300,discount:0,tax:0,total:300,items:[{goodId:'s1',qty:1,price:300,cost:300}]};
+serviceAuditPost(serviceAuditPurchaseReturn);
+const serviceAuditSalesReturn={id:'service-sr1',type:'sales_return',originalInvoiceId:'service-s1',warehouse:'انبار خدمات',personId:'customer1',subtotal:500,discount:0,tax:0,total:500,items:[{goodId:'s1',qty:1,price:500,cost:300}]};
+serviceAuditPost(serviceAuditSalesReturn);
+assert(Number(serviceAuditDb.stock.s1||0)===0&&Number(serviceAuditDb.stockByWarehouse['انبار خدمات']?.s1||0)===0&&!serviceAuditDb.journal.some(j=>(j.lines||[]).some(x=>x.account==='بهای تمام‌شده')),'Service purchase and sales returns must also remain outside inventory and COGS');
+assert(source.includes("type==='sales'?g=>isServiceGood(g)||")&&source.includes("if(type==='sales'&&!isServiceGood(picked))"),'Sales selection and quantity checks must allow services without stock while guarding physical goods');
 
 // One-time migration reconstructs separate warehouse buckets and strips legacy service stock.
 const migrationAuditDb=makeDb();migrationAuditDb.goods.push({id:'s1',name:'خدمت مهاجرتی',type:'service',buy:300,sell:500});migrationAuditDb.stock={g1:3,s1:2};migrationAuditDb.warehouses=[{name:'انبار الف'},{name:'انبار ب'}];migrationAuditDb.docs=[
