@@ -116,3 +116,47 @@ if 'BankNotificationListener' not in text:
 manifest.write_text(text, encoding="utf-8")
 print("Configured opt-in notification listener and Flutter bridge.")
 
+# Use a private, persistent keystore for production releases when configured.
+# CI/test builds without key.properties intentionally retain Flutter's debug signing.
+gradle_file = root / "android" / "app" / "build.gradle.kts"
+if not gradle_file.is_file():
+    raise SystemExit("Generated Android Kotlin Gradle file is missing.")
+gradle = gradle_file.read_text(encoding="utf-8")
+if "keystorePropertiesFile" not in gradle:
+    gradle = gradle.replace(
+        "android {",
+        """import java.util.Properties
+
+val keystoreProperties = Properties()
+val keystorePropertiesFile = rootProject.file("key.properties")
+if (keystorePropertiesFile.exists()) {
+    keystorePropertiesFile.inputStream().use { keystoreProperties.load(it) }
+}
+
+android {""",
+        1,
+    )
+    gradle = gradle.replace(
+        "    buildTypes {",
+        """    signingConfigs {
+        create("release") {
+            if (keystorePropertiesFile.exists()) {
+                keyAlias = keystoreProperties["keyAlias"] as String
+                keyPassword = keystoreProperties["keyPassword"] as String
+                storeFile = file(keystoreProperties["storeFile"] as String)
+                storePassword = keystoreProperties["storePassword"] as String
+            }
+        }
+    }
+
+    buildTypes {""",
+        1,
+    )
+    gradle = gradle.replace(
+        'signingConfig = signingConfigs.getByName("debug")',
+        'signingConfig = if (keystorePropertiesFile.exists()) signingConfigs.getByName("release") else signingConfigs.getByName("debug")',
+        1,
+    )
+    gradle_file.write_text(gradle, encoding="utf-8")
+    print("Configured persistent release signing when android/key.properties exists.")
+
