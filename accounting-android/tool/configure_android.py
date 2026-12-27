@@ -50,6 +50,20 @@ class MainActivity : FlutterActivity() {
                     else -> result.notImplemented()
                 }
             }
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "kargozar/printer_settings")
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "openSettings" -> {
+                        try {
+                            startActivity(Intent(Settings.ACTION_PRINT_SETTINGS))
+                            result.success(true)
+                        } catch (error: Exception) {
+                            result.error("PRINT_SETTINGS_UNAVAILABLE", error.message, null)
+                        }
+                    }
+                    else -> result.notImplemented()
+                }
+            }
     }
 }
 """, encoding="utf-8")
