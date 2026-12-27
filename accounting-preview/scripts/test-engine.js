@@ -58,6 +58,7 @@ assert(source.includes("['تلفن ثابت',party.phone||'']")&&source.includes
 assert(source.includes("['شماره ثبت',p.registrationNo]")&&source.includes("['شناسه ملی',p.nationalId]")&&source.includes("['کد اقتصادی',p.economic]")&&source.includes("['حساب‌های بانکی'"),'Person print must include all registered identity, tax and bank fields even when blank');
 assert(source.includes("['نام',p.firstName]")&&source.includes("['نام خانوادگی',p.lastName]")&&source.includes("esc(v??'')+'</div>').join('')+bank+reps"),'Standalone person print must retain empty fixed fields without replacing them with dashes');
 assert(source.includes("['قیمت خرید ۲',data.buy2?money(data.buy2):'']")&&source.includes("['تخفیف فروش',data.sellDiscount?money(data.sellDiscount):'']")&&source.includes("['تصویر',data.photo?'تصویر ثبت شده':'']"),'Goods print must include all defined price, discount and image fields');
+assert(source.includes("['تصویر انبار',data.photo?'تصویر ثبت شده':'']")&&source.includes("['کد شعبه',data.branchCode]")&&source.includes("['وضعیت پیامک بانکی',data.sms.enabled?'فعال':'غیرفعال']"),'Warehouse and bank-account print must include all non-secret defined fields');
 assert(source.includes("background:#090a0d;color:#f4f5f7;padding:14px;overflow:auto"),'Picker overlay must use the dark workspace theme');
 
 
