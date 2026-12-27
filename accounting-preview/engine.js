@@ -346,7 +346,7 @@ const runDocumentOutput=async(node,{paper='A4',title='سند کارگزار'}={}
    const ctx=canvas.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(img,0,0,canvas.width,canvas.height);URL.revokeObjectURL(url);
    const jpg=await new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(new Error('ساخت فایل JPG ناموفق بود.')),'image/jpeg',.92));
    const filename=safeTitle+'.jpg',file=new File([jpg],filename,{type:'image/jpeg'});
-   if(navigator.share&&navigator.canShare?.({files:[file]})){await navigator.share({files:[file],title:safeTitle,text:'فایل تصویری سند حسابداری کارگزار'})}
+   if(navigator.share&&navigator.canShare?.({files:[file]})){const target=({bale:'بله',eitaa:'ایتا',telegram:'تلگرام'})[ex.shareTarget]||'برنامه اشتراک‌گذاری';await navigator.share({files:[file],title:safeTitle,text:'فایل تصویری سند حسابداری کارگزار · مقصد پیشنهادی: '+target})}
    else{const u=URL.createObjectURL(jpg),a=document.createElement('a');a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),1500)}
    return;
   }catch(err){alert('خروجی JPG انجام نشد: '+err.message);return}
