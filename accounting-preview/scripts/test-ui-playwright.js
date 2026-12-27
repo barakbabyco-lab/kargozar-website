@@ -56,7 +56,7 @@ function serve() {
     page.on('pageerror', error => errors.push(error.message));
     await page.goto('http://127.0.0.1:' + port + '/', { waitUntil: 'domcontentloaded' });
     await page.waitForSelector('#mainGrid .tile[data-id="sales"]', { timeout: 15000 });
-    await page.waitForSelector('#cloudStatus', { timeout: 15000 });
+    await page.waitForFunction(() => window.__kargozarAccountingReady === true, { timeout: 15000 });
 
     const dashboard = await page.evaluate(() => ({
       name: document.getElementById('dashBusinessName')?.textContent || '',
