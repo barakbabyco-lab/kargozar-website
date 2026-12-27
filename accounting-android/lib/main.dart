@@ -82,6 +82,17 @@ class _AccountingHomeState extends State<AccountingHome> {
     await request.response.close();
   }
 
+  static const MethodChannel _bankNotificationChannel = MethodChannel('kargozar/bank_notifications');
+
+  Future<void> _syncBankNotifications(WebViewController controller) async {
+    try {
+      final raw = await _bankNotificationChannel.invokeMethod<String>('getPending');
+      if (raw == null || raw.isEmpty) return;
+      final items = jsonDecode(raw);
+      await controller.runJavaScript('window.__kargozarImportBankNotifications && window.__kargozarImportBankNotifications(${jsonEncode(items)});');
+    } catch (_) {}
+  }
+
   Future<void> _installAndroidBridge(WebViewController controller) async {
     const script = r"""
       (() => {
@@ -151,14 +162,19 @@ class _AccountingHomeState extends State<AccountingHome> {
         };
       })();
     """;
-    try { await controller.runJavaScript(script); } catch (_) {}
+    try { await controller.runJavaScript(script); await _syncBankNotifications(controller); } catch (_) {}
   }
 
   Future<void> _handleBridge(String raw) async {
     try {
       final message = jsonDecode(raw) as Map<String, dynamic>;
       final type = message['type'];
-      if (type == 'pickBackup') {
+      if (type == 'enableBankNotificationAccess') {
+        await _bankNotificationChannel.invokeMethod<bool>('openSettings');
+      } else if (type == 'syncBankNotifications') {
+        final controller = _webView;
+        if (controller != null) await _syncBankNotifications(controller);
+      } else if (type == 'pickBackup') {
         final result = await FilePicker.platform.pickFiles(type: FileType.custom, allowedExtensions: const ['json'], withData: true);
         if (result == null || result.files.isEmpty) return;
         final file = result.files.single;
