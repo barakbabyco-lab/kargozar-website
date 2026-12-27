@@ -1091,6 +1091,7 @@ document.addEventListener('click',e=>{
   if(i===0||i===1||i===2||i===3){e.preventDefault();e.stopImmediatePropagation();simple(i===0||i===1?'receipt':'payment');}
  }
 },true);
-await startupMigrationSave;
+const startupMigrationSaveResult=await startupMigrationSave;
+window.__kargozarStartupMigrationSaveSucceeded=startupMigrationSaveResult!==false;
 window.__kargozarAccountingReady=true;
 })();
