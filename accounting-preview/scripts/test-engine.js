@@ -131,6 +131,29 @@ assert(Math.abs(avgDb.stockValueByWarehouse['انبار میانگین'].g1-(350
 const inventoryLedgerValue=avgDb.journal.reduce((n,j)=>n+(j.lines||[]).filter(x=>x.account==='موجودی کالا').reduce((v,x)=>v+Number(x.debit||0)-Number(x.credit||0),0),0),warehouseCarryingValue=Object.values(avgDb.stockValueByWarehouse).reduce((n,b)=>n+Object.values(b).reduce((v,x)=>v+Number(x||0),0),0);assert(Math.abs(inventoryLedgerValue-warehouseCarryingValue)<0.0001,'Inventory subsidiary carrying value must reconcile to the inventory control account in the general ledger');
 
 
+// Inventory balances and moving-average cost must remain isolated by warehouse.
+const multiWarehouseDb=makeDb();multiWarehouseDb.stockByWarehouse={};
+const multiWarehousePost=new Function('db','next','findFinancialPeriod','normalizeWarehouseName','ensureWarehouseValuation','isServiceGood',postSource+';return post;')(multiWarehouseDb,next,()=>null,normalizeFor(multiWarehouseDb),valuationFor(multiWarehouseDb),isServiceGood);
+const warehousePurchaseA={id:'wh-p-a',type:'purchase',warehouse:'انبار الف',personId:'supplier1',subtotal:200,discount:0,tax:0,total:200,items:[{goodId:'g1',qty:2,price:100,cost:100}]};
+const warehousePurchaseB={id:'wh-p-b',type:'purchase',warehouse:'انبار ب',personId:'supplier1',subtotal:600,discount:0,tax:0,total:600,items:[{goodId:'g1',qty:3,price:200,cost:200}]};
+multiWarehousePost(warehousePurchaseA);multiWarehouseDb.docs.push(warehousePurchaseA);
+multiWarehousePost(warehousePurchaseB);multiWarehouseDb.docs.push(warehousePurchaseB);
+const warehouseSaleA={id:'wh-s-a',type:'sales',warehouse:'انبار الف',personId:'customer1',subtotal:150,discount:0,tax:0,total:150,items:[{goodId:'g1',qty:1,price:150}]};
+multiWarehousePost(warehouseSaleA);
+assert(multiWarehouseDb.stockByWarehouse['انبار الف'].g1===1&&multiWarehouseDb.stockByWarehouse['انبار ب'].g1===3&&multiWarehouseDb.stock.g1===4,'A sale from warehouse A must not change warehouse B stock');
+assert(warehouseSaleA.items[0].cost===100&&multiWarehouseDb.journal[0].lines.some(x=>x.account==='بهای تمام‌شده'&&x.debit===100),'Warehouse-specific COGS must use the source warehouse valuation');
+
+// Service purchases and sales are expenses/revenue, never inventory movements or COGS.
+const serviceDb=makeDb();serviceDb.goods.push({id:'s1',name:'خدمت آزمایشی',type:'service',buy:300,sell:500});serviceDb.stockByWarehouse={};
+const servicePost=new Function('db','next','findFinancialPeriod','normalizeWarehouseName','ensureWarehouseValuation','isServiceGood',postSource+';return post;')(serviceDb,next,()=>null,normalizeFor(serviceDb),valuationFor(serviceDb),isServiceGood);
+const servicePurchase={id:'service-p1',type:'purchase',warehouse:'انبار خدمات',personId:'supplier1',subtotal:300,discount:0,tax:0,total:300,items:[{goodId:'s1',qty:1,price:300,cost:300}]};
+servicePost(servicePurchase);serviceDb.docs.push(servicePurchase);
+assert(Number(serviceDb.stock.s1||0)===0&&Number(serviceDb.stockByWarehouse['انبار خدمات']?.s1||0)===0,'Purchasing a service must not increase physical stock');
+assert(serviceDb.journal[0].lines.some(x=>x.account==='هزینه خدمات خرید'&&x.debit===300)&&!serviceDb.journal[0].lines.some(x=>x.account==='موجودی کالا'),'Service purchases must debit the service expense account, not inventory');
+const serviceSale={id:'service-s1',type:'sales',warehouse:'انبار خدمات',personId:'customer1',subtotal:500,discount:0,tax:0,total:500,items:[{goodId:'s1',qty:1,price:500,cost:300}]};
+servicePost(serviceSale);
+assert(Number(serviceDb.stock.s1||0)===0&&Number(serviceDb.stockByWarehouse['انبار خدمات']?.s1||0)===0&&!serviceDb.journal[0].lines.some(x=>x.account==='بهای تمام‌شده'),'Selling a service must not decrement stock or create COGS');
+
 // Historical migration replays posted movements in chronological order and preserves the weighted cost basis.
 const historicalDb=makeDb();historicalDb.goods[0].warehouse='انبار تاریخی';historicalDb.stock.g1=3;historicalDb.stockByWarehouse={'انبار تاریخی':{g1:3}};historicalDb.docs=[
  {id:'hist-sale',type:'sales',posted:true,date:'1405/10/03',warehouse:'انبار تاریخی',items:[{goodId:'g1',qty:1,cost:150}]},
