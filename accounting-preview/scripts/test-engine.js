@@ -24,7 +24,7 @@ assert(source.includes("db=JSON.parse(JSON.stringify(snapshot));if(status)status
 assert(source.includes("a=db.cashAccounts.find(x=>x.id===id)")&&source.includes("ذخیره تغییرات ناموفق بود؛ اطلاعات قبلی بازیابی شد."),'Failed bank-account edits must restore the prior account state');
 assert(source.includes("people:'#aeb4bd',goods:'#aeb4bd',inventory:'#aeb4bd',cash:'#aeb4bd'")&&html.includes('--section-accent:#aeb4bd'),'All operation modules must use the same silver accent instead of per-module colors');
 assert(source.includes("id=\"priceLevel\"")&&source.includes("price:priceInfo.price,basePrice:priceInfo.basePrice,configuredDiscount:priceInfo.configuredDiscount,priceTier:priceInfo.priceTier"),'Purchase and sales invoices must persist the selected price tier and configured unit discount');
-const priceResolverStart=source.indexOf('const resolveInvoicePrice='),priceResolverEnd=source.indexOf('\\nconst pick=',priceResolverStart);
+const priceResolverStart=source.indexOf('const resolveInvoicePrice='),priceResolverEnd=source.indexOf('\nconst pick=',priceResolverStart);
 if(priceResolverStart<0||priceResolverEnd<0)throw new Error('Could not locate invoice price resolver');
 const resolveInvoicePrice=new Function(source.slice(priceResolverStart,priceResolverEnd)+';return resolveInvoicePrice;')();
 const priceTestGood={buy:100,buy2:150,buyDiscount:10,sell:200,sell2:250,sellDiscount:25};
