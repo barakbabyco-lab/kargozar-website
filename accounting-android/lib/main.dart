@@ -26,7 +26,7 @@ class AccountingHome extends StatefulWidget {
   const AccountingHome({super.key});
   @override State<AccountingHome> createState() => _AccountingHomeState();
 }
-class _AccountingHomeState extends State<AccountingHome> {
+class _AccountingHomeState extends State<AccountingHome> with WidgetsBindingObserver {
   HttpServer? _server;
   WebViewController? _webView;
   String? _error;
@@ -38,7 +38,10 @@ class _AccountingHomeState extends State<AccountingHome> {
     'index.html': 'text/html; charset=utf-8', 'engine.js': 'text/javascript; charset=utf-8',
     'manifest.webmanifest': 'application/manifest+json', 'icon.svg': 'image/svg+xml',
     'icons/icon-192.png': 'image/png', 'icons/icon-512.png': 'image/png'};
-  @override void initState() { super.initState(); _start(); }
+  @override void initState() { super.initState(); WidgetsBinding.instance.addObserver(this); _start(); }
+  @override void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && _webView != null) _syncBankNotifications(_webView!);
+  }
 
   Future<void> _start() async {
     try {
@@ -234,7 +237,7 @@ class _AccountingHomeState extends State<AccountingHome> {
       ));
     return false;
   }
-  @override void dispose() { _server?.close(force: true); super.dispose(); }
+  @override void dispose() { WidgetsBinding.instance.removeObserver(this); _server?.close(force: true); super.dispose(); }
 
   @override Widget build(BuildContext context) {
     if (_error != null) return Scaffold(body: Center(child: Padding(padding: const EdgeInsets.all(24),
