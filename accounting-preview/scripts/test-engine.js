@@ -29,6 +29,28 @@ assert(db.journal[0].lines.some(x=>x.account==='بهای تمام‌شده'&&x.d
 const taxDb=makeDb(),taxPost=new Function('db','next','findFinancialPeriod',postSource+';return post;')(taxDb,next,()=>null);const taxedPurchase={id:'tax-purchase',type:'purchase',personId:'tax-supplier',personName:'تأمین‌کننده مالیاتی',date:'1405/10/05',subtotal:100,discount:10,tax:9,total:99,items:[{goodId:'g1',qty:1,price:100,cost:100}]};taxPost(taxedPurchase);taxDb.docs.push(taxedPurchase);assert(balanced(taxDb.journal[0]),'Discounted taxed purchase journal must balance');assert(taxDb.journal[0].lines.some(x=>x.account==='موجودی کالا'&&x.debit===90),'Purchase discount must reduce inventory cost');assert(taxDb.journal[0].lines.some(x=>x.account==='مالیات خرید قابل‌استرداد'&&x.debit===9),'Purchase VAT must be posted to recoverable VAT');assert(taxDb.journal[0].lines.some(x=>x.account==='حساب پرداختنی'&&x.credit===99),'Supplier payable must include purchase VAT');const taxedSale={id:'tax-sale',type:'sales',personId:'tax-customer',personName:'مشتری مالیاتی',date:'1405/10/05',subtotal:100,discount:10,tax:9,total:99,items:[{goodId:'g1',qty:1,price:100,cost:100}]};taxPost(taxedSale);taxDb.docs.push(taxedSale);assert(balanced(taxDb.journal[0]),'Discounted taxed sale journal must balance');assert(taxDb.journal[0].lines.some(x=>x.account==='فروش'&&x.credit===90),'Sales discount must reduce recognized revenue');assert(taxDb.journal[0].lines.some(x=>x.account==='مالیات ارزش افزوده پرداختنی'&&x.credit===9),'Sales VAT must be posted to VAT payable');assert(taxDb.journal[0].lines.some(x=>x.account==='حساب دریافتنی'&&x.debit===99),'Customer receivable must include sales VAT');const taxedReturn={id:'tax-sale-return',type:'sales_return',originalInvoiceId:'tax-sale',personId:'tax-customer',personName:'مشتری مالیاتی',subtotal:100,discount:10,tax:9,total:99,items:[{goodId:'g1',qty:1,price:100,cost:100}]};taxPost(taxedReturn);assert(balanced(taxDb.journal[0]),'Discounted taxed sales return journal must balance');assert(taxDb.journal[0].lines.some(x=>x.account==='برگشت از فروش'&&x.debit===90),'Sales return must reverse net sales after discount');assert(taxDb.journal[0].lines.some(x=>x.account==='مالیات ارزش افزوده پرداختنی'&&x.debit===9),'Sales return must reverse VAT payable');assert(taxDb.journal[0].lines.some(x=>x.account==='حساب دریافتنی'&&x.credit===99),'Sales return must reverse customer receivable including VAT');
 
 
+// Services are non-stock items: purchases are expensed and sales recognize service revenue.
+const serviceDb=makeDb();serviceDb.goods.push({id:'svc1',name:'خدمت آزمایشی',type:'خدمات',buy:0,sell:200});
+const servicePost=new Function('db','next','findFinancialPeriod',postSource+';return post;')(serviceDb,next,()=>null);
+const servicePurchase={id:'svc-p1',type:'purchase',personId:'supplier-svc',personName:'تأمین‌کننده خدمات',subtotal:400,discount:0,tax:0,total:400,items:[{goodId:'svc1',qty:2,price:200,cost:0}]};
+servicePost(servicePurchase);serviceDb.docs.push(servicePurchase);
+assert((serviceDb.stock.svc1||0)===0,'Purchasing a service must not create stock');
+assert(serviceDb.journal[0].lines.some(x=>x.account==='هزینه خدمات خریداری‌شده'&&x.debit===400),'Service purchase must be expensed, not capitalized as inventory');
+const servicePurchaseReturn={id:'svc-pr1',type:'purchase_return',originalInvoiceId:'svc-p1',personId:'supplier-svc',personName:'تأمین‌کننده خدمات',subtotal:200,discount:0,tax:0,total:200,items:[{goodId:'svc1',qty:1,price:200,cost:0}]};
+servicePost(servicePurchaseReturn);
+assert((serviceDb.stock.svc1||0)===0&&serviceDb.journal[0].lines.some(x=>x.account==='هزینه خدمات خریداری‌شده'&&x.credit===200),'Service purchase return must reverse service expense without changing stock');
+const serviceSale={id:'svc-s1',type:'sales',personId:'customer-svc',personName:'مشتری خدمات',subtotal:400,discount:0,tax:0,total:400,items:[{goodId:'svc1',qty:2,price:200,cost:0}]};
+servicePost(serviceSale);serviceDb.docs.push(serviceSale);
+assert((serviceDb.stock.svc1||0)===0,'Selling a service must not reduce stock');
+assert(serviceDb.journal[0].lines.some(x=>x.account==='درآمد خدمات'&&x.credit===400),'Service sale must recognize service revenue');
+assert(!serviceDb.journal[0].lines.some(x=>x.account==='بهای تمام‌شده'),'Service sale must not create inventory COGS');
+const serviceSalesReturn={id:'svc-sr1',type:'sales_return',originalInvoiceId:'svc-s1',personId:'customer-svc',personName:'مشتری خدمات',subtotal:200,discount:0,tax:0,total:200,items:[{goodId:'svc1',qty:1,price:200,cost:0}]};
+servicePost(serviceSalesReturn);
+assert((serviceDb.stock.svc1||0)===0&&serviceDb.journal[0].lines.some(x=>x.account==='درآمد خدمات'&&x.debit===200),'Service sales return must reverse service revenue without adding stock');
+assert(source.includes("['تلفن ثابت',party.phone||'']")&&source.includes("['تلفن همراه',party.mobile||'']")&&source.includes("['کد پستی',party.postal||'']"),'Invoice print must keep fixed empty party fields');
+assert(source.includes("background:#090a0d;color:#f4f5f7;padding:14px;overflow:auto"),'Picker overlay must use the dark workspace theme');
+
+
 const purchaseReturn={id:'d12',type:'purchase_return',originalInvoiceId:'d1',personId:'supplier1',personName:'تأمین‌کننده',total:100,items:[{goodId:'g1',qty:1,price:100,cost:100}]};
 post(purchaseReturn);db.docs.push(purchaseReturn);
 assert(db.stock.g1===1,'Purchase return must decrease stock');
