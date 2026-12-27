@@ -581,11 +581,11 @@ const openSettingsCategory=(index)=>{
  if(index===0){
   let p={};try{p=JSON.parse(localStorage.getItem('kargozar-prefs')||'{}')}catch(e){}
   start('تنظیمات پایه','تنظیمات عمومی برنامه؛ مستقل از صفحه راه‌اندازی اولیه',
-   '<form id="baseSettings"><div class="wc"><h3>زبان و منطقه</h3><div class="wg">'+
+   '<form id="baseSettings"><div class="wc"><h3>زبان و منطقه</h3><div class="wg" style="grid-template-columns:1fr">'+
    '<div class="wf"><label>زبان برنامه</label><select id="baseLang"><option value="fa">فارسی</option><option value="en">English</option><option value="ar">العربية</option></select></div>'+
    '<div class="wf"><label>تقویم</label><select id="baseCal"><option value="persian">شمسی</option><option value="gregory">میلادی</option><option value="islamic-umalqura">قمری</option></select></div>'+
    '<div class="wf"><label>کشور</label><select id="baseCountry"><option value="IR">ایران</option><option value="DE">آلمان</option><option value="AE">امارات</option><option value="TR">ترکیه</option><option value="GB">بریتانیا</option><option value="US">آمریکا</option></select></div>'+
-   '<div class="wf"><label>منطقه زمانی</label><select id="baseZone"><option>Asia/Tehran</option><option>Europe/Berlin</option><option>Asia/Dubai</option><option>Europe/Istanbul</option><option>Europe/London</option><option>America/New_York</option></select></div></div></div><div class="wc"><h3>نمایش و قالب</h3><div class="wg">'+
+   '<div class="wf"><label>منطقه زمانی</label><select id="baseZone"><option>Asia/Tehran</option><option>Europe/Berlin</option><option>Asia/Dubai</option><option>Europe/Istanbul</option><option>Europe/London</option><option>America/New_York</option></select></div></div></div><div class="wc"><h3>نمایش و قالب</h3><div class="wg" style="grid-template-columns:1fr">'+
    '<div class="wf"><label>قالب ساعت</label><select id="baseClock"><option value="24">۲۴ ساعته</option><option value="12">۱۲ ساعته</option></select></div>'+
    '<div class="wf"><label>جداکننده تاریخ</label><select id="baseDateSep"><option value="/">/</option><option value="-">-</option></select></div></div></div><button class="dark" type="submit">ذخیره تنظیمات پایه</button><p id="baseMsg" class="wm"></p></form>');
   root.querySelector('#baseLang').value=p.lang||'fa';root.querySelector('#baseCal').value=p.cal||'persian';root.querySelector('#baseCountry').value=p.country||'IR';root.querySelector('#baseZone').value=p.zone||'Asia/Tehran';root.querySelector('#baseClock').value=p.clock||cfg.base.clock||'24';root.querySelector('#baseDateSep').value=p.dateSep||cfg.base.dateSep||'/';
