@@ -23,6 +23,14 @@ assert(!html.includes('اطلاعات کسب‌وکار ثبت نشده')&&!html
 assert(source.includes("db=JSON.parse(JSON.stringify(snapshot));if(status)status.textContent=ok?'حذف موارد انتخاب‌شده انجام شد.'")&&source.includes("db=JSON.parse(JSON.stringify(snapshot));status.textContent=ok?'اشخاص انتخاب‌شده حذف شدند.'"),'Failed record and party deletions must restore the previous database snapshot');
 assert(source.includes("a=db.cashAccounts.find(x=>x.id===id)")&&source.includes("ذخیره تغییرات ناموفق بود؛ اطلاعات قبلی بازیابی شد."),'Failed bank-account edits must restore the prior account state');
 assert(source.includes("people:'#aeb4bd',goods:'#aeb4bd',inventory:'#aeb4bd',cash:'#aeb4bd'")&&html.includes('--section-accent:#aeb4bd'),'All operation modules must use the same silver accent instead of per-module colors');
+assert(source.includes("const normalizeServiceStock=()=>")&&source.includes("if(good&&!isServiceGood(good))add(warehouse,doc.goodId"),'Legacy service inventory movements and carrying values must be removed from stock ledgers');
+assert(source.includes("},g=>!isServiceGood(g))"),'Service items must not be selectable in inventory adjustment receipts');
+const serviceStockStart=source.indexOf('const normalizeServiceStock='),serviceStockEnd=source.indexOf('\\nconst ensureWarehouseStock=',serviceStockStart);
+if(serviceStockStart<0||serviceStockEnd<0)throw new Error('Could not locate service stock normalizer');
+const serviceStockDb={goods:[{id:'service-1',type:'service'},{id:'goods-1',type:'کالا'}],stock:{'service-1':4,'goods-1':7},stockByWarehouse:{'انبار ۱':{'service-1':4,'goods-1':7}},stockValueByWarehouse:{'انبار ۱':{'service-1':900,'goods-1':1400}}};
+const normalizeServiceStock=new Function('db','isServiceGood',source.slice(serviceStockStart,serviceStockEnd)+';return normalizeServiceStock;')(serviceStockDb,isServiceGood);
+assert(normalizeServiceStock()===true&&serviceStockDb.stock['service-1']===0&&!('service-1' in serviceStockDb.stockByWarehouse['انبار ۱'])&&!('service-1' in serviceStockDb.stockValueByWarehouse['انبار ۱'])&&serviceStockDb.stock['goods-1']===7,'Service stock migration must clear only service quantity and value while preserving goods');
+assert(normalizeServiceStock()===false,'Service stock normalization must be idempotent');
 assert(source.includes("copyLabels=['نسخه طرف معامله','نسخه بایگانی فروشگاه']")&&source.includes("copyCount=action==='print'?(Number.isInteger(copies)&&copies>0?copies:2):1"),'Every print action must produce two separately labeled copies by default');
 assert(source.includes("label.textContent=copyLabels[copyIndex]")&&source.includes("if(action==='print')"),'Printed copies must be labeled and shared exports must remain single-copy');
 assert(source.includes("['نسخه خریدار','نسخه بایگانی فروشنده']")&&source.includes("['نسخه فروشنده','نسخه بایگانی خریدار']"),'Sales and purchase invoices must label buyer and seller copies correctly');
