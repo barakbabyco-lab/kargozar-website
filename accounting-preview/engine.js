@@ -759,8 +759,23 @@ const qbox=document.getElementById('quickSearch');if(qbox)qbox.addEventListener(
 
 /* Kargozar settings center: persisted operational preferences */
 const getAppSettings=()=>{const cfg=db.appSettings||(db.appSettings={});['base','backup','print','export','printers'].forEach(key=>{if(!cfg[key]||typeof cfg[key]!=='object'||Array.isArray(cfg[key]))cfg[key]={}});return cfg};
-const settingsSave=async()=>{const ok=await save();if(!ok)throw new Error('ذخیره تنظیمات در حافظه محلی ناموفق بود.');cloudStatus('تنظیمات ذخیره شد.');};
+let settingsRollbackSnapshot=null;
+const restoreSettingsInPlace=(target,source)=>{
+ for(const key of Object.keys(target))if(!Object.prototype.hasOwnProperty.call(source,key))delete target[key];
+ for(const [key,value] of Object.entries(source||{})){
+  if(value&&typeof value==='object'&&!Array.isArray(value)){
+   if(!target[key]||typeof target[key]!=='object'||Array.isArray(target[key]))target[key]={};
+   restoreSettingsInPlace(target[key],value);
+  }else target[key]=Array.isArray(value)?JSON.parse(JSON.stringify(value)):value;
+ }
+};
+const settingsSave=async()=>{
+ const snapshot=settingsRollbackSnapshot?JSON.parse(settingsRollbackSnapshot):null;
+ try{const ok=await save();if(!ok)throw new Error('ذخیره تنظیمات در حافظه محلی ناموفق بود.');settingsRollbackSnapshot=JSON.stringify(db);cloudStatus('تنظیمات ذخیره شد.')}
+ catch(error){if(snapshot){if(!db.appSettings||typeof db.appSettings!=='object')db.appSettings={};restoreSettingsInPlace(db.appSettings,snapshot.appSettings||{})}throw error}
+};
 const openSettingsCategory=(index)=>{
+ settingsRollbackSnapshot=JSON.stringify(db);
  const cfg=getAppSettings();
  if(index===1){openBackupCenter();return}
  if(index===0){
