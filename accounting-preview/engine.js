@@ -22,7 +22,7 @@ const ensureWarehouseStock=()=>{
  }
  const result={};
  for(const good of db.goods||[]){const total=Number(db.stock[good.id])||0,entries=Object.entries(movement).map(([warehouse,items])=>[warehouse,Number(items[good.id])||0]).filter(([,qty])=>Math.abs(qty)>0.000001),ledgerTotal=entries.reduce((n,[,qty])=>n+qty,0);
-  if(entries.length&&Math.abs(ledgerTotal-total)<0.000001){for(const [warehouse,qty] of entries){if(!result[warehouse])result[warehouse]={};result[warehouse][good.id]=qty}}
+  if(entries.length&&entries.every(([,qty])=>qty>=-0.000001)&&Math.abs(ledgerTotal-total)<0.000001){for(const [warehouse,qty] of entries){if(!result[warehouse])result[warehouse]={};result[warehouse][good.id]=qty}}
   else if(Math.abs(total)>0.000001){const warehouse=String(good.warehouse||(db.warehouses||[])[0]?.name||'انبار اصلی');if(!result[warehouse])result[warehouse]={};result[warehouse][good.id]=total}
  }
  db.stockByWarehouse=result;return true;
