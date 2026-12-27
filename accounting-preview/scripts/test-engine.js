@@ -154,6 +154,20 @@ const serviceAuditSale={id:'service-s1',type:'sales',warehouse:'انبار خد�
 serviceAuditPost(serviceAuditSale);
 assert(Number(serviceAuditDb.stock.s1||0)===0&&Number(serviceAuditDb.stockByWarehouse['انبار خدمات']?.s1||0)===0&&!serviceAuditDb.journal[0].lines.some(x=>x.account==='بهای تمام‌شده'),'Selling a service must not decrement stock or create COGS');
 
+// One-time migration reconstructs separate warehouse buckets and strips legacy service stock.
+const migrationAuditDb=makeDb();migrationAuditDb.goods.push({id:'s1',name:'خدمت مهاجرتی',type:'service',buy:300,sell:500});migrationAuditDb.stock={g1:3,s1:2};migrationAuditDb.warehouses=[{name:'انبار الف'},{name:'انبار ب'}];migrationAuditDb.docs=[
+ {id:'mig-p-a',type:'purchase',posted:true,warehouse:'انبار الف',items:[{goodId:'g1',qty:2},{goodId:'s1',qty:1}]},
+ {id:'mig-s-a',type:'sales',posted:true,warehouse:'انبار الف',items:[{goodId:'g1',qty:1}]},
+ {id:'mig-p-b',type:'purchase',posted:true,warehouse:'انبار ب',items:[{goodId:'g1',qty:2},{goodId:'s1',qty:1}]}
+];
+const warehouseStockSource=source.slice(source.indexOf('const ensureWarehouseStock='),source.indexOf('\nconst warehouseStockMigrated='));
+const serviceNormalizeSource=source.slice(source.indexOf('const normalizeServiceStock='),source.indexOf('\nconst ensureWarehouseStock='));
+const ensureWarehouseStockFor=new Function('db','normalizeWarehouseName','isServiceGood',warehouseStockSource+';return ensureWarehouseStock;')(migrationAuditDb,normalizeFor(migrationAuditDb),isServiceGood);
+const normalizeServiceStockFor=new Function('db','isServiceGood',serviceNormalizeSource+';return normalizeServiceStock;')(migrationAuditDb,isServiceGood);
+assert(ensureWarehouseStockFor()===true&&normalizeServiceStockFor()===true,'Legacy warehouse and service inventory migrations must both run when required');
+assert(migrationAuditDb.stockByWarehouse['انبار الف'].g1===1&&migrationAuditDb.stockByWarehouse['انبار ب'].g1===2&&migrationAuditDb.stock.g1===3,'Legacy posted movements must be reconstructed into the correct warehouse buckets');
+assert(Number(migrationAuditDb.stock.s1||0)===0&&!Object.values(migrationAuditDb.stockByWarehouse).some(bucket=>Number(bucket?.s1||0)!==0),'Legacy service quantities must be removed from aggregate and per-warehouse inventory');
+
 // Historical migration replays posted movements in chronological order and preserves the weighted cost basis.
 const historicalDb=makeDb();historicalDb.goods[0].warehouse='انبار تاریخی';historicalDb.stock.g1=3;historicalDb.stockByWarehouse={'انبار تاریخی':{g1:3}};historicalDb.docs=[
  {id:'hist-sale',type:'sales',posted:true,date:'1405/10/03',warehouse:'انبار تاریخی',items:[{goodId:'g1',qty:1,cost:150}]},
