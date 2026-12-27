@@ -58,11 +58,13 @@ function serve() {
     });
     const page = await context.newPage();
     page.on('pageerror', error => errors.push(error.message));
+    page.on('console', message => { if (message.type() === 'error') errors.push('console: ' + message.text()); });
+    page.on('requestfailed', request => errors.push('request failed: ' + request.url() + ' ' + (request.failure()?.errorText || '')));
     await page.goto('http://127.0.0.1:' + port + '/', { waitUntil: 'domcontentloaded' });
     await page.waitForSelector('#mainGrid .tile[data-id="sales"]', { timeout: 15000 });
     // The Android host injects the accounting engine after loading the local HTML.
     await page.addScriptTag({ url: 'http://127.0.0.1:' + port + '/engine.js' });
-    await page.waitForFunction(() => window.__kargozarAccountingReady === true, null, { timeout: 15000 });
+    try { await page.waitForFunction(() => window.__kargozarAccountingReady === true, null, { timeout: 15000 }); } catch (error) { throw new Error('Accounting engine did not initialize: ' + errors.join(' | ') + ' | ' + error.message); }
 
     const dashboard = await page.evaluate(() => ({
       name: document.getElementById('dashBusinessName')?.textContent || '',
