@@ -182,10 +182,10 @@ const openGoodForm=(existing=null)=>{
  start(editing?'ویرایش کالا و خدمات':'افزودن کالا و خدمات','مشخصات، دسته‌بندی، قیمت‌گذاری و شناسه کالا یا خدمات',body);
  let photo=image;
  const typeEl=root.querySelector('#goodType'),codeEl=root.querySelector('#goodCode'),barcodeEl=root.querySelector('#goodBarcode');
- typeEl.onchange=()=>{if(!editing)codeEl.value=previewCode(codeNs(typeEl.value));barcodeEl.value='پس از ذخیره تولید می‌شود'};
+ typeEl.onchange=()=>{if(!editing||typeEl.value!==initialType)codeEl.value=previewCode(codeNs(typeEl.value));barcodeEl.value='پس از ذخیره تولید می‌شود'};
  root.querySelector('#goodPhotoFile').onchange=event=>{const file=event.target.files?.[0];if(!file)return;if(file.size>5*1024*1024){root.querySelector('#werr').textContent='حجم تصویر نباید بیشتر از ۵ مگابایت باشد.';return}const reader=new FileReader();reader.onload=()=>{photo=String(reader.result||'');root.querySelector('#goodPhotoPreview').src=photo};reader.readAsDataURL(file)};
  root.querySelector('#goodForm').onsubmit=event=>{event.preventDefault();const val=id=>root.querySelector('#'+id)?.value??'',name=val('goodName').trim(),type=val('goodType');if(!name){root.querySelector('#werr').textContent='عنوان کالا یا خدمات الزامی است.';return}
- const code=editing?existing.code:nextCode(codeNs(type)),barcode=existing?.barcode||makeGoodBarcode(code,type);
+ const code=editing?(type===initialType?existing.code:nextCode(codeNs(type))):nextCode(codeNs(type)),barcode=editing&&type===initialType&&existing?.barcode?existing.barcode:makeGoodBarcode(code,type);
  const data={type,code,name,photo,barcode,group:val('goodCategory'),unit:val('goodUnit'),warehouse:val('goodWarehouse'),buy:Number(val('goodBuy1'))||0,buy2:Number(val('goodBuy2'))||0,buyDiscount:Number(val('goodBuyDiscount'))||0,sell:Number(val('goodSell1'))||0,sell2:Number(val('goodSell2'))||0,sellDiscount:Number(val('goodSellDiscount'))||0,notes:val('goodNotes'),updatedAt:date()};
  if(editing)Object.assign(existing,data);else db.goods.unshift({id:next('GD'),...data,createdAt:date()});
  save().then(ok=>{if(ok){close();refresh('goods')}else root.querySelector('#werr').textContent='ذخیره اطلاعات ناموفق بود.'});
