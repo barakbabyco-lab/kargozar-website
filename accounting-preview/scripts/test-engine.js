@@ -182,3 +182,17 @@ const afterCloseStatements=periodStatementsFn([{code:'3040',debit:0,credit:40},{
 assert(afterCloseStatements.cogs===20&&afterCloseStatements.netProfit===40,'Closing journal must not erase the reported period COGS or operating result');
 assert(afterCloseStatements.balanceProfit===0&&afterCloseStatements.totalEquity===40,'Closed-period result must remain in retained earnings without double counting balance-sheet equity');
 console.log('PASS: document-to-period posting guard, closed-period write rejection, and post-closing financial statement integrity');
+
+
+const codeStart=source.indexOf('const CODEBOOK='),codeEnd=source.indexOf('\nconst css=',codeStart);
+if(codeStart<0||codeEnd<0)throw new Error('Could not locate numeric codebook');
+const codeDb={people:[{id:'PE-00001',code:'D-00001',accountType:'بدهکار'},{id:'PE-00002',code:'C-00001',accountType:'بستانکار'}],goods:[{id:'GD-00001',code:'K-00001'}],cashAccounts:[{id:'CA-00001',code:'C-00001'}],financialPeriods:[],docs:[{id:'D-00001',type:'purchase',number:'PB-00001'},{id:'D-00002',type:'sales',number:'SL-00001'},{id:'D-00003',type:'receipt',number:'RC-00001'},{id:'D-00004',type:'payment',number:'PY-00001'}],counters:{}};
+const codeTools=new Function('db',source.slice(codeStart,codeEnd)+';return {nextCode,migrateCodes};')(codeDb);
+assert(codeTools.migrateCodes(),'Legacy identifiers must be migrated to numeric codes');
+assert(codeDb.people[0].code==='20002500'&&codeDb.people[1].code==='21002500','Debtor and creditor subsidiary codes must use separate numeric ranges');
+assert(codeDb.goods[0].code==='30006401','Goods must receive the 3000 numeric code range');
+assert(codeDb.cashAccounts[0].code==='40001001','Cash accounts must receive the 4000 numeric code range');
+assert(codeDb.docs[0].number==='50001001'&&codeDb.docs[1].number==='51001001','Purchase and sales invoices must use separate numeric ranges');
+assert(codeDb.docs[2].number==='60001001'&&codeDb.docs[3].number==='61001001','Receipts and payments must use separate numeric ranges');
+assert(codeTools.nextCode('goods')==='30006402','New numeric codes must continue after migrated records');
+console.log('PASS: numeric codebook, legacy migration, debtor/creditor detail codes, goods, cash, invoice, receipt and payment sequences');
