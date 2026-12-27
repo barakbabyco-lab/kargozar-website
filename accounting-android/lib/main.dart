@@ -87,6 +87,7 @@ class _AccountingHomeState extends State<AccountingHome> with WidgetsBindingObse
   }
 
   static const MethodChannel _bankNotificationChannel = MethodChannel('kargozar/bank_notifications');
+  static const MethodChannel _printerSettingsChannel = MethodChannel('kargozar/printer_settings');
 
   Future<void> _syncBankNotifications(WebViewController controller) async {
     try {
@@ -173,7 +174,9 @@ class _AccountingHomeState extends State<AccountingHome> with WidgetsBindingObse
     try {
       final message = jsonDecode(raw) as Map<String, dynamic>;
       final type = message['type'];
-      if (type == 'enableBankNotificationAccess') {
+      if (type == 'openPrinterSettings') {
+        await _printerSettingsChannel.invokeMethod<bool>('openSettings');
+      } else if (type == 'enableBankNotificationAccess') {
         await _bankNotificationChannel.invokeMethod<bool>('openSettings');
       } else if (type == 'syncBankNotifications') {
         final controller = _webView;
