@@ -612,7 +612,7 @@ const qbox=document.getElementById('quickSearch');if(qbox)qbox.addEventListener(
 
 
 /* Kargozar settings center: persisted operational preferences */
-const getAppSettings=()=>db.appSettings||(db.appSettings={base:{},backup:{},print:{},export:{},printers:{}});
+const getAppSettings=()=>{const cfg=db.appSettings||(db.appSettings={});['base','backup','print','export','printers'].forEach(key=>{if(!cfg[key]||typeof cfg[key]!=='object'||Array.isArray(cfg[key]))cfg[key]={}});return cfg};
 const settingsSave=async()=>{const ok=await save();if(!ok)throw new Error('ذخیره تنظیمات در حافظه محلی ناموفق بود.');cloudStatus('تنظیمات ذخیره شد.');};
 const openSettingsCategory=(index)=>{
  const cfg=getAppSettings();
