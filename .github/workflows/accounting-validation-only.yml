@@ -60,6 +60,9 @@ jobs:
           test -s accounting-android/assets/accounting/icons/app-icon-master-1024.png
           test -s accounting-android/assets/accounting/icons/android-adaptive-foreground.png
           test -s accounting-android/assets/accounting/icons/android-adaptive-monochrome.png
+          test -s accounting-android/assets/accounting/icons/kargozar-logo.svg
+          test -s accounting-android/assets/accounting/icon.svg
+          python -c "import xml.etree.ElementTree as ET; ET.parse('accounting-preview/icon.svg'); ET.parse('accounting-preview/icons/kargozar-logo.svg')"
       - name: Install Flutter dependencies
         working-directory: accounting-android
         run: flutter pub get
