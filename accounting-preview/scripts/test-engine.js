@@ -7,6 +7,7 @@ const brandLogo=fs.readFileSync('accounting-preview/icons/kargozar-logo.svg','ut
 const manifest=fs.readFileSync('accounting-preview/manifest.webmanifest','utf8');
 const androidPubspec=fs.readFileSync('accounting-android/pubspec.yaml','utf8');
 const assetPrep=fs.readFileSync('accounting-android/tool/prepare_assets.py','utf8');
+const androidMain=fs.readFileSync('accounting-android/lib/main.dart','utf8');
 const start=source.indexOf('const post=doc=>');
 const end=source.indexOf('\nconst createOpeningEntry=',start);
 if(start<0||end<0)throw new Error('Could not locate accounting posting engine');
@@ -28,6 +29,7 @@ const manifestData=JSON.parse(manifest);
 assert(manifestData.icons.length===1&&manifestData.icons[0].src==='./icon.svg','The PWA manifest must point to the official SVG icon instead of the old placeholder PNGs');
 assert(androidPubspec.includes('image_path: assets/accounting/icons/app-icon-master-1024.png')&&androidPubspec.includes('adaptive_icon_foreground: assets/accounting/icons/android-adaptive-foreground.png')&&androidPubspec.includes('adaptive_icon_monochrome: assets/accounting/icons/android-adaptive-monochrome.png'),'Android launcher icons must use the official master, adaptive foreground and monochrome assets');
 assert(assetPrep.includes('mobile" / "assets" / "brand"')&&assetPrep.includes('app-icon-master-1024.png')&&assetPrep.includes('android-adaptive-foreground.png')&&assetPrep.includes('android-adaptive-monochrome.png'),'Android asset preparation must copy the official Kargozar icon assets into the app package');
+assert(androidMain.includes("'icons/kargozar-logo.svg': 'image/svg+xml'")&&!androidMain.includes("'icons/icon-192.png'")&&!androidMain.includes("'icons/icon-512.png'"),'The Android WebView server must expose the official wordmark and must not reference removed placeholder PNGs');
 assert(!source.includes('businessProfileBtn')&&!source.includes('dashboardSettingsBtn'),'Removed dashboard business/settings shortcuts must not retain stale event handlers');
 assert(source.includes("root.querySelector('#savesimple').onclick=async()=>")&&source.includes("const snapshot=JSON.parse(JSON.stringify(db));")&&source.includes("const ok=await save();if(!ok){db=JSON.parse(JSON.stringify(snapshot));err.textContent='ذخیره سند ناموفق بود؛ تغییرات محلی بازگردانده شد.'"),'Receipt, payment, income and expense posting must await persistence and restore the complete in-memory snapshot on save failure');
 assert(!html.includes('اطلاعات کسب‌وکار ثبت نشده')&&!html.includes('برای ثبت یا ویرایش مشخصات')&&!source.includes('محل کسب‌وکار شما'),'Dashboard must not briefly or persistently show placeholder business text');
