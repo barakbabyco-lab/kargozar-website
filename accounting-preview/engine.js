@@ -391,27 +391,71 @@ const runDocumentOutput=async(node,{paper='A4',title='سند کارگزار',act
   let css='';for(const sheet of [...document.styleSheets]){try{css+=[...sheet.cssRules].map(rule=>rule.cssText).join(' ')}catch(e){}}
   const renderedPages=[];
   for(let copyIndex=0;copyIndex<copyCount;copyIndex++){
-   const clone=node.cloneNode(true);clone.style.display='block';clone.style.position='fixed';clone.style.left='-100000px';clone.style.top='0';clone.style.visibility='hidden';clone.style.width=(node.scrollWidth||794)+'px';clone.style.maxWidth='none';clone.style.background='#fff';clone.style.color='#111';
+   const clone=node.cloneNode(true);clone.style.display='block';clone.style.position='static';clone.style.left='auto';clone.style.top='auto';clone.style.visibility='visible';clone.style.width=(paper==='A5'?559:paper==='A4'?794:Math.max(240,node.scrollWidth||302))+'px';clone.style.maxWidth='none';clone.style.margin='0';clone.style.background='#fff';clone.style.color='#111';
    if(action==='print'){
-    const label=document.createElement('div');label.textContent=copyLabels[copyIndex];label.style.cssText='display:block;text-align:center;font-family:Tahoma,sans-serif;font-size:12px;font-weight:700;color:#111;border:1px solid #555;padding:7px;margin:0 0 9px;background:#f1f1f1;direction:rtl';
+    const label=document.createElement('div');label.textContent=copyLabels[copyIndex];label.style.cssText='display:block;text-align:center;font-family:Tahoma,sans-serif;font-size:12px;font-weight:700;color:#111;border:1px solid #bbb;padding:7px;margin:0 0 9px;background:#f1f1f1;direction:rtl';
     clone.insertBefore(label,clone.firstChild);
    }
-   clone.querySelectorAll('.no-print,button,input,select,textarea').forEach(el=>el.remove());document.body.appendChild(clone);
-   const measuredWidth=Math.max(node.scrollWidth||0,clone.scrollWidth||0,794),measuredHeight=Math.max(node.scrollHeight||0,clone.scrollHeight||0,1123);clone.remove();clone.style.position='static';clone.style.left='auto';clone.style.top='auto';clone.style.visibility='visible';
-   const width=Math.max(320,Math.min(2400,measuredWidth)),height=Math.max(400,Math.min(12000,measuredHeight));
-   const markup='<div xmlns="http://www.w3.org/1999/xhtml" style="width:'+width+'px;min-height:'+height+'px;box-sizing:border-box;background:#fff;color:#111;direction:rtl"><style>'+css+'</style><style>table{width:100%;border-collapse:collapse}th,td{border:1px solid #999;padding:7px;text-align:right}h2{text-align:center}img{max-width:100%;object-fit:contain}body{margin:0;background:#fff;color:#111}</style>'+clone.outerHTML+'</div>';
-   const svg='<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="'+width+'" height="'+height+'" viewBox="0 0 '+width+' '+height+'"><foreignObject width="100%" height="100%">'+markup+'</foreignObject></svg>';
-   const svgBlob=new Blob([svg],{type:'image/svg+xml;charset=utf-8'}),url=URL.createObjectURL(svgBlob),img=new Image();
-   await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=()=>reject(new Error('تبدیل سند به تصویر در این مرورگر پشتیبانی نشد.'));img.src=url});
-   const scale=Math.min(2,Math.sqrt(16000000/(width*height))),canvas=document.createElement('canvas');canvas.width=Math.round(width*scale);canvas.height=Math.round(height*scale);
-   const ctx=canvas.getContext('2d');if(!ctx)throw new Error('ساخت تصویر خروجی در این دستگاه پشتیبانی نمی‌شود.');ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(img,0,0,canvas.width,canvas.height);URL.revokeObjectURL(url);
-   if(fmt==='jpg'){
-    const blob=await new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(new Error('ساخت فایل JPG ناموفق بود.')),'image/jpeg',.92));renderedPages.push({blob,mime:'image/jpeg',extension:'jpg'});
-   }else{
-    const enc=new TextEncoder(),NL=String.fromCharCode(10),pageWidth=paper==='A5'?419.53:paper==='A4'?595.28:226.77,pageHeight=paper==='A5'?595.28:paper==='A4'?841.89:pageWidth*(canvas.height/canvas.width),sliceHeight=paper==='80mm auto'?canvas.height:Math.max(1,Math.floor(canvas.width*pageHeight/pageWidth));
-    for(let y=0;y<canvas.height;y+=sliceHeight){const h=Math.min(sliceHeight,canvas.height-y),part=document.createElement('canvas');part.width=canvas.width;part.height=h;const pc=part.getContext('2d');pc.fillStyle='#fff';pc.fillRect(0,0,part.width,part.height);pc.drawImage(canvas,0,y,canvas.width,h,0,0,canvas.width,h);const jb=await new Promise((resolve,reject)=>part.toBlob(b=>b?resolve(b):reject(new Error('آماده‌سازی صفحه PDF ناموفق بود.')),'image/jpeg',.94));renderedPages.push({width:part.width,height:part.height,jpeg:new Uint8Array(await jb.arrayBuffer())});part.width=0;part.height=0}
+   clone.querySelectorAll('.no-print,button,input,select,textarea').forEach(el=>el.remove());
+   const pageWidth=paper==='A5'?559:paper==='A4'?794:Math.max(240,node.scrollWidth||302),pageHeight=paper==='A5'?794:paper==='A4'?1123:0;
+   const holder=document.createElement('div');holder.style.cssText='position:fixed;left:-30000px;top:0;z-index:-1;visibility:hidden;display:block;width:'+pageWidth+'px;max-width:none;overflow:visible;background:#fff;color:#111;direction:rtl';document.body.appendChild(holder);
+   let pages=[];
+   const titleNode=clone.querySelector('h2')?.cloneNode(true)||null;
+   const makePage=()=>{
+    const page=clone.cloneNode(false);page.innerHTML='';page.style.position='static';page.style.left='auto';page.style.top='auto';page.style.visibility='visible';page.style.display='block';page.style.width=pageWidth+'px';page.style.maxWidth='none';page.style.height='auto';page.style.minHeight='0';page.style.boxSizing='border-box';page.style.overflow='visible';page.style.margin='0';page.style.background='#fff';page.style.color='#111';
+    holder.appendChild(page);pages.push(page);
+    if(pages.length>1&&titleNode){const heading=titleNode.cloneNode(true);heading.style.cssText+=';font-size:14px;text-align:right;border-bottom:1px solid #bbb;padding-bottom:5px;margin-bottom:8px';page.appendChild(heading)}
+    return page;
+   };
+   let current=makePage();
+   const contentLimit=pageHeight?Math.floor(pageHeight-74):Infinity;
+   const fits=()=>!pageHeight||current.scrollHeight<=contentLimit;
+   const nextPage=()=>{current=makePage();return current};
+   const appendBlock=element=>{
+    current.appendChild(element);
+    if(!fits()&&current.children.length>1){current.removeChild(element);nextPage().appendChild(element)}
+   };
+   const splitTable=table=>{
+    const rows=[...table.querySelectorAll(':scope > tbody > tr')],head=table.querySelector(':scope > thead'),foot=table.querySelector(':scope > tfoot');
+    const createTable=()=>{
+     const copy=table.cloneNode(false);copy.style.width='100%';copy.style.borderCollapse='collapse';
+     if(head)copy.appendChild(head.cloneNode(true));
+     const body=document.createElement('tbody');copy.appendChild(body);current.appendChild(copy);return {table:copy,body};
+    };
+    let active=createTable();
+    for(const row of rows){
+     const copy=row.cloneNode(true);active.body.appendChild(copy);
+     if(!fits()&&active.body.rows.length>1){active.body.removeChild(copy);nextPage();active=createTable();active.body.appendChild(copy)}
+     else if(!fits()&&active.body.rows.length===1){active.body.removeChild(copy);nextPage();active=createTable();active.body.appendChild(copy)}
+    }
+    if(foot){active.table.appendChild(foot.cloneNode(true));if(!fits()){active.table.removeChild(active.table.querySelector(':scope > tfoot'));nextPage();active=createTable();active.table.appendChild(foot.cloneNode(true))}}
+   };
+   const sourceNodes=[...clone.childNodes].filter(n=>n.nodeType!==3||n.textContent.trim());
+   for(const child of sourceNodes){
+    if(child.nodeType===1&&child.tagName==='TABLE'){splitTable(child);continue}
+    appendBlock(child.cloneNode(true));
    }
-   canvas.width=0;canvas.height=0;
+   if(!pageHeight){
+    pages=[clone];holder.appendChild(clone);
+   }else{
+    pages.forEach((page,index)=>{const footer=document.createElement('div');footer.textContent='صفحه '+(index+1)+' از '+pages.length;footer.style.cssText='font:10px Tahoma,sans-serif;color:#666;text-align:center;border-top:1px solid #ddd;margin-top:12px;padding-top:5px';page.appendChild(footer);page.style.height=pageHeight+'px';page.style.minHeight=pageHeight+'px';page.style.maxHeight=pageHeight+'px';page.style.overflow='hidden';page.style.display='flex';page.style.flexDirection='column'});
+   }
+   const capture=async(page,width,height)=>{
+    const markup='<div xmlns="http://www.w3.org/1999/xhtml" style="width:'+width+'px;height:'+height+'px;box-sizing:border-box;overflow:hidden;background:#fff;color:#111;direction:rtl"><style>'+css+'</style><style>table{width:100%;border-collapse:collapse;table-layout:fixed}thead{display:table-header-group}tr{break-inside:avoid;page-break-inside:avoid}th,td{border:1px solid #999;padding:6px;text-align:right;vertical-align:top;overflow-wrap:anywhere}h2{text-align:center}img{max-width:100%;object-fit:contain}body{margin:0;background:#fff;color:#111}</style>'+page.outerHTML+'</div>';
+    const svg='<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="'+width+'" height="'+height+'" viewBox="0 0 '+width+' '+height+'"><foreignObject width="100%" height="100%">'+markup+'</foreignObject></svg>';
+    const svgBlob=new Blob([svg],{type:'image/svg+xml;charset=utf-8'}),url=URL.createObjectURL(svgBlob),img=new Image();
+    try{await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=()=>reject(new Error('تبدیل سند به تصویر در این مرورگر پشتیبانی نشد.'));img.src=url})}finally{URL.revokeObjectURL(url)}
+    const scale=Math.min(2,Math.sqrt(16000000/(width*height))),canvas=document.createElement('canvas');canvas.width=Math.round(width*scale);canvas.height=Math.round(height*scale);
+    const ctx=canvas.getContext('2d');if(!ctx)throw new Error('ساخت تصویر خروجی در این دستگاه پشتیبانی نمی‌شود.');ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(img,0,0,canvas.width,canvas.height);
+    return canvas;
+   };
+   if(fmt==='jpg'){
+    const width=Math.max(320,Math.min(2400,clone.scrollWidth||pageWidth)),height=Math.max(400,Math.min(12000,clone.scrollHeight||1123)),canvas=await capture(clone,width,height);
+    const blob=await new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(new Error('ساخت فایل JPG ناموفق بود.')),'image/jpeg',.92));renderedPages.push({blob,mime:'image/jpeg',extension:'jpg'});canvas.width=0;canvas.height=0;
+   }else{
+    for(const page of pages){const canvas=await capture(page,pageWidth,pageHeight),jb=await new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(new Error('آماده‌سازی صفحه PDF ناموفق بود.')),'image/jpeg',.94));renderedPages.push({width:canvas.width,height:canvas.height,jpeg:new Uint8Array(await jb.arrayBuffer())});canvas.width=0;canvas.height=0}
+   }
+   holder.remove();
   }
   let blob,mime,extension;
   if(fmt==='jpg'){blob=renderedPages[0].blob;mime='image/jpeg';extension='jpg'}
