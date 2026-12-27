@@ -189,7 +189,11 @@ class _AccountingHomeState extends State<AccountingHome> {
       try {
         final handled = await controller.runJavaScriptReturningResult(
           'window.__kargozarAndroidBack ? window.__kargozarAndroidBack() : false');
-        if (handled == true || handled.toString() == 'true') return false;
+        if (handled == true || handled.toString() == 'true') {
+          _lastBackPress = null;
+          if (mounted) ScaffoldMessenger.of(context).hideCurrentSnackBar();
+          return false;
+        }
       } catch (_) {}
       if (await controller.canGoBack()) {
         await controller.goBack();
