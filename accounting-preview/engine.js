@@ -239,7 +239,8 @@ const post=doc=>{
  const positive=(n,label)=>{const v=Number(n);if(!Number.isFinite(v)||v<=0)throw Error(label+' باید بزرگ‌تر از صفر باشد');return v};
  if(doc.type==='purchase'||doc.type==='sales'){
   if(!Array.isArray(doc.items)||!doc.items.length)throw Error('سند باید حداقل یک قلم کالا داشته باشد');
-  const total=positive(doc.total,'مبلغ نهایی فاکتور');
+  const total=positive(doc.total,'مبلغ نهایی فاکتور'),subtotal=Number(doc.subtotal??total),discount=Math.max(0,Number(doc.discount)||0),tax=Math.max(0,Number(doc.tax)||0),netAmount=Math.max(0,subtotal-discount);
+  if(!Number.isFinite(subtotal)||subtotal<0||Math.abs(total-(netAmount+tax))>0.02)throw Error('جمع فاکتور، تخفیف و مالیات با مبلغ نهایی هم‌خوانی ندارد');
   let costTotal=0;
   for(const item of doc.items){
    const good=db.goods.find(g=>g.id===item.goodId);
@@ -249,8 +250,8 @@ const post=doc=>{
    if(doc.type==='purchase')addStock(item.goodId,qty);
    else{const cost=Number(item.cost??good.buy??0);if(!Number.isFinite(cost)||cost<0)throw Error('بهای خرید کالا نامعتبر است');costTotal+=cost*qty;addStock(item.goodId,-qty)}
   }
-  if(doc.type==='purchase')lines.push({account:'موجودی کالا',debit:total,credit:0},{account:'حساب پرداختنی',partyId:doc.personId,partyName:doc.personName,debit:0,credit:total});
-  else{lines.push({account:'حساب دریافتنی',partyId:doc.personId,partyName:doc.personName,debit:total,credit:0},{account:'فروش',debit:0,credit:total});if(costTotal>0)lines.push({account:'بهای تمام‌شده',debit:costTotal,credit:0},{account:'موجودی کالا',debit:0,credit:costTotal})}
+  if(doc.type==='purchase'){if(netAmount>0)lines.push({account:'موجودی کالا',debit:netAmount,credit:0});if(tax>0)lines.push({account:'مالیات خرید قابل‌استرداد',debit:tax,credit:0});lines.push({account:'حساب پرداختنی',partyId:doc.personId,partyName:doc.personName,debit:0,credit:total})}
+  else{lines.push({account:'حساب دریافتنی',partyId:doc.personId,partyName:doc.personName,debit:total,credit:0},{account:'فروش',debit:0,credit:netAmount});if(tax>0)lines.push({account:'مالیات ارزش افزوده پرداختنی',debit:0,credit:tax});if(costTotal>0)lines.push({account:'بهای تمام‌شده',debit:costTotal,credit:0},{account:'موجودی کالا',debit:0,credit:costTotal})}
  }else if(doc.type==='purchase_return'||doc.type==='sales_return'){
   const isPurchaseReturn=doc.type==='purchase_return',original=db.docs.find(x=>x.id===doc.originalInvoiceId&&x.type===(isPurchaseReturn?'purchase':'sales'));
   if(!original||!original.posted)throw Error('فاکتور اصلی معتبر و ثبت‌شده برای برگشت انتخاب نشده است');
@@ -399,8 +400,10 @@ const accountCatalog=[
  {code:'1020',name:'موجودی کالا',group:'دارایی جاری',nature:'debit'},
  {code:'1030',name:'پیش‌پرداخت به تأمین‌کنندگان',group:'دارایی جاری',nature:'debit'},
  {code:'1040',name:'اسناد دریافتنی - چک در جریان',group:'دارایی جاری',nature:'debit'},
+ {code:'1050',name:'مالیات خرید قابل‌استرداد',group:'دارایی جاری',nature:'debit'},
  {code:'2000',name:'حساب پرداختنی',group:'بدهی جاری',nature:'credit'},
  {code:'2030',name:'اسناد پرداختنی - چک صادره',group:'بدهی جاری',nature:'credit'},
+ {code:'2040',name:'مالیات ارزش افزوده پرداختنی',group:'بدهی جاری',nature:'credit'},
  {code:'2010',name:'اضافه برداشت بانکی',group:'بدهی جاری',nature:'credit'},
  {code:'2020',name:'پیش‌دریافت از مشتریان',group:'بدهی جاری',nature:'credit'},
  {code:'3000',name:'سرمایه مالک',group:'حقوق مالکانه',nature:'credit'},
@@ -434,7 +437,7 @@ const buildLedger=(journals,docs=[],people=[],cashAccounts=[])=>{
 };
 const buildStatements=(ledger,docs,journals)=>{
  const balance=code=>ledger.filter(x=>x.code===code).reduce((n,x)=>n+x.debit-x.credit,0);
- const sales=(docs||[]).filter(d=>d.type==='sales').reduce((n,d)=>n+Number(d.total||0),0)-(docs||[]).filter(d=>d.type==='sales_return').reduce((n,d)=>n+Number(d.total||0),0);
+ const sales=(docs||[]).filter(d=>d.type==='sales').reduce((n,d)=>n+Math.max(0,Number(d.subtotal??d.total||0)-Number(d.discount||0)),0)-(docs||[]).filter(d=>d.type==='sales_return').reduce((n,d)=>n+Math.max(0,Number(d.subtotal??d.total||0)-Number(d.discount||0)),0);
  const expenses=(docs||[]).filter(d=>d.type==='expense').reduce((n,d)=>n+Number(d.amount??d.total??0),0);
  const income=(docs||[]).filter(d=>d.type==='income').reduce((n,d)=>n+Number(d.amount??d.total??0),0);
  const operatingJournals=(journals||[]).filter(j=>j.kind!=='financial-closing');
