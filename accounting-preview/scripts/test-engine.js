@@ -1,6 +1,7 @@
 'use strict';
 const fs=require('node:fs');
 const source=fs.readFileSync('accounting-preview/engine.js','utf8');
+const html=fs.readFileSync('accounting-preview/index.html','utf8');
 const start=source.indexOf('const post=doc=>');
 const end=source.indexOf('\nconst createOpeningEntry=',start);
 if(start<0||end<0)throw new Error('Could not locate accounting posting engine');
@@ -50,6 +51,9 @@ assert((serviceDb.stock.svc1||0)===0&&serviceDb.journal[0].lines.some(x=>x.accou
 let serviceInventoryRejected=false;try{servicePost({id:'svc-inv',type:'inventory',goodId:'svc1',qty:1,direction:'increase',reason:'موجودی افتتاحیه'})}catch(e){serviceInventoryRejected=/خدمات/.test(e.message)}assert(serviceInventoryRejected,'Service items must be rejected by inventory adjustment documents');
 assert(!source.includes('root.querySelector(\'#printinvoice\')')&&!source.includes('id="printinvoice"'),'Draft invoice form must not offer a print action');
 assert(source.includes("save().then(ok=>{if(ok){showDoc(doc);refresh(kind())}"),'Invoice must only open as posted after persistence succeeds');
+assert(!html.includes('id="businessProfileBtn"')&&!html.includes('id="dashboardSettingsBtn"')&&!html.includes('عنوان کسب‌وکار شما')&&!html.includes('هر ماه'),'Dashboard must not show business placeholder labels, settings shortcuts or monthly label');
+assert(source.includes("name=biz.name||'',meta=[biz.manager")&&!source.includes('پس از ثبت مشخصات، عنوان کسب‌وکار اینجا نمایش داده می‌شود'),'Dashboard business identity must not show placeholder copy');
+assert(html.includes('.tile h3{font-size:14px!important}')&&html.includes('.widget-heading small{font-size:11px!important}'),'Dashboard text readability overrides must be present');
 assert(source.includes("['تلفن ثابت',party.phone||'']")&&source.includes("['تلفن همراه',party.mobile||'']")&&source.includes("['کد پستی',party.postal||'']"),'Invoice print must keep fixed empty party fields');
 assert(source.includes("background:#090a0d;color:#f4f5f7;padding:14px;overflow:auto"),'Picker overlay must use the dark workspace theme');
 
