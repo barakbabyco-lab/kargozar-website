@@ -65,6 +65,7 @@ function serve() {
     // The Android host injects the accounting engine after loading the local HTML.
     await page.addScriptTag({ url: 'http://127.0.0.1:' + port + '/engine.js' });
     try { await page.waitForFunction(() => window.__kargozarAccountingReady === true, null, { timeout: 15000 }); } catch (error) { throw new Error('Accounting engine did not initialize: ' + errors.join(' | ') + ' | ' + error.message); }
+    await page.waitForFunction(() => { const logo = document.querySelector('.brand-logo'); return !!logo && logo.complete && logo.naturalWidth > 0; }, null, { timeout: 10000 });
 
     const dashboard = await page.evaluate(() => ({
       name: document.getElementById('dashBusinessName')?.textContent || '',
@@ -90,6 +91,7 @@ function serve() {
         workbenchBackground: getComputedStyle(workbench).backgroundColor,
         headerGradient: getComputedStyle(header).backgroundImage,
         priceOptions: [...priceLevel.options].map(x => x.value),
+        unitHeader: [...workbench.querySelectorAll('th')].some(x => x.textContent.trim() === 'واحد'),
         priceGridColumns: getComputedStyle(qtyArea).gridTemplateColumns.split(' ').length
       };
     });
@@ -99,6 +101,7 @@ function serve() {
     if (!invoiceUi.headerGradient.includes('linear-gradient')) {
       throw new Error('Operational header does not use the dark-to-silver gradient.');
     }
+    if (!invoiceUi.unitHeader) throw new Error('Invoice entry table does not show the product unit column.');
     if (invoiceUi.priceOptions.join(',') !== '1,2,1-discount,2-discount') {
       throw new Error('Invoice price tiers or configured discount choices are missing.');
     }
