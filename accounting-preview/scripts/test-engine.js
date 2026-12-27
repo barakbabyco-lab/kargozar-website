@@ -25,6 +25,7 @@ const db=makeDb();
 const next=prefix=>prefix+'-'+(++serial);
 const post=new Function('db','next','findFinancialPeriod','normalizeWarehouseName','ensureWarehouseValuation','isServiceGood',postSource+';return post;')(db,next,()=>null,normalizeFor(db),valuationFor(db),isServiceGood);
 const assert=(condition,message)=>{if(!condition)throw new Error(message)};
+assert(html.includes('<script src="./engine.js"></script>'),'The local accounting HTML must load the engine exactly once from the loopback asset server');
 assert(html.includes('<img class="mark brand-logo" src="./icons/kargozar-logo.svg" alt="کارگزار">')&&brandLogo.includes('viewBox="0 0 1596 774"')&&brandLogo.includes('#e30613')&&brandLogo.includes('#4b0082'),'The accounting UI must use the official Kargozar wordmark, not a placeholder character');
 assert(appIcon.includes('viewBox="0 0 512 512"')&&appIcon.includes('#ffffff')&&appIcon.includes('#e30613')&&appIcon.includes('#4b0082'),'The PWA icon must use the official Kargozar brand mark');
 const manifestData=JSON.parse(manifest);
