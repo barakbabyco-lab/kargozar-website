@@ -839,6 +839,14 @@ const reportsLayout=()=>{
 };
 document.getElementById('mainGrid')?.addEventListener('click',()=>setTimeout(reportsLayout,0),true);
 document.addEventListener('kargozar:subview',e=>{if(e.detail?.sectionId==='settings'){e.stopImmediatePropagation();const add=document.getElementById('addRecord');if(add)add.classList.add('hidden');document.getElementById('listFilterPanel')?.classList.add('hidden');document.querySelector('#sectionPage .list-panel')?.classList.add('hidden');openSettingsCategory(Number(e.detail.index));}},true);
+document.getElementById('subCards')?.addEventListener('click',e=>{
+ const card=e.target.closest('[data-sub]');
+ if(kind()!=='reports'||!card)return;
+ e.preventDefault();e.stopImmediatePropagation();
+ const index=Number(card.dataset.sub);activeSub={sectionId:'reports',index};
+ const list=document.querySelector('#sectionPage .list-panel');if(list)list.classList.remove('hidden');
+ try{openReportSection(index)}catch(error){const box=document.getElementById('recordsList');if(box)box.innerHTML='<div class="empty">بازکردن گزارش با خطا مواجه شد: '+esc(error?.message||'خطای نامشخص')+'</div>';console.error('Kargozar report open failed',error)}
+},true);
 document.addEventListener('kargozar:subview',e=>{
  if(e.detail?.sectionId==='reports'){const list=document.querySelector('#sectionPage .list-panel');if(list)list.classList.remove('hidden');openReportSection(Number(e.detail.index));}
  else if(e.detail?.sectionId==='payments'){const i=Number(e.detail.index),add=document.getElementById('addRecord');if(add){add.classList.remove('hidden');add.textContent=i===0||i===1?'+ ثبت رسید دریافت':i===2||i===3?'+ ثبت رسید پرداخت':i===4?'+ ثبت عملیات':' + تعیین تکلیف چک'}const box=document.getElementById('recordsList');if(box)box.scrollTop=0;if(i===1)simple('receipt');else if(i===3)simple('payment');}
