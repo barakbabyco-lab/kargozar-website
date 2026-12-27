@@ -33,6 +33,10 @@ function serve() {
         res.writeHead(404).end('Not found');
         return;
       }
+      if (file === path.join(root, 'index.html')) {
+        const registration = "if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js',{scope:'./',updateViaCache:'none'}).catch(()=>{}));}";
+        bytes = Buffer.from(bytes.toString('utf8').replace(registration, '/* service worker disabled for Android-equivalent smoke test */'));
+      }
       res.writeHead(200, { 'Content-Type': mime[path.extname(file)] || 'application/octet-stream' });
       res.end(bytes);
     });
