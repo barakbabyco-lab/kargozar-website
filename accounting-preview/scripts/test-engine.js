@@ -190,9 +190,12 @@ const codeDb={people:[{id:'PE-00001',code:'D-00001',accountType:'بدهکار'},
 const codeTools=new Function('db',source.slice(codeStart,codeEnd)+';return {nextCode,migrateCodes};')(codeDb);
 assert(codeTools.migrateCodes(),'Legacy identifiers must be migrated to numeric codes');
 assert(codeDb.people[0].code==='20002500'&&codeDb.people[1].code==='21002500','Debtor and creditor subsidiary codes must use separate numeric ranges');
-assert(codeDb.goods[0].code==='30006401','Goods must receive the 3000 numeric code range');\nassert(codeDb.goods[1].code==='31006401','Services must receive their separate 3100 numeric code range');
+assert(codeDb.goods[0].code==='30006401','Goods must receive the 3000 numeric code range');
+assert(codeDb.goods[1].code==='31006401','Services must receive their separate 3100 numeric code range');
 assert(codeDb.cashAccounts[0].code==='40001001','Cash accounts must receive the 4000 numeric code range');
 assert(codeDb.docs[0].number==='50001001'&&codeDb.docs[1].number==='51001001','Purchase and sales invoices must use separate numeric ranges');
 assert(codeDb.docs[2].number==='60001001'&&codeDb.docs[3].number==='61001001','Receipts and payments must use separate numeric ranges');
-assert(codeTools.nextCode('goods')==='30006402','New numeric codes must continue after migrated records');\nassert(codeTools.nextCode('services')==='31006402','New service codes must continue after migrated records');\nassert(source.includes('goodPhotoFile')&&source.includes('goodBarcode')&&source.includes('goodBuyDiscount')&&source.includes('goodSellDiscount'),'Goods form must include image upload, generated barcode and all requested price fields');
+assert(codeTools.nextCode('goods')==='30006402','New numeric codes must continue after migrated records');
+assert(codeTools.nextCode('services')==='31006402','New service codes must continue after migrated records');
+assert(source.includes('goodPhotoFile')&&source.includes('goodBarcode')&&source.includes('goodBuyDiscount')&&source.includes('goodSellDiscount'),'Goods form must include image upload, generated barcode and all requested price fields');
 console.log('PASS: numeric codebook, legacy migration, debtor/creditor detail codes, goods, cash, invoice, receipt and payment sequences');
