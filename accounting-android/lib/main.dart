@@ -28,7 +28,7 @@ class KargozarAccountingApp extends StatelessWidget {
   @override Widget build(BuildContext context) => MaterialApp(
     debugShowCheckedModeBanner: false, title: 'حسابداری کارگزار',
     theme: ThemeData(brightness: Brightness.dark, scaffoldBackgroundColor: Color(0xFF090A0D),
-      colorScheme: ColorScheme.fromSeed(seedColor: Color(0xFFE36A24), brightness: Brightness.dark)),
+      colorScheme: ColorScheme.fromSeed(seedColor: Color(0xFFE30613), brightness: Brightness.dark)),
     home: AccountingHome());
 }
 class AccountingHome extends StatefulWidget {
