@@ -81,6 +81,8 @@
 .activity-spinner{width:15px;height:15px;border:2px solid #77717f;border-top-color:#e4caff;border-radius:50%;animation:kargozarSpin .7s linear infinite}
 @keyframes kargozarSpin{to{transform:rotate(360deg)}}
 @media(max-width:600px){
+ #workbench #qtyarea{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ #workbench #qtyarea .wf:last-child{grid-column:1/-1}
  #sectionPage .record,#sectionPage.people-page .record{grid-template-columns:20px repeat(2,minmax(0,1fr));gap:6px;padding:9px 7px;min-height:0}
  #sectionPage .record .field{min-height:27px}
  #sectionPage .record .field small{font-size:8px}
