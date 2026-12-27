@@ -1,0 +1,52 @@
+name: Package Kargozar Accounting Source
+on:
+  push:
+    branches:
+      - preview/accounting-standalone-ui
+    paths:
+      - "accounting-android/**"
+      - "accounting-preview/**"
+      - ".github/workflows/accounting-source-bundle.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: accounting-source-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  package-source:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+      - name: Create versioned source archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          VERSION_LINE="$(sed -n 's/^version: //p' accounting-android/pubspec.yaml)"
+          VERSION_NAME="${VERSION_LINE%%+*}"
+          BUILD_NUMBER="${VERSION_LINE##*+}"
+          mkdir -p dist
+          SOURCE_ZIP="dist/Kargozar-Accounting-Source-${VERSION_NAME}-build${BUILD_NUMBER}.zip"
+          git archive --format=zip --prefix="Kargozar-Accounting-Source-${VERSION_NAME}-build${BUILD_NUMBER}/" HEAD accounting-preview accounting-android .github/workflows/accounting-android-build.yml .github/workflows/accounting-source-bundle.yml > "$SOURCE_ZIP"
+          {
+            echo "Application: حسابداری کارگزار"
+            echo "Package: ir.kargozar.kargozar_accounting"
+            echo "Version: $VERSION_NAME"
+            echo "Build: $BUILD_NUMBER"
+            echo "Git commit: $GITHUB_SHA"
+            echo "Source: accounting-preview + accounting-android + CI workflows + release documentation"
+            echo "Signing: no private key included; configure your own persistent keystore before store release"
+          } > dist/RELEASE-INFO.txt
+          sha256sum "$SOURCE_ZIP" > dist/SHA256SUMS.txt
+          test -s "$SOURCE_ZIP"
+      - name: Upload source archive
+        uses: actions/upload-artifact@v4
+        with:
+          name: kargozar-accounting-source
+          path: |
+            dist/*.zip
+            dist/RELEASE-INFO.txt
+            dist/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 30
