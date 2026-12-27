@@ -26,6 +26,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: accounting-validation-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   validate-accounting-without-apk:
     runs-on: ubuntu-24.04
