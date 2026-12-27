@@ -17,6 +17,8 @@ const db=makeDb();
 const next=prefix=>prefix+'-'+(++serial);
 const post=new Function('db','next','findFinancialPeriod','normalizeWarehouseName','ensureWarehouseValuation','isServiceGood',postSource+';return post;')(db,next,()=>null,normalizeFor(db),valuationFor(db),isServiceGood);
 const assert=(condition,message)=>{if(!condition)throw new Error(message)};
+assert(!source.includes('businessProfileBtn')&&!source.includes('dashboardSettingsBtn'),'Removed dashboard business/settings shortcuts must not retain stale event handlers');
+assert(source.includes("root.querySelector('#savesimple').onclick=async()=>")&&source.includes("const snapshot=JSON.parse(JSON.stringify(db));")&&source.includes("const ok=await save();if(!ok){db=JSON.parse(JSON.stringify(snapshot));err.textContent='ذخیره سند ناموفق بود؛ تغییرات محلی بازگردانده شد.'"),'Receipt, payment, income and expense posting must await persistence and restore the complete in-memory snapshot on save failure');
 assert(source.includes("copyLabels=['نسخه طرف معامله','نسخه بایگانی فروشگاه']")&&source.includes("copyCount=action==='print'?(Number.isInteger(copies)&&copies>0?copies:2):1"),'Every print action must produce two separately labeled copies by default');
 assert(source.includes("label.textContent=copyLabels[copyIndex]")&&source.includes("if(action==='print')"),'Printed copies must be labeled and shared exports must remain single-copy');
 assert(source.includes("['نسخه خریدار','نسخه بایگانی فروشنده']")&&source.includes("['نسخه فروشنده','نسخه بایگانی خریدار']"),'Sales and purchase invoices must label buyer and seller copies correctly');
