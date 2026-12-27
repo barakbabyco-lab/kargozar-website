@@ -8,6 +8,9 @@ on:
       - "accounting-android/**"
       - "accounting-preview/index.html"
       - "accounting-preview/engine.js"
+      - "accounting-preview/manifest.webmanifest"
+      - "accounting-preview/icon.svg"
+      - "accounting-preview/icons/**"
       - "accounting-preview/scripts/**"
       - ".github/workflows/accounting-validation-only.yml"
 
@@ -41,9 +44,25 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: Run browser UI smoke tests
         run: node accounting-preview/scripts/test-ui-playwright.js
+      - name: Prepare accounting web and brand assets
+        run: |
+          python -m py_compile accounting-android/tool/prepare_assets.py
+          python accounting-android/tool/prepare_assets.py
+          test -s accounting-android/assets/accounting/icons/app-icon-master-1024.png
+          test -s accounting-android/assets/accounting/icons/android-adaptive-foreground.png
+          test -s accounting-android/assets/accounting/icons/android-adaptive-monochrome.png
       - name: Install Flutter dependencies
         working-directory: accounting-android
         run: flutter pub get
+      - name: Generate Android project files without building an APK
+        working-directory: accounting-android
+        run: flutter create --platforms=android --project-name=kargozar_accounting .
+      - name: Configure Android manifest and native bridges
+        working-directory: accounting-android
+        run: python tool/configure_android.py
+      - name: Generate Android launcher icons without building an APK
+        working-directory: accounting-android
+        run: dart run flutter_launcher_icons
       - name: Analyze Flutter application
         working-directory: accounting-android
         run: flutter analyze lib --no-fatal-infos
