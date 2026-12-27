@@ -8,6 +8,8 @@ const manifest=fs.readFileSync('accounting-preview/manifest.webmanifest','utf8')
 const androidPubspec=fs.readFileSync('accounting-android/pubspec.yaml','utf8');
 const assetPrep=fs.readFileSync('accounting-android/tool/prepare_assets.py','utf8');
 const androidMain=fs.readFileSync('accounting-android/lib/main.dart','utf8');
+const androidBuildWorkflow=fs.readFileSync('.github/workflows/accounting-android-build.yml','utf8');
+const validationWorkflow=fs.readFileSync('.github/workflows/accounting-validation-only.yml','utf8');
 const start=source.indexOf('const post=doc=>');
 const end=source.indexOf('\nconst createOpeningEntry=',start);
 if(start<0||end<0)throw new Error('Could not locate accounting posting engine');
@@ -31,6 +33,8 @@ assert(androidPubspec.includes('image_path: assets/accounting/icons/app-icon-mas
 assert(assetPrep.includes('mobile" / "assets" / "brand"')&&assetPrep.includes('app-icon-master-1024.png')&&assetPrep.includes('android-adaptive-foreground.png')&&assetPrep.includes('android-adaptive-monochrome.png'),'Android asset preparation must copy the official Kargozar icon assets into the app package');
 assert(androidMain.includes("'icons/kargozar-logo.svg': 'image/svg+xml'")&&!androidMain.includes("'icons/icon-192.png'")&&!androidMain.includes("'icons/icon-512.png'"),'The Android WebView server must expose the official wordmark and must not reference removed placeholder PNGs');
 assert(androidMain.includes('Color(0xFFE30613)')&&!androidMain.includes('Color(0xFFE36A24)'),'The native Android theme must use the official Kargozar red accent');
+assert(androidBuildWorkflow.includes('workflow_dispatch:')&&!/\\n  (push|pull_request):/.test(androidBuildWorkflow),'APK generation must remain manual-only until the full defect list is verified');
+assert(validationWorkflow.includes('flutter test')&&validationWorkflow.includes('dart run flutter_launcher_icons')&&!validationWorkflow.includes('flutter build apk'),'Validation may prepare icons and run tests but must never produce an intermediate APK');
 assert(!source.includes('businessProfileBtn')&&!source.includes('dashboardSettingsBtn'),'Removed dashboard business/settings shortcuts must not retain stale event handlers');
 assert(source.includes("root.querySelector('#savesimple').onclick=async()=>")&&source.includes("const snapshot=JSON.parse(JSON.stringify(db));")&&source.includes("const ok=await save();if(!ok){db=JSON.parse(JSON.stringify(snapshot));err.textContent='ذخیره سند ناموفق بود؛ تغییرات محلی بازگردانده شد.'"),'Receipt, payment, income and expense posting must await persistence and restore the complete in-memory snapshot on save failure');
 assert(!html.includes('اطلاعات کسب‌وکار ثبت نشده')&&!html.includes('برای ثبت یا ویرایش مشخصات')&&!source.includes('محل کسب‌وکار شما'),'Dashboard must not briefly or persistently show placeholder business text');
