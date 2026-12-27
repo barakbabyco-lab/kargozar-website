@@ -138,6 +138,16 @@ const resolveInvoicePrice=(good,docType,mode='1')=>{
  const configuredDiscount=discountApplied?Math.min(basePrice,Math.max(0,Number(purchase?good.buyDiscount:good.sellDiscount)||0)):0;
  return {price:Math.max(0,basePrice-configuredDiscount),basePrice,configuredDiscount,priceTier:tier,discountApplied};
 };
+const invoicePrintColumnWidths=(items,hasDiscount,paper)=>{
+ const a5=paper==='A5';
+ const base=a5?(hasDiscount?[4,8,9,20,6,7,15,14,17]:[4,8,9,24,6,7,16,26]):(hasDiscount?[4,7,8,28,6,6,13,13,15]:[4,7,8,32,6,6,15,22]);
+ const maxLength=fn=>Math.max(0,...items.map(x=>String(fn(x)||'').length));
+ const code=maxLength(x=>x.code),barcode=maxLength(x=>x.barcode),unit=maxLength(x=>x.unit||'عدد'),qty=maxLength(x=>fa(x.qty)),price=maxLength(x=>fa(x.price)),discount=maxLength(x=>fa(Math.max(Number(x.configuredDiscount||0),Number(x.discountValue||0)))),total=maxLength(x=>fa(Number(x.qty||0)*Number(x.price||0)));
+ const extras=[Math.min(1.5,Math.max(0,code-8)*.25),Math.min(2,Math.max(0,barcode-10)*.2),0,0,Math.min(1.5,Math.max(0,unit-4)*.35),Math.min(1,Math.max(0,qty-4)*.2),Math.min(3,Math.max(0,price-9)*.3),hasDiscount?Math.min(3,Math.max(0,discount-9)*.3):0,Math.min(3,Math.max(0,total-9)*.3)];
+ const totalExtra=extras.reduce((a,b)=>a+b,0),available=Math.max(0,base[3]-18),scale=totalExtra>available&&totalExtra>0?available/totalExtra:1;
+ const widths=base.map((value,i)=>value+extras[i]*scale);widths[3]=100-widths.reduce((sum,value,i)=>i===3?sum:sum+value,0);
+ return widths.map(value=>Math.round(value*10)/10);
+};
 const pick=(type,cb,filter=()=>true)=>{let arr=(type==='goods'?db.goods:db.people).filter(filter);let ov=document.createElement('div');ov.style.cssText='position:fixed;inset:0;z-index:95;background:#090a0d;color:#f4f5f7;padding:14px;overflow:auto';ov.innerHTML='<div style="max-width:760px;margin:auto"><div class="wh"><b>'+(type==='goods'?'انتخاب کالا':'انتخاب طرف حساب')+'</b><button id="pickcancel">بازگشت</button></div><input class="ws" id="wsearch" placeholder="نام، کد یا بارکد"><div class="wlist" id="wlist"></div></div>';root.appendChild(ov);const draw=()=>{let q=ov.querySelector('#wsearch').value.toLowerCase();let a=arr.filter(x=>[x.name,x.displayName,x.businessName,x.city,x.code,x.barcode,x.mobile,x.phone].join(' ').toLowerCase().includes(q));ov.querySelector('#wlist').innerHTML=a.map(x=>'<button class="wchoice" data-id="'+x.id+'"><span><b>'+esc(type==='goods'?x.name:(x.displayName||x.name))+'</b><br><small>'+esc(x.code||'')+' '+esc(x.barcode||'')+'</small></span><b>'+(type==='goods'?money(x.sell):esc(x.mobile||''))+'</b></button>').join('')||'<p class="wm">موردی پیدا نشد.</p>';ov.querySelectorAll('[data-id]').forEach(b=>b.onclick=()=>{let selected=arr.find(x=>x.id===b.dataset.id);ov.remove();cb(selected)})};ov.querySelector('#pickcancel').onclick=()=>ov.remove();ov.querySelector('#wsearch').oninput=draw;draw();setTimeout(()=>ov.querySelector('#wsearch')?.focus(),50)};
 const transitionCheck=(db,checkDoc,action,cashAccountId,next,nextCode,dateValue,findFinancialPeriod,todayIso)=>{
  if(!checkDoc||checkDoc.method!=='چک'||!checkDoc.posted)throw Error('سند چک معتبر و ثبت‌شده انتخاب نشده است');
