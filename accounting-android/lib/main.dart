@@ -31,6 +31,8 @@ class _AccountingHomeState extends State<AccountingHome> {
   WebViewController? _webView;
   String? _error;
   bool _ready = false;
+  DateTime? _lastBackPress;
+  static const _exitBackWindow = Duration(seconds: 2);
   static const _localPort = 17654;
   static const _assetFiles = <String, String>{
     'index.html': 'text/html; charset=utf-8', 'engine.js': 'text/javascript; charset=utf-8',
@@ -195,19 +197,22 @@ class _AccountingHomeState extends State<AccountingHome> {
       }
     }
     if (!mounted) return false;
-    final shouldExit = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        backgroundColor: const Color(0xFF17191F),
-        title: const Text('خروج از برنامه'),
-        content: const Text('آیا می‌خواهید از حسابداری کارگزار خارج شوید؟'),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('ادامه کار')),
-          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('خروج')),
-        ],
-      ),
-    );
-    return shouldExit ?? false;
+    final now = DateTime.now();
+    final last = _lastBackPress;
+    if (last != null && now.difference(last) <= _exitBackWindow) {
+      _lastBackPress = null;
+      ScaffoldMessenger.of(context).hideCurrentSnackBar();
+      return true;
+    }
+    _lastBackPress = now;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(const SnackBar(
+        content: Text('برای خروج از برنامه، دوباره کلید بازگشت را فشار دهید.'),
+        duration: _exitBackWindow,
+        behavior: SnackBarBehavior.floating,
+      ));
+    return false;
   }
   @override void dispose() { _server?.close(force: true); super.dispose(); }
 
