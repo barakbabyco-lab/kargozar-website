@@ -450,10 +450,10 @@ const runDocumentOutput=async(node,{paper='A4',title='سند کارگزار',act
     return canvas;
    };
    if(fmt==='jpg'){
-    const width=Math.max(320,Math.min(2400,clone.scrollWidth||pageWidth)),height=Math.max(400,Math.min(12000,clone.scrollHeight||1123)),canvas=await capture(clone,width,height);
+    const width=Math.max(320,Math.min(2400,node.scrollWidth||clone.scrollWidth||pageWidth)),height=Math.max(400,Math.min(12000,node.scrollHeight||clone.scrollHeight||1123)),canvas=await capture(clone,width,height);
     const blob=await new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(new Error('ساخت فایل JPG ناموفق بود.')),'image/jpeg',.92));renderedPages.push({blob,mime:'image/jpeg',extension:'jpg'});canvas.width=0;canvas.height=0;
    }else{
-    for(const page of pages){const canvas=await capture(page,pageWidth,pageHeight),jb=await new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(new Error('آماده‌سازی صفحه PDF ناموفق بود.')),'image/jpeg',.94));renderedPages.push({width:canvas.width,height:canvas.height,jpeg:new Uint8Array(await jb.arrayBuffer())});canvas.width=0;canvas.height=0}
+    for(const page of pages){const canvas=await capture(page,pageWidth,pageHeight||Math.max(400,Math.min(12000,node.scrollHeight||page.scrollHeight||1123))),jb=await new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(new Error('آماده‌سازی صفحه PDF ناموفق بود.')),'image/jpeg',.94));renderedPages.push({width:canvas.width,height:canvas.height,jpeg:new Uint8Array(await jb.arrayBuffer())});canvas.width=0;canvas.height=0}
    }
    holder.remove();
   }
