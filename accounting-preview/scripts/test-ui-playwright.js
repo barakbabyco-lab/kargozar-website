@@ -1,0 +1,126 @@
+'use strict';
+
+const http = require('node:http');
+const fs = require('node:fs');
+const path = require('node:path');
+const { chromium } = require('playwright');
+
+const root = path.resolve(__dirname, '..');
+const mime = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.webmanifest': 'application/manifest+json',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.webp': 'image/webp'
+};
+
+function serve() {
+  const server = http.createServer((req, res) => {
+    const pathname = decodeURIComponent(new URL(req.url, 'http://127.0.0.1').pathname);
+    const requested = pathname === '/' ? 'index.html' : pathname.replace(/^\/+/, '');
+    const file = path.resolve(root, requested);
+    if (!file.startsWith(root + path.sep) && file !== path.join(root, 'index.html')) {
+      res.writeHead(403).end('Forbidden');
+      return;
+    }
+    fs.readFile(file, (error, bytes) => {
+      if (error) {
+        res.writeHead(404).end('Not found');
+        return;
+      }
+      res.writeHead(200, { 'Content-Type': mime[path.extname(file)] || 'application/octet-stream' });
+      res.end(bytes);
+    });
+  });
+  return new Promise(resolve => server.listen(0, '127.0.0.1', () => resolve(server)));
+}
+
+(async () => {
+  const server = await serve();
+  const port = server.address().port;
+  const browser = await chromium.launch({ headless: true, args: ['--no-sandbox'] });
+  const errors = [];
+  try {
+    const context = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1 });
+    await context.addInitScript(() => {
+      localStorage.setItem('kargozar-prefs', JSON.stringify({
+        lang: 'fa', cal: 'persian', zone: 'Asia/Tehran', country: 'IR'
+      }));
+    });
+    const page = await context.newPage();
+    page.on('pageerror', error => errors.push(error.message));
+    await page.goto('http://127.0.0.1:' + port + '/', { waitUntil: 'domcontentloaded' });
+    await page.waitForSelector('#mainGrid .tile[data-id="sales"]', { timeout: 15000 });
+    await page.waitForSelector('#cloudStatus', { timeout: 15000 });
+
+    const dashboard = await page.evaluate(() => ({
+      name: document.getElementById('dashBusinessName')?.textContent || '',
+      meta: document.getElementById('dashBusinessMeta')?.textContent || '',
+      legacyButtons: !!document.getElementById('businessProfileBtn') || !!document.getElementById('dashboardSettingsBtn')
+    }));
+    if (dashboard.name || dashboard.meta || dashboard.legacyButtons) {
+      throw new Error('Dashboard still shows business placeholders or removed shortcut controls.');
+    }
+
+    await page.locator('#mainGrid .tile[data-id="sales"]').click();
+    await page.waitForSelector('#subCards .subcard[data-sub="1"]');
+    await page.locator('#subCards .subcard[data-sub="1"]').click();
+    await page.waitForSelector('#workbench #priceLevel', { timeout: 10000 });
+    const invoiceUi = await page.evaluate(() => {
+      const workbench = document.getElementById('workbench');
+      const header = workbench?.querySelector('.wh');
+      const priceLevel = document.getElementById('priceLevel');
+      const qtyArea = document.getElementById('qtyarea');
+      return {
+        workbenchBackground: getComputedStyle(workbench).backgroundColor,
+        headerGradient: getComputedStyle(header).backgroundImage,
+        priceOptions: [...priceLevel.options].map(x => x.value),
+        priceGridColumns: getComputedStyle(qtyArea).gridTemplateColumns.split(' ').length
+      };
+    });
+    if (invoiceUi.workbenchBackground !== 'rgb(9, 10, 13)') {
+      throw new Error('Operational workspace background is not plain black: ' + invoiceUi.workbenchBackground);
+    }
+    if (!invoiceUi.headerGradient.includes('linear-gradient')) {
+      throw new Error('Operational header does not use the dark-to-silver gradient.');
+    }
+    if (invoiceUi.priceOptions.join(',') !== '1,2,1-discount,2-discount') {
+      throw new Error('Invoice price tiers or configured discount choices are missing.');
+    }
+    if (invoiceUi.priceGridColumns !== 2) {
+      throw new Error('Invoice price controls do not reflow to two columns on mobile.');
+    }
+    await page.selectOption('#priceLevel', '2-discount');
+    if (await page.locator('#priceLevel').inputValue() !== '2-discount') {
+      throw new Error('Invoice price tier selector is not interactive.');
+    }
+
+    await page.locator('#wclose').click();
+    await page.locator('#homeBack').click();
+    await page.locator('#mainGrid .tile[data-id="people"]').click();
+    await page.locator('#addRecord').click();
+    await page.waitForSelector('#workbench .person-form-head', { timeout: 10000 });
+    const personUi = await page.evaluate(() => ({
+      head: getComputedStyle(document.querySelector('#workbench .person-form-head')).backgroundColor,
+      section: getComputedStyle(document.querySelector('#workbench .person-section')).backgroundColor,
+      input: getComputedStyle(document.querySelector('#workbench .person-section input')).backgroundColor
+    }));
+    if (personUi.head !== 'rgb(23, 25, 31)' || personUi.section !== 'rgb(23, 25, 31)' || personUi.input !== 'rgb(32, 36, 44)') {
+      throw new Error('Person form contains an unintended light surface: ' + JSON.stringify(personUi));
+    }
+    if (errors.length) throw new Error('Browser runtime errors: ' + errors.join(' | '));
+
+    process.stdout.write('PASS: mobile dashboard, invoice price selector, dark operational workspace and person form styles\n');
+  } finally {
+    await browser.close();
+    await new Promise(resolve => server.close(resolve));
+  }
+})().catch(error => {
+  process.stderr.write((error.stack || error.message || String(error)) + '\n');
+  process.exitCode = 1;
+});
