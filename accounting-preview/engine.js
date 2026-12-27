@@ -330,8 +330,8 @@ const manageCheck=(doc,action)=>{
  root.querySelector('#confirmCheckAction').onclick=()=>{try{const eventDate=root.querySelector('#checkEventDate').value;if(!eventDate)throw Error('تاریخ عملیات را انتخاب کنید');const previous={checkStatus:doc.checkStatus,checkResolutionDate:doc.checkResolutionDate,checkResolutionAction:doc.checkResolutionAction,checkResolutionEventId:doc.checkResolutionEventId,checkResolutionJournalId:doc.checkResolutionJournalId,settlementCashAccountId:doc.settlementCashAccountId,settlementCashAccountName:doc.settlementCashAccountName};const result=transitionCheck(db,doc,action,root.querySelector('#checkSettlementBank')?.value||null,next,nextCode,()=>date(),findFinancialPeriod,todayIso);result.event.notes=root.querySelector('#checkEventNotes').value||'';save().then(ok=>{if(ok){showDoc(doc);refresh(kind())}else{db.docs=db.docs.filter(x=>x.id!==result.event.id);db.journal=db.journal.filter(x=>x.id!==result.journal.id);Object.assign(doc,previous);root.querySelector('#werr').textContent='ذخیره عملیات چک ناموفق بود؛ تغییرات اعمال‌شده به حالت قبل برگشت.'}})}catch(e){root.querySelector('#werr').textContent=e.message}};
 };
 const runDocumentOutput=async(node,{paper='A4',title='سند کارگزار'}={})=>{
- const ex=db.appSettings?.export||{},fmt=ex.format||'pdf',safeTitle=String(title||'سند کارگزار').replace(/[\\/:*?"<>|]+/g,'-');
- const oldTitle=document.title,printTitle=ex.printerTitleEnabled||ex.titleEnabled;
+ const ex=db.appSettings?.export||{},printTitle=ex.printerTitleEnabled||ex.titleEnabled,fmt=ex.titleEnabled?(ex.format||'pdf'):'pdf',safeTitle=String((ex.titleEnabled?title:'خروجی کارگزار')||'سند کارگزار').replace(/[\\/:*?"<>|]+/g,'-');
+ const oldTitle=document.title;
  if(fmt==='jpg'){
   try{
    const clone=node.cloneNode(true);clone.style.display='block';clone.style.position='fixed';clone.style.left='-100000px';clone.style.top='0';clone.style.visibility='hidden';clone.style.width=(node.scrollWidth||794)+'px';clone.style.maxWidth='none';clone.style.background='#fff';clone.style.color='#111';
