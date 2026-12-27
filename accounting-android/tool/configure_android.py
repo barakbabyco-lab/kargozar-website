@@ -136,6 +136,8 @@ if (keystorePropertiesFile.exists()) {
 android {""",
         1,
     )
+    if "    buildTypes {" not in gradle:
+        raise SystemExit("Generated Android Gradle buildTypes block is missing.")
     gradle = gradle.replace(
         "    buildTypes {",
         """    signingConfigs {
@@ -143,7 +145,7 @@ android {""",
             if (keystorePropertiesFile.exists()) {
                 keyAlias = keystoreProperties["keyAlias"] as String
                 keyPassword = keystoreProperties["keyPassword"] as String
-                storeFile = file(keystoreProperties["storeFile"] as String)
+                storeFile = rootProject.file(keystoreProperties["storeFile"] as String)
                 storePassword = keystoreProperties["storePassword"] as String
             }
         }
@@ -157,6 +159,8 @@ android {""",
         'signingConfig = if (keystorePropertiesFile.exists()) signingConfigs.getByName("release") else signingConfigs.getByName("debug")',
         1,
     )
+    if 'signingConfig = if (keystorePropertiesFile.exists())' not in gradle:
+        raise SystemExit("Could not configure the Android release signing block.")
     gradle_file.write_text(gradle, encoding="utf-8")
     print("Configured persistent release signing when android/key.properties exists.")
 
