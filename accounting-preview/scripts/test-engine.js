@@ -52,6 +52,12 @@ for(const paper of ['A4','A5']){
 }
 const noDiscountWidths=invoicePrintColumnWidths(wideInvoiceItems,false,'A4');
 assert(noDiscountWidths.length===8&&Math.abs(noDiscountWidths.reduce((sum,value)=>sum+value,0)-100)<0.2,'Invoice print must produce a correct column grid when line discount is disabled');
+const shortDescriptionWidths=invoicePrintColumnWidths([{...wideInvoiceItems[0],name:'کالا'}],true,'A4','line-amount');
+const longDescriptionWidths=invoicePrintColumnWidths(wideInvoiceItems,true,'A4','line-amount');
+assert(longDescriptionWidths[3]>shortDescriptionWidths[3],'Long item descriptions must receive additional print width when available');
+const shortDiscountWidths=invoicePrintColumnWidths([{...wideInvoiceItems[0],discountValue:1}],true,'A5','line-amount');
+const largeDiscountWidths=invoicePrintColumnWidths(wideInvoiceItems,true,'A5','line-amount');
+assert(largeDiscountWidths[7]>shortDiscountWidths[7],'Nine-digit line discounts must receive additional A5 print width');
 assert(source.includes("root.querySelector('#savereturn').onclick=async()=>")&&source.includes("ذخیره برگشت فاکتور ناموفق بود؛ سند و گردش موجودی ثبت نشد.")&&source.includes("const ok=await save();if(!ok)throw Error"),'Invoice returns must wait for durable persistence and roll back failed saves');
 assert(source.includes("const before=JSON.stringify(db);try{createFinancialPeriod")&&source.includes("const before=JSON.stringify(db);try{createOpeningEntry")&&source.includes("catch(error=>{db=JSON.parse(before)"),'Financial period creation, closure and opening entries must restore their state on failed persistence');
 assert(source.includes("let settingsRollbackSnapshot=null")&&source.includes("restoreSettingsInPlace(db.appSettings,snapshot.appSettings||{})")&&source.includes("settingsRollbackSnapshot=JSON.stringify(db);"),'All settings changes must roll back without invalidating the active form references');
