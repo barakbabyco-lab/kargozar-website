@@ -60,6 +60,7 @@ jobs:
       - name: Prepare accounting web and brand assets
         run: |
           python -m py_compile accounting-android/tool/prepare_assets.py
+          python -m py_compile accounting-android/tool/configure_android.py
           python accounting-android/tool/prepare_assets.py
           test -s accounting-android/assets/accounting/icons/app-icon-master-1024.png
           test -s accounting-android/assets/accounting/icons/android-adaptive-foreground.png
