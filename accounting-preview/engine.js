@@ -177,7 +177,7 @@ const openGoodForm=(existing=null)=>{
  select('انبار','goodWarehouse',warehouses,existing?.warehouse||warehouses[0])+'</div></div>'+
  '<div class="wc good-form-card"><h3>قیمت‌گذاری خرید</h3><div class="wg">'+field('قیمت خرید ۱ (تومان)','goodBuy1','number',String(existing?.buy??0))+field('قیمت خرید ۲ (تومان)','goodBuy2','number',String(existing?.buy2??0))+field('تخفیف خرید (تومان)','goodBuyDiscount','number',String(existing?.buyDiscount??0))+'</div></div>'+
  '<div class="wc good-form-card"><h3>قیمت‌گذاری فروش</h3><div class="wg">'+field('قیمت فروش ۱ (تومان)','goodSell1','number',String(existing?.sell??0))+field('قیمت فروش ۲ (تومان)','goodSell2','number',String(existing?.sell2??0))+field('تخفیف فروش (تومان)','goodSellDiscount','number',String(existing?.sellDiscount??0))+'</div></div>'+
- '<div class="wc good-form-card"><h3>بارکد و توضیحات</h3><div class="wg"><div class="wf"><label>بارکد خودکار</label><input id="goodBarcode" readonly value="'+esc(existing?.barcode||'پس از ذخیره تولید می‌شود')+'"></div>'+field('توضیحات','goodNotes','text',existing?.notes||'','توضیحات تکمیلی')+'</div></div>'+
+ '<div class="wc good-form-card"><h3>بارکد و توضیحات</h3><div class="wg"><div class="wf"><label>بارکد خودکار</label><input id="goodBarcode" readonly value="'+esc(existing?.barcode||'پس از ذخیره تولید می‌شود')+'"></div>'<div class="wf"><label>توضیحات</label><textarea id="goodNotes" rows="3" placeholder="توضیحات تکمیلی">'+esc(existing?.notes||'')+'</textarea></div>'+'</div></div>'+
  '<div class="wa"><button class="dark" type="submit">'+(editing?'ذخیره تغییرات':'ذخیره کالا یا خدمات')+'</button><span id="werr" class="werr"></span></div></form>';
  start(editing?'ویرایش کالا و خدمات':'افزودن کالا و خدمات','مشخصات، دسته‌بندی، قیمت‌گذاری و شناسه کالا یا خدمات',body);
  let photo=image;
@@ -468,23 +468,12 @@ const showEntity=(k,a)=>{
  root.querySelector('#editEntity').onclick=()=>editEntity(k,a);
 };
 const editEntity=(k,a)=>{
- let body='',title='';
- if(k==='people'){openPersonForm(a);return;}else if(k==='goods'||k==='inventory'){openGoodForm(a);return;}else if(k==='cash'){
-  title='ویرایش مشخصات کالا';
-  body=field('کد کالا','code','text',a.code||'')+field('نام کالا','name','text',a.name||'')+field('بارکد','barcode','text',a.barcode||'')+field('گروه کالا','group','text',a.group||'')+field('واحد اندازه‌گیری','unit','text',a.unit||'عدد')+field('قیمت خرید (تومان)','buy','number',String(a.buy||0))+field('قیمت فروش (تومان)','sell','number',String(a.sell||0));
- }else if(k==='cash'){
-  title='ویرایش حساب بانکی / صندوق';
-  body=field('کد حساب','code','text',a.code||'')+field('عنوان حساب','name','text',a.name||'')+'<div class="wf"><label>نوع حساب</label><select id="type">'+['بانکی','صندوق نقدی','تنخواه'].map(x=>'<option '+(a.type===x?'selected':'')+'>'+x+'</option>').join('')+'</select></div>'+field('نام بانک','bank','text',a.bank||'')+field('شماره حساب / کارت','account','text',a.account||'')+field('مانده افتتاحیه (تومان)','opening','number',String(a.opening||0));
- }else return;
- start(title,'شناسه داخلی: '+a.id,'<form id="editEntityForm"><div class="wc"><div class="wg">'+body+'</div></div><button class="dark" type="submit">ذخیره تغییرات</button><div id="werr" class="werr"></div></form>');
- root.querySelector('#editEntityForm').onsubmit=e=>{
-  e.preventDefault();
-  const val=id=>root.querySelector('#'+id)?.value??'';
-  if(!val('name').trim()){root.querySelector('#werr').textContent='عنوان یا نام الزامی است';return}
-  if(k==='goods'||k==='inventory')Object.assign(a,{code:val('code'),name:val('name').trim(),barcode:val('barcode'),group:val('group'),unit:val('unit'),buy:Number(val('buy'))||0,sell:Number(val('sell'))||0,updatedAt:date()});
-  else {if(db.openingEntry?.posted&&Number(val('opening'))!==(Number(a.opening)||0))throw Error('پس از ثبت سند افتتاحیه، تغییر مانده افتتاحیه حساب مجاز نیست؛ سند تعدیلی ثبت کنید');Object.assign(a,{code:val('code'),name:val('name').trim(),type:val('type'),bank:val('bank'),account:val('account'),opening:Number(val('opening'))||0,updatedAt:date()})};
-  save();close();refresh(k);
- };
+ if(k==='people'){openPersonForm(a);return}
+ if(k==='goods'||k==='inventory'){openGoodForm(a);return}
+ if(k!=='cash')return;
+ const body=field('کد حساب','code','text',a.code||'')+field('عنوان حساب','name','text',a.name||'')+'<div class="wf"><label>نوع حساب</label><select id="type">'+['بانکی','صندوق نقدی','تنخواه'].map(x=>'<option '+(a.type===x?'selected':'')+'>'+x+'</option>').join('')+'</select></div>'+field('نام بانک','bank','text',a.bank||'')+field('شماره حساب / کارت','account','text',a.account||'')+field('مانده افتتاحیه (تومان)','opening','number',String(a.opening||0));
+ start('ویرایش حساب بانکی / صندوق','شناسه داخلی: '+a.id,'<form id="editEntityForm"><div class="wc"><div class="wg">'+body+'</div></div><button class="dark" type="submit">ذخیره تغییرات</button><div id="werr" class="werr"></div></form>');
+ root.querySelector('#editEntityForm').onsubmit=e=>{e.preventDefault();const val=id=>root.querySelector('#'+id)?.value??'';if(!val('name').trim()){root.querySelector('#werr').textContent='عنوان حساب الزامی است';return}if(db.openingEntry?.posted&&Number(val('opening'))!==(Number(a.opening)||0)){root.querySelector('#werr').textContent='پس از ثبت سند افتتاحیه، تغییر مانده افتتاحیه حساب مجاز نیست؛ سند تعدیلی ثبت کنید';return}Object.assign(a,{code:val('code'),name:val('name').trim(),type:val('type'),bank:val('bank'),account:val('account'),opening:Number(val('opening'))||0,updatedAt:date()});save().then(ok=>{if(ok){close();refresh('cash')}else root.querySelector('#werr').textContent='ذخیره تغییرات ناموفق بود.'})};
 };
 document.getElementById('recordsList').addEventListener('click',e=>{if(e.target.closest('.record-select'))return;const printButton=e.target.closest('[data-person-print]');if(printButton){e.stopImmediatePropagation();const person=db.people.find(x=>x.id===printButton.dataset.personPrint);if(person)printPersonReport(person);return}let el=e.target.closest('.record');if(!el)return;e.stopImmediatePropagation();let k=kind(),id=el.dataset.wdoc;if(id){let d=db.docs.find(x=>x.id===id);if(d){showDoc(d);return}let a=(k==='people'?db.people:k==='goods'||k==='inventory'?db.goods:k==='cash'?(db.cashAccounts||[]):[]).find(x=>x.id===id);if(a){showEntity(k,a);return}}let vals=[...el.querySelectorAll('.field')].map(x=>({label:x.querySelector('small')?.textContent||'',value:x.querySelector('b')?.textContent||''}));start('جزئیات سند / مورد ثبت‌شده','نمایش مستقل با قالب سفید','<div class="wc wg">'+vals.map(x=>'<div class="wf"><label>'+esc(x.label)+'</label><input readonly value="'+esc(x.value)+'"></div>').join('')+'</div><div class="wa no-print"><button id="genericprint" class="dark">چاپ</button></div>');root.querySelector('#genericprint').onclick=()=>{let ps=document.createElement('style');ps.textContent='@page{size:'+(k==='purchase'||k==='sales'||k==='reports'?'A4':'A5')+';margin:10mm}';document.head.appendChild(ps);window.onafterprint=()=>{ps.remove();window.onafterprint=null};window.print()}},true);
 document.getElementById('quickAdd').onclick=()=>{if(document.getElementById('sectionPage').classList.contains('hidden')){start('افزودن سریع','نوع عملیات را انتخاب کنید','<div class="wg"><button id="qaPurchase">فاکتور خرید</button><button id="qaSales">فاکتور فروش</button><button id="qaReceipt">رسید دریافت</button><button id="qaPayment">رسید پرداخت</button><button id="qaExpense">ثبت هزینه</button></div>');root.querySelector('#qaPurchase').onclick=()=>invoice('purchase');root.querySelector('#qaSales').onclick=()=>invoice('sales');root.querySelector('#qaReceipt').onclick=()=>simple('receipt');root.querySelector('#qaPayment').onclick=()=>simple('payment');root.querySelector('#qaExpense').onclick=()=>simple('expense')}else add()};
