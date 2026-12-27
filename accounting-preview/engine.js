@@ -17,7 +17,7 @@ const ensureWarehouseValuation=()=>{
  const quantities={},values={},docs=(db.docs||[]).map((doc,index)=>({doc,index})).filter(x=>x.doc.posted).sort((a,b)=>{const normalize=v=>String(v||'').replace(/[۰-۹]/g,d=>String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d))).replace(/[٠-٩]/g,d=>String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))).replace(/[^0-9]/g,'').padEnd(8,'0');const delta=normalize(a.doc.date).localeCompare(normalize(b.doc.date));return delta||b.index-a.index});
  const bucket=(map,warehouse)=>map[warehouse]||(map[warehouse]={});
  const qty=(w,id)=>Number(bucket(quantities,w)[id])||0,value=(w,id)=>Number(bucket(values,w)[id])||0;
- const change=(w,id,q,v)=>{bucket(quantities,w)[id]=qty(w,id)+q;bucket(values,w)[id]=Math.max(0,value(w,id)+v)};
+ const change=(w,id,q,v)=>{bucket(quantities,w)[id]=qty(w,id)+q;bucket(values,w)[id]=value(w,id)+v};
  for(const {doc:d} of docs){const w=normalizeWarehouseName(d.warehouse);
   if(['purchase','sales','purchase_return','sales_return'].includes(d.type)){
    for(const item of d.items||[]){const good=(db.goods||[]).find(x=>x.id===item.goodId);if(!good||good.type==='خدمات')continue;const q=Number(item.qty)||0;if(q<=0)continue;const currentQty=qty(w,item.goodId),currentValue=value(w,item.goodId),average=currentQty>0?currentValue/currentQty:Number(good.buy)||0;
@@ -29,7 +29,7 @@ const ensureWarehouseValuation=()=>{
   }else if(d.type==='inventory'){const good=(db.goods||[]).find(x=>x.id===d.goodId);if(!good||good.type==='خدمات')continue;const q=Number(d.qty)||0,currentQty=qty(w,d.goodId),average=currentQty>0?value(w,d.goodId)/currentQty:Number(good.buy)||0,unit=d.direction==='decrease'?average:(Number(good.buy)||0);change(w,d.goodId,d.direction==='decrease'?-q:q,(d.direction==='decrease'?-1:1)*q*unit)}
  }
  const current={};for(const good of db.goods||[]){const total=Number(db.stock?.[good.id])||0,entries=Object.entries(quantities).map(([w,items])=>[w,Number(items[good.id])||0]).filter(([,q])=>Math.abs(q)>1e-6),sum=entries.reduce((n,[,q])=>n+q,0);
-  if(entries.length&&Math.abs(sum-total)<1e-6&&entries.every(([,q])=>q>=-1e-6)){for(const [w] of entries){if(!current[w])current[w]={};current[w][good.id]=value(w,good.id)}}
+  if(entries.length&&Math.abs(sum-total)<1e-6&&entries.every(([w,q])=>q>=-1e-6&&value(w,good.id)>=-0.02)){for(const [w] of entries){if(!current[w])current[w]={};current[w][good.id]=Math.max(0,value(w,good.id))}}
   else if(Math.abs(total)>1e-6){const w=normalizeWarehouseName(good.warehouse||(db.warehouses||[])[0]?.name||'انبار اصلی');if(!current[w])current[w]={};current[w][good.id]=Math.max(0,total*(Number(good.buy)||0))}
  }
  db.stockValueByWarehouse=current;return true;
