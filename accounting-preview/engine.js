@@ -11,7 +11,7 @@ const hasData=x=>!!(x&&(x.people?.length||x.goods?.length||x.docs?.length||x.jou
 async function readLocalFirst(){try{const record=await localDbGet();if(record?.data&&hasData(record.data))return record.data;const legacy=legacyRead();if(hasData(legacy)){await localDbPut(legacy);return legacy}return record?.data||legacy}catch(e){return legacyRead()}}
 let db=await readLocalFirst(),draft=[],picked=null,person=null,activeSub=null;
 const persistDb=async(data)=>{try{await localDbPut(data);return true}catch(e){try{localStorage.setItem(KEY,JSON.stringify(data));cloudStatus('هشدار: IndexedDB در دسترس نیست؛ اطلاعات در حافظه جایگزین مرورگر ذخیره شد. از برنامه خارج نشوید و نسخه پشتیبان تهیه کنید.');return true}catch(err){cloudStatus('خطای جدی: فضای ذخیره‌سازی محلی در دسترس نیست؛ اطلاعات جدید ذخیره نشد.');return false}}};
-let dashboardRefresh=()=>{};const save=()=>persistDb(JSON.parse(JSON.stringify(db))).then(ok=>{if(ok)dashboardRefresh();return ok});
+let dashboardRefresh=()=>{};const save=()=>{showActivity('در حال ذخیره اطلاعات...');return persistDb(JSON.parse(JSON.stringify(db))).then(ok=>{if(ok)dashboardRefresh();hideActivity();return ok}).catch(error=>{hideActivity();throw error})};
 const cloudStatus=(message)=>{let el=document.getElementById('cloudStatus');if(!el){el=document.createElement('div');el.id='cloudStatus';el.style.cssText='position:fixed;bottom:14px;left:14px;z-index:200;background:#202329;color:#fff;border:1px solid #555;border-radius:8px;padding:8px 12px;font:12px Vazirmatn,Tahoma;max-width:85vw';document.body.appendChild(el)}el.textContent=message;el.hidden=false;setTimeout(()=>{if(el)el.hidden=true},5000)};
 if(migrateCodes())await persistDb(db);
 
@@ -23,9 +23,19 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const section=()=>document.getElementById('sectionTitle')?.textContent||'';
 const kind=()=>{let s=section();return s.includes('اشخاص')?'people':s.includes('کالا')?'goods':s.includes('خرید')?'purchase':s.includes('فروش')?'sales':s.includes('دریافت')||s.includes('پرداخت')?'payments':s.includes('انبار')?'inventory':s.includes('هزینه')||s.includes('درآمد')?'income':s.includes('گزارش')?'reports':s.includes('بانک')||s.includes('صندوق')?'cash':s.includes('تنظیمات')?'settings':'other'};
 const next=p=>{db.counters[p]=(db.counters[p]||0)+1;return p+'-'+String(db.counters[p]).padStart(5,'0')};
+const MODULE_COLORS={
+ people:'#b58a5b',goods:'#58a18c',inventory:'#8d79b8',cash:'#c49b58',
+ purchase:'#6f9bb9',sales:'#bd6d79',income:'#8ea968',payments:'#b68b57',
+ reports:'#7d94c3',settings:'#a184a5'
+};
+const setModuleColor=(id)=>{const c=MODULE_COLORS[id]||'#8b7ab0',el=document.getElementById('sectionPage'),detail=document.getElementById('detailPage');[el,detail,root].forEach(node=>{if(node){node.style.setProperty('--section-accent',c);node.style.setProperty('--section-accent-soft',c+'22');node.style.setProperty('--section-accent-line',c+'88')}})};
+const showActivity=(message='در حال انجام عملیات...')=>{const el=document.getElementById('activityIndicator'),label=document.getElementById('activityMessage');if(label)label.textContent=message;if(el)el.classList.remove('hidden');if(window.__kargozarBusyTimer)clearTimeout(window.__kargozarBusyTimer)};
+const hideActivity=()=>{const el=document.getElementById('activityIndicator');if(el)el.classList.add('hidden')};
+document.addEventListener('click',event=>{const button=event.target.closest('button,[role="button"]');if(!button||button.disabled||button.dataset.noBusy==='true')return;showActivity(button.dataset.loadingText||'در حال انجام عملیات...');window.__kargozarBusyTimer=setTimeout(hideActivity,1300)},true);
+
 const CODEBOOK={
  personDebtor:{prefix:'2000',start:2500},personCreditor:{prefix:'2100',start:2500},
- goods:{prefix:'3000',start:6401},cash:{prefix:'4000',start:1001},
+ goods:{prefix:'3000',start:6401},services:{prefix:'3100',start:6401},cash:{prefix:'4000',start:1001},
  purchase:{prefix:'5000',start:1001},sales:{prefix:'5100',start:1001},
  purchaseReturn:{prefix:'5200',start:1001},salesReturn:{prefix:'5300',start:1001},
  receipt:{prefix:'6000',start:1001},payment:{prefix:'6100',start:1001},
@@ -47,7 +57,7 @@ const migrateCodes=()=>{
  };
  migrate(db.people.filter(p=>(p.accountType||p.type)!=='بستانکار'),'personDebtor','code');
  migrate(db.people.filter(p=>(p.accountType||p.type)==='بستانکار'),'personCreditor','code');
- migrate(db.goods,'goods','code');migrate(db.cashAccounts||[],'cash','code');migrate(db.financialPeriods||[],'period','code');
+ migrate((db.goods||[]).filter(g=>g.type!=='خدمات'),'goods','code');migrate((db.goods||[]).filter(g=>g.type==='خدمات'),'services','code');migrate(db.cashAccounts||[],'cash','code');migrate(db.financialPeriods||[],'period','code');
  const nsByType={purchase:'purchase',sales:'sales',purchase_return:'purchaseReturn',sales_return:'salesReturn',receipt:'receipt',payment:'payment',inventory:'inventory',expense:'expense',income:'income',opening:'opening',closing:'closing'};
  for(const ns of Object.keys(CODEBOOK).filter(x=>!['personDebtor','personCreditor','goods','cash','period'].includes(x)))migrate((db.docs||[]).filter(d=>nsByType[d.type]===ns),ns,'number');
  const byId=new Map((db.docs||[]).map(d=>[d.id,d]));
@@ -143,7 +153,40 @@ const openPersonForm=(existing=null)=>{
  root.querySelector('#printPersonDraft').onclick=()=>printPersonReport(collect());
 };
 const addPerson=()=>openPersonForm();
-const addGood=()=>{let code=nextCode('goods');start('تعریف کالای جدید','کد، بارکد و قیمت‌های مبنا','<form id="wform"><div class="wc"><h3>مشخصات کالا</h3><div class="wg">'+field('کد کالا','code','text',code)+field('نام کالا','name','text','','نام کالا')+field('بارکد','barcode')+field('گروه کالا','group')+field('واحد اندازه‌گیری','unit','text','عدد')+field('قیمت خرید (تومان)','buy','number','0')+field('قیمت فروش (تومان)','sell','number','0')+'</div></div><button class="dark" type="submit">ثبت کالا</button><div id="werr" class="werr"></div></form>');root.querySelector('form').onsubmit=e=>{e.preventDefault();let name=root.querySelector('#name').value.trim();if(!name){root.querySelector('#werr').textContent='نام کالا الزامی است';return}db.goods.unshift({id:next('GD'),code:root.querySelector('#code').value,name,barcode:root.querySelector('#barcode').value,group:root.querySelector('#group').value,unit:root.querySelector('#unit').value,buy:+root.querySelector('#buy').value||0,sell:+root.querySelector('#sell').value||0,createdAt:date()});save();close();refresh('goods')}};
+const GOOD_CATEGORIES=['عمومی','مواد اولیه','محصول نهایی','پوشاک','مواد غذایی','لوازم مصرفی','لوازم اداری','تجهیزات','قطعات و لوازم یدکی','خدمات فنی','خدمات مشاوره‌ای','خدمات اداری','حمل‌ونقل','نرم‌افزار و فناوری','سایر'];
+const GOOD_UNITS=['عدد','دستگاه','بسته','کارتن','کیلوگرم','گرم','لیتر','متر','مترمربع','ساعت'];
+const warehouseOptions=()=>[...new Set([...(db.warehouses||[]).map(x=>typeof x==='string'?x:x.name),...(db.docs||[]).map(x=>x.warehouse),'انبار اصلی'].filter(Boolean))];
+const previewCode=ns=>{const spec=CODEBOOK[ns];return spec.prefix+String(Math.max(spec.start-1,Number(db.counters[codeCounterKey(ns)])||0)+1).padStart(4,'0')};
+const makeGoodBarcode=(code,type)=>{const n=Number(db.counters.BARCODE||0)+1;db.counters.BARCODE=n;const raw=(type==='خدمات'?'28':'20')+String(code).replace(/\\D/g,'').padStart(8,'0').slice(-8)+String(n%100).padStart(2,'0');let sum=0;for(let i=0;i<raw.length;i++)sum+=Number(raw[i])*(i%2===0?1:3);return raw+String((10-sum%10)%10)};
+const openGoodForm=(existing=null)=>{
+ const editing=!!existing,initialType=existing?.type==='خدمات'?'خدمات':'کالا',codeNs=type=>type==='خدمات'?'services':'goods';
+ const select=(label,id,items,value)=>'<div class="wf"><label>'+label+'</label><select id="'+id+'">'+items.map(x=>'<option value="'+esc(x)+'" '+(x===value?'selected':'')+'>'+esc(x)+'</option>').join('')+'</select></div>';
+ const image=existing?.photo||'',warehouses=warehouseOptions();
+ const photoBlock='<div class="good-form-head"><img id="goodPhotoPreview" class="good-photo" src="'+(image||'data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2280%22 height=%2280%22 viewBox=%220 0 80 80%22%3E%3Crect width=%2280%22 height=%2280%22 rx=%2210%22 fill=%22%23e8eaee%22/%3E%3Cpath d=%22M15 58l16-18 10 10 10-13 14 21z%22 fill=%22%23b5bac4%22/%3E%3Ccircle cx=%2228%22 cy=%2226%22 r=%227%22 fill=%22%23b5bac4%22/%3E%3C/svg%3E')+'" alt="تصویر کالا یا خدمات"><div class="good-photo-control"><b>تصویر کالا یا خدمات</b><label for="goodPhotoFile" class="good-upload">بارگذاری تصویر از دستگاه</label><input id="goodPhotoFile" type="file" accept="image/*" hidden><small>تصویر انتخاب‌شده در پرونده همین مورد ذخیره می‌شود.</small></div></div>';
+ const body='<form id="goodForm">'+photoBlock+
+ '<div class="wc good-form-card"><h3>شناسه و طبقه‌بندی</h3><div class="wg">'+select('نوع کالا یا خدمات','goodType',['کالا','خدمات'],initialType)+
+ '<div class="wf"><label>کد کالا یا خدمات</label><input id="goodCode" class="good-code" readonly value="'+esc(existing?.code||previewCode(codeNs(initialType)))+'"></div>'+
+ select('دسته‌بندی کالا / خدمات','goodCategory',GOOD_CATEGORIES,existing?.group||GOOD_CATEGORIES[0])+
+ '<div class="wf"><label>عنوان کالا یا خدمات</label><input id="goodName" required value="'+esc(existing?.name||'')+'" placeholder="عنوان دقیق کالا یا خدمات"></div>'+
+ select('واحد شمارش','goodUnit',GOOD_UNITS,existing?.unit||'عدد')+
+ select('انبار','goodWarehouse',warehouses,existing?.warehouse||warehouses[0])+'</div></div>'+
+ '<div class="wc good-form-card"><h3>قیمت‌گذاری خرید</h3><div class="wg">'+field('قیمت خرید ۱ (تومان)','goodBuy1','number',String(existing?.buy??0))+field('قیمت خرید ۲ (تومان)','goodBuy2','number',String(existing?.buy2??0))+field('تخفیف خرید (تومان)','goodBuyDiscount','number',String(existing?.buyDiscount??0))+'</div></div>'+
+ '<div class="wc good-form-card"><h3>قیمت‌گذاری فروش</h3><div class="wg">'+field('قیمت فروش ۱ (تومان)','goodSell1','number',String(existing?.sell??0))+field('قیمت فروش ۲ (تومان)','goodSell2','number',String(existing?.sell2??0))+field('تخفیف فروش (تومان)','goodSellDiscount','number',String(existing?.sellDiscount??0))+'</div></div>'+
+ '<div class="wc good-form-card"><h3>بارکد و توضیحات</h3><div class="wg"><div class="wf"><label>بارکد خودکار</label><input id="goodBarcode" readonly value="'+esc(existing?.barcode||'پس از ذخیره تولید می‌شود')+'"></div>'+field('توضیحات','goodNotes','text',existing?.notes||'','توضیحات تکمیلی')+'</div></div>'+
+ '<div class="wa"><button class="dark" type="submit">'+(editing?'ذخیره تغییرات':'ذخیره کالا یا خدمات')+'</button><span id="werr" class="werr"></span></div></form>';
+ start(editing?'ویرایش کالا و خدمات':'افزودن کالا و خدمات','مشخصات، دسته‌بندی، قیمت‌گذاری و شناسه کالا یا خدمات',body);
+ let photo=image;
+ const typeEl=root.querySelector('#goodType'),codeEl=root.querySelector('#goodCode'),barcodeEl=root.querySelector('#goodBarcode');
+ typeEl.onchange=()=>{if(!editing)codeEl.value=previewCode(codeNs(typeEl.value));barcodeEl.value='پس از ذخیره تولید می‌شود'};
+ root.querySelector('#goodPhotoFile').onchange=event=>{const file=event.target.files?.[0];if(!file)return;if(file.size>5*1024*1024){root.querySelector('#werr').textContent='حجم تصویر نباید بیشتر از ۵ مگابایت باشد.';return}const reader=new FileReader();reader.onload=()=>{photo=String(reader.result||'');root.querySelector('#goodPhotoPreview').src=photo};reader.readAsDataURL(file)};
+ root.querySelector('#goodForm').onsubmit=event=>{event.preventDefault();const val=id=>root.querySelector('#'+id)?.value??'',name=val('goodName').trim(),type=val('goodType');if(!name){root.querySelector('#werr').textContent='عنوان کالا یا خدمات الزامی است.';return}
+ const code=editing?existing.code:nextCode(codeNs(type)),barcode=existing?.barcode||makeGoodBarcode(code,type);
+ const data={type,code,name,photo,barcode,group:val('goodCategory'),unit:val('goodUnit'),warehouse:val('goodWarehouse'),buy:Number(val('goodBuy1'))||0,buy2:Number(val('goodBuy2'))||0,buyDiscount:Number(val('goodBuyDiscount'))||0,sell:Number(val('goodSell1'))||0,sell2:Number(val('goodSell2'))||0,sellDiscount:Number(val('goodSellDiscount'))||0,notes:val('goodNotes'),updatedAt:date()};
+ if(editing)Object.assign(existing,data);else db.goods.unshift({id:next('GD'),...data,createdAt:date()});
+ save().then(ok=>{if(ok){close();refresh('goods')}else root.querySelector('#werr').textContent='ذخیره اطلاعات ناموفق بود.'});
+ };
+};
+const addGood=()=>openGoodForm();let code=nextCode('goods');start('تعریف کالای جدید','کد، بارکد و قیمت‌های مبنا','<form id="wform"><div class="wc"><h3>مشخصات کالا</h3><div class="wg">'+field('کد کالا','code','text',code)+field('نام کالا','name','text','','نام کالا')+field('بارکد','barcode')+field('گروه کالا','group')+field('واحد اندازه‌گیری','unit','text','عدد')+field('قیمت خرید (تومان)','buy','number','0')+field('قیمت فروش (تومان)','sell','number','0')+'</div></div><button class="dark" type="submit">ثبت کالا</button><div id="werr" class="werr"></div></form>');root.querySelector('form').onsubmit=e=>{e.preventDefault();let name=root.querySelector('#name').value.trim();if(!name){root.querySelector('#werr').textContent='نام کالا الزامی است';return}db.goods.unshift({id:next('GD'),code:root.querySelector('#code').value,name,barcode:root.querySelector('#barcode').value,group:root.querySelector('#group').value,unit:root.querySelector('#unit').value,buy:+root.querySelector('#buy').value||0,sell:+root.querySelector('#sell').value||0,createdAt:date()});save();close();refresh('goods')}};
 const post=doc=>{
  if(!doc||!doc.id||!doc.type)throw Error('مشخصات سند برای ثبت حسابداری ناقص است');
  if(doc.posted||db.journal.some(j=>j.docId===doc.id))throw Error('این سند قبلاً در دفتر روزنامه ثبت شده است');
@@ -358,7 +401,7 @@ const showEntity=(k,a)=>{
 };
 const editEntity=(k,a)=>{
  let body='',title='';
- if(k==='people'){openPersonForm(a);return;}else if(k==='goods'||k==='inventory'){
+ if(k==='people'){openPersonForm(a);return;}else if(k==='goods'||k==='inventory'){openGoodForm(a);return;}else if(k==='cash'){
   title='ویرایش مشخصات کالا';
   body=field('کد کالا','code','text',a.code||'')+field('نام کالا','name','text',a.name||'')+field('بارکد','barcode','text',a.barcode||'')+field('گروه کالا','group','text',a.group||'')+field('واحد اندازه‌گیری','unit','text',a.unit||'عدد')+field('قیمت خرید (تومان)','buy','number',String(a.buy||0))+field('قیمت فروش (تومان)','sell','number',String(a.sell||0));
  }else if(k==='cash'){
