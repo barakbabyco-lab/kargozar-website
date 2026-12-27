@@ -47,6 +47,12 @@ jobs:
         run: node accounting-preview/scripts/test-engine.js
       - name: Run encrypted backup regression suite
         run: node accounting-preview/scripts/test-backup.js
+      - name: Install Playwright
+        run: npm install --no-save playwright@1.58.2
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Run browser UI smoke tests
+        run: node accounting-preview/scripts/test-ui-playwright.js
       - name: Install Flutter dependencies
         working-directory: accounting-android
         run: flutter pub get
