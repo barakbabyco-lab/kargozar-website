@@ -5,6 +5,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';
+import 'package:printing/printing.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
 void main() {
@@ -191,6 +192,10 @@ class _AccountingHomeState extends State<AccountingHome> with WidgetsBindingObse
         final saved = await FilePicker.platform.saveFile(dialogTitle: 'ذخیره نسخه پشتیبان حسابداری',
           fileName: name, type: FileType.custom, allowedExtensions: const ['json'], bytes: Uint8List.fromList(bytes));
         if (saved != null && mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('فایل پشتیبان ذخیره شد.')));
+      } else if (type == 'printFile') {
+        final bytes = base64Decode(message['data'] as String);
+        final name = (message['name'] as String?) ?? 'kargozar-document.pdf';
+        await Printing.layoutPdf(name: name, onLayout: (_) async => Uint8List.fromList(bytes));
       } else if (type == 'shareBackup') {
         final bytes = base64Decode(message['data'] as String);
         final name = (message['name'] as String?) ?? 'kargozar-backup.json';
