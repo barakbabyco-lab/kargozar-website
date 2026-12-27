@@ -3,6 +3,7 @@ on:
   push:
     branches:
       - preview/accounting-standalone-ui
+      - fix/accounting-audit-remediation-20261227
     paths:
       - "accounting-android/**"
       - "accounting-preview/index.html"
