@@ -40,7 +40,7 @@ assert(source.includes("root.querySelector('#savereturn').onclick=async()=>")&&s
 assert(source.includes("const before=JSON.stringify(db);try{createFinancialPeriod")&&source.includes("const before=JSON.stringify(db);try{createOpeningEntry")&&source.includes("catch(error=>{db=JSON.parse(before)"),'Financial period creation, closure and opening entries must restore their state on failed persistence');
 assert(source.includes("let settingsRollbackSnapshot=null")&&source.includes("restoreSettingsInPlace(db.appSettings,snapshot.appSettings||{})")&&source.includes("settingsRollbackSnapshot=JSON.stringify(db);"),'All settings changes must roll back without invalidating the active form references');
 assert(source.includes("Object.assign(doc,previous);root.querySelector('#werr').textContent=error.message||'ذخیره عملیات چک ناموفق بود؛ تغییرات به حالت قبل برگشت.'"),'Failed check settlement persistence must restore the check and its journal event');
-const restoreStart=source.indexOf('const restoreSettingsInPlace='),restoreEnd=source.indexOf('\\nconst settingsSave=',restoreStart);
+const restoreStart=source.indexOf('const restoreSettingsInPlace='),restoreEnd=source.indexOf('\nconst settingsSave=',restoreStart);
 if(restoreStart<0||restoreEnd<0)throw new Error('Could not locate settings rollback helper');
 const restoreSettingsInPlace=new Function(source.slice(restoreStart,restoreEnd)+';return restoreSettingsInPlace;')();
 const settingsTarget={print:{name:'مقدار موقت',layout:{paper:'A5',enabled:false},tags:['temporary']}},printRef=settingsTarget.print,layoutRef=settingsTarget.print.layout;
