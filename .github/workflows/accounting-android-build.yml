@@ -39,6 +39,14 @@ jobs:
       - name: Configure standalone Android identity
         working-directory: accounting-android
         run: python3 tool/configure_android.py
+      - name: Verify configured settings and document output integration
+        shell: bash
+        run: |
+          set -euo pipefail
+          grep -q "const runDocumentOutput=" accounting-preview/engine.js
+          grep -q "data-admin-tool" accounting-preview/engine.js
+          grep -q "exFormat" accounting-preview/engine.js
+          grep -q "mime:file.type" accounting-android/lib/main.dart
       - name: Test accounting engine regression suite
         run: node accounting-preview/scripts/test-engine.js
       - name: Test encrypted backup regression suite
