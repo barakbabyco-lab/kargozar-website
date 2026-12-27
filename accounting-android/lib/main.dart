@@ -110,7 +110,7 @@ class _AccountingHomeState extends State<AccountingHome> {
           const bytes = new Uint8Array(await file.arrayBuffer());
           let binary = '';
           for (let offset=0; offset<bytes.length; offset+=32768) binary += String.fromCharCode(...bytes.subarray(offset, offset+32768));
-          KargozarAndroid.postMessage(JSON.stringify({type:'shareBackup', name:file.name || 'kargozar-backup.json', data:btoa(binary)}));
+          KargozarAndroid.postMessage(JSON.stringify({type:'shareBackup', name:file.name || 'kargozar-backup.json', mime:file.type || 'application/octet-stream', text:payload.text || 'فایل حسابداری کارگزار', data:btoa(binary)}));
         }});
         window.__kargozarReceiveBackup = (name, encoded) => {
           const input = document.getElementById('backupFile');
@@ -175,8 +175,8 @@ class _AccountingHomeState extends State<AccountingHome> {
       } else if (type == 'shareBackup') {
         final bytes = base64Decode(message['data'] as String);
         final name = (message['name'] as String?) ?? 'kargozar-backup.json';
-        await Share.shareXFiles([XFile.fromData(Uint8List.fromList(bytes), name: name, mimeType: 'application/json')],
-          text: 'نسخه پشتیبان رمزگذاری‌شده حسابداری کارگزار');
+        await Share.shareXFiles([XFile.fromData(Uint8List.fromList(bytes), name: name, mimeType: (message['mime'] as String?) ?? 'application/octet-stream')],
+          text: (message['text'] as String?) ?? 'فایل حسابداری کارگزار');
       }
     } catch (error) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('عملیات فایل انجام نشد: $error')));
