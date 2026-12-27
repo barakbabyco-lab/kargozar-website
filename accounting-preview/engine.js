@@ -143,8 +143,8 @@ const refresh=k=>{
   else if(k==='sales'&&i===2)rows=db.docs.filter(d=>['quotation','order'].includes(d.type)&&d.documentKind==='sales').map(d=>({id:d.id,values:[d.number||'—',d.personName||'—',money(d.total||0),d.date||'—',d.type==='order'?'سفارش':'پیش‌فاکتور'],labels:['شماره','طرف حساب','مبلغ','تاریخ','نوع سند']}));
   else if(k==='sales'&&i===3)rows=db.docs.filter(d=>d.type==='sales_return').map(d=>({id:d.id,values:[d.number||'—',d.personName||'—',money(d.total||0),d.date||'—'],labels:['شماره برگشت','طرف حساب','مبلغ','تاریخ']}));
   else if(k==='payments'&&i===0)rows=docRows(['receipt']);
-  else if(k==='payments'&&i===1)rows=docRows(['payment']);
-  else if(k==='payments'&&i===2)rows=db.docs.filter(d=>d.type==='cheque'||d.method==='چک').map(d=>({id:d.id,values:[d.number||'—',d.personName||'—',money(d.amount??d.total??0),d.date||'—'],labels:['شماره سند','طرف حساب','مبلغ','تاریخ']}));
+  else if(k==='payments'&&i===2)rows=docRows(['payment']);
+  else if(k==='payments'&&i===5)rows=db.docs.filter(d=>d.method==='چک'||d.type==='check_event').map(d=>({id:d.id,values:[d.number||'—',d.personName||'—',money(d.amount??d.total??0),d.date||'—',d.checkStatus||'در جریان'],labels:['شماره سند','طرف حساب','مبلغ','تاریخ','وضعیت چک']}));
   else if(k==='income'&&i===0)rows=docRows(['expense']);
   else if(k==='income'&&i===1)rows=docRows(['income']);
   else if(k==='income'&&i===2)rows=db.docs.filter(d=>['expense','income'].includes(d.type)&&d.method==='چک').map(d=>({id:d.id,values:[d.number||'—',d.checkDirection==='received'?'دریافتی':'پرداختی',d.personName||'—',money(d.amount??d.total??0),d.dueDate||'—',d.checkStatus||'در جریان'],labels:['شماره سند','نوع چک','طرف حساب','مبلغ','سررسید','وضعیت چک']}));
