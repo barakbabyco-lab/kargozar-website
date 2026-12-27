@@ -1,18 +1,5 @@
 name: Build Kargozar Accounting Android
 on:
-  push:
-    branches:
-      - preview/accounting-standalone-ui
-      - fix/accounting-audit-remediation-20261227
-    paths:
-      - "accounting-android/**"
-      - "accounting-preview/index.html"
-      - "accounting-preview/engine.js"
-      - "accounting-preview/manifest.webmanifest"
-      - "accounting-preview/icon.svg"
-      - "accounting-preview/icons/**"
-      - "accounting-preview/scripts/**"
-      - ".github/workflows/accounting-android-build.yml"
   workflow_dispatch:
 concurrency:
   group: accounting-android-${{ github.ref }}
