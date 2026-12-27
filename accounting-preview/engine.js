@@ -409,7 +409,7 @@ const configureSectionUi=k=>{
  ['listFilterSearchLabel','listFilterTypeLabel','listFilterCategoryLabel','listFilterWarehouseLabel'].forEach((id,i)=>{const el=document.getElementById(id);if(el)el.textContent=labels[i]});
  const makeOptions=(id,items,placeholder)=>{const el=document.getElementById(id);if(!el)return;const currentValue=el.value;el.innerHTML='<option value="">'+placeholder+'</option>'+items.map(x=>{const value=typeof x==='string'?x:x.value,label=typeof x==='string'?x:x.label;return '<option value="'+esc(value)+'">'+esc(label)+'</option>'}).join('');if([...el.options].some(o=>o.value===currentValue))el.value=currentValue};
  const docTypes=[{value:'purchase',label:'خرید'},{value:'sales',label:'فروش'},{value:'receipt',label:'دریافت'},{value:'payment',label:'پرداخت'},{value:'expense',label:'هزینه'},{value:'income',label:'درآمد'},{value:'inventory',label:'انبار'}];
- let types=[],categories=[],warehouses=warehouseOptions();
+ let types=[],categories=[],warehouses=k==='payments'?[...new Set((db.cashAccounts||[]).map(x=>x.name).filter(Boolean))]:warehouseOptions();
  if(k==='goods'||k==='inventory'){types=['کالا','خدمات'];categories=GOOD_CATEGORIES}
  else if(k==='cash')types=['بانکی','صندوق نقدی','تنخواه'];
  else if(k==='purchase'||k==='sales')types=[{value:'تأییدشده',label:'تأییدشده'},{value:'پیش‌نویس',label:'پیش‌نویس'},{value:'پرداخت‌شده',label:'پرداخت‌شده'},{value:'تسویه‌نشده',label:'تسویه‌نشده'}];
