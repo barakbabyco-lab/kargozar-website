@@ -72,9 +72,11 @@ function serve() {
       meta: document.getElementById('dashBusinessMeta')?.textContent || '',
       legacyButtons: !!document.getElementById('businessProfileBtn') || !!document.getElementById('dashboardSettingsBtn'),
       tileGradient: getComputedStyle(document.querySelector('#mainGrid .tile h3')).backgroundImage,
-      logoLoaded: (() => { const logo = document.querySelector('.brand-logo'); return !!logo && logo.complete && logo.naturalWidth > 0; })()
+      logoLoaded: (() => { const logo = document.querySelector('.brand-logo'); return !!logo && logo.complete && logo.naturalWidth > 0; })(),
+      tileTitleFont: parseFloat(getComputedStyle(document.querySelector('#mainGrid .tile h3')).fontSize),
+      metricSmallFont: parseFloat(getComputedStyle(document.querySelector('.metric small')).fontSize)
     }));
-    if (dashboard.name || dashboard.meta || dashboard.legacyButtons || !dashboard.tileGradient.includes('linear-gradient') || !dashboard.logoLoaded) {
+    if (dashboard.name || dashboard.meta || dashboard.legacyButtons || !dashboard.tileGradient.includes('linear-gradient') || !dashboard.logoLoaded || dashboard.tileTitleFont < 12 || dashboard.metricSmallFont < 11) {
       throw new Error('Dashboard still shows business placeholders or removed shortcut controls.');
     }
 
