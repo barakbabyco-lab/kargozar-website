@@ -122,7 +122,7 @@ const refresh=k=>{
  else if(k==='payments')rows=docRows(['receipt','payment']);
  else if(k==='income')rows=(db.docs.filter(x=>['expense','income'].includes(x.type))).map(x=>({id:x.id,values:[x.notes||x.description||'—',x.number||'—',x.type==='expense'?'هزینه':'درآمد',x.method||'—',x.date||'—',money(x.amount??x.total??0),x.method==='چک'?(x.checkStatus||'در جریان'):'قطعی'],labels:['شرح رویداد','کد سند','نوع','روش','تاریخ','مبلغ','وضعیت تسویه']}));
  else if(k==='reports')rows=db.journal.map(x=>({id:x.docId,values:[db.docs.find(d=>d.id===x.docId)?.number||x.id,x.date,money(x.debit),'ثبت‌شده'],labels:['شماره سند حسابداری','تاریخ','جمع بدهکار','وضعیت']}));
- else if(k==='settings'&&db.business?.name)rows=[{id:'business-profile',values:[db.business.name,db.business.manager||'—',db.business.phone||db.business.mobile||'—',db.business.address||'—'],labels:['کسب‌وکار','مدیر','تماس','نشانی']}];
+ else if(k==='settings')rows=[];
  if(k==='people'&&(!activeSub||activeSub.sectionId!=='people')){const q=(document.getElementById('peopleSearch')?.value||'').trim().toLocaleLowerCase('fa'),at=document.getElementById('peopleAccountType')?.value||'',bt=document.getElementById('peopleBusinessType')?.value||'',city=(document.getElementById('peopleCity')?.value||'').trim().toLocaleLowerCase('fa');rows=rows.filter(row=>{const p=db.people.find(x=>x.id===row.id);return (!q||[p?.displayName,p?.name,p?.code,p?.businessName,p?.city,p?.mobile,p?.phone].join(' ').toLocaleLowerCase('fa').includes(q))&&(!at||(p?.accountType||p?.type)===at)&&(!bt||p?.businessType===bt)&&(!city||(p?.city||'').toLocaleLowerCase('fa').includes(city))})}if(activeSub&&activeSub.sectionId===k){
   const i=Number(activeSub.index),allDocs=['purchase','sales','receipt','payment','expense','income','inventory'];
   if(k==='people'&&i===2)rows=db.docs.filter(d=>allDocs.includes(d.type)&&d.personId).map(d=>({id:d.id,values:[d.number||'—',d.personName||'—',money(d.total??d.amount??0),d.date||'—'],labels:['شماره سند','طرف حساب','مبلغ','تاریخ']}));
@@ -520,7 +520,7 @@ const configureSectionUi=k=>{
  const home=document.getElementById('homeBack');if(home)home.textContent='بازگشت به صفحه اصلی';
  const title=document.getElementById('sectionTitle');const band=document.getElementById('sectionTitleBand');if(band&&title)band.setAttribute('aria-label',title.textContent);
 };
-document.getElementById('mainGrid').addEventListener('click',()=>{activeSub=null;inventoryWarehouseId=null;setTimeout(()=>{configureSectionUi(kind());refresh(kind())},0)},true);
+document.getElementById('mainGrid').addEventListener('click',()=>{activeSub=null;inventoryWarehouseId=null;setTimeout(()=>{const k=kind();configureSectionUi(k);refresh(k);const add=document.getElementById('addRecord');if(add)add.classList.toggle('hidden',k==='settings');document.getElementById('listFilterPanel')?.classList.toggle('hidden',k==='settings');document.querySelector('#sectionPage .list-panel')?.classList.toggle('hidden',k==='settings')},0)},true);
 document.getElementById('bankShortcut').addEventListener('click',()=>{activeSub=null;setTimeout(()=>refresh('cash'),0)},true);
 document.addEventListener('kargozar:subview',e=>{activeSub=e.detail||null;refresh(kind())});
 document.getElementById('addRecord').onclick=add;
