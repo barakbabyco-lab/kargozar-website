@@ -148,7 +148,7 @@
 <style>
 .business-identity strong{font-size:14px!important}.business-identity small,.business-identity span:last-child{font-size:11px!important}.dash-clock .live-weekday,.dash-clock>span{font-size:12px!important}.widget-heading small{font-size:12px!important}.widget-heading strong{font-size:14px!important}.invoice-legend span{font-size:12px!important}.invoice-legend b{font-size:14px!important}.flow-bars span,.widget-foot{font-size:11px!important}.flow-bars b,.widget-foot b{font-size:13px!important}.tile h3{font-size:14px!important}.metric small{font-size:12px!important}
 #sectionPage.people-page>.filter,#sectionPage.people-page #listFilterPanel{display:none!important}
-#sectionPage .record{min-height:62px!important;padding:10px 12px!important}
+#sectionPage .record{min-height:62px!important;height:auto!important;overflow:visible!important;padding:10px 12px!important}
 #sectionPage .record .field small{font-size:11px!important}
 #sectionPage .record .field b{font-size:12px!important;line-height:1.4!important}
 #sectionPage .page-actionbar button{font-size:12px!important}
@@ -161,10 +161,12 @@
 #workbench .wc h3{font-size:15px!important}
 #workbench .wb button{font-size:12px!important}
 @media(max-width:600px){
- #sectionPage .record,#sectionPage.people-page .record{min-height:72px!important;padding:10px 8px!important;gap:7px!important}
- #sectionPage .record .field{min-height:30px!important}
- #sectionPage .record .field small{font-size:10px!important}
- #sectionPage .record .field b{font-size:11px!important;line-height:1.35!important}
+ #sectionPage .record{grid-template-columns:20px repeat(4,minmax(0,1fr))!important;min-height:68px!important;height:auto!important;overflow:visible!important;padding:9px 7px!important;gap:6px!important}
+ #sectionPage.people-page .record{grid-template-columns:20px repeat(4,minmax(0,1fr)) 38px!important}
+ #sectionPage .record .field:nth-of-type(n+5){display:none!important}
+ #sectionPage .record .field{min-height:30px!important;overflow:hidden!important}
+ #sectionPage .record .field small{display:block!important;font-size:11px!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ #sectionPage .record .field b{font-size:11px!important;line-height:1.35!important;white-space:nowrap}
  #sectionPage .list-filter-grid label{font-size:10px!important}
  #sectionPage .list-filter-grid input,#sectionPage .list-filter-grid select{font-size:11px!important}
 }
