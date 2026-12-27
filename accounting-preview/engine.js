@@ -12,6 +12,22 @@ async function readLocalFirst(){try{const record=await localDbGet();if(record?.d
 let db=await readLocalFirst(),draft=[],picked=null,person=null,activeSub=null,inventoryWarehouseId=null;
 const persistDb=async(data)=>{try{await localDbPut(data);return true}catch(e){try{localStorage.setItem(KEY,JSON.stringify(data));cloudStatus('هشدار: IndexedDB در دسترس نیست؛ اطلاعات در حافظه جایگزین مرورگر ذخیره شد. از برنامه خارج نشوید و نسخه پشتیبان تهیه کنید.');return true}catch(err){cloudStatus('خطای جدی: فضای ذخیره‌سازی محلی در دسترس نیست؛ اطلاعات جدید ذخیره نشد.');return false}}};
 let dashboardRefresh=()=>{};const save=()=>{showActivity('در حال ذخیره اطلاعات...');return persistDb(JSON.parse(JSON.stringify(db))).then(ok=>{if(ok)dashboardRefresh();hideActivity();return ok}).catch(error=>{hideActivity();throw error})};
+const ensureWarehouseStock=()=>{
+ if(db.stockByWarehouse&&typeof db.stockByWarehouse==='object')return false;
+ db.stock=db.stock||{};const movement={};
+ const add=(warehouse,id,qty)=>{if(!movement[warehouse])movement[warehouse]={};movement[warehouse][id]=(movement[warehouse][id]||0)+qty};
+ for(const doc of db.docs||[]){if(!doc.posted)continue;const warehouse=String(doc.warehouse||'انبار اصلی');
+  if(['purchase','sales','purchase_return','sales_return'].includes(doc.type)){const sign=doc.type==='purchase'?1:doc.type==='sales'?-1:doc.type==='purchase_return'?-1:1;for(const item of doc.items||[]){const good=(db.goods||[]).find(x=>x.id===item.goodId);if(good&&good.type!=='خدمات')add(warehouse,item.goodId,sign*Number(item.qty||0))}}
+  else if(doc.type==='inventory')add(warehouse,doc.goodId,(doc.direction==='decrease'?-1:1)*Number(doc.qty||0));
+ }
+ const result={};
+ for(const good of db.goods||[]){const total=Number(db.stock[good.id])||0,entries=Object.entries(movement).map(([warehouse,items])=>[warehouse,Number(items[good.id])||0]).filter(([,qty])=>Math.abs(qty)>0.000001),ledgerTotal=entries.reduce((n,[,qty])=>n+qty,0);
+  if(entries.length&&Math.abs(ledgerTotal-total)<0.000001){for(const [warehouse,qty] of entries){if(!result[warehouse])result[warehouse]={};result[warehouse][good.id]=qty}}
+  else if(Math.abs(total)>0.000001){const warehouse=String(good.warehouse||(db.warehouses||[])[0]?.name||'انبار اصلی');if(!result[warehouse])result[warehouse]={};result[warehouse][good.id]=total}
+ }
+ db.stockByWarehouse=result;return true;
+};
+if(ensureWarehouseStock())save();
 const cloudStatus=(message)=>{let el=document.getElementById('cloudStatus');if(!el){el=document.createElement('div');el.id='cloudStatus';el.style.cssText='position:fixed;bottom:14px;left:14px;z-index:200;background:#202329;color:#fff;border:1px solid #555;border-radius:8px;padding:8px 12px;font:12px Vazirmatn,Tahoma;max-width:85vw';document.body.appendChild(el)}el.textContent=message;el.hidden=false;setTimeout(()=>{if(el)el.hidden=true},5000)};
 
 
@@ -123,7 +139,7 @@ const refresh=k=>{
  const docRows=types=>db.docs.filter(x=>types.includes(x.type)).map(x=>({id:x.id,values:[x.number||'—',x.personName||x.goodName||'—',x.date||'—',money(x.total??x.amount??0),x.status||'ثبت‌شده'],labels:['شماره سند','طرف حساب / کالا','تاریخ','مبلغ','وضعیت']}));
  if(k==='people')rows=db.people.map(x=>({id:x.id,values:[x.displayName||x.name||'—',x.code||'—',x.businessName||'—',x.city||'—',x.mobile||x.phone||'—'],labels:['نام شخص','کد حسابداری','نام کسب‌وکار','شهر','تلفن']}));
  else if(k==='goods')rows=db.goods.map(x=>({id:x.id,values:[x.name,(x.code||'—')+(x.barcode?' / '+x.barcode:''),x.type||'کالا',x.group||'—',x.unit||'عدد','خرید '+money(x.buy)+' · فروش '+money(x.sell)],labels:['نام کالا / خدمات','کد / بارکد','نوع','دسته‌بندی','واحد','قیمت خرید / فروش']}));
- else if(k==='inventory')rows=inventoryWarehouseId?db.goods.filter(x=>(x.warehouse||'انبار اصلی')===(db.warehouses||[]).find(w=>w.id===inventoryWarehouseId)?.name).map(x=>({id:x.id,values:[x.name,x.code||'—',x.barcode||'—',fa(db.stock[x.id]||0)+' '+(x.unit||'عدد'),money((db.stock[x.id]||0)*(x.buy||0))],labels:['نام کالا','کد کالا','بارکد','موجودی','ارزش موجودی']})):(db.warehouses||[]).map(w=>({id:'warehouse:'+w.id,values:[w.name,w.code||'—',w.type||'—',w.manager||'—',w.phone||'—'],labels:['عنوان انبار','کد انبار','نوع انبار','مسئول انبار','تلفن']}));
+ else if(k==='inventory')rows=inventoryWarehouseId?(()=>{const warehouse=(db.warehouses||[]).find(w=>w.id===inventoryWarehouseId)?.name||'انبار اصلی';return db.goods.filter(x=>Math.abs(Number(db.stockByWarehouse?.[warehouse]?.[x.id])||0)>0.000001||(x.warehouse||'انبار اصلی')===warehouse).map(x=>{const qty=Number(db.stockByWarehouse?.[warehouse]?.[x.id])||0;return{id:x.id,values:[x.name,x.code||'—',x.barcode||'—',fa(qty)+' '+(x.unit||'عدد'),money(qty*(x.buy||0))],labels:['نام کالا','کد کالا','بارکد','موجودی','ارزش موجودی']}})})():(db.warehouses||[]).map(w=>({id:'warehouse:'+w.id,values:[w.name,w.code||'—',w.type||'—',w.manager||'—',w.phone||'—'],labels:['عنوان انبار','کد انبار','نوع انبار','مسئول انبار','تلفن']}));
  else if(k==='cash')rows=(db.cashAccounts||[]).map(x=>({id:x.id,values:[x.name,x.code||'—',x.bank||'—',x.branch||'—',x.branchCode||'—',x.account||'—',money(cashBalance(x.id))],labels:['عنوان حساب','کد حساب','نام بانک','شعبه','کد شعبه','شماره حساب','مانده فعلی']}));
  else if(k==='purchase')rows=docRows(['purchase']);
  else if(k==='sales')rows=docRows(['sales']);
@@ -242,8 +258,9 @@ const post=doc=>{
  if(!doc||!doc.id||!doc.type)throw Error('مشخصات سند برای ثبت حسابداری ناقص است');
  if(doc.posted||db.journal.some(j=>j.docId===doc.id))throw Error('این سند قبلاً در دفتر روزنامه ثبت شده است');
  const financialPeriod=findFinancialPeriod(db,doc.date);if(financialPeriod){doc.financialPeriodId=financialPeriod.id;if(financialPeriod.status!=='open')throw Error('ثبت سند در دوره مالی بسته‌شده مجاز نیست')}
- const amount=Number(doc.amount??doc.total),lines=[],stockDelta={};
- const addStock=(id,delta)=>{if(!id||!Number.isFinite(delta))throw Error('مشخصات گردش موجودی نامعتبر است');stockDelta[id]=(stockDelta[id]||0)+delta};
+ const amount=Number(doc.amount??doc.total),lines=[],stockDelta={},warehouseStockDelta={};
+ if(!db.stockByWarehouse){db.stockByWarehouse={};for(const good of db.goods||[]){const qty=Number(db.stock?.[good.id])||0;if(qty){const warehouse=String(good.warehouse||'انبار اصلی');if(!db.stockByWarehouse[warehouse])db.stockByWarehouse[warehouse]={};db.stockByWarehouse[warehouse][good.id]=qty}}}
+ const addStock=(id,delta)=>{if(!id||!Number.isFinite(delta))throw Error('مشخصات گردش موجودی نامعتبر است');const warehouse=String(doc.warehouse||'انبار اصلی');stockDelta[id]=(stockDelta[id]||0)+delta;if(!warehouseStockDelta[warehouse])warehouseStockDelta[warehouse]={};warehouseStockDelta[warehouse][id]=(warehouseStockDelta[warehouse][id]||0)+delta};
  const positive=(n,label)=>{const v=Number(n);if(!Number.isFinite(v)||v<=0)throw Error(label+' باید بزرگ‌تر از صفر باشد');return v};
  if(doc.type==='purchase'||doc.type==='sales'){
   if(!Array.isArray(doc.items)||!doc.items.length)throw Error('سند باید حداقل یک قلم کالا داشته باشد');
@@ -305,10 +322,11 @@ const post=doc=>{
  }
  else if(doc.type==='inventory'){const good=db.goods.find(g=>g.id===doc.goodId);if(!good)throw Error('کالای انتخاب‌شده وجود ندارد');if(good.type==='خدمات')throw Error('برای خدمات رسید یا اصلاح موجودی انبار ثبت نمی‌شود.');const qty=positive(doc.qty,'تعداد اصلاح انبار'),value=qty*positive(good.buy,'بهای خرید کالا'),decrease=doc.direction==='decrease';addStock(doc.goodId,decrease?-qty:qty);doc.amount=value;doc.total=value;if(decrease)lines.push({account:'کسری و تعدیلات موجودی',debit:value,credit:0},{account:'موجودی کالا',debit:0,credit:value});else lines.push({account:'موجودی کالا',debit:value,credit:0},{account:doc.reason==='موجودی افتتاحیه'?'سرمایه مالک':'تعدیلات موجودی',debit:0,credit:value})}
  else throw Error('نوع سند برای ثبت حسابداری پشتیبانی نمی‌شود');
- for(const [id,delta] of Object.entries(stockDelta)){const nextQty=(Number(db.stock[id])||0)+delta;if(nextQty< -0.000001)throw Error('موجودی کالا برای ثبت این عملیات کافی نیست. ابتدا موجودی افتتاحیه یا خرید را ثبت کنید.');}
+ for(const [warehouse,items] of Object.entries(warehouseStockDelta))for(const [id,delta] of Object.entries(items)){const nextQty=(Number(db.stockByWarehouse?.[warehouse]?.[id])||0)+delta;if(nextQty< -0.000001)throw Error('موجودی کالا در انبار «'+warehouse+'» برای ثبت این عملیات کافی نیست. ابتدا ورود موجودی به همین انبار را ثبت کنید.');}
  const debit=lines.reduce((sum,line)=>sum+Number(line.debit||0),0),credit=lines.reduce((sum,line)=>sum+Number(line.credit||0),0);
  if(!lines.length||lines.some(line=>!line.account||![Number(line.debit||0),Number(line.credit||0)].every(v=>Number.isFinite(v)&&v>=0))||debit<=0||Math.abs(debit-credit)>0.0001)throw Error('سند حسابداری تراز نیست یا دارای مبلغ نامعتبر است');
- for(const [id,delta] of Object.entries(stockDelta))db.stock[id]=(Number(db.stock[id])||0)+delta;
+ db.stock=db.stock||{};for(const [id,delta] of Object.entries(stockDelta))db.stock[id]=(Number(db.stock[id])||0)+delta;
+ for(const [warehouse,items] of Object.entries(warehouseStockDelta)){if(!db.stockByWarehouse[warehouse])db.stockByWarehouse[warehouse]={};for(const [id,delta] of Object.entries(items))db.stockByWarehouse[warehouse][id]=(Number(db.stockByWarehouse[warehouse][id])||0)+delta}
  doc.posted=true;doc.journalId=next('J');
  db.journal.unshift({id:doc.journalId,number:doc.number||doc.id,docId:doc.id,date:doc.date,docType:doc.type,financialPeriodId:doc.financialPeriodId||'',lines,debit,credit});
 };
@@ -597,7 +615,7 @@ document.getElementById('deleteRecords').onclick=()=>{
   const linked=db.docs.some(d=>ids.some(id=>d.goodId===id||(d.items||[]).some(x=>x.goodId===id)));
   if(linked){if(status)status.textContent='کالای دارای گردش یا فاکتور مرتبط قابل حذف نیست.';return}
   if(!confirm('کالاها و خدمات انتخاب‌شده حذف شوند؟'))return;
-  db.goods=db.goods.filter(x=>!ids.includes(x.id));ids.forEach(id=>delete db.stock[id]);
+  db.goods=db.goods.filter(x=>!ids.includes(x.id));ids.forEach(id=>{delete db.stock[id];for(const bucket of Object.values(db.stockByWarehouse||{}))delete bucket[id]});
  }else if(k==='cash'){
   const linked=db.docs.some(d=>ids.includes(d.cashAccountId))||(db.journal||[]).some(j=>(j.lines||[]).some(line=>ids.includes(line.cashAccountId)));
   if(linked){if(status)status.textContent='حساب دارای گردش مالی قابل حذف نیست.';return}
