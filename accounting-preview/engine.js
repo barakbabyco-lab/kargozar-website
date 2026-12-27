@@ -191,7 +191,7 @@ const openGoodForm=(existing=null)=>{
  save().then(ok=>{if(ok){close();refresh('goods')}else root.querySelector('#werr').textContent='ذخیره اطلاعات ناموفق بود.'});
  };
 };
-const addGood=()=>openGoodForm();let code=nextCode('goods');start('تعریف کالای جدید','کد، بارکد و قیمت‌های مبنا','<form id="wform"><div class="wc"><h3>مشخصات کالا</h3><div class="wg">'+field('کد کالا','code','text',code)+field('نام کالا','name','text','','نام کالا')+field('بارکد','barcode')+field('گروه کالا','group')+field('واحد اندازه‌گیری','unit','text','عدد')+field('قیمت خرید (تومان)','buy','number','0')+field('قیمت فروش (تومان)','sell','number','0')+'</div></div><button class="dark" type="submit">ثبت کالا</button><div id="werr" class="werr"></div></form>');root.querySelector('form').onsubmit=e=>{e.preventDefault();let name=root.querySelector('#name').value.trim();if(!name){root.querySelector('#werr').textContent='نام کالا الزامی است';return}db.goods.unshift({id:next('GD'),code:root.querySelector('#code').value,name,barcode:root.querySelector('#barcode').value,group:root.querySelector('#group').value,unit:root.querySelector('#unit').value,buy:+root.querySelector('#buy').value||0,sell:+root.querySelector('#sell').value||0,createdAt:date()});save();close();refresh('goods')}};
+const addGood=()=>openGoodForm();
 const post=doc=>{
  if(!doc||!doc.id||!doc.type)throw Error('مشخصات سند برای ثبت حسابداری ناقص است');
  if(doc.posted||db.journal.some(j=>j.docId===doc.id))throw Error('این سند قبلاً در دفتر روزنامه ثبت شده است');
