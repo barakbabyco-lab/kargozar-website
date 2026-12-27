@@ -47,6 +47,9 @@ assert(!serviceDb.journal[0].lines.some(x=>x.account==='بهای تمام‌شد
 const serviceSalesReturn={id:'svc-sr1',type:'sales_return',originalInvoiceId:'svc-s1',personId:'customer-svc',personName:'مشتری خدمات',subtotal:200,discount:0,tax:0,total:200,items:[{goodId:'svc1',qty:1,price:200,cost:0}]};
 servicePost(serviceSalesReturn);
 assert((serviceDb.stock.svc1||0)===0&&serviceDb.journal[0].lines.some(x=>x.account==='درآمد خدمات'&&x.debit===200),'Service sales return must reverse service revenue without adding stock');
+let serviceInventoryRejected=false;try{servicePost({id:'svc-inv',type:'inventory',goodId:'svc1',qty:1,direction:'increase',reason:'موجودی افتتاحیه'})}catch(e){serviceInventoryRejected=/خدمات/.test(e.message)}assert(serviceInventoryRejected,'Service items must be rejected by inventory adjustment documents');
+assert(!source.includes('root.querySelector(\'#printinvoice\')')&&!source.includes('id="printinvoice"'),'Draft invoice form must not offer a print action');
+assert(source.includes("save().then(ok=>{if(ok){showDoc(doc);refresh(kind())}"),'Invoice must only open as posted after persistence succeeds');
 assert(source.includes("['تلفن ثابت',party.phone||'']")&&source.includes("['تلفن همراه',party.mobile||'']")&&source.includes("['کد پستی',party.postal||'']"),'Invoice print must keep fixed empty party fields');
 assert(source.includes("background:#090a0d;color:#f4f5f7;padding:14px;overflow:auto"),'Picker overlay must use the dark workspace theme');
 
