@@ -21,12 +21,12 @@ const ensureWarehouseValuation=()=>{
  for(const {doc:d} of docs){const w=normalizeWarehouseName(d.warehouse);
   if(['purchase','sales','purchase_return','sales_return'].includes(d.type)){
    for(const item of d.items||[]){const good=(db.goods||[]).find(x=>x.id===item.goodId);if(!good||good.type==='خدمات')continue;const q=Number(item.qty)||0;if(q<=0)continue;const currentQty=qty(w,item.goodId),currentValue=value(w,item.goodId),average=currentQty>0?currentValue/currentQty:Number(good.buy)||0;
-    if(d.type==='purchase'){const base=Number(d.subtotal??(d.items||[]).reduce((n,x)=>n+Number(x.qty||0)*Number(x.price||0),0)),discount=Math.max(0,Number(d.discount)||0),ratio=base>0?Math.max(0,base-discount)/base:1,unit=(Number(item.cost??item.price??good.buy)||0)*ratio;change(w,item.goodId,q,q*unit)}
+    if(d.type==='purchase'){const base=Number(d.subtotal??(d.items||[]).reduce((n,x)=>n+Number(x.qty||0)*Number(x.price||0),0)),discount=Math.max(0,Number(d.discount)||0),ratio=base>0?Math.max(0,base-discount)/base:1,raw=Number(item.cost??item.price??good.buy)||0,unit=d.valuationMethod==='moving-average-v1'?raw:raw*ratio;change(w,item.goodId,q,q*unit)}
     else if(d.type==='sales'){const unit=Number(item.cost??average);change(w,item.goodId,-q,-q*unit)}
-    else if(d.type==='purchase_return'){const unit=Number(item.cost??average);change(w,item.goodId,-q,-q*unit)}
+    else if(d.type==='purchase_return'){const base=Number(d.subtotal??(d.items||[]).reduce((n,x)=>n+Number(x.qty||0)*Number(x.price||0),0)),discount=Math.max(0,Number(d.discount)||0),ratio=base>0?Math.max(0,base-discount)/base:1,unit=d.valuationMethod==='moving-average-v1'?Number(item.cost??average):Number(item.price??item.cost??average)*ratio;change(w,item.goodId,-q,-q*unit)}
     else{const unit=Number(item.cost??average);change(w,item.goodId,q,q*unit)}
    }
-  }else if(d.type==='inventory'){const good=(db.goods||[]).find(x=>x.id===d.goodId);if(!good||good.type==='خدمات')continue;const q=Number(d.qty)||0,currentQty=qty(w,d.goodId),average=currentQty>0?value(w,d.goodId)/currentQty:Number(good.buy)||0,unit=d.direction==='decrease'?average:(Number(good.buy)||0);change(w,d.goodId,d.direction==='decrease'?-q:q,(d.direction==='decrease'?-1:1)*q*unit)}
+  }else if(d.type==='inventory'){const good=(db.goods||[]).find(x=>x.id===d.goodId);if(!good||good.type==='خدمات')continue;const q=Number(d.qty)||0,unit=Number(d.unitCost??good.buy)||0;change(w,d.goodId,d.direction==='decrease'?-q:q,(d.direction==='decrease'?-1:1)*q*unit)}
  }
  const current={};for(const good of db.goods||[]){const total=Number(db.stock?.[good.id])||0,entries=Object.entries(quantities).map(([w,items])=>[w,Number(items[good.id])||0]).filter(([,q])=>Math.abs(q)>1e-6),sum=entries.reduce((n,[,q])=>n+q,0);
   if(entries.length&&Math.abs(sum-total)<1e-6&&entries.every(([w,q])=>q>=-1e-6&&value(w,good.id)>=-0.02)){for(const [w] of entries){if(!current[w])current[w]={};current[w][good.id]=Math.max(0,value(w,good.id))}}
@@ -280,6 +280,7 @@ const addGood=()=>openGoodForm();
 const post=doc=>{
  if(!doc||!doc.id||!doc.type)throw Error('مشخصات سند برای ثبت حسابداری ناقص است');
  if(doc.posted||db.journal.some(j=>j.docId===doc.id))throw Error('این سند قبلاً در دفتر روزنامه ثبت شده است');
+ doc.valuationMethod='moving-average-v1';
  const financialPeriod=findFinancialPeriod(db,doc.date);if(financialPeriod){doc.financialPeriodId=financialPeriod.id;if(financialPeriod.status!=='open')throw Error('ثبت سند در دوره مالی بسته‌شده مجاز نیست')}
  const amount=Number(doc.amount??doc.total),lines=[],stockDelta={},warehouseStockDelta={},stockValueDelta={};
  if(!db.stockValueByWarehouse)ensureWarehouseValuation();
