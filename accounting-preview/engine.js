@@ -391,10 +391,73 @@ const ob=document.createElement('div');ob.className='wa no-print';ob.innerHTML='
  root.querySelector('#rprint').onclick=()=>{const ps=document.createElement('style');ps.textContent='@page{size:A4;margin:10mm}';document.head.appendChild(ps);window.onafterprint=()=>{ps.remove();window.onafterprint=null};window.print()};
 }
 const add=()=>{let k=kind();if((k==='purchase'||k==='sales')&&activeSub?.sectionId===k&&Number(activeSub.index)===2)return returnInvoice(k==='purchase'?'purchase_return':'sales_return');if(k==='people')addPerson();else if(k==='goods')addGood();else if(k==='purchase'||k==='sales')invoice(k);else if(k==='payments') {start('انتخاب عملیات دریافت و پرداخت','','<div class="wg"><button id="receipt">ثبت رسید دریافت</button><button id="payment">ثبت رسید پرداخت</button></div>');root.querySelector('#receipt').onclick=()=>simple('receipt');root.querySelector('#payment').onclick=()=>simple('payment')}else if(k==='income'){start('انتخاب عملیات','','<div class="wg"><button id="expense">ثبت هزینه</button><button id="income">ثبت درآمد</button></div>');root.querySelector('#expense').onclick=()=>simple('expense');root.querySelector('#income').onclick=()=>simple('income')}else if(k==='reports')reportsView();else if(k==='inventory')inventoryDoc();else if(k==='cash')cashForm();else if(k==='settings')settingsForm();else start('عملیات','زیرسیستم مربوطه در مرحله بعد تکمیل می‌شود','<p>این بخش هنوز به موتور داده متصل نشده است.</p>')};
-document.getElementById('mainGrid').addEventListener('click',()=>{activeSub=null;setTimeout(()=>refresh(kind()),0)},true);
+const configureSectionUi=k=>{
+ setModuleColor(k);
+ const people=k==='people',panel=document.getElementById('listFilterPanel'),tools=document.getElementById('peopleTools');
+ panel?.classList.toggle('hidden',people);tools?.classList.toggle('hidden',!people);
+ const labels={
+ goods:['جستجوی کالا / خدمات','نوع','دسته‌بندی','انبار'],
+ inventory:['جستجوی کالا','نوع کالا','واحد شمارش','انبار'],
+ cash:['جستجوی حساب','نوع حساب','بانک','وضعیت'],
+ purchase:['جستجوی فاکتور','وضعیت','طرف حساب','انبار'],
+ sales:['جستجوی فاکتور','وضعیت','طرف حساب','انبار'],
+ payments:['جستجوی رسید','نوع عملیات','وضعیت','حساب بانکی / صندوق'],
+ income:['جستجوی رویداد','نوع رویداد','دسته‌بندی','وضعیت'],
+ reports:['جستجوی گزارش','نوع گزارش','دوره مالی','وضعیت'],
+ settings:['جستجوی تنظیم','گروه تنظیم','وضعیت','آخرین ویرایش']
+ }[k]||['جستجو','نوع','دسته‌بندی','وضعیت'];
+ ['listFilterSearchLabel','listFilterTypeLabel','listFilterCategoryLabel','listFilterWarehouseLabel'].forEach((id,i)=>{const el=document.getElementById(id);if(el)el.textContent=labels[i]});
+ const makeOptions=(id,items,placeholder)=>{const el=document.getElementById(id);if(!el)return;const currentValue=el.value;el.innerHTML='<option value="">'+placeholder+'</option>'+items.map(x=>{const value=typeof x==='string'?x:x.value,label=typeof x==='string'?x:x.label;return '<option value="'+esc(value)+'">'+esc(label)+'</option>'}).join('');if([...el.options].some(o=>o.value===currentValue))el.value=currentValue};
+ const docTypes=[{value:'purchase',label:'خرید'},{value:'sales',label:'فروش'},{value:'receipt',label:'دریافت'},{value:'payment',label:'پرداخت'},{value:'expense',label:'هزینه'},{value:'income',label:'درآمد'},{value:'inventory',label:'انبار'}];
+ let types=[],categories=[],warehouses=warehouseOptions();
+ if(k==='goods'||k==='inventory'){types=['کالا','خدمات'];categories=GOOD_CATEGORIES}
+ else if(k==='cash')types=['بانکی','صندوق نقدی','تنخواه'];
+ else if(k==='purchase'||k==='sales')types=[{value:'تأییدشده',label:'تأییدشده'},{value:'پیش‌نویس',label:'پیش‌نویس'},{value:'پرداخت‌شده',label:'پرداخت‌شده'},{value:'تسویه‌نشده',label:'تسویه‌نشده'}];
+ else if(k==='payments')types=[{value:'receipt',label:'دریافت'},{value:'payment',label:'پرداخت'}];
+ else if(k==='income')types=[{value:'expense',label:'هزینه'},{value:'income',label:'درآمد'}];
+ else types=docTypes;
+ if(k==='cash')categories=[...new Set((db.cashAccounts||[]).map(x=>x.bank).filter(Boolean))];
+ if(k==='purchase'||k==='sales')categories=[...new Set(db.people.map(p=>p.displayName||p.name).filter(Boolean))];
+ if(k==='payments'||k==='income')categories=[...new Set(db.docs.map(d=>d.status).filter(Boolean))];
+ makeOptions('listFilterType',types,'همه انواع');
+ makeOptions('listFilterCategory',categories,'همه دسته‌ها');
+ makeOptions('listFilterWarehouse',warehouses,'همه انبارها / موارد');
+ const addLabels={people:'افزودن شخص جدید',goods:'افزودن کالا / خدمات',inventory:'ثبت گردش انبار',cash:'افزودن حساب بانکی / صندوق',purchase:'ثبت فاکتور خرید',sales:'ثبت فاکتور فروش',income:'ثبت هزینه / درآمد',payments:'ثبت دریافت / پرداخت',reports:'گزارش‌گیری',settings:'افزودن / تنظیم'};
+ const add=document.getElementById('addRecord');if(add)add.textContent='+ '+(addLabels[k]||'افزودن مورد جدید');
+ const del=document.getElementById('deleteRecords');if(del)del.textContent=k==='people'?'حذف اشخاص انتخاب‌شده':'حذف موارد انتخاب‌شده';
+ const home=document.getElementById('homeBack');if(home)home.textContent='بازگشت به صفحه اصلی';
+ const title=document.getElementById('sectionTitle');const band=document.getElementById('sectionTitleBand');if(band&&title)band.setAttribute('aria-label',title.textContent);
+};
+document.getElementById('mainGrid').addEventListener('click',()=>{activeSub=null;setTimeout(()=>{configureSectionUi(kind());refresh(kind())},0)},true);
 document.getElementById('bankShortcut').addEventListener('click',()=>{activeSub=null;setTimeout(()=>refresh('cash'),0)},true);
 document.addEventListener('kargozar:subview',e=>{activeSub=e.detail||null;refresh(kind())});
 document.getElementById('addRecord').onclick=add;
+document.getElementById('deleteRecords').onclick=()=>{
+ const k=kind();if(k==='people'){document.getElementById('deletePeopleBtn').click();return}
+ const ids=[...document.querySelectorAll('#recordsList .record-select:checked')].map(x=>x.dataset.recordId).filter(Boolean),status=document.getElementById('pageActionStatus');
+ if(!ids.length){if(status)status.textContent='ابتدا یک یا چند مورد را انتخاب کنید.';return}
+ if(k==='reports'||k==='settings'){if(status)status.textContent='حذف مستقیم در این بخش فعال نیست.';return}
+ if(k==='goods'||k==='inventory'){
+  const linked=db.docs.some(d=>ids.some(id=>d.goodId===id||(d.items||[]).some(x=>x.goodId===id)));
+  if(linked){if(status)status.textContent='کالای دارای گردش یا فاکتور مرتبط قابل حذف نیست.';return}
+  if(!confirm('کالاها و خدمات انتخاب‌شده حذف شوند؟'))return;
+  db.goods=db.goods.filter(x=>!ids.includes(x.id));ids.forEach(id=>delete db.stock[id]);
+ }else if(k==='cash'){
+  const linked=db.docs.some(d=>ids.includes(d.cashAccountId))||(db.journal||[]).some(j=>(j.lines||[]).some(line=>ids.includes(line.cashAccountId)));
+  if(linked){if(status)status.textContent='حساب دارای گردش مالی قابل حذف نیست.';return}
+  if(!confirm('حساب‌های انتخاب‌شده حذف شوند؟'))return;
+  db.cashAccounts=(db.cashAccounts||[]).filter(x=>!ids.includes(x.id));
+ }else{
+  const selected=db.docs.filter(d=>ids.includes(d.id));
+  if(selected.some(d=>d.posted||(db.journal||[]).some(j=>j.docId===d.id))){if(status)status.textContent='سند ثبت‌شده در دفتر روزنامه قابل حذف مستقیم نیست.';return}
+  if(!selected.length){if(status)status.textContent='مورد قابل حذفی انتخاب نشده است.';return}
+  if(!confirm('اسناد انتخاب‌شده حذف شوند؟'))return;
+  db.docs=db.docs.filter(d=>!ids.includes(d.id));
+ }
+ save().then(ok=>{if(status)status.textContent=ok?'حذف موارد انتخاب‌شده انجام شد.':'ذخیره حذف ناموفق بود.';refresh(k)});
+};
+['listFilterSearch','listFilterType','listFilterCategory','listFilterWarehouse'].forEach(id=>{const el=document.getElementById(id);if(el){el.addEventListener('input',()=>refresh(kind()));el.addEventListener('change',()=>refresh(kind()))}});
+
 document.getElementById('addPersonBtn').onclick=addPerson;
 const peopleFilterIds=['peopleSearch','peopleAccountType','peopleBusinessType','peopleCity'];peopleFilterIds.forEach(id=>document.getElementById(id).addEventListener('input',()=>refresh('people')));peopleFilterIds.slice(1).forEach(id=>document.getElementById(id).addEventListener('change',()=>refresh('people')));
 document.getElementById('deletePeopleBtn').onclick=()=>{const ids=[...document.querySelectorAll('#recordsList .person-select:checked')].map(x=>x.dataset.personId),status=document.getElementById('peopleActionStatus');if(!ids.length){status.textContent='ابتدا یک یا چند شخص را انتخاب کنید.';return}const linked=db.docs.some(d=>ids.includes(d.personId))||(db.journal||[]).some(j=>(j.lines||[]).some(line=>ids.includes(line.partyId)));if(linked){status.textContent='برای حفظ سوابق حسابداری، شخص دارای سند مرتبط قابل حذف نیست.';return}if(!confirm('اشخاص انتخاب‌شده حذف شوند؟'))return;db.people=db.people.filter(p=>!ids.includes(p.id));save().then(ok=>{status.textContent=ok?'اشخاص انتخاب‌شده حذف شدند.':'حذف ذخیره نشد.';refresh('people')})};
