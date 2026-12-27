@@ -334,10 +334,11 @@ const runDocumentOutput=async(node,{paper='A4',title='سند کارگزار'}={}
  const oldTitle=document.title,printTitle=ex.printerTitleEnabled||ex.titleEnabled;
  if(fmt==='jpg'){
   try{
-   const clone=node.cloneNode(true);clone.style.display='block';clone.style.position='static';clone.style.width=(node.scrollWidth||794)+'px';clone.style.maxWidth='none';clone.style.background='#fff';clone.style.color='#111';
-   clone.querySelectorAll('.no-print,button,input,select,textarea').forEach(el=>el.remove());
+   const clone=node.cloneNode(true);clone.style.display='block';clone.style.position='fixed';clone.style.left='-100000px';clone.style.top='0';clone.style.visibility='hidden';clone.style.width=(node.scrollWidth||794)+'px';clone.style.maxWidth='none';clone.style.background='#fff';clone.style.color='#111';
+   clone.querySelectorAll('.no-print,button,input,select,textarea').forEach(el=>el.remove());document.body.appendChild(clone);
+   const measuredWidth=Math.max(node.scrollWidth||0,clone.scrollWidth||0,794),measuredHeight=Math.max(node.scrollHeight||0,clone.scrollHeight||0,1123);clone.remove();clone.style.position='static';clone.style.left='auto';clone.style.top='auto';clone.style.visibility='visible';
    let css='';for(const sheet of [...document.styleSheets]){try{css+=[...sheet.cssRules].map(rule=>rule.cssText).join('\\n')}catch(e){}}
-   const width=Math.max(320,Math.min(2400,node.scrollWidth||794)),height=Math.max(400,Math.min(12000,node.scrollHeight||1123));
+   const width=Math.max(320,Math.min(2400,measuredWidth)),height=Math.max(400,Math.min(12000,measuredHeight));
    const markup='<div xmlns="http://www.w3.org/1999/xhtml" style="width:'+width+'px;min-height:'+height+'px;box-sizing:border-box;background:#fff;color:#111;direction:rtl"><style>'+css+'</style>'+clone.outerHTML+'</div>';
    const svg='<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="'+width+'" height="'+height+'" viewBox="0 0 '+width+' '+height+'"><foreignObject width="100%" height="100%">'+markup+'</foreignObject></svg>';
    const blob=new Blob([svg],{type:'image/svg+xml;charset=utf-8'}),url=URL.createObjectURL(blob),img=new Image();
