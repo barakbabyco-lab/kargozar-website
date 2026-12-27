@@ -473,10 +473,12 @@ const accountCatalog=[
  {code:'4000',name:'فروش',group:'درآمد عملیاتی',nature:'credit'},
  {code:'4010',name:'برگشت از فروش',group:'کاهنده درآمد',nature:'debit'},
  {code:'4020',name:'درآمد',group:'سایر درآمدها',nature:'credit'},
+ {code:'4030',name:'درآمد خدمات',group:'درآمد عملیاتی',nature:'credit'},
  {code:'5000',name:'بهای تمام‌شده',group:'بهای تمام‌شده',nature:'debit'},
  {code:'6000',name:'هزینه',group:'هزینه‌های عملیاتی',nature:'debit'},
  {code:'6010',name:'کسری و تعدیلات موجودی',group:'هزینه‌ها و تعدیلات',nature:'debit'},
- {code:'6020',name:'تعدیلات موجودی',group:'هزینه‌ها و تعدیلات',nature:'credit'}
+ {code:'6020',name:'تعدیلات موجودی',group:'هزینه‌ها و تعدیلات',nature:'credit'},
+ {code:'6030',name:'هزینه خدمات خریداری‌شده',group:'هزینه‌های عملیاتی',nature:'debit'}
 ];
 const resolveAccount=(line,docType)=>{
  let name=line.account||'بدون عنوان';
