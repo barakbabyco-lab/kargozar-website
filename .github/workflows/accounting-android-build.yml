@@ -79,7 +79,13 @@ jobs:
           test -x "$AAPT"
           test -x "$APKSIGNER"
           "$APKSIGNER" verify --verbose --print-certs "$APK"
-          "$AAPT" dump badging "$APK" | grep -E "^(package:|sdkVersion:|targetSdkVersion:)"
+          VERSION_LINE="$(sed -n 's/^version: //p' pubspec.yaml)"
+          VERSION_NAME="${VERSION_LINE%%+*}"
+          BUILD_NUMBER="${VERSION_LINE##*+}"
+          BADGING="$("$AAPT" dump badging "$APK")"
+          grep -F "package: name='ir.kargozar.kargozar_accounting' versionCode='$BUILD_NUMBER' versionName='$VERSION_NAME'" <<<"$BADGING"
+          grep -F "sdkVersion:'24'" <<<"$BADGING"
+          grep -F "targetSdkVersion:'36'" <<<"$BADGING"
       - name: Package reproducible source bundle and checksums
         shell: bash
         run: |
