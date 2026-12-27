@@ -314,6 +314,7 @@ assert(codeTools.nextCode('services')==='31006402','New service codes must conti
 assert(codeTools.nextCode('warehouse')==='71001002','New warehouse codes must continue after migrated records');
 assert(codeTools.nextCode('checkEvent')==='62001002','Check lifecycle document codes must continue after migration');
 assert(source.includes('goodPhotoFile')&&source.includes('goodBarcode')&&source.includes('goodBuyDiscount')&&source.includes('goodSellDiscount'),'Goods form must include image upload, generated barcode and all requested price fields');
+assert(source.includes('if(editing&&type!==initialType)')&&source.includes('hasHistory=(db.docs||[]).some(d=>d.posted')&&source.includes('for(const bucket of Object.values(db.stockValueByWarehouse||{}))delete bucket[id]'),'Goods with stock or posted history must not be retyped as services, and deleting an unlinked good must clear its carrying value');
 assert(source.includes('warehousePhotoFile')&&source.includes('warehouseType')&&source.includes("openWarehouseForm"),'Warehouse form must include logo upload, warehouse type and dedicated creation flow');
 assert(source.includes('branchCode')&&source.includes('smsApiUrl')&&source.includes('smsAccountRef'),'Bank accounts must support branch metadata and bank SMS integration settings');
 assert(!source.includes('printinvoice')&&source.includes('id="wprint"')&&source.includes('data-del=')&&source.includes('حذف قلم فاکتور'),'Draft invoices must not expose print; saved documents must retain print and per-line deletion controls');
