@@ -697,13 +697,13 @@ const reportsLayout=()=>{
 document.getElementById('mainGrid')?.addEventListener('click',()=>setTimeout(reportsLayout,0),true);
 document.addEventListener('kargozar:subview',e=>{
  if(e.detail?.sectionId==='reports'){const list=document.querySelector('#sectionPage .list-panel');if(list)list.classList.remove('hidden');openReportSection(Number(e.detail.index));}
- else if(e.detail?.sectionId==='payments'){const i=Number(e.detail.index);if(i===0||i===2||i===4||i===5){const box=document.getElementById('recordsList');if(box)box.scrollTop=0;}}
+ else if(e.detail?.sectionId==='payments'){const i=Number(e.detail.index),add=document.getElementById('addRecord');if(add){add.classList.remove('hidden');add.textContent=i===0||i===1?'+ ثبت رسید دریافت':i===2||i===3?'+ ثبت رسید پرداخت':i===4?'+ ثبت عملیات':' + تعیین تکلیف چک'}const box=document.getElementById('recordsList');if(box)box.scrollTop=0;if(i===1)simple('receipt');else if(i===3)simple('payment');}
 });
 document.addEventListener('click',e=>{
  const addButton=e.target.closest('#addRecord');
  if(addButton&&kind()==='payments'&&activeSub?.sectionId==='payments'){
   const i=Number(activeSub.index);
-  if(i===1||i===3){e.preventDefault();e.stopImmediatePropagation();simple(i===1?'receipt':'payment');}
+  if(i===0||i===1||i===2||i===3){e.preventDefault();e.stopImmediatePropagation();simple(i===0||i===1?'receipt':'payment');}
  }
 },true);
 
