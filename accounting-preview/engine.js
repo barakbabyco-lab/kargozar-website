@@ -113,7 +113,7 @@ const refresh=k=>{
  }
  if(k!=='people'){
   const q=(document.getElementById('listFilterSearch')?.value||'').trim().toLocaleLowerCase('fa'),type=document.getElementById('listFilterType')?.value||'',category=document.getElementById('listFilterCategory')?.value||'',warehouse=document.getElementById('listFilterWarehouse')?.value||'';
-  rows=rows.filter(row=>{let src=k==='goods'||k==='inventory'?db.goods.find(x=>x.id===row.id):k==='cash'?(db.cashAccounts||[]).find(x=>x.id===row.id):db.docs.find(x=>x.id===row.id);const typeValue=(k==='purchase'||k==='sales')?src?.status:(src?.type||src?.kind||src?.category||((k==='goods'||k==='inventory')?'کالا':'')),categoryValue=(k==='purchase'||k==='sales')?src?.personName:(k==='cash'?src?.bank:(src?.group||src?.category||src?.reason||'')),warehouseValue=(k==='payments'?src?.cashAccountName:(src?.warehouse||((k==='goods'||k==='inventory')?'انبار اصلی':'')));const hay=[...(row.values||[]),src?.type,src?.group,src?.warehouse,src?.status,src?.reason,src?.bank,src?.account,src?.personName,src?.cashAccountName].join(' ').toLocaleLowerCase('fa');return (!q||hay.includes(q))&&(!type||String(typeValue||'').includes(type))&&(!category||String(categoryValue||'').includes(category))&&(!warehouse||String(warehouseValue||'').includes(warehouse))});
+  rows=rows.filter(row=>{let src=k==='goods'||k==='inventory'?db.goods.find(x=>x.id===row.id):k==='cash'?(db.cashAccounts||[]).find(x=>x.id===row.id):db.docs.find(x=>x.id===row.id);const typeValue=(k==='purchase'||k==='sales')?src?.status:(src?.type||src?.kind||src?.category||((k==='goods'||k==='inventory')?'کالا':'')),categoryValue=(k==='purchase'||k==='sales')?src?.personName:(k==='cash'?src?.bank:(k==='inventory'?src?.unit:(src?.group||src?.category||src?.reason||''))),warehouseValue=(k==='payments'||k==='income'?src?.cashAccountName:(k==='cash'?src?.account:(src?.warehouse||((k==='goods'||k==='inventory')?'انبار اصلی':''))));const hay=[...(row.values||[]),src?.type,src?.group,src?.warehouse,src?.status,src?.reason,src?.bank,src?.account,src?.personName,src?.cashAccountName].join(' ').toLocaleLowerCase('fa');return (!q||hay.includes(q))&&(!type||String(typeValue||'').includes(type))&&(!category||String(categoryValue||'').includes(category))&&(!warehouse||String(warehouseValue||'').includes(warehouse))});
  }
  const selectable=!['reports','settings'].includes(k);
  box.innerHTML=rows.length?rows.map(x=>'<div class="record" data-wdoc="'+esc(x.id)+'">'+(selectable?(k==='people'?'<input class="person-select record-select" type="checkbox" aria-label="انتخاب شخص" data-person-id="'+esc(x.id)+'" data-record-id="'+esc(x.id)+'">':'<input class="record-select" type="checkbox" aria-label="انتخاب مورد" data-record-id="'+esc(x.id)+'">'):'<span></span>')+x.values.map((v,i)=>'<div class="field"><small>'+esc(x.labels[i]||'')+'</small><b>'+esc(v)+'</b></div>').join('')+(k==='people'?'<button type="button" class="person-print" data-person-print="'+esc(x.id)+'" title="گزارش همین شخص">چاپ</button>':'')+'</div>').join(''):'<div class="empty">'+(k==='people'?'شخصی مطابق فیلترها پیدا نشد.':'موردی مطابق فیلترها پیدا نشد.')+'</div>';
@@ -398,19 +398,19 @@ const configureSectionUi=k=>{
  const labels={
  goods:['جستجوی کالا / خدمات','نوع','دسته‌بندی','انبار'],
  inventory:['جستجوی کالا','نوع کالا','واحد شمارش','انبار'],
- cash:['جستجوی حساب','نوع حساب','بانک','وضعیت'],
+ cash:['جستجوی حساب','نوع حساب','بانک','شماره حساب'],
  purchase:['جستجوی فاکتور','وضعیت','طرف حساب','انبار'],
  sales:['جستجوی فاکتور','وضعیت','طرف حساب','انبار'],
  payments:['جستجوی رسید','نوع عملیات','وضعیت','حساب بانکی / صندوق'],
- income:['جستجوی رویداد','نوع رویداد','دسته‌بندی','وضعیت'],
+ income:['جستجوی رویداد','نوع رویداد','دسته‌بندی','حساب بانکی / صندوق'],
  reports:['جستجوی گزارش','نوع گزارش','دوره مالی','وضعیت'],
  settings:['جستجوی تنظیم','گروه تنظیم','وضعیت','آخرین ویرایش']
  }[k]||['جستجو','نوع','دسته‌بندی','وضعیت'];
  ['listFilterSearchLabel','listFilterTypeLabel','listFilterCategoryLabel','listFilterWarehouseLabel'].forEach((id,i)=>{const el=document.getElementById(id);if(el)el.textContent=labels[i]});
  const makeOptions=(id,items,placeholder)=>{const el=document.getElementById(id);if(!el)return;const currentValue=el.value;el.innerHTML='<option value="">'+placeholder+'</option>'+items.map(x=>{const value=typeof x==='string'?x:x.value,label=typeof x==='string'?x:x.label;return '<option value="'+esc(value)+'">'+esc(label)+'</option>'}).join('');if([...el.options].some(o=>o.value===currentValue))el.value=currentValue};
  const docTypes=[{value:'purchase',label:'خرید'},{value:'sales',label:'فروش'},{value:'receipt',label:'دریافت'},{value:'payment',label:'پرداخت'},{value:'expense',label:'هزینه'},{value:'income',label:'درآمد'},{value:'inventory',label:'انبار'}];
- let types=[],categories=[],warehouses=k==='payments'?[...new Set((db.cashAccounts||[]).map(x=>x.name).filter(Boolean))]:warehouseOptions();
- if(k==='goods'||k==='inventory'){types=['کالا','خدمات'];categories=GOOD_CATEGORIES}
+ let types=[],categories=[],warehouses=k==='payments'||k==='income'?[...new Set((db.cashAccounts||[]).map(x=>x.name).filter(Boolean))]:k==='cash'?[...new Set((db.cashAccounts||[]).map(x=>x.account).filter(Boolean))]:warehouseOptions();
+ if(k==='goods'||k==='inventory'){types=['کالا','خدمات'];categories=k==='inventory'?GOOD_UNITS:GOOD_CATEGORIES}
  else if(k==='cash')types=['بانکی','صندوق نقدی','تنخواه'];
  else if(k==='purchase'||k==='sales')types=[{value:'تأییدشده',label:'تأییدشده'},{value:'پیش‌نویس',label:'پیش‌نویس'},{value:'پرداخت‌شده',label:'پرداخت‌شده'},{value:'تسویه‌نشده',label:'تسویه‌نشده'}];
  else if(k==='payments')types=[{value:'receipt',label:'دریافت'},{value:'payment',label:'پرداخت'}];
@@ -463,7 +463,7 @@ const peopleFilterIds=['peopleSearch','peopleAccountType','peopleBusinessType','
 document.getElementById('deletePeopleBtn').onclick=()=>{const ids=[...document.querySelectorAll('#recordsList .person-select:checked')].map(x=>x.dataset.personId),status=document.getElementById('peopleActionStatus');if(!ids.length){status.textContent='ابتدا یک یا چند شخص را انتخاب کنید.';return}const linked=db.docs.some(d=>ids.includes(d.personId))||(db.journal||[]).some(j=>(j.lines||[]).some(line=>ids.includes(line.partyId)));if(linked){status.textContent='برای حفظ سوابق حسابداری، شخص دارای سند مرتبط قابل حذف نیست.';return}if(!confirm('اشخاص انتخاب‌شده حذف شوند؟'))return;db.people=db.people.filter(p=>!ids.includes(p.id));save().then(ok=>{status.textContent=ok?'اشخاص انتخاب‌شده حذف شدند.':'حذف ذخیره نشد.';refresh('people')})};
 const showEntity=(k,a)=>{
  const labels={people:'پرونده شخص',goods:'مشخصات کالا',inventory:'مشخصات کالا و موجودی',cash:'مشخصات حساب'};
- const entityData=k==='cash'?{...a,currentBalance:money(cashBalance(a.id))}:k==='people'?{...a,photo:a.photo?'تصویر ثبت شده':'—',bankAccounts:(a.bankAccounts||[]).map(x=>[x.bank,x.account,x.owner].filter(Boolean).join(' / ')).join(' | ')||'—',representatives:(a.representatives||[]).map(x=>[x.name,x.role,x.mobile].filter(Boolean).join(' / ')).join(' | ')||'—'}:a;const rows=Object.entries(entityData).filter(([key])=>key!=='id'&&key!=='createdAt'&&key!=='updatedAt').map(([key,value])=>'<div class="wf"><label>'+esc(key)+'</label><input readonly value="'+esc(value??'—')+'"></div>').join('');
+ const entityData=k==='cash'?{...a,currentBalance:money(cashBalance(a.id))}:k==='goods'||k==='inventory'?{...a,photo:a.photo?'تصویر ثبت شده':'—'}:k==='people'?{...a,photo:a.photo?'تصویر ثبت شده':'—',bankAccounts:(a.bankAccounts||[]).map(x=>[x.bank,x.account,x.owner].filter(Boolean).join(' / ')).join(' | ')||'—',representatives:(a.representatives||[]).map(x=>[x.name,x.role,x.mobile].filter(Boolean).join(' / ')).join(' | ')||'—'}:a;const rows=Object.entries(entityData).filter(([key])=>key!=='id'&&key!=='createdAt'&&key!=='updatedAt').map(([key,value])=>'<div class="wf"><label>'+esc(key)+'</label><input readonly value="'+esc(value??'—')+'"></div>').join('');
  start(labels[k]||'جزئیات مورد ثبت‌شده',a.code||a.name||a.id,'<div class="wc"><div class="wg">'+rows+'</div></div><div class="wa no-print"><button id="editEntity" class="dark">ویرایش اطلاعات</button></div>');
  root.querySelector('#editEntity').onclick=()=>editEntity(k,a);
 };
