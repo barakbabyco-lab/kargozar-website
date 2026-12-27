@@ -437,7 +437,7 @@ const buildLedger=(journals,docs=[],people=[],cashAccounts=[])=>{
 };
 const buildStatements=(ledger,docs,journals)=>{
  const balance=code=>ledger.filter(x=>x.code===code).reduce((n,x)=>n+x.debit-x.credit,0);
- const sales=(docs||[]).filter(d=>d.type==='sales').reduce((n,d)=>n+Math.max(0,Number(d.subtotal??d.total||0)-Number(d.discount||0)),0)-(docs||[]).filter(d=>d.type==='sales_return').reduce((n,d)=>n+Math.max(0,Number(d.subtotal??d.total||0)-Number(d.discount||0)),0);
+ const sales=(docs||[]).filter(d=>d.type==='sales').reduce((n,d)=>n+Math.max(0,Number(d.subtotal??(d.total||0))-Number(d.discount||0)),0)-(docs||[]).filter(d=>d.type==='sales_return').reduce((n,d)=>n+Math.max(0,Number(d.subtotal??(d.total||0))-Number(d.discount||0)),0);
  const expenses=(docs||[]).filter(d=>d.type==='expense').reduce((n,d)=>n+Number(d.amount??d.total??0),0);
  const income=(docs||[]).filter(d=>d.type==='income').reduce((n,d)=>n+Number(d.amount??d.total??0),0);
  const operatingJournals=(journals||[]).filter(j=>j.kind!=='financial-closing');
