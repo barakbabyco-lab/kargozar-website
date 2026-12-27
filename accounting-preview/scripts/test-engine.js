@@ -55,6 +55,8 @@ assert(!html.includes('id="businessProfileBtn"')&&!html.includes('id="dashboardS
 assert(source.includes("name=biz.name||'',meta=[biz.manager")&&!source.includes('پس از ثبت مشخصات، عنوان کسب‌وکار اینجا نمایش داده می‌شود'),'Dashboard business identity must not show placeholder copy');
 assert(html.includes('.tile h3{font-size:14px!important}')&&html.includes('.widget-heading small{font-size:11px!important}'),'Dashboard text readability overrides must be present');
 assert(source.includes("['تلفن ثابت',party.phone||'']")&&source.includes("['تلفن همراه',party.mobile||'']")&&source.includes("['کد پستی',party.postal||'']"),'Invoice print must keep fixed empty party fields');
+assert(source.includes("['شماره ثبت',p.registrationNo]")&&source.includes("['شناسه ملی',p.nationalId]")&&source.includes("['کد اقتصادی',p.economic]")&&source.includes("['حساب‌های بانکی'"),'Person print must include all registered identity, tax and bank fields even when blank');
+assert(source.includes("['قیمت خرید ۲',data.buy2?money(data.buy2):'']")&&source.includes("['تخفیف فروش',data.sellDiscount?money(data.sellDiscount):'']")&&source.includes("['تصویر',data.photo?'تصویر ثبت شده':'']"),'Goods print must include all defined price, discount and image fields');
 assert(source.includes("background:#090a0d;color:#f4f5f7;padding:14px;overflow:auto"),'Picker overlay must use the dark workspace theme');
 
 
