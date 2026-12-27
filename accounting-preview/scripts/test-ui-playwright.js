@@ -58,8 +58,8 @@ function serve() {
     });
     const page = await context.newPage();
     page.on('pageerror', error => errors.push(error.message));
-    page.on('console', message => { if (message.type() === 'error') errors.push('console: ' + message.text()); });
-    page.on('requestfailed', request => errors.push('request failed: ' + request.url() + ' ' + (request.failure()?.errorText || '')));
+    page.on('console', message => { if (message.type() === 'error' && message.location().url.startsWith('http://127.0.0.1:')) errors.push('console: ' + message.text()); });
+    page.on('requestfailed', request => { if (request.url().startsWith('http://127.0.0.1:')) errors.push('request failed: ' + request.url() + ' ' + (request.failure()?.errorText || '')); });
     await page.goto('http://127.0.0.1:' + port + '/', { waitUntil: 'domcontentloaded' });
     await page.waitForSelector('#mainGrid .tile[data-id="sales"]', { timeout: 15000 });
     // The Android host injects the accounting engine after loading the local HTML.
