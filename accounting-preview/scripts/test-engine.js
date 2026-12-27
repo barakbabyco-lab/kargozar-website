@@ -155,6 +155,9 @@ assert(accountCatalog.some(a=>a.code==='1000'&&a.name==='بانک و صندوق'
 assert(accountCatalog.some(a=>a.code==='2000'&&a.name==='حساب پرداختنی'&&a.nature==='credit'),'Payables must be a liability');
 assert(accountCatalog.some(a=>a.code==='3000'&&a.name==='سرمایه مالک'&&a.nature==='credit'),'Owner equity must be credit nature');
 assert(accountCatalog.some(a=>a.code==='4000'&&a.name==='فروش'&&a.nature==='credit'),'Sales must be revenue');
+assert(accountCatalog.some(a=>a.code==='4030'&&a.name==='درآمد خدمات'&&a.group==='درآمد عملیاتی'&&a.nature==='credit'),'Service revenue must be classified as operating revenue');
+assert(accountCatalog.some(a=>a.code==='6030'&&a.name==='هزینه خدمات خریداری‌شده'&&a.group==='هزینه‌های عملیاتی'&&a.nature==='debit'),'Purchased services must be classified as operating expense');
+assert(resolveAccount({account:'درآمد خدمات'}).nature==='credit'&&resolveAccount({account:'هزینه خدمات خریداری‌شده'}).nature==='debit','Service journal lines must resolve to the correct account nature');
 assert(resolveAccount({account:'حساب طرف حساب'},'receipt').name==='حساب دریافتنی','Receipt counterparty ledger must map to receivables');
 assert(resolveAccount({account:'حساب طرف حساب'},'payment').name==='حساب پرداختنی','Payment counterparty ledger must map to payables');
 const ledger=buildLedger([{id:'j1',docId:'d1',date:'1405/01/01',docType:'receipt',lines:[{account:'بانک و صندوق',cashAccountId:'c1',cashAccountName:'صندوق',debit:100,credit:0},{account:'حساب طرف حساب',partyId:'p1',partyName:'مشتری',debit:0,credit:100}]},{id:'j2',docId:'d2',date:'1405/01/02',docType:'payment',lines:[{account:'حساب طرف حساب',partyId:'p2',partyName:'تأمین‌کننده',debit:50,credit:0},{account:'بانک و صندوق',cashAccountId:'c1',cashAccountName:'صندوق',debit:0,credit:50}]}]);
