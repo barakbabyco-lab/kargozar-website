@@ -308,7 +308,7 @@ console.log('PASS: document-to-period posting guard, closed-period write rejecti
 const codeStart=source.indexOf('const CODEBOOK='),codeEnd=source.indexOf('\nconst css=',codeStart);
 if(codeStart<0||codeEnd<0)throw new Error('Could not locate numeric codebook');
 const codeDb={people:[{id:'PE-00001',code:'D-00001',accountType:'بدهکار'},{id:'PE-00002',code:'C-00001',accountType:'بستانکار'}],goods:[{id:'GD-00001',code:'K-00001'},{id:'GD-00002',code:'S-00001',type:'خدمات'}],cashAccounts:[{id:'CA-00001',code:'C-00001'}],warehouses:[{id:'WH-00001',code:'WH-OLD',name:'انبار اصلی'}],financialPeriods:[],docs:[{id:'D-00001',type:'purchase',number:'PB-00001'},{id:'D-00002',type:'sales',number:'SL-00001'},{id:'D-00003',type:'receipt',number:'RC-00001'},{id:'D-00004',type:'payment',number:'PY-00001'},{id:'D-00005',type:'check_event',number:'CH-00001'}],counters:{}};
-const codeTools=new Function('db',source.slice(codeStart,codeEnd)+';return {nextCode,migrateCodes};')(codeDb);
+const codeTools=new Function('db','isServiceGood',source.slice(codeStart,codeEnd)+';return {nextCode,migrateCodes};')(codeDb,isServiceGood);
 assert(codeTools.migrateCodes(),'Legacy identifiers must be migrated to numeric codes');
 assert(codeDb.people[0].code==='20002500'&&codeDb.people[1].code==='21002500','Debtor and creditor subsidiary codes must use separate numeric ranges');
 assert(codeDb.goods[0].code==='30006401','Goods must receive the 3000 numeric code range');
