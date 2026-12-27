@@ -86,7 +86,7 @@ assert(whDb.stock.g1===7&&whDb.stockByWarehouse['انبار دوم'].g1===2,'A p
 whPost({id:'wh-s2',type:'sales',warehouse:'انبار دوم',personId:'c1',personName:'مشتری',subtotal:100,discount:0,tax:0,total:100,items:[{goodId:'g1',qty:1,price:100,cost:10}]});
 assert(whDb.stock.g1===6&&whDb.stockByWarehouse['انبار اول'].g1===5&&whDb.stockByWarehouse['انبار دوم'].g1===1,'A sale must reduce only its selected warehouse');
 
-const migrationStart=source.indexOf('const ensureWarehouseValuation='),migrationEnd=source.indexOf('\nconst warehouseStockMigrated=',migrationStart);
+const migrationStart=source.indexOf('const ensureWarehouseValuation='),migrationEnd=source.indexOf('\nconst normalizeWarehouseName=',migrationStart);
 if(migrationStart<0||migrationEnd<0)throw Error('Could not locate warehouse stock migration');
 const migrateWarehouseStock=new Function('db','normalizeWarehouseName',source.slice(migrationStart,migrationEnd)+';return ensureWarehouseValuation;');
 const legacyWhDb=makeDb();legacyWhDb.goods[0].warehouse='انبار اول';legacyWhDb.stock.g1=4;legacyWhDb.docs=[{type:'purchase',posted:true,warehouse:'انبار اول',items:[{goodId:'g1',qty:3}]},{type:'purchase',posted:true,warehouse:'انبار دوم',items:[{goodId:'g1',qty:2}]},{type:'sales',posted:true,warehouse:'انبار اول',items:[{goodId:'g1',qty:1}]}];
