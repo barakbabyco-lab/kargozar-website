@@ -1,0 +1,6 @@
+# Copy this file to android/key.properties and replace values locally.
+# Never commit real passwords or keystore files.
+storePassword=REPLACE_WITH_SECURE_STORE_PASSWORD
+keyPassword=REPLACE_WITH_SECURE_KEY_PASSWORD
+keyAlias=kargozar
+storeFile=app/kargozar-release.jks
