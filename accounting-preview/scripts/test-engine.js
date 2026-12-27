@@ -33,7 +33,8 @@ assert(resolveInvoicePrice(priceTestGood,'sales','1').price===200&&resolveInvoic
 assert(resolveInvoicePrice(priceTestGood,'purchase','1-discount').price===90&&resolveInvoicePrice(priceTestGood,'purchase','2-discount').price===140,'Purchase invoice must apply the selected fixed per-unit discount');
 assert(resolveInvoicePrice(priceTestGood,'sales','1-discount').price===175&&resolveInvoicePrice(priceTestGood,'sales','2-discount').price===225,'Sales invoice must apply the selected fixed per-unit discount');
 assert(resolveInvoicePrice({...priceTestGood,buy2:0},'purchase','2').price===100,'Missing price tier 2 must safely fall back to price tier 1');
-assert(source.includes('تخفیف واحد '+ ' ' + ' ')===false||source.includes('تخفیف واحد'),'Invoice print layouts must expose configured per-unit discounts when applied');
+assert(source.includes("money(x.configuredDiscount)")&&source.includes("x.priceTierLabel||('قیمت '+fa(x.priceTier||1))"),'Invoice print layouts must expose configured per-unit discounts and the selected price tier');
+assert(source.includes("priceTierLabel:line.priceTiers.length===1?'قیمت '+fa(line.priceTiers[0]):'ترکیبی از قیمت‌ها'")&&source.includes('priceTierLabel:selected.priceTierLabel'),'Returns must preserve the weighted original price and discount metadata');
 assert(source.includes("const normalizeServiceStock=()=>")&&source.includes("if(good&&!isServiceGood(good))add(warehouse,doc.goodId"),'Legacy service inventory movements and carrying values must be removed from stock ledgers');
 assert(source.includes("},g=>!isServiceGood(g))"),'Service items must not be selectable in inventory adjustment receipts');
 const serviceStockStart=source.indexOf('const normalizeServiceStock='),serviceStockEnd=source.indexOf('\nconst ensureWarehouseStock=',serviceStockStart);
