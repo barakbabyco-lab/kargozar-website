@@ -60,7 +60,7 @@ const ensureWarehouseStock=()=>{
  }
  db.stockByWarehouse=result;return true;
 };
-const warehouseStockMigrated=ensureWarehouseStock();const warehouseValuationMigrated=ensureWarehouseValuation();const serviceStockMigrated=normalizeServiceStock();let startupMigrationSave=Promise.resolve();if(warehouseStockMigrated||warehouseValuationMigrated||serviceStockMigrated)startupMigrationSave=Promise.resolve().then(()=>save()).catch(error=>{cloudStatus('ذخیره اصلاحات اولیه انبار ناموفق بود؛ تغییرات مهاجرت در اجرای بعدی دوباره بررسی می‌شود.');return false});
+const warehouseStockMigrated=ensureWarehouseStock();const warehouseValuationMigrated=ensureWarehouseValuation();const serviceStockMigrated=normalizeServiceStock();let startupMigrationSave=Promise.resolve();if(warehouseStockMigrated||warehouseValuationMigrated||serviceStockMigrated)startupMigrationSave=Promise.resolve().then(()=>save()).then(ok=>{if(!ok)cloudStatus('ذخیره اصلاحات اولیه انبار ناموفق بود؛ تغییرات مهاجرت در اجرای بعدی دوباره بررسی می‌شود.');return ok}).catch(error=>{cloudStatus('ذخیره اصلاحات اولیه انبار ناموفق بود؛ تغییرات مهاجرت در اجرای بعدی دوباره بررسی می‌شود.');return false});
 const cloudStatus=(message)=>{let el=document.getElementById('cloudStatus');if(!el){el=document.createElement('div');el.id='cloudStatus';el.style.cssText='position:fixed;bottom:14px;left:14px;z-index:200;background:#202329;color:#fff;border:1px solid #555;border-radius:8px;padding:8px 12px;font:12px Vazirmatn,Tahoma;max-width:85vw';document.body.appendChild(el)}el.textContent=message;el.hidden=false;setTimeout(()=>{if(el)el.hidden=true},5000)};
 
 
