@@ -10,6 +10,7 @@ on:
       - "accounting-preview/manifest.webmanifest"
       - "accounting-preview/icon.svg"
       - "accounting-preview/icons/**"
+      - "accounting-preview/scripts/**"
       - ".github/workflows/accounting-android-build.yml"
   workflow_dispatch:
 permissions:
