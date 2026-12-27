@@ -62,7 +62,7 @@ function serve() {
     page.on('requestfailed', request => { if (request.url().startsWith('http://127.0.0.1:')) errors.push('request failed: ' + request.url() + ' ' + (request.failure()?.errorText || '')); });
     await page.goto('http://127.0.0.1:' + port + '/', { waitUntil: 'domcontentloaded' });
     await page.waitForSelector('#mainGrid .tile[data-id="sales"]', { timeout: 15000 });
-    try { await page.waitForFunction(() => window.__kargozarAccountingReady === true, null, { timeout: 15000 }); } catch (error) { throw new Error('Accounting engine did not initialize: ' + errors.join(' | ') + ' | ' + error.message); }
+    try { await page.waitForFunction(() => window.__kargozarAccountingReady === true && window.__kargozarStartupMigrationSaveSucceeded === true, null, { timeout: 15000 }); } catch (error) { throw new Error('Accounting engine initialization or startup migration persistence failed: ' + errors.join(' | ') + ' | ' + error.message); }
     await page.waitForFunction(() => { const logo = document.querySelector('.brand-logo'); return !!logo && logo.complete && logo.naturalWidth > 0; }, null, { timeout: 10000 });
 
     const dashboard = await page.evaluate(() => ({
