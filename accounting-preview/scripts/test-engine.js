@@ -60,11 +60,13 @@ assert(whDb.stock.g1===7&&whDb.stockByWarehouse['انبار دوم'].g1===2,'A p
 whPost({id:'wh-s2',type:'sales',warehouse:'انبار دوم',personId:'c1',personName:'مشتری',subtotal:100,discount:0,tax:0,total:100,items:[{goodId:'g1',qty:1,price:100,cost:10}]});
 assert(whDb.stock.g1===6&&whDb.stockByWarehouse['انبار اول'].g1===5&&whDb.stockByWarehouse['انبار دوم'].g1===1,'A sale must reduce only its selected warehouse');
 
-const migrationStart=source.indexOf('const ensureWarehouseStock='),migrationEnd=source.indexOf('\nif(ensureWarehouseStock())save();',migrationStart);
+const migrationStart=source.indexOf('const normalizeWarehouseName='),migrationEnd=source.indexOf('\nif(ensureWarehouseStock())save();',migrationStart);
 if(migrationStart<0||migrationEnd<0)throw Error('Could not locate warehouse stock migration');
 const migrateWarehouseStock=new Function('db',source.slice(migrationStart,migrationEnd)+';return ensureWarehouseStock;');
 const legacyWhDb=makeDb();legacyWhDb.goods[0].warehouse='انبار اول';legacyWhDb.stock.g1=4;legacyWhDb.docs=[{type:'purchase',posted:true,warehouse:'انبار اول',items:[{goodId:'g1',qty:3}]},{type:'purchase',posted:true,warehouse:'انبار دوم',items:[{goodId:'g1',qty:2}]},{type:'sales',posted:true,warehouse:'انبار اول',items:[{goodId:'g1',qty:1}]}];
 assert(migrateWarehouseStock(legacyWhDb)()===true&&legacyWhDb.stockByWarehouse['انبار اول'].g1===2&&legacyWhDb.stockByWarehouse['انبار دوم'].g1===2,'Legacy warehouse balances must be reconstructed from posted movements when totals reconcile');
+const aliasDb={warehouseAliases:{'انبار قدیمی':'انبار جدید'}},normalizer=new Function('db',source.slice(source.indexOf('const normalizeWarehouseName='),source.indexOf('\nconst ensureWarehouseStock='))+';return normalizeWarehouseName;')(aliasDb);assert(normalizer('انبار قدیمی')==='انبار جدید','Historical documents must resolve renamed warehouse names to the current stock bucket');
+assert(source.includes("db.warehouseAliases[oldName]=data.name")&&source.includes("delete db.stockByWarehouse[oldName]"),'Renaming a warehouse must move its stock bucket and preserve an alias for historical documents');
 const inconsistentWhDb=makeDb();inconsistentWhDb.goods[0].warehouse='انبار اول';inconsistentWhDb.stock.g1=1;inconsistentWhDb.docs=[{type:'purchase',posted:true,warehouse:'انبار اول',items:[{goodId:'g1',qty:3}]},{type:'sales',posted:true,warehouse:'انبار اول',items:[{goodId:'g1',qty:1}]},{type:'sales',posted:true,warehouse:'انبار دوم',items:[{goodId:'g1',qty:1}]}];
 migrateWarehouseStock(inconsistentWhDb)();assert(inconsistentWhDb.stockByWarehouse['انبار اول'].g1===1&&!inconsistentWhDb.stockByWarehouse['انبار دوم'],'Inconsistent legacy warehouse history must fall back to the existing aggregate in the default warehouse');
 
