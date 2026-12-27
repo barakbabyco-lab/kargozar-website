@@ -1,6 +1,7 @@
 (async()=>{
 const KEY='kargozar-accounting-db-v1';
 const emptyDb=()=>({people:[],goods:[],docs:[],journal:[],stock:{},counters:{}});
+const isServiceGood=good=>['service','services','خدمات','خدمت'].includes(String(good?.type||'').trim().toLowerCase());
 const legacyRead=()=>{try{return JSON.parse(localStorage.getItem(KEY))||emptyDb()}catch(e){return emptyDb()}};
 const LOCAL_DB_NAME='kargozar-accounting-local',LOCAL_DB_VERSION=1,LOCAL_STORE='snapshots';
 let localDbPromise=null;
@@ -387,7 +388,6 @@ const manageCheck=(doc,action)=>{
  root.querySelector('#cancelCheckAction').onclick=()=>showDoc(doc);
  root.querySelector('#confirmCheckAction').onclick=()=>{try{const eventDate=root.querySelector('#checkEventDate').value;if(!eventDate)throw Error('تاریخ عملیات را انتخاب کنید');const previous={checkStatus:doc.checkStatus,checkResolutionDate:doc.checkResolutionDate,checkResolutionAction:doc.checkResolutionAction,checkResolutionEventId:doc.checkResolutionEventId,checkResolutionJournalId:doc.checkResolutionJournalId,settlementCashAccountId:doc.settlementCashAccountId,settlementCashAccountName:doc.settlementCashAccountName};const result=transitionCheck(db,doc,action,root.querySelector('#checkSettlementBank')?.value||null,next,nextCode,()=>date(),findFinancialPeriod,todayIso);result.event.notes=root.querySelector('#checkEventNotes').value||'';save().then(ok=>{if(ok){showDoc(doc);refresh(kind())}else{db.docs=db.docs.filter(x=>x.id!==result.event.id);db.journal=db.journal.filter(x=>x.id!==result.journal.id);Object.assign(doc,previous);root.querySelector('#werr').textContent='ذخیره عملیات چک ناموفق بود؛ تغییرات اعمال‌شده به حالت قبل برگشت.'}})}catch(e){root.querySelector('#werr').textContent=e.message}};
 };
-const isServiceGood=good=>['service','services','خدمات','خدمت'].includes(String(good?.type||'').trim().toLowerCase());
 const configuredPrintPaper=()=>{const p=db.appSettings?.export?.printerType||'a4';return p==='thermal'?'80mm auto':p==='a5'?'A5':'A4'};
 const businessPrintMarkup=()=>{
  const cfg=db.appSettings?.print||{},biz=db.business||{},fields=[['نام کسب‌وکار',cfg.name||biz.name||''],['مدیر / مسئول',biz.manager||''],['شماره ثبت',cfg.registration||''],['شناسه ملی',biz.national||''],['کد اقتصادی',cfg.economic||''],['نشانی',cfg.address||biz.address||''],['شهر',biz.city||''],['کد پستی',biz.postal||''],['تلفن ثابت',cfg.phone1||biz.phone||''],['تلفن همراه',cfg.phone2||biz.mobile||''],['ایمیل',cfg.email||''],['وب‌سایت',cfg.website||'']];
