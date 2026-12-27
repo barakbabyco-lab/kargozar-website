@@ -633,9 +633,29 @@ const openSettingsCategory=(index)=>{
   return;
  }
  if(index===4){
-  start('مدیریت کاربران و ابزارهای مدیریتی','ابزارهای مدیریتی محلی این نسخه',
-   '<div class="wc"><h3>ابزارهای برنامه</h3><div class="wg"><button id="openQuotes" class="dark">حدیث و سخن بزرگان</button><button id="openCalc" class="dark">ماشین‌حساب</button><button id="openBackupFromAdmin" class="dark">مدیریت پشتیبان‌گیری</button></div></div><div class="wc"><h3>مدیریت کاربران</h3><p class="wm">این نسخه تک‌دستگاهی و محلی است؛ مدیریت چندکاربره و سطح دسترسی مستقل هنوز فعال نیست. این قسمت در حال حاضر ابزارهای محلی و وضعیت برنامه را نمایش می‌دهد.</p><div class="wg"><div><b>حالت اجرا</b><p>تک‌دستگاهی / آفلاین</p></div><div><b>ذخیره‌سازی</b><p>IndexedDB محلی</p></div></div></div>');
-  root.querySelector('#openQuotes').onclick=openQuotesTool;root.querySelector('#openCalc').onclick=openCalculator;root.querySelector('#openBackupFromAdmin').onclick=openBackupCenter;return;
+  const cards=[
+   ['کاربران و پروفایل‌ها','♙','مدیریت هویت محلی و مشاهده وضعیت کاربران','users'],
+   ['امنیت و قفل برنامه','▣','تنظیمات امنیتی و وضعیت حفاظت اطلاعات','security'],
+   ['وضعیت پایگاه داده','▤','مشاهده وضعیت ذخیره‌سازی محلی و فضای داده','database'],
+   ['ابزارهای نگهداری','⌁','کنترل سلامت داده‌ها و ابزارهای تعمیر','maintenance'],
+   ['حدیث و سخن بزرگان','❞','مدیریت متن‌های قابل درج در فاکتور','quotes'],
+   ['ماشین‌حساب','＋','محاسبات سریع مستقل از اسناد','calculator'],
+   ['پشتیبان‌گیری و بازیابی','↥','مدیریت فایل‌های پشتیبان و بازیابی','backup']
+  ];
+  start('تنظیمات و مدیریت کاربران','مرکز ابزارهای مدیریتی برنامه',
+   '<div class="wc"><h3>مدیریت و نگهداری برنامه</h3><div class="wg" style="grid-template-columns:repeat(auto-fit,minmax(145px,1fr))">'+cards.map(x=>'<button class="dark admin-tool-card" data-admin-tool="'+x[3]+'" style="min-height:112px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px"><span style="font-size:27px">'+x[1]+'</span><b>'+x[0]+'</b><small style="font-weight:400;line-height:1.6">'+x[2]+'</small></button>').join('')+'</div></div>'+
+   '<div class="wc"><h3>وضعیت محیط اجرا</h3><div class="wg"><div class="wf"><label>حالت اجرا</label><b>تک‌دستگاهی / آفلاین</b></div><div class="wf"><label>ذخیره‌سازی اصلی</label><b>IndexedDB محلی</b></div><div class="wf"><label>همگام‌سازی ابری</label><b>غیرفعال در معماری فعلی</b></div></div></div>'+
+   '<p class="wm">مدیریت چندکاربره و سطح دسترسی مستقل در معماری تک‌دستگاهی فعلی فعال نیست؛ این صفحه وضعیت را شفاف نشان می‌دهد و ابزارهای محلی قابل استفاده را در دسترس قرار می‌دهد.</p>');
+  root.querySelectorAll('[data-admin-tool]').forEach(btn=>btn.onclick=()=>{
+   const action=btn.dataset.adminTool;
+   if(action==='quotes')return openQuotesTool();
+   if(action==='calculator')return openCalculator();
+   if(action==='backup')return openBackupCenter();
+   if(action==='database')return start('وضعیت پایگاه داده','ذخیره‌سازی محلی برنامه','<div class="wc"><b>IndexedDB</b><p class="wm">داده‌های اصلی برنامه روی همین دستگاه ذخیره می‌شوند. همگام‌سازی ابری در این نسخه فعال نیست.</p></div>');
+   if(action==='users')return start('کاربران و پروفایل‌ها','وضعیت مدیریت هویت در نسخه تک‌دستگاهی','<div class="wc"><p class="wm">این نسخه یک پروفایل محلی روی همین دستگاه دارد و حساب‌های مستقل چندکاربره یا نقش‌های دسترسی هنوز پیاده‌سازی نشده‌اند.</p></div>');
+   if(action==='security')return start('امنیت و قفل برنامه','وضعیت حفاظت داده‌ها','<div class="wc"><p class="wm">فایل‌های پشتیبان با AES-256-GCM رمزگذاری می‌شوند. قفل ورود چندکاربره در این نسخه فعال نیست.</p></div>');
+   if(action==='maintenance')return start('ابزارهای نگهداری','وضعیت ابزارهای نگهداری','<div class="wc"><p class="wm">ابزارهای تعمیر و بازسازی داده هنوز به‌صورت عملیاتی ارائه نشده‌اند.</p></div>');
+  });return;
  }
 };
 const quoteItems=[
