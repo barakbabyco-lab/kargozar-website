@@ -71,10 +71,11 @@ function serve() {
       legacyButtons: !!document.getElementById('businessProfileBtn') || !!document.getElementById('dashboardSettingsBtn'),
       tileGradient: getComputedStyle(document.querySelector('#mainGrid .tile h3')).backgroundImage,
       logoLoaded: (() => { const logo = document.querySelector('.brand-logo'); return !!logo && logo.complete && logo.naturalWidth > 0; })(),
+      tileCount: document.querySelectorAll('#mainGrid .tile').length,
       tileTitleFont: parseFloat(getComputedStyle(document.querySelector('#mainGrid .tile h3')).fontSize),
       metricSmallFont: (() => { const metric = document.querySelector('.metric small') || document.querySelector('.dash-clock .live-weekday') || document.querySelector('.business-identity span:last-child'); return metric ? parseFloat(getComputedStyle(metric).fontSize) : 0; })()
     }));
-    if (dashboard.name || dashboard.meta || dashboard.legacyButtons || !dashboard.tileGradient.includes('linear-gradient') || !dashboard.logoLoaded || dashboard.tileTitleFont < 12 || dashboard.metricSmallFont < 11) {
+    if (dashboard.name || dashboard.meta || dashboard.legacyButtons || dashboard.tileCount !== 10 || !dashboard.tileGradient.includes('linear-gradient') || !dashboard.logoLoaded || dashboard.tileTitleFont < 12 || dashboard.metricSmallFont < 11) {
       throw new Error('Dashboard still shows business placeholders or removed shortcut controls.');
     }
 
