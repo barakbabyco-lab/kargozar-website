@@ -237,7 +237,7 @@ assert(codeTools.nextCode('checkEvent')==='62001002','Check lifecycle document c
 assert(source.includes('goodPhotoFile')&&source.includes('goodBarcode')&&source.includes('goodBuyDiscount')&&source.includes('goodSellDiscount'),'Goods form must include image upload, generated barcode and all requested price fields');
 assert(source.includes('warehousePhotoFile')&&source.includes('warehouseType')&&source.includes("openWarehouseForm"),'Warehouse form must include logo upload, warehouse type and dedicated creation flow');
 assert(source.includes('branchCode')&&source.includes('smsApiUrl')&&source.includes('smsAccountRef'),'Bank accounts must support branch metadata and bank SMS integration settings');
-assert(source.includes('printinvoice')&&source.includes('data-del=')&&source.includes('حذف قلم فاکتور'),'Invoice form must expose print and per-line deletion controls');
+assert(!source.includes('printinvoice')&&source.includes('id="wprint"')&&source.includes('data-del=')&&source.includes('حذف قلم فاکتور'),'Draft invoices must not expose print; saved documents must retain print and per-line deletion controls');
 assert(source.includes("{code:'1040',name:'اسناد دریافتنی - چک در جریان',group:'دارایی جاری'")&&source.includes("{code:'2030',name:'اسناد پرداختنی - چک صادره',group:'بدهی جاری'"),'Checks receivable and checks payable must be represented as separate balance-sheet accounts');
 assert(source.includes("x.method==='چک'&&x.personId"),'Customer and supplier check settlements must be excluded from recognized income and expense totals');
 console.log('PASS: numeric codebook, legacy migration, debtor/creditor detail codes, goods, cash, invoice, receipt and payment sequences');
