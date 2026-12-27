@@ -149,7 +149,7 @@ const serviceAuditPost=new Function('db','next','findFinancialPeriod','normalize
 const serviceAuditPurchase={id:'service-p1',type:'purchase',warehouse:'انبار خدمات',personId:'supplier1',subtotal:300,discount:0,tax:0,total:300,items:[{goodId:'s1',qty:1,price:300,cost:300}]};
 serviceAuditPost(serviceAuditPurchase);serviceAuditDb.docs.push(serviceAuditPurchase);
 assert(Number(serviceAuditDb.stock.s1||0)===0&&Number(serviceAuditDb.stockByWarehouse['انبار خدمات']?.s1||0)===0,'Purchasing a service must not increase physical stock');
-assert(serviceAuditDb.journal[0].lines.some(x=>x.account==='هزینه خدمات خرید'&&x.debit===300)&&!serviceAuditDb.journal[0].lines.some(x=>x.account==='موجودی کالا'),'Service purchases must debit the service expense account, not inventory');
+assert(serviceAuditDb.journal[0].lines.some(x=>x.account==='هزینه خدمات خریداری‌شده'&&x.debit===300)&&!serviceAuditDb.journal[0].lines.some(x=>x.account==='موجودی کالا'),'Service purchases must debit the service expense account, not inventory');
 const serviceAuditSale={id:'service-s1',type:'sales',warehouse:'انبار خدمات',personId:'customer1',subtotal:500,discount:0,tax:0,total:500,items:[{goodId:'s1',qty:1,price:500,cost:300}]};
 serviceAuditPost(serviceAuditSale);
 assert(Number(serviceAuditDb.stock.s1||0)===0&&Number(serviceAuditDb.stockByWarehouse['انبار خدمات']?.s1||0)===0&&!serviceAuditDb.journal[0].lines.some(x=>x.account==='بهای تمام‌شده'),'Selling a service must not decrement stock or create COGS');
