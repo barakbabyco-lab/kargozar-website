@@ -95,6 +95,28 @@ function serve() {
     if (invoiceUi.priceGridColumns !== 2) {
       throw new Error('Invoice price controls do not reflow to two columns on mobile.');
     }
+    const listUi = await page.evaluate(() => {
+      const section = document.getElementById('sectionPage');
+      section.classList.add('people-page');
+      const row = document.createElement('div');
+      row.className = 'record';
+      row.innerHTML = '<input class="record-select"><div class="field"><small>نام</small><b>شخص نمونه</b></div><div class="field"><small>همراه</small><b>09120000000</b></div><div class="field"><small>نوع</small><b>مشتری</b></div><div class="field"><small>کد</small><b>1001</b></div><div class="field"><small>وضعیت</small><b>فعال</b></div><button class="person-print">چاپ</button>';
+      document.getElementById('recordsList').appendChild(row);
+      const fields = [...row.querySelectorAll('.field')];
+      const result = {
+        columns: getComputedStyle(row).gridTemplateColumns.split(' ').length,
+        height: parseFloat(getComputedStyle(row).height),
+        overflow: getComputedStyle(row).overflow,
+        fifthField: getComputedStyle(fields[4]).display
+      };
+      row.remove();
+      section.classList.remove('people-page');
+      return result;
+    });
+    if (listUi.columns !== 6 || listUi.height <= 27 || listUi.overflow === 'hidden' || listUi.fifthField !== 'none') {
+      throw new Error('Mobile record rows are still clipped or show more than four primary fields: ' + JSON.stringify(listUi));
+    }
+
     await page.selectOption('#priceLevel', '2-discount');
     if (await page.locator('#priceLevel').inputValue() !== '2-discount') {
       throw new Error('Invoice price tier selector is not interactive.');
