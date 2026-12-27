@@ -79,7 +79,7 @@ const refresh=k=>{
  let rows=[];
  const docRows=types=>db.docs.filter(x=>types.includes(x.type)).map(x=>({id:x.id,values:[x.number||'—',x.personName||x.goodName||'—',x.date||'—',money(x.total??x.amount??0),x.status||'ثبت‌شده'],labels:['شماره سند','طرف حساب / کالا','تاریخ','مبلغ','وضعیت']}));
  if(k==='people')rows=db.people.map(x=>({id:x.id,values:[x.displayName||x.name||'—',x.code||'—',x.businessName||'—',x.city||'—',x.mobile||x.phone||'—'],labels:['نام شخص','کد حسابداری','نام کسب‌وکار','شهر','تلفن']}));
- else if(k==='goods')rows=db.goods.map(x=>({id:x.id,values:[x.name,x.code||'—',x.type||'کالا',x.group||'—',x.unit||'عدد','خرید '+money(x.buy)+' · فروش '+money(x.sell)],labels:['نام کالا / خدمات','کد کالا','نوع','دسته‌بندی','واحد','قیمت خرید / فروش']}));
+ else if(k==='goods')rows=db.goods.map(x=>({id:x.id,values:[x.name,(x.code||'—')+(x.barcode?' / '+x.barcode:''),x.type||'کالا',x.group||'—',x.unit||'عدد','خرید '+money(x.buy)+' · فروش '+money(x.sell)],labels:['نام کالا / خدمات','کد / بارکد','نوع','دسته‌بندی','واحد','قیمت خرید / فروش']}));
  else if(k==='inventory')rows=db.goods.map(x=>({id:x.id,values:[x.name,x.code||'—',x.warehouse||'انبار اصلی',fa(db.stock[x.id]||0)+' '+(x.unit||'عدد'),money((db.stock[x.id]||0)*(x.buy||0))],labels:['نام کالا','کد کالا','انبار','موجودی','ارزش موجودی']}));
  else if(k==='cash')rows=(db.cashAccounts||[]).map(x=>({id:x.id,values:[x.name,x.code||'—',x.type||'—',x.bank||x.account||'—',money(cashBalance(x.id))],labels:['عنوان حساب','کد حساب','نوع حساب','بانک / شماره حساب','مانده فعلی']}));
  else if(k==='purchase')rows=docRows(['purchase']);
