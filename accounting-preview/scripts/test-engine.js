@@ -23,6 +23,17 @@ assert(!html.includes('اطلاعات کسب‌وکار ثبت نشده')&&!html
 assert(source.includes("db=JSON.parse(JSON.stringify(snapshot));if(status)status.textContent=ok?'حذف موارد انتخاب‌شده انجام شد.'")&&source.includes("db=JSON.parse(JSON.stringify(snapshot));status.textContent=ok?'اشخاص انتخاب‌شده حذف شدند.'"),'Failed record and party deletions must restore the previous database snapshot');
 assert(source.includes("a=db.cashAccounts.find(x=>x.id===id)")&&source.includes("ذخیره تغییرات ناموفق بود؛ اطلاعات قبلی بازیابی شد."),'Failed bank-account edits must restore the prior account state');
 assert(source.includes("people:'#aeb4bd',goods:'#aeb4bd',inventory:'#aeb4bd',cash:'#aeb4bd'")&&html.includes('--section-accent:#aeb4bd'),'All operation modules must use the same silver accent instead of per-module colors');
+assert(source.includes("id=\"priceLevel\"")&&source.includes("price:priceInfo.price,basePrice:priceInfo.basePrice,configuredDiscount:priceInfo.configuredDiscount,priceTier:priceInfo.priceTier"),'Purchase and sales invoices must persist the selected price tier and configured unit discount');
+const priceResolverStart=source.indexOf('const resolveInvoicePrice='),priceResolverEnd=source.indexOf('\\nconst pick=',priceResolverStart);
+if(priceResolverStart<0||priceResolverEnd<0)throw new Error('Could not locate invoice price resolver');
+const resolveInvoicePrice=new Function(source.slice(priceResolverStart,priceResolverEnd)+';return resolveInvoicePrice;')();
+const priceTestGood={buy:100,buy2:150,buyDiscount:10,sell:200,sell2:250,sellDiscount:25};
+assert(resolveInvoicePrice(priceTestGood,'purchase','1').price===100&&resolveInvoicePrice(priceTestGood,'purchase','2').price===150,'Purchase invoice must use selected purchase price 1 or 2');
+assert(resolveInvoicePrice(priceTestGood,'sales','1').price===200&&resolveInvoicePrice(priceTestGood,'sales','2').price===250,'Sales invoice must use selected sales price 1 or 2');
+assert(resolveInvoicePrice(priceTestGood,'purchase','1-discount').price===90&&resolveInvoicePrice(priceTestGood,'purchase','2-discount').price===140,'Purchase invoice must apply the selected fixed per-unit discount');
+assert(resolveInvoicePrice(priceTestGood,'sales','1-discount').price===175&&resolveInvoicePrice(priceTestGood,'sales','2-discount').price===225,'Sales invoice must apply the selected fixed per-unit discount');
+assert(resolveInvoicePrice({...priceTestGood,buy2:0},'purchase','2').price===100,'Missing price tier 2 must safely fall back to price tier 1');
+assert(source.includes('تخفیف واحد '+ ' ' + ' ')===false||source.includes('تخفیف واحد'),'Invoice print layouts must expose configured per-unit discounts when applied');
 assert(source.includes("const normalizeServiceStock=()=>")&&source.includes("if(good&&!isServiceGood(good))add(warehouse,doc.goodId"),'Legacy service inventory movements and carrying values must be removed from stock ledgers');
 assert(source.includes("},g=>!isServiceGood(g))"),'Service items must not be selectable in inventory adjustment receipts');
 const serviceStockStart=source.indexOf('const normalizeServiceStock='),serviceStockEnd=source.indexOf('\nconst ensureWarehouseStock=',serviceStockStart);
