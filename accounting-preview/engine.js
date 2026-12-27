@@ -372,7 +372,7 @@ const runDocumentOutput=async(node,{paper='A4',title='سند کارگزار',act
   }
   const file=new File([blob],safeTitle+'.'+extension,{type:mime}),target=({bale:'بله',eitaa:'ایتا',telegram:'تلگرام'})[ex.shareTarget]||'برنامه اشتراک‌گذاری';
   if(action==='print'&&window.KargozarAndroid){const bytes=new Uint8Array(await blob.arrayBuffer());let binary='';for(let offset=0;offset<bytes.length;offset+=32768)binary+=String.fromCharCode(...bytes.subarray(offset,offset+32768));KargozarAndroid.postMessage(JSON.stringify({type:'printFile',name:file.name,mime:file.type,data:btoa(binary)}));return}
-  if(action==='share'&&navigator.share&&navigator.canShare?.({files:[file]})){await navigator.share({files:[file],title:safeTitle,text:'سند حسابداری کارگزار · مقصد پیشنهادی: '+target})}
+  if(action==='share'&&navigator.share&&navigator.canShare?.({files:[file]})){await navigator.share({files:[file],title:safeTitle,text:target==='برنامه اشتراک‌گذاری'?'سند حسابداری کارگزار':'سند حسابداری کارگزار · مقصد پیشنهادی: '+target})}
   else{const fileUrl=URL.createObjectURL(blob),a=document.createElement('a');a.href=fileUrl;a.download=safeTitle+'.'+extension;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(fileUrl),1500);if(action==='print')cloudStatus('فایل PDF آماده شد؛ برای چاپ آن را باز کنید.')}
  }catch(err){alert('ساخت یا ارسال فایل سند انجام نشد: '+err.message)}
 };
@@ -669,21 +669,46 @@ const openSettingsCategory=(index)=>{
   return;
  }
  if(index===3){
-  const p=cfg.export;
-  start('تنظیمات فایل خروجی و چاپگرها','قواعد نام‌گذاری، قالب خروجی و مقصد اشتراک‌گذاری',
-   '<form id="exportSettings"><div class="wc"><h3>فایل خروجی</h3><div class="wg">'+
+  const p=cfg.export,pr=cfg.printers;
+  start('تنظیمات چاپگر و فایل خروجی','اتصال چاپگر شبکه یا USB و انتخاب قالب چاپ',
+   '<form id="exportSettings">'+
+   '<div class="wc"><h3>روش اتصال چاپگر</h3><div class="wg">'+
+   '<div class="wf"><label>نوع اتصال</label><select id="printerConnection"><option value="wifi">Wi‑Fi / شبکه</option><option value="usb">USB / کابل OTG</option></select></div>'+
+   '<div class="wf"><label>برند چاپگر</label><select id="printerBrand"><option value="auto">تشخیص خودکار / عمومی</option><option value="hp">HP</option><option value="samsung">Samsung</option><option value="epson">Epson</option><option value="canon">Canon</option><option value="brother">Brother</option><option value="xerox">Xerox</option><option value="mopria">Mopria / سایر</option></select></div>'+
+   '<div class="wf printer-wifi"><label>نام شبکه Wi‑Fi چاپگر (SSID)</label><input id="printerSsid" autocomplete="off" placeholder="نام شبکه‌ای که چاپگر به آن متصل است"></div>'+
+   '<div class="wf printer-wifi"><label>نشانی IP چاپگر (اختیاری)</label><input id="printerIp" inputmode="decimal" placeholder="مثلاً 192.168.1.120"></div>'+
+   '<div class="wf printer-wifi"><label>درگاه شبکه (Port)</label><input id="printerPort" type="number" min="1" max="65535" value="9100"></div>'+
+   '<div class="wf printer-wifi"><label>پروتکل چاپ شبکه</label><select id="printerProtocol"><option value="ipp">IPP (631)</option><option value="raw">RAW / JetDirect (9100)</option><option value="lpr">LPR (515)</option></select></div>'+
+   '<div class="wf printer-usb hidden"><label>نوع کابل</label><input value="USB با تبدیل OTG سازگار با گوشی" readonly></div>'+
+   '</div><div class="wa"><button type="button" class="dark" id="openSystemPrinters">مدیریت و افزودن چاپگر در اندروید</button><button type="button" class="secondary" id="testPrinter">چاپ آزمایشی</button></div>'+
+   '<p class="wm">چاپ Wi‑Fi از طریق سرویس چاپ اندروید انجام می‌شود. در صورت نیاز، سرویس رسمی سازنده یا Mopria را روی گوشی نصب و چاپگر را در تنظیمات اندروید اضافه کنید. برای USB نیز چاپگر، کابل OTG و سرویس چاپ سازگار لازم است. IP و درگاه این فرم برای نگهداری مشخصات چاپگر هستند؛ ارسال مستقیم RAW از داخل برنامه در این نسخه فعال نیست.</p>'+
+   '</div>'+
+   '<div class="wc"><h3>اندازه و قالب چاپ</h3><div class="wg">'+
+   '<div class="wf"><label>اندازه کاغذ</label><select id="exPrinterType"><option value="a4">A4</option><option value="a5">A5</option><option value="thermal">حرارتی ۵۸ / ۸۰ میلی‌متر</option></select></div>'+
    '<div class="wf"><label>عنوان فایل خروجی</label><select id="exTitle"><option value="false">خاموش</option><option value="true">روشن</option></select></div>'+
-   '<div class="wf"><label>فرمت فایل</label><select id="exFormat"><option value="pdf">PDF</option><option value="jpg">JPG</option></select></div>'+
-   '<div class="wf"><label>نوع ارسال</label><select id="exShare"><option value="bale">بله</option><option value="eitaa">ایتا</option><option value="telegram">تلگرام</option></select></div></div></div>'+
-   '<div class="wc"><h3>ارسال به چاپگر</h3><div class="wg"><div class="wf"><label>عنوان ارسال به چاپگر</label><select id="exPrinterTitle"><option value="false">خاموش</option><option value="true">روشن</option></select></div>'+
-   '<div class="wf"><label>دسته‌بندی چاپگر</label><input id="exPrinterType" type="hidden" value="a4"><div class="wg" id="printerTypeCards" style="grid-template-columns:repeat(auto-fit,minmax(125px,1fr))">'+[['a4','▤','چاپگر A4'],['a5','▧','چاپگر A5'],['thermal','▥','فیش‌پرینتر حرارتی'],['bluetooth','ᛒ','چاپگر بلوتوث'],['usb','▣','چاپگر USB']].map(x=>'<button type="button" class="dark" data-printer-type="'+x[0]+'" aria-pressed="false" style="min-height:82px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px"><span style="font-size:22px">'+x[1]+'</span><b>'+x[2]+'</b></button>').join('')+'</div></div></div>'+
-   '<p class="wm">اتصال مستقیم USB و بلوتوث به مجوز و پشتیبانی سخت‌افزاری دستگاه نیاز دارد؛ انتخاب دسته در این مرحله ذخیره می‌شود.</p></div><button class="dark" type="submit">ذخیره تنظیمات خروجی</button><p id="exMsg" class="wm"></p></form>');
-  root.querySelector('#exTitle').value=String(!!p.titleEnabled);root.querySelector('#exFormat').value=p.format||'pdf';root.querySelector('#exShare').value=p.shareTarget||'bale';root.querySelector('#exPrinterTitle').value=String(!!p.printerTitleEnabled);root.querySelector('#exPrinterType').value=p.printerType||'a4';
-  const paintPrinterTypes=()=>root.querySelectorAll('[data-printer-type]').forEach(btn=>{const active=btn.dataset.printerType===root.querySelector('#exPrinterType').value;btn.setAttribute('aria-pressed',String(active));btn.style.border=active?'2px solid #E30613':'1px solid #777';btn.style.opacity=active?'1':'.82'});
-  root.querySelectorAll('[data-printer-type]').forEach(btn=>btn.onclick=()=>{root.querySelector('#exPrinterType').value=btn.dataset.printerType;paintPrinterTypes()});
-  const syncExportOptions=()=>{root.querySelector('#exFormat').closest('.wf')?.classList.toggle('hidden',root.querySelector('#exTitle').value!=='true');root.querySelector('#exShare').closest('.wf')?.classList.toggle('hidden',root.querySelector('#exTitle').value!=='true');root.querySelector('#exPrinterType').closest('.wf')?.classList.toggle('hidden',root.querySelector('#exPrinterTitle').value!=='true')};
-  ['exTitle','exPrinterTitle'].forEach(id=>root.querySelector('#'+id).addEventListener('change',syncExportOptions));paintPrinterTypes();syncExportOptions();
-  root.querySelector('#exportSettings').onsubmit=async e=>{e.preventDefault();Object.assign(p,{titleEnabled:root.querySelector('#exTitle').value==='true',format:root.querySelector('#exFormat').value,shareTarget:root.querySelector('#exShare').value,printerTitleEnabled:root.querySelector('#exPrinterTitle').value==='true',printerType:root.querySelector('#exPrinterType').value});try{await settingsSave();root.querySelector('#exMsg').textContent='تنظیمات خروجی ذخیره شد.'}catch(err){root.querySelector('#exMsg').textContent=err.message}};
+   '<div class="wf"><label>فرمت فایل ارسالی</label><select id="exFormat"><option value="pdf">PDF</option><option value="jpg">JPG</option></select></div>'+
+   '<div class="wf"><label>عنوان سند در پنجره چاپ</label><select id="exPrinterTitle"><option value="false">خاموش</option><option value="true">روشن</option></select></div>'+
+   '</div></div>'+
+   '<div class="wc"><h3>اشتراک‌گذاری فایل</h3><div class="wg">'+
+   '<div class="wf"><label>پیام‌رسان پیشنهادی</label><select id="exShare"><option value="all">همه برنامه‌های سازگار گوشی</option><option value="bale">بله</option><option value="eitaa">ایتا</option><option value="telegram">تلگرام</option></select></div>'+
+   '</div><p class="wm">با انتخاب «ارسال فایل»، پنجره اشتراک‌گذاری اندروید باز می‌شود و مقصد واقعی را از برنامه‌های نصب‌شده انتخاب می‌کنید.</p></div>'+
+   '<button class="dark" type="submit">ذخیره تنظیمات چاپگر و خروجی</button><p id="exMsg" class="wm"></p></form>');
+  root.querySelector('#printerConnection').value=pr.connection||'wifi';
+  root.querySelector('#printerBrand').value=pr.brand||'auto';
+  root.querySelector('#printerSsid').value=pr.ssid||'';
+  root.querySelector('#printerIp').value=pr.ip||'';
+  root.querySelector('#printerPort').value=String(pr.port||9100);
+  root.querySelector('#printerProtocol').value=pr.protocol||'ipp';
+  root.querySelector('#exTitle').value=String(!!p.titleEnabled);
+  root.querySelector('#exFormat').value=p.format||'pdf';
+  root.querySelector('#exShare').value=p.shareTarget||'all';
+  root.querySelector('#exPrinterTitle').value=String(!!p.printerTitleEnabled);
+  root.querySelector('#exPrinterType').value=p.printerType||'a4';
+  const syncConnection=()=>{const wifi=root.querySelector('#printerConnection').value==='wifi';root.querySelectorAll('.printer-wifi').forEach(el=>el.classList.toggle('hidden',!wifi));root.querySelectorAll('.printer-usb').forEach(el=>el.classList.toggle('hidden',wifi))};
+  root.querySelector('#printerConnection').addEventListener('change',syncConnection);syncConnection();
+  root.querySelector('#openSystemPrinters').onclick=()=>{if(window.KargozarAndroid){window.KargozarAndroid.postMessage(JSON.stringify({type:'openPrinterSettings'}));root.querySelector('#exMsg').textContent='تنظیمات چاپ اندروید باز می‌شود؛ سرویس چاپگر را فعال و چاپگر شبکه یا USB را اضافه کنید.'}else root.querySelector('#exMsg').textContent='این امکان فقط در نسخه اندروید برنامه در دسترس است.'};
+  root.querySelector('#testPrinter').onclick=async()=>{const page=document.createElement('article');page.className='wpaper '+(root.querySelector('#exPrinterType').value==='a5'?'a5':'a4');page.style.cssText='background:#fff;color:#111;padding:24px;width:100%;max-width:760px';page.innerHTML='<h2>چاپ آزمایشی حسابداری کارگزار</h2><p style="text-align:center">اتصال چاپگر و کیفیت خروجی را بررسی کنید.</p><hr><p>اگر این متن روی کاغذ چاپ شد، مسیر چاپ آماده است.</p><p>تاریخ: '+esc(date())+'</p>';root.appendChild(page);await runDocumentOutput(page,{paper:root.querySelector('#exPrinterType').value==='thermal'?'80mm auto':root.querySelector('#exPrinterType').value.toUpperCase(),title:'چاپ-آزمایشی-کارگزار',action:'print'});page.remove()};
+  root.querySelector('#exportSettings').onsubmit=async e=>{e.preventDefault();const port=Number(root.querySelector('#printerPort').value)||9100;if(port<1||port>65535){root.querySelector('#exMsg').textContent='درگاه شبکه باید بین ۱ تا ۶۵۵۳۵ باشد.';return}Object.assign(pr,{connection:root.querySelector('#printerConnection').value,brand:root.querySelector('#printerBrand').value,ssid:root.querySelector('#printerSsid').value.trim(),ip:root.querySelector('#printerIp').value.trim(),port,protocol:root.querySelector('#printerProtocol').value,updatedAt:date()});Object.assign(p,{titleEnabled:root.querySelector('#exTitle').value==='true',format:root.querySelector('#exFormat').value,shareTarget:root.querySelector('#exShare').value,printerTitleEnabled:root.querySelector('#exPrinterTitle').value==='true',printerType:root.querySelector('#exPrinterType').value});try{await settingsSave();root.querySelector('#exMsg').textContent='تنظیمات چاپگر و خروجی ذخیره شد.'}catch(err){root.querySelector('#exMsg').textContent=err.message}};
   return;
  }
  if(index===4){
