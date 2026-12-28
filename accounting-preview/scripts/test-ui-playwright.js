@@ -280,7 +280,7 @@ function serve() {
       .replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, '').replace(/\s+/g, ' ');
     const invoicePdfInfo = execFileSync('pdfinfo', [invoicePdfPath], { encoding: 'utf8' });
     const invoicePdfPages = Number((invoicePdfInfo.match(/^Pages:\s+(\d+)/m) || [])[1] || 0);
-    const invoiceLandscape = /Page size:\s+842(?:\.\d+)? x 595(?:\.\d+)? pts/m.test(invoicePdfInfo);
+    const invoiceLandscape = /Page size:\s+(?:841(?:\.\d+)?|842(?:\.\d+)?) x 595(?:\.\d+)? pts/m.test(invoicePdfInfo);
     const invoicePdfFonts = execFileSync('pdffonts', [invoicePdfPath], { encoding: 'utf8' });
     fs.rmSync(invoicePdfPath, { force: true });
     if (invoicePdfPages !== 2 || !invoiceLandscape || !invoicePdfText.includes('فاکتور') || !invoicePdfText.includes('کالای') ||
