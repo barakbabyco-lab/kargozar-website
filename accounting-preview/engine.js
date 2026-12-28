@@ -248,7 +248,7 @@ const buildPartyStatementRows=p=>{
   }
   balance+=debit-credit;totalDebit+=debit;totalCredit+=credit;
   const sourceCheck=d.type==='check_event'?(db.docs||[]).find(x=>x.id===d.checkOriginalDocId)||{}:d;
-  const checkNo=sourceCheck.checkNumber||sourceCheck.checkNo||'',bankName=sourceCheck.checkBankName||sourceCheck.bankName||'',due=sourceCheck.dueDate||'';
+  const checkNo=sourceCheck.checkNumber||sourceCheck.checkNo||'',bankName=sourceCheck.checkBankName||sourceCheck.bankName||'',bankLabel=bankName?(String(bankName).startsWith('بانک')?bankName:'بانک '+bankName):'',due=sourceCheck.dueDate||'';
   const type=d.type==='sales'?'فاکتور فروش':d.type==='purchase'?'فاکتور خرید':d.type==='sales_return'?'برگشت از فروش':d.type==='purchase_return'?'برگشت از خرید':d.type==='check_event'?(d.checkAction==='bounced'?'برگشت از اسناد دریافتنی':'وصول اسناد دریافتنی'):d.method==='چک'&&d.checkDirection?(d.checkDirection==='issued'?'صدور اسناد پرداختنی':'دریافت اسناد دریافتنی'):d.type==='receipt'?'دریافت وجه':d.type==='payment'?'پرداخت وجه':d.type==='income'?'درآمد':d.type==='expense'?'هزینه':'سند حسابداری';
   const partyNames=[p.displayName,p.name,[p.firstName,p.lastName].filter(Boolean).join(' ')].filter(Boolean).map(x=>String(x).trim()).filter(Boolean);
   let description=String(d.notes||d.description||'').trim();
@@ -256,7 +256,7 @@ const buildPartyStatementRows=p=>{
   if(d.type==='check_event'){
    description=d.checkAction==='bounced'?'برگشت چک شماره '+(checkNo||'—')+' از اسناد دریافتنی':'وصول چک شماره '+(checkNo||'—')+' از اسناد دریافتنی؛ انتقال به حساب '+(d.settlementCashAccountName||bankName||'—');
   }else if(d.method==='چک'&&d.checkDirection){
-   description=(d.checkDirection==='issued'?'صدور چک شماره ':'دریافت چک شماره ')+(checkNo||'—')+(bankName?'؛ عهده بانک '+bankName:'')+(due?'؛ سررسید '+due:'')+(d.checkDirection==='issued'?'؛ ثبت در اسناد پرداختنی':'؛ ثبت در اسناد دریافتنی');
+   description=(d.checkDirection==='issued'?'صدور چک شماره ':'دریافت چک شماره ')+(checkNo||'—')+(bankLabel?'؛ عهده '+bankLabel:'')+(due?'؛ سررسید '+due:'')+(d.checkDirection==='issued'?'؛ ثبت در اسناد پرداختنی':'؛ ثبت در اسناد دریافتنی');
   }else if(d.type==='receipt'){
    description=description||('دریافت وجه'+(d.method&&d.method!=='—'?' به روش '+d.method:'')+(d.cashAccountName?'؛ واریز به '+d.cashAccountName:''));
   }else if(d.type==='payment'){
