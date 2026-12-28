@@ -657,7 +657,7 @@ function serve() {
     await sampleStatementPopup.waitForFunction(() => document.querySelectorAll('.print-page').length >= 1, { timeout: 20000 });
     const sampleStatementHtml = await sampleStatementPopup.content();
     const statementHtmlChecks = { title: sampleStatementHtml.includes('صورت‌حساب تفصیلی طرف حساب') || sampleStatementHtml.includes('صورت‌حساب تفصیلی شخص'),
-      checkNumber: sampleStatementHtml.includes('شماره چک'), dueDate: sampleStatementHtml.includes('سررسید'),
+      checkNumber: sampleStatementHtml.includes('دریافت چک شماره '), dueDate: sampleStatementHtml.includes('سررسید'),
       closingBalance: sampleStatementHtml.includes('مانده پایان دوره') };
     if (Object.values(statementHtmlChecks).some(value => !value)) {
       throw new Error('The generated party statement HTML is missing expected fields: ' + JSON.stringify({ statementHtmlChecks, html: sampleStatementHtml.slice(0, 5000) }));
