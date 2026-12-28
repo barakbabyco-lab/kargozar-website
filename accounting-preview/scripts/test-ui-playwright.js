@@ -486,6 +486,172 @@ function serve() {
     await page.setViewportSize({ width: 390, height: 844 });
     process.stdout.write('PASS: Android mobile typography thresholds at 320/360/390/430 CSS px ' + JSON.stringify(mobileTypography) + '\\n');
 
+    // Generate the requested sample outputs through the real accounting UI and print engine.
+    const sampleContext = await browser.newContext({ viewport: { width: 1280, height: 900 }, deviceScaleFactor: 1 });
+    await sampleContext.addInitScript(() => {
+      const person = {
+        id: 'person-asadi', code: '20002501', accountType: 'بدهکار', type: 'بدهکار',
+        firstName: 'آقای احمد', lastName: 'اسدی', name: 'آقای احمد اسدی', displayName: 'آقای احمد اسدی',
+        national: '0012345678', nationalId: '', registrationNo: '', economic: '',
+        address: 'تهران، خیابان نمونه', city: 'تهران', postal: '1234567890',
+        phone: '02100000000', mobile: '09120000000', email: 'asadi@example.test',
+        bankAccounts: [], representatives: [], opening: 0
+      };
+      const goods = [
+        { id: 'asadi-good-1', name: 'پارچه کرپ مشکی', code: 'GD-1001', barcode: '6261000000011', type: 'کالا', unit: 'متر', buy: 2500000, sell: 3000000, warehouse: 'انبار اصلی' },
+        { id: 'asadi-good-2', name: 'پارچه لینن سفید', code: 'GD-1002', barcode: '6261000000012', type: 'کالا', unit: 'متر', buy: 2200000, sell: 2800000, warehouse: 'انبار اصلی' },
+        { id: 'asadi-good-3', name: 'آستر ویسکوز', code: 'GD-1003', barcode: '6261000000013', type: 'کالا', unit: 'متر', buy: 900000, sell: 1200000, warehouse: 'انبار اصلی' },
+        { id: 'asadi-good-4', name: 'زیپ فلزی', code: 'GD-1004', barcode: '6261000000014', type: 'کالا', unit: 'عدد', buy: 400000, sell: 500000, warehouse: 'انبار اصلی' }
+      ];
+      const docs = [], journal = [];
+      const dates = Array.from({ length: 22 }, (_, index) => {
+        const month = Math.min(10, Math.floor(index * 10 / 22) + 1);
+        const day = 5 + (index * 3 % 22);
+        return '1405/' + String(month).padStart(2, '0') + '/' + String(day).padStart(2, '0');
+      });
+      for (let index = 0; index < 22; index++) {
+        const id = 'asadi-invoice-' + String(index + 1).padStart(2, '0');
+        const number = '5100' + String(index + 1).padStart(4, '0');
+        const subtotal = index === 0 ? 20000000 : index === 21 ? 29290000 : 20000000;
+        const discount = index === 0 ? 1000000 : 0;
+        const tax = index === 0 ? 1710000 : 0;
+        const total = subtotal - discount + tax;
+        const items = index === 0 ? [
+          { goodId: goods[0].id, name: goods[0].name, code: goods[0].code, barcode: goods[0].barcode, unit: 'متر', qty: 2, price: 5000000 },
+          { goodId: goods[1].id, name: goods[1].name, code: goods[1].code, barcode: goods[1].barcode, unit: 'متر', qty: 2, price: 3000000 },
+          { goodId: goods[2].id, name: goods[2].name, code: goods[2].code, barcode: goods[2].barcode, unit: 'متر', qty: 2, price: 1000000 },
+          { goodId: goods[3].id, name: goods[3].name, code: goods[3].code, barcode: goods[3].barcode, unit: 'عدد', qty: 2, price: 1000000 }
+        ] : [{ goodId: goods[index % goods.length].id, name: goods[index % goods.length].name, code: goods[index % goods.length].code, barcode: goods[index % goods.length].barcode, unit: goods[index % goods.length].unit, qty: 1, price: subtotal }];
+        const doc = {
+          id, number, type: 'sales', date: dates[index], personId: person.id, personName: person.displayName,
+          warehouse: 'انبار اصلی', items, subtotal, lineDiscount: 0, globalDiscount: discount, discount,
+          discountMode: 'invoice-fixed', taxRate: index === 0 ? 9 : 0, tax, total, status: 'تأییدشده', posted: true,
+          notes: index === 0 ? 'نمونه فاکتور فروش چندقلمی' : 'فاکتور فروش دوره آزمایشی'
+        };
+        docs.push(doc);
+        journal.push({ id: 'journal-' + id, number: 'J-' + number, docId: id, date: doc.date, docType: 'sales',
+          lines: [{ account: 'حساب دریافتنی', partyId: person.id, partyName: person.displayName, debit: total, credit: 0 },
+            { account: 'فروش', debit: subtotal - discount, credit: 0 + (subtotal - discount) },
+            ...(tax ? [{ account: 'مالیات ارزش افزوده پرداختنی', debit: 0, credit: tax }] : [])],
+          debit: total, credit: total
+        });
+      }
+      const receipt = { id: 'asadi-receipt-cash', number: '60001001', type: 'receipt', date: '1405/10/02', personId: person.id,
+        personName: person.displayName, amount: 150000000, total: 150000000, method: 'نقدی', cashAccountId: 'cash-asadi',
+        cashAccountName: 'صندوق فروشگاه', status: 'ثبت‌شده', posted: true, notes: 'دریافت نقدی بابت فاکتورهای دوره' };
+      docs.push(receipt);
+      journal.push({ id: 'journal-cash', number: receipt.number, docId: receipt.id, date: receipt.date, docType: 'receipt',
+        lines: [{ account: 'بانک و صندوق', cashAccountId: 'cash-asadi', cashAccountName: 'صندوق فروشگاه', debit: 150000000, credit: 0 },
+          { account: 'حساب طرف حساب', partyId: person.id, partyName: person.displayName, debit: 0, credit: 150000000 }],
+        debit: 150000000, credit: 150000000
+      });
+      for (let index = 1; index <= 5; index++) {
+        const id = 'asadi-check-' + index;
+        const check = { id, number: '6200100' + index, type: 'income', date: '1405/10/0' + (index + 2), personId: person.id,
+          personName: person.displayName, amount: 50000000, total: 50000000, method: 'چک', checkDirection: 'received',
+          checkStatus: 'در جریان', checkNumber: '100000000000000' + index, checkBankName: 'بانک آزمون',
+          checkAccountNumber: '0100123456', dueDate: '1405/11/' + String(index + 10).padStart(2, '0'), status: 'در جریان', posted: true };
+        docs.push(check);
+        journal.push({ id: 'journal-' + id, number: check.number, docId: id, date: check.date, docType: 'income',
+          lines: [{ account: 'اسناد دریافتنی - چک در جریان', debit: 50000000, credit: 0 },
+            { account: 'حساب دریافتنی', partyId: person.id, partyName: person.displayName, debit: 0, credit: 50000000 }],
+          debit: 50000000, credit: 50000000
+        });
+      }
+      const database = {
+        people: [person], goods, docs, journal,
+        cashAccounts: [{ id: 'cash-asadi', code: '40001001', name: 'صندوق فروشگاه', type: 'صندوق نقدی', opening: 0 }],
+        warehouses: [{ id: 'warehouse-asadi', name: 'انبار اصلی' }],
+        stock: Object.fromEntries(goods.map(g => [g.id, 100])),
+        stockByWarehouse: { 'انبار اصلی': Object.fromEntries(goods.map(g => [g.id, 100])) },
+        stockValueByWarehouse: { 'انبار اصلی': Object.fromEntries(goods.map(g => [g.id, 100000000])) },
+        stockValue: Object.fromEntries(goods.map(g => [g.id, 100000000])),
+        counters: {}, financialPeriods: [], activeFinancialPeriodId: null,
+        business: { name: 'فروشگاه باران', manager: 'مدیر فروشگاه', national: '14001234567',
+          registrationNo: '12345', economic: '411111111111', address: 'تهران، خیابان بازار، پلاک ۱۰',
+          city: 'تهران', postal: '1111111111', phone: '02100000000', mobile: '09120000000' },
+        appSettings: { print: { discountEnabled: true, discountMode: 'invoice-fixed', taxEnabled: true, taxRate: 9 },
+          export: { printerType: 'a4', format: 'pdf' } }
+      };
+      localStorage.setItem('kargozar-prefs', JSON.stringify({ lang: 'fa', cal: 'persian', zone: 'Asia/Tehran', country: 'IR' }));
+      localStorage.setItem('kargozar-accounting-db-v1', JSON.stringify(database));
+      window.print = () => {};
+    });
+    const samplePage = await sampleContext.newPage();
+    samplePage.on('pageerror', error => errors.push('sample page: ' + (error.stack || error.message)));
+    await samplePage.goto('http://127.0.0.1:' + port + '/', { waitUntil: 'domcontentloaded' });
+    await samplePage.waitForFunction(() => window.__kargozarAccountingReady === true && window.__kargozarStartupMigrationSaveSucceeded === true, null, { timeout: 20000 });
+    await samplePage.locator('#mainGrid .tile[data-id="sales"]').click();
+    await samplePage.locator('#recordsList .record[data-wdoc="asadi-invoice-01"]').waitFor({ timeout: 10000 });
+    await samplePage.locator('#recordsList .record[data-wdoc="asadi-invoice-01"]').click();
+    await samplePage.locator('#documentPaper').waitFor({ timeout: 10000 });
+    const sampleInvoicePopupPromise = samplePage.waitForEvent('popup');
+    await samplePage.locator('#wprint').click();
+    const sampleInvoicePopup = await sampleInvoicePopupPromise;
+    await sampleInvoicePopup.waitForFunction(() => document.querySelectorAll('.print-page').length >= 2, { timeout: 20000 });
+    const sampleInvoiceHtml = await sampleInvoicePopup.content();
+    const requiredInvoiceColumns = ['شناسه کالا / خدمت','شرح کالا یا خدمت','واحد','مقدار','مبلغ واحد','مبلغ کل','تخفیف','پس از تخفیف','مالیات و عوارض','مبلغ نهایی'];
+    if (!requiredInvoiceColumns.every(label => sampleInvoiceHtml.includes(label)) ||
+        !sampleInvoiceHtml.includes('فروشگاه باران') || !sampleInvoiceHtml.includes('آقای احمد اسدی') ||
+        !sampleInvoiceHtml.includes('پارچه کرپ مشکی') || !sampleInvoiceHtml.includes('نسخه خریدار') ||
+        !sampleInvoiceHtml.includes('نسخه بایگانی فروشنده')) {
+      throw new Error('The sample invoice generated by the accounting app is missing required tax columns, seller/buyer identity or invoice items.');
+    }
+    await sampleInvoicePopup.evaluate(() => document.fonts.ready);
+    await sampleInvoicePopup.emulateMedia({ media: 'print' });
+    const artifactDir = path.resolve(root, '..', 'artifacts');
+    fs.mkdirSync(artifactDir, { recursive: true });
+    const sampleInvoicePdf = await sampleInvoicePopup.pdf({ format: 'A4', printBackground: true });
+    const sampleInvoicePath = path.join(artifactDir, 'kargozar-sample-invoice-from-app.pdf');
+    fs.writeFileSync(sampleInvoicePath, sampleInvoicePdf);
+    const sampleInvoiceText = execFileSync('pdftotext', [sampleInvoicePath, '-'], { encoding: 'utf8' }).replace(/\s+/g, ' ');
+    if (!sampleInvoiceText.includes('فروشگاه باران') || !sampleInvoiceText.includes('مالیات و عوارض') ||
+        !sampleInvoiceText.includes('مبلغ نهایی') || !sampleInvoiceText.includes('پارچه کرپ مشکی')) {
+      throw new Error('Generated app invoice PDF failed text extraction or is missing tax line data.');
+    }
+    await sampleInvoicePopup.close();
+    await samplePage.locator('#wclose').click();
+    await samplePage.locator('#homeBack').click();
+    await samplePage.locator('#mainGrid .tile[data-id="people"]').click();
+    await samplePage.locator('[data-person-print="person-asadi"]').waitFor({ timeout: 10000 });
+    await samplePage.locator('[data-person-print="person-asadi"]').click();
+    await samplePage.locator('#printPersonStatement').click();
+    await samplePage.locator('#personStatementPaper').waitFor({ timeout: 10000 });
+    const statementCheck = await samplePage.evaluate(() => {
+      const rows = [...document.querySelectorAll('#personStatementPaper tbody tr')];
+      const text = document.querySelector('#personStatementPaper')?.innerText || '';
+      return { rows: rows.length, text, summary: document.querySelector('.person-statement-summary')?.innerText || '' };
+    });
+    if (statementCheck.rows !== 28 || !statementCheck.text.includes('فاکتور فروش') ||
+        !statementCheck.text.includes('چک دریافتی') || !statementCheck.summary.includes('۴۵۰٬۰۰۰٬۰۰۰') ||
+        !statementCheck.summary.includes('۴۰۰٬۰۰۰٬۰۰۰') || !statementCheck.summary.includes('۵۰٬۰۰۰٬۰۰۰')) {
+      throw new Error('The app-generated party statement must contain 22 invoices, one cash receipt, five checks and the 50m ending balance: ' +
+        JSON.stringify({ rows: statementCheck.rows, summary: statementCheck.summary, sample: statementCheck.text.slice(0, 900) }));
+    }
+    const sampleStatementPopupPromise = samplePage.waitForEvent('popup');
+    await samplePage.locator('#printPartyStatement').click();
+    const sampleStatementPopup = await sampleStatementPopupPromise;
+    await sampleStatementPopup.waitForFunction(() => document.querySelectorAll('.print-page').length >= 1, { timeout: 20000 });
+    const sampleStatementHtml = await sampleStatementPopup.content();
+    if (!sampleStatementHtml.includes('صورت‌حساب تفصیلی شخص') || !sampleStatementHtml.includes('شماره چک') ||
+        !sampleStatementHtml.includes('سررسید') || !sampleStatementHtml.includes('مانده پایان دوره')) {
+      throw new Error('The generated party statement PDF is missing detailed check and balance fields.');
+    }
+    await sampleStatementPopup.evaluate(() => document.fonts.ready);
+    await sampleStatementPopup.emulateMedia({ media: 'print' });
+    const sampleStatementPdf = await sampleStatementPopup.pdf({ format: 'A4', printBackground: true });
+    const sampleStatementPath = path.join(artifactDir, 'kargozar-sample-party-statement-from-app.pdf');
+    fs.writeFileSync(sampleStatementPath, sampleStatementPdf);
+    const sampleStatementText = execFileSync('pdftotext', [sampleStatementPath, '-'], { encoding: 'utf8' }).replace(/\s+/g, ' ');
+    if (!sampleStatementText.includes('صورت‌حساب تفصیلی شخص') || !sampleStatementText.includes('۱۰۰۰۰۰۰۰۰۰۰۰۰۰۰۱') ||
+        !sampleStatementText.includes('۵۰٬۰۰۰٬۰۰۰')) {
+      throw new Error('Generated app party statement PDF failed text extraction or omitted cheque/ending balance data.');
+    }
+    await sampleStatementPopup.close();
+    await samplePage.close();
+    await sampleContext.close();
+    process.stdout.write('PASS: actual app-generated invoice and 28-row Asadi party statement PDFs saved as CI artifacts\\n');
+
     const printRows = label => Array.from({ length: 18 }, (_, index) => '<tr><td>' + label + ' ' + (index + 1) + '</td><td>' + (index + 1) + '</td></tr>').join('');
     const printCss = "@font-face{font-family:KargozarIranianSans;src:url('./fonts/IranianSansWeb-Regular.woff') format('woff');font-weight:400}@font-face{font-family:KargozarIranianSans;src:url('./fonts/IranianSansWeb-Bold.woff') format('woff');font-weight:700}@media print{body *{visibility:hidden!important}#workbench,#workbench *{visibility:visible!important}}body{font-family:KargozarIranianSans,Tahoma,sans-serif;font-size:14px}table{width:100%;border-collapse:collapse}th,td{border:1px solid #222;padding:5px}";
     const printPage = label => '<section class="print-page" style="width:794px;height:1050px;box-sizing:border-box;padding:35px"><h1>فاکتور فروش</h1><p>نام خریدار: آزمایش چاپ</p><table><thead><tr><th>شرح کالا</th><th>تعداد</th></tr></thead><tbody>' + printRows(label) + '</tbody></table></section>';
