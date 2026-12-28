@@ -147,8 +147,8 @@ function serve() {
       tileTitleFont: parseFloat(getComputedStyle(document.querySelector('#mainGrid .tile h3')).fontSize),
       metricSmallFont: (() => { const metric = document.querySelector('.metric small') || document.querySelector('.dash-clock .live-weekday') || document.querySelector('.business-identity span:last-child'); return metric ? parseFloat(getComputedStyle(metric).fontSize) : 0; })()
     }));
-    if (dashboard.name || dashboard.meta || dashboard.legacyButtons || dashboard.tileCount !== 10 || !dashboard.tileGradient.includes('linear-gradient') || !dashboard.logoLoaded || dashboard.tileTitleFont < 12 || dashboard.metricSmallFont < 11) {
-      throw new Error('Dashboard still shows business placeholders or removed shortcut controls.');
+    if (dashboard.name !== 'فروشگاه آزمایشی' || dashboard.meta !== '02100000000' || dashboard.legacyButtons || /محل کسب‌وکار شما|عنوان کسب‌وکار شما|بعد از ثبت نام کسب‌وکار شما اینجا ظاهر می‌شود/.test(dashboard.name + ' ' + dashboard.meta) || dashboard.tileCount !== 10 || !dashboard.tileGradient.includes('linear-gradient') || !dashboard.logoLoaded || dashboard.tileTitleFont < 12 || dashboard.metricSmallFont < 11) {
+      throw new Error('Dashboard identity, placeholder removal, card styling or typography assertion failed: ' + JSON.stringify(dashboard));
     }
 
     await page.locator('#mainGrid .tile[data-id="sales"]').click();
