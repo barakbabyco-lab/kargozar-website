@@ -55,6 +55,8 @@ jobs:
         run: npm install --no-save playwright@1.58.2
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
+      - name: Install PDF text inspection tools
+        run: sudo apt-get update && sudo apt-get install -y poppler-utils
       - name: Download and validate official in-app logo
         run: |
           mkdir -p accounting-preview/icons
