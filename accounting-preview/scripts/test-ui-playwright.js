@@ -231,6 +231,7 @@ function serve() {
     const pdfPage = await context.newPage();
     const pdfFontResponses = [];
     pdfPage.on('response', response => { if (response.url().endsWith('.woff')) pdfFontResponses.push({ url: response.url(), status: response.status() }); });
+    await pdfPage.goto('http://127.0.0.1:' + port + '/');
     await pdfPage.setContent(printable, { waitUntil: 'networkidle' });
     const pdfFontCheck = await pdfPage.evaluate(async () => {
       const regular = await document.fonts.load('400 16px KargozarIranianSans', 'فاکتور فروش');
