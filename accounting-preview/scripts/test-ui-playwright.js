@@ -160,6 +160,41 @@ function serve() {
     if (personUi.head !== 'rgb(23, 25, 31)' || personUi.section !== 'rgb(23, 25, 31)' || personUi.input !== 'rgb(32, 36, 44)') {
       throw new Error('Person form contains an unintended light surface: ' + JSON.stringify(personUi));
     }
+    const mobileTypography = [];
+    for (const width of [320, 360, 390, 430]) {
+      await page.setViewportSize({ width, height: 844 });
+      const metrics = await page.evaluate(() => {
+        const px = selector => {
+          const node = document.querySelector(selector);
+          return node ? parseFloat(getComputedStyle(node).fontSize) : null;
+        };
+        const brand = document.querySelector('.app-top .brand')?.getBoundingClientRect();
+        const logo = document.querySelector('.app-top .brand-logo')?.getBoundingClientRect();
+        const title = document.querySelector('.app-top #appName')?.getBoundingClientRect();
+        return {
+          title: px('.app-top #appName'),
+          tileTitle: px('#mainGrid .tile h3'),
+          tileDescription: px('#mainGrid .tile p'),
+          dashboardMetric: px('.metric small'),
+          listLabel: px('#sectionPage .field small'),
+          listValue: px('#sectionPage .field b'),
+          formLabel: px('#workbench .wf label'),
+          formInput: px('#workbench .wf input'),
+          actionButton: px('#workbench .wb button'),
+          brandFits: !!brand && !!logo && !!title && brand.left >= 0 && brand.right <= innerWidth + 1 && logo.right <= title.left + 2 && title.right <= brand.right + 1
+        };
+      });
+      if (metrics.title < 15 || metrics.tileTitle < 13 || metrics.tileDescription < 12 ||
+          metrics.dashboardMetric < 12 || metrics.listLabel < 12 || metrics.listValue < 13 ||
+          metrics.formLabel < 13 || metrics.formInput < 15 || metrics.actionButton < 13 ||
+          !metrics.brandFits) {
+        throw new Error('Mobile typography or header layout is below acceptance thresholds at ' + width + 'px: ' + JSON.stringify(metrics));
+      }
+      mobileTypography.push({ width, ...metrics });
+    }
+    await page.setViewportSize({ width: 390, height: 844 });
+    process.stdout.write('PASS: Android mobile typography thresholds at 320/360/390/430 CSS px ' + JSON.stringify(mobileTypography) + '\\n');
+
     if (errors.length) throw new Error('Browser runtime errors: ' + errors.join(' | '));
 
     process.stdout.write('PASS: mobile dashboard, invoice price selector, dark operational workspace and person form styles\n');
