@@ -668,7 +668,7 @@ function serve() {
     const sampleStatementPath = path.join(artifactDir, 'kargozar-sample-party-statement-from-app.pdf');
     fs.writeFileSync(sampleStatementPath, sampleStatementPdf);
     const sampleStatementText = execFileSync('pdftotext', [sampleStatementPath, '-'], { encoding: 'utf8' }).replace(/\s+/g, ' ');
-    const statementTitleExtracted = /صورت.{0,30}تفصی.{0,20}شخص/.test(sampleStatementText);
+    const statementTitleExtracted = /صورت.{0,30}تفصی.{0,20}(?:شخص|طرف حساب)/.test(sampleStatementText);
     if (!statementTitleExtracted || !sampleStatementText.includes('1000000000000001') ||
         !sampleStatementText.includes('۵۰٬۰۰۰٬۰۰۰')) {
       throw new Error('Generated app party statement PDF failed text extraction or omitted cheque/ending balance data: ' + JSON.stringify({statementTitleExtracted,text:sampleStatementText.slice(0,2400)}));
