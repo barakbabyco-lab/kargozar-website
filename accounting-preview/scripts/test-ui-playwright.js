@@ -602,7 +602,7 @@ function serve() {
     const sampleInvoicePopup = await sampleInvoicePopupPromise;
     await sampleInvoicePopup.waitForFunction(() => document.querySelectorAll('.print-page').length >= 2, { timeout: 20000 });
     const sampleInvoiceHtml = await sampleInvoicePopup.content();
-    const requiredInvoiceColumns = ['کد کالا / خدمت','شرح کالا یا خدمات','مقدار / تعداد','مبلغ واحد','مبلغ کل','مبلغ تخفیف','مبلغ کل پس از تخفیف','جمع مالیات و عوارض','جمع مبلغ کل پس از تخفیف و مالیات و عوارض'];
+    const requiredInvoiceColumns = ['کد کالا','شرح کالا یا خدمات','واحد اندازه‌گیری','تعداد / مقدار','مبلغ واحد','مبلغ کل','مبلغ تخفیف','مبلغ کل پس از تخفیف','مالیات و عوارض','جمع مبلغ کل به‌علاوه مالیات و عوارض'];
     if (!requiredInvoiceColumns.every(label => sampleInvoiceHtml.includes(label)) ||
         !sampleInvoiceHtml.includes('صورتحساب فروش کالا و خدمات') || !sampleInvoiceHtml.includes('فروشگاه باران') || !sampleInvoiceHtml.includes('آقای احمد اسدی') || !sampleInvoiceHtml.includes('right:8px;left:auto') ||
         !sampleInvoiceHtml.includes('پارچه کرپ مشکی') || !sampleInvoiceHtml.includes('نسخه خریدار') ||
