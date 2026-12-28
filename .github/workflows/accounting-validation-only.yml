@@ -100,6 +100,11 @@ jobs:
       - name: Configure Android manifest and native bridges
         working-directory: accounting-android
         run: python tool/configure_android.py
+      - name: Compile Android native sources without packaging an APK
+        working-directory: accounting-android/android
+        run: |
+          ./gradlew :app:compileDebugKotlin
+          test ! -e app/build/outputs/apk/debug/app-debug.apk
       - name: Generate Android launcher icons without building an APK
         working-directory: accounting-android
         run: dart run flutter_launcher_icons
