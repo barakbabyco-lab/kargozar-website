@@ -42,7 +42,7 @@ assert(validationWorkflow.includes('--org=ir.kargozar')&&configureAndroid.includ
 assert(configureAndroid.includes('gradle = "import java.util.Properties\\n\\n" + gradle')&&configureAndroid.indexOf('gradle = "import java.util.Properties')<configureAndroid.indexOf('gradle = gradle.replace('),'Release signing imports must precede Kotlin Gradle declarations');
 assert(configureAndroid.includes('val fingerprint = "${sbn.packageName}|${sbn.postTime}|$combined"'),'Bank notification deduplication fingerprint must interpolate package, timestamp and transaction text');
 assert(configureAndroid.includes('.put("id", "notification-${sbn.postTime}")'),'Bank notification IDs must interpolate the actual notification timestamp');
-assert(configureAndroid.includes('compilerOptions {')&&configureAndroid.includes('JvmTarget.JVM_'),'Generated Android Gradle files must migrate deprecated Kotlin jvmTarget configuration');
+assert(!configureAndroid.includes('compilerOptions {')&&!configureAndroid.includes('JvmTarget.JVM_'),'Do not inject an unsupported compilerOptions DSL into the Flutter-generated Android app module');
 
 assert(!source.includes('businessProfileBtn')&&!source.includes('dashboardSettingsBtn'),'Removed dashboard business/settings shortcuts must not retain stale event handlers');
 assert(source.includes("root.querySelector('#savesimple').onclick=async()=>")&&source.includes("const snapshot=JSON.parse(JSON.stringify(db));")&&source.includes("const ok=await save();if(!ok){db=JSON.parse(JSON.stringify(snapshot));err.textContent='ذخیره سند ناموفق بود؛ تغییرات محلی بازگردانده شد.'"),'Receipt, payment, income and expense posting must await persistence and restore the complete in-memory snapshot on save failure');
