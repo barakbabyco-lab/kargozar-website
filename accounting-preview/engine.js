@@ -1145,7 +1145,7 @@ const reportSourceRows=kind=>{
  if(kind==='income')return docs.filter(d=>['expense','income'].includes(d.type)).map(makeDoc);
  if(kind==='checks')return docs.filter(d=>d.method==='چک'||d.type==='check_event').map(makeDoc);
  if(kind==='cash')return cash.map(a=>({id:a.id,date:a.createdAt||'',amount:cashBalance(a.id),type:a.type||'',party:'',good:'',warehouse:'',status:'فعال',method:a.bank||'',title:a.name,code:a.code||'',source:a}));
- if(kind==='journal')return (db.journal||[]).flatMap(j=>(j.lines||[]).map((line,index)=>({id:j.id+'-'+index,date:j.date||'',amount:Number(line.debit||0)+Number(line.credit||0),type:line.account||j.kind||'سند روزنامه',party:line.partyName||'',good:'',warehouse:line.warehouse||'',status:Math.abs(Number(line.debit||0)-Number(line.credit||0))>=0?'ثبت‌شده':'ثبت‌شده',method:'',title:line.account||j.description||j.id,code:j.number||j.id,source:{...line,journalNumber:j.number||j.id,docId:j.docId,journalId:j.id,docNumber:docs.find(d=>d.id===j.docId)?.number||j.docId||'—',journalDate:j.date||''}})));
+ if(kind==='journal')return (db.journal||[]).flatMap(j=>(j.lines||[]).map((line,index)=>({id:j.id+'-'+index,date:j.date||'',amount:Number(line.debit||0)+Number(line.credit||0),type:line.account||j.kind||'سند روزنامه',party:line.partyName||'',good:'',warehouse:line.warehouse||'',status:'ثبت‌شده',method:'',title:line.account||j.description||j.id,code:j.number||j.id,source:{...line,journalNumber:j.number||j.id,docId:j.docId,journalId:j.id,docNumber:docs.find(d=>d.id===j.docId)?.number||j.docId||'—',journalDate:j.date||''}})));
  if(kind==='statements'){const ledger=buildLedger(db.journal||[],docs,people,cash),statement=buildStatements(ledger,docs,db.journal||[]),stamp=date(),rows=[{id:'statement-income',date:stamp,amount:statement.netProfit,type:'صورت سود و زیان',title:'صورت سود و زیان دوره',code:'',status:statement.periodClosed?'دوره بسته‌شده':'دوره باز',source:{sales:statement.sales,cogs:statement.cogs,expenses:statement.expenses,income:statement.income,netProfit:statement.netProfit} },...statement.assets.map((x,i)=>({id:'statement-asset-'+i,date:stamp,amount:x.value,type:'دارایی',title:x.name,code:x.code,status:'محاسبه‌شده',source:{...x,group:'دارایی'} })),...statement.liabilities.map((x,i)=>({id:'statement-liability-'+i,date:stamp,amount:x.value,type:'بدهی',title:x.name,code:x.code,status:'محاسبه‌شده',source:{...x,group:'بدهی'} })),{id:'statement-equity',date:stamp,amount:statement.totalEquity,type:'حقوق مالکانه',title:'جمع حقوق مالکانه',code:'3000',status:'محاسبه‌شده',source:{value:statement.totalEquity,group:'حقوق مالکانه'}},{id:'statement-balance',date:stamp,amount:statement.balanceDifference,type:'کنترل تراز',title:'اختلاف دارایی با بدهی و حقوق مالکانه',code:'',status:Math.abs(statement.balanceDifference)<0.0001?'متوازن':'نیازمند بررسی',source:{value:statement.balanceDifference,group:'کنترل تراز'}}];return rows}
  return [];
 };
@@ -1160,8 +1160,8 @@ const reportColumnLabels=kind=>({
  income:['تاریخ','شماره سند','نوع سند','طرف حساب','روش','حساب بانکی / صندوق','مبلغ','شماره چک','سررسید','وضعیت','شرح'],
  checks:['تاریخ','شماره سند','جهت چک','طرف حساب','شماره چک صیادی','بانک','شماره حساب','سررسید','مبلغ','وضعیت','حساب تسویه'],
  cash:['عنوان حساب','کد حساب','نوع حساب','بانک','مانده افتتاحیه','دریافت‌ها','پرداخت‌ها','مانده جاری'],
- journal:['تاریخ','شماره سند روزنامه','شماره سند مبدأ','شرح حساب‌ها','بدهکار','بستانکار','وضعیت تراز'],
- statements:['عنوان گزارش','نوع شاخص','تاریخ محاسبه','فروش','خرید','هزینه','درآمد','خالص / مانده']
+ journal:['تاریخ','شماره سند روزنامه','شماره سند مبدأ','حساب / تفصیل','بدهکار','بستانکار','وضعیت ثبت'],
+ statements:['عنوان شاخص','گروه / نوع','کد حساب','فروش / درآمد','بهای تمام‌شده / مانده','هزینه','درآمد','خالص / مانده']
 }[kind]||['عنوان','کد','نوع','طرف حساب','شرح','تاریخ','مبلغ','وضعیت']);
 const reportTableValues=(kind,r)=>{
  const s=r.source||{},docs=db.docs||[],fmtDate=r.date||'—',qty=(s.items||[]).reduce((n,x)=>n+Number(x.qty||0),0),itemNames=(s.items||[]).map(x=>x.name||db.goods.find(g=>g.id===x.goodId)?.name||'').filter(Boolean).join('، ');
@@ -1202,7 +1202,7 @@ const drawReportRows=()=>{
   const d=reportDateValue(r.date),a=Number(r.amount)||0,src=r.source||{},hay=[r.title,r.code,r.type,r.party,r.good,r.warehouse,r.status,r.method].join(' ').toLocaleLowerCase('fa');
   const partyMatch=!party||(r.party||'').includes(party)||(activeReportKind==='goods'&&(r.related||[]).some(x=>reportPartyName(x).includes(party)));
   const goodMatch=!good||r.good===good||r.title===good||(src.goodId===good)||(src.items||[]).some(x=>x.goodId===good);
-  const dateMatch=(!from||!d||d>=from)&&(!to||!d||d<=to);
+  const dateMatch=(!from||!!d&&d>=from)&&(!to||!!d&&d<=to);
   return (!q||hay.includes(q))&&dateMatch&&(min===''||a>=Number(min))&&(max===''||a<=Number(max))&&partyMatch&&goodMatch&&(!warehouse||r.warehouse===warehouse)&&(!stock||r.status===stock)&&(!type||String(r.type||'').includes(type));
  });
  const labels=reportColumnLabels(activeReportKind);
