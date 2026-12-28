@@ -491,18 +491,18 @@ function serve() {
     const sampleContext = await browser.newContext({ viewport: { width: 1280, height: 900 }, deviceScaleFactor: 1 });
     await sampleContext.addInitScript(() => {
       const person = {
-        id: 'person-asadi', code: '20002501', accountType: 'بدهکار', type: 'بدهکار',
-        firstName: 'آقای احمد', lastName: 'اسدی', name: 'آقای احمد اسدی', displayName: 'آقای احمد اسدی',
+        id: 'person-asadi', code: '20002501', accountType: 'بدهکار', type: 'بدهکار', personKind: 'حقیقی', salutation: 'آقای',
+        firstName: 'احمد', lastName: 'اسدی', name: 'احمد اسدی', displayName: 'آقای احمد اسدی',
         national: '0012345678', nationalId: '', registrationNo: '', economic: '',
         address: 'تهران، خیابان نمونه', city: 'تهران', postal: '1234567890',
         phone: '02100000000', mobile: '09120000000', email: 'asadi@example.test',
         bankAccounts: [], representatives: [], opening: 0
       };
       const goods = [
-        { id: 'asadi-good-1', name: 'پارچه کرپ مشکی', code: 'GD-1001', barcode: '6261000000011', type: 'کالا', unit: 'متر', buy: 2500000, sell: 3000000, warehouse: 'انبار اصلی' },
-        { id: 'asadi-good-2', name: 'پارچه لینن سفید', code: 'GD-1002', barcode: '6261000000012', type: 'کالا', unit: 'متر', buy: 2200000, sell: 2800000, warehouse: 'انبار اصلی' },
-        { id: 'asadi-good-3', name: 'آستر ویسکوز', code: 'GD-1003', barcode: '6261000000013', type: 'کالا', unit: 'متر', buy: 900000, sell: 1200000, warehouse: 'انبار اصلی' },
-        { id: 'asadi-good-4', name: 'زیپ فلزی', code: 'GD-1004', barcode: '6261000000014', type: 'کالا', unit: 'عدد', buy: 400000, sell: 500000, warehouse: 'انبار اصلی' }
+        { id: 'asadi-good-1', name: 'پارچه کرپ مشکی', code: 'GD-1001', barcode: '6261000000011', type: 'کالا', unit: 'متر', buy: 2500000, sell: 3000000, taxId: '1234567890123', taxUnitCode: '164', warehouse: 'انبار اصلی' },
+        { id: 'asadi-good-2', name: 'پارچه لینن سفید', code: 'GD-1002', barcode: '6261000000012', type: 'کالا', unit: 'متر', buy: 2200000, sell: 2800000, taxId: '1234567890124', taxUnitCode: '164', warehouse: 'انبار اصلی' },
+        { id: 'asadi-good-3', name: 'آستر ویسکوز', code: 'GD-1003', barcode: '6261000000013', type: 'کالا', unit: 'متر', buy: 900000, sell: 1200000, taxId: '1234567890125', taxUnitCode: '164', warehouse: 'انبار اصلی' },
+        { id: 'asadi-good-4', name: 'زیپ فلزی', code: 'GD-1004', barcode: '6261000000014', type: 'کالا', unit: 'عدد', buy: 400000, sell: 500000, taxId: '1234567890126', taxUnitCode: '164', warehouse: 'انبار اصلی' }
       ];
       const docs = [], journal = [];
       const dates = Array.from({ length: 22 }, (_, index) => {
@@ -518,11 +518,11 @@ function serve() {
         const tax = index === 0 ? 1710000 : 0;
         const total = subtotal - discount + tax;
         const items = index === 0 ? [
-          { goodId: goods[0].id, name: goods[0].name, code: goods[0].code, barcode: goods[0].barcode, unit: 'متر', qty: 2, price: 5000000 },
-          { goodId: goods[1].id, name: goods[1].name, code: goods[1].code, barcode: goods[1].barcode, unit: 'متر', qty: 2, price: 3000000 },
-          { goodId: goods[2].id, name: goods[2].name, code: goods[2].code, barcode: goods[2].barcode, unit: 'متر', qty: 2, price: 1000000 },
-          { goodId: goods[3].id, name: goods[3].name, code: goods[3].code, barcode: goods[3].barcode, unit: 'عدد', qty: 2, price: 1000000 }
-        ] : [{ goodId: goods[index % goods.length].id, name: goods[index % goods.length].name, code: goods[index % goods.length].code, barcode: goods[index % goods.length].barcode, unit: goods[index % goods.length].unit, qty: 1, price: subtotal }];
+          { goodId: goods[0].id, name: goods[0].name, code: goods[0].code, barcode: goods[0].barcode, unit: 'متر', qty: 2, price: 5000000, taxId: goods[0].taxId, taxUnitCode: goods[0].taxUnitCode },
+          { goodId: goods[1].id, name: goods[1].name, code: goods[1].code, barcode: goods[1].barcode, unit: 'متر', qty: 2, price: 3000000, taxId: goods[1].taxId, taxUnitCode: goods[1].taxUnitCode },
+          { goodId: goods[2].id, name: goods[2].name, code: goods[2].code, barcode: goods[2].barcode, unit: 'متر', qty: 2, price: 1000000, taxId: goods[2].taxId, taxUnitCode: goods[2].taxUnitCode },
+          { goodId: goods[3].id, name: goods[3].name, code: goods[3].code, barcode: goods[3].barcode, unit: 'عدد', qty: 2, price: 1000000, taxId: goods[3].taxId, taxUnitCode: goods[3].taxUnitCode }
+        ] : [{ goodId: goods[index % goods.length].id, name: goods[index % goods.length].name, code: goods[index % goods.length].code, barcode: goods[index % goods.length].barcode, unit: goods[index % goods.length].unit, qty: 1, price: subtotal, taxId: goods[index % goods.length].taxId, taxUnitCode: goods[index % goods.length].taxUnitCode }];
         const doc = {
           id, number, type: 'sales', date: dates[index], personId: person.id, personName: person.displayName,
           warehouse: 'انبار اصلی', items, subtotal, lineDiscount: 0, globalDiscount: discount, discount,
@@ -569,7 +569,7 @@ function serve() {
         stockValue: Object.fromEntries(goods.map(g => [g.id, 100000000])),
         counters: {}, financialPeriods: [], activeFinancialPeriodId: null,
         business: { name: 'فروشگاه باران', manager: 'مدیر فروشگاه', national: '14001234567',
-          registrationNo: '12345', economic: '411111111111', address: 'تهران، خیابان بازار، پلاک ۱۰',
+          registrationNo: '12345', economic: '41111111111111', branchCode: '0001', email: 'seller@example.test', website: 'https://baran.example.test', address: 'تهران، خیابان بازار، پلاک ۱۰',
           city: 'تهران', postal: '1111111111', phone: '02100000000', mobile: '09120000000' },
         appSettings: { print: { discountEnabled: true, discountMode: 'invoice-fixed', taxEnabled: true, taxRate: 9 },
           export: { printerType: 'a4', format: 'pdf' } }
@@ -607,7 +607,7 @@ function serve() {
     fs.writeFileSync(sampleInvoicePath, sampleInvoicePdf);
     const sampleInvoiceText = execFileSync('pdftotext', [sampleInvoicePath, '-'], { encoding: 'utf8' }).replace(/\s+/g, ' ');
     if (!sampleInvoiceText.includes('فروشگاه باران') || !sampleInvoiceText.includes('مالیات و عوارض') ||
-        !sampleInvoiceText.includes('مبلغ نهایی') || !sampleInvoiceText.includes('پارچه کرپ مشکی')) {
+        !sampleInvoiceText.includes('مبلغ نهایی') || !sampleInvoiceText.includes('پارچه کرپ مشکی') || !sampleInvoiceText.includes('1234567890123') || !sampleInvoiceText.includes('ریال')) {
       throw new Error('Generated app invoice PDF failed text extraction or is missing tax line data.');
     }
     await sampleInvoicePopup.close();
