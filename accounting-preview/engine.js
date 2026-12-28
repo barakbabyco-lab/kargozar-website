@@ -238,6 +238,34 @@ const refresh=k=>{
  const count=document.getElementById('listCount');if(count)count.textContent=fa(rows.length)+' مورد';
 };
 const personFormat=(index,first,last,business)=>{const a=first.trim(),b=last.trim(),c=business.trim();return [[a,b,c].filter(Boolean).join(' '),[b,c].filter(Boolean).join(' '),[c,a,b].filter(Boolean).join(' '),[c,b].filter(Boolean).join(' ')][index]||[a,b,c].filter(Boolean).join(' ')};
+const buildPartyStatementRows=p=>{
+ const opening=Number(p.opening)||0,docs=(db.docs||[]).filter(d=>d.personId===p.id&&(['sales','purchase','sales_return','purchase_return','receipt','payment','income','expense','check_event'].includes(d.type)||d.method==='چک'));
+ const ordered=docs.slice().sort((a,b)=>String(a.date||a.createdAt||'').localeCompare(String(b.date||b.createdAt||''))||String(a.number||a.id).localeCompare(String(b.number||b.id)));
+ let balance=opening,totalDebit=0,totalCredit=0;
+ const rows=ordered.map(d=>{
+  const journals=(db.journal||[]).filter(j=>j.docId===d.id),partyLines=journals.flatMap(j=>j.lines||[]).filter(line=>line.partyId===p.id);
+  let debit=partyLines.reduce((n,line)=>n+Number(line.debit||0),0),credit=partyLines.reduce((n,line)=>n+Number(line.credit||0),0);
+  if(!partyLines.length){
+   const amount=Number(d.total??d.amount)||0;
+   if(d.type==='check_event'){if(d.checkAction==='bounced'){if(d.checkDirection==='received')debit=amount;else credit=amount}}
+   else if(d.method==='چک'&&d.checkDirection){if(d.checkStatus!=='برگشت‌خورده'){if(d.checkDirection==='issued')debit=amount;else credit=amount}}
+   else if(['sales','purchase_return','payment'].includes(d.type))debit=amount;
+   else if(['purchase','sales_return','receipt'].includes(d.type))credit=amount;
+  }
+  balance+=debit-credit;totalDebit+=debit;totalCredit+=credit;
+  const type=d.type==='sales'?'فاکتور فروش':d.type==='purchase'?'فاکتور خرید':d.type==='sales_return'?'برگشت از فروش':d.type==='purchase_return'?'برگشت از خرید':d.type==='receipt'?'دریافت نقدی':d.type==='payment'?'پرداخت نقدی':d.type==='check_event'?(d.checkAction==='bounced'?'برگشت چک':'تعیین تکلیف چک'):d.method==='چک'?(d.checkDirection==='received'?'چک دریافتی':'چک پرداختی'):d.type==='income'?'درآمد':'هزینه';
+  return {id:d.id,date:d.date||d.createdAt||'',number:d.number||d.id,type,description:d.notes||d.description||d.personName||'',debit,credit,balance,method:d.method||'—',checkNumber:d.checkNumber||'',dueDate:d.dueDate||'',checkStatus:d.checkStatus||d.status||'',cashAccount:d.settlementCashAccountName||d.cashAccountName||''};
+ });
+ return {opening,totalDebit,totalCredit,closing:balance,rows};
+};
+const printPersonStatement=p=>{
+ const statement=buildPartyStatementRows(p),fmtBalance=value=>money(Math.abs(value))+(value>0?' بدهکار':value<0?' بستانکار':' تسویه');
+ const rows=statement.rows.map(r=>'<tr><td>'+esc(r.date||'—')+'</td><td>'+esc(r.number)+'</td><td>'+esc(r.type)+'</td><td>'+esc(r.description||'—')+'</td><td>'+money(r.debit)+'</td><td>'+money(r.credit)+'</td><td>'+fmtBalance(r.balance)+'</td><td>'+esc(r.method)+'</td><td>'+esc(r.checkNumber||'—')+'</td><td>'+esc(r.dueDate||'—')+'</td><td>'+esc(r.checkStatus||'—')+'</td></tr>').join('');
+ const body='<article id="personStatementPaper" class="person-statement" style="background:#fff;color:#111;padding:10px;direction:rtl"><h2 style="margin:0 0 6px;text-align:center">صورت‌حساب تفصیلی شخص</h2><div class="report-meta">طرف حساب: '+esc(p.displayName||p.name||'')+' · کد حسابداری: '+esc(p.code||'')+'</div><div class="person-statement-summary" style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:8px 0"><div>مانده اول دوره<br><b>'+fmtBalance(statement.opening)+'</b></div><div>جمع بدهکار<br><b>'+money(statement.totalDebit)+'</b></div><div>جمع بستانکار<br><b>'+money(statement.totalCredit)+'</b></div><div>مانده پایان دوره<br><b>'+fmtBalance(statement.closing)+'</b></div></div><table class="person-statement-table" style="width:100%;border-collapse:collapse;table-layout:fixed"><thead><tr><th>تاریخ</th><th>شماره سند</th><th>نوع عملیات</th><th>شرح</th><th>بدهکار</th><th>بستانکار</th><th>مانده</th><th>روش تسویه</th><th>شماره چک</th><th>سررسید</th><th>وضعیت چک</th></tr></thead><tbody>'+rows+'</tbody><tfoot><tr><th colspan="4">جمع گردش دوره</th><th>'+money(statement.totalDebit)+'</th><th>'+money(statement.totalCredit)+'</th><th colspan="4">مانده نهایی</th><th>'+fmtBalance(statement.closing)+'</th></tr></tfoot></table><div style="display:flex;justify-content:space-between;margin-top:24px"><span>امضای طرف حساب: ........................</span><span>مهر و امضای فروشگاه: ........................</span></div></article><div class="wa no-print"><button id="printPartyStatement" class="dark">چاپ صورت‌حساب</button><button id="backPartyStatement">بازگشت به پرونده شخص</button></div>';
+ start('صورت‌حساب تفصیلی شخص',p.displayName||p.name||'',body);
+ root.querySelector('#printPartyStatement').onclick=()=>runDocumentOutput(root.querySelector('#personStatementPaper'),{paper:configuredPrintPaper(),title:'صورت‌حساب-'+(p.code||p.displayName||p.name),action:'print',copies:1});
+ root.querySelector('#backPartyStatement').onclick=()=>printPersonReport(p);
+};
 const printPersonReport=p=>{
  const rows=[['نوع حساب',p.accountType||p.type],['کد حسابداری',p.code],['نام',p.firstName],['نام خانوادگی',p.lastName],['نام و نام خانوادگی',[p.firstName,p.lastName].filter(Boolean).join(' ')||p.name],['تصویر شخص',p.photo?'تصویر ثبت شده':''],['کد ملی',p.national],['نوع کسب‌وکار',p.businessType],['نام کسب‌وکار',p.businessName],['نام نمایشی',p.displayName],['شماره ثبت',p.registrationNo],['شناسه ملی',p.nationalId],['کد اقتصادی',p.economic],['شهر',p.city],['آدرس',p.address],['کد پستی',p.postal],['تلفن ثابت',p.phone],['تلفن همراه',p.mobile],['تاریخ شروع همکاری',p.startDate]];
  const bank=(p.bankAccounts||[]).map((x,i)=>'<div class="person-report-item"><b>حساب بانکی '+(i+1)+'</b>'+[x.bank,x.account,x.owner].filter(Boolean).map(esc).join(' · ')+'</div>').join('');
