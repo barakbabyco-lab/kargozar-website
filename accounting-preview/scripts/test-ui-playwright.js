@@ -251,6 +251,7 @@ function serve() {
         !/<span>کد ملی شخص<\/span><b><\/b>/.test(invoicePrintHtml)) {
       throw new Error('Saved invoice print must include business/party fields and fixed empty-field positions.');
     }
+    await invoicePrint.evaluate(() => document.fonts.ready);
     const invoicePdfBytes = await invoicePrint.pdf({ format: 'A4', printBackground: true });
     const invoicePdfPath = path.join(os.tmpdir(), 'kargozar-invoice-pdf-' + process.pid + '.pdf');
     fs.writeFileSync(invoicePdfPath, invoicePdfBytes);
