@@ -1149,9 +1149,37 @@ const reportSourceRows=kind=>{
  if(kind==='statements'){const docsAll=docs, sales=docsAll.filter(d=>d.type==='sales').reduce((n,d)=>n+reportAmount(d),0), purchases=docsAll.filter(d=>d.type==='purchase').reduce((n,d)=>n+reportAmount(d),0), expenses=docsAll.filter(d=>d.type==='expense'&&!(d.method==='چک'&&d.personId)).reduce((n,d)=>n+reportAmount(d),0),income=docsAll.filter(d=>d.type==='income'&&!(d.method==='چک'&&d.personId)).reduce((n,d)=>n+reportAmount(d),0);return [{id:'statement-summary',date:date(),amount:sales-purchases-expenses+income,type:'خلاصه عملکرد',party:'',good:'',warehouse:'',status:'محاسبه‌شده',method:'',title:'خلاصه سود و زیان عملیاتی',code:'',source:{sales,purchases,expenses,income}},{id:'statement-balance',date:date(),amount:(db.cashAccounts||[]).reduce((n,a)=>n+cashBalance(a.id),0),type:'دارایی نقدی',party:'',good:'',warehouse:'',status:'محاسبه‌شده',method:'',title:'مانده بانک و صندوق',code:'',source:{}}]}
  return [];
 };
+const reportColumnLabels=kind=>({
+ people:['نام شخص / کسب‌وکار','کد حساب','نوع حساب','تلفن همراه','شهر','مانده افتتاحیه','بدهکار','بستانکار','مانده جاری'],
+ goods:['نام کالا / خدمت','کد','نوع','واحد','موجودی','میانگین بهای تمام‌شده','ارزش موجودی','انبار','قیمت خرید','قیمت فروش'],
+ inventory:['تاریخ','شماره سند','کالا','نوع گردش','انبار','مقدار','بهای واحد','ارزش گردش','وضعیت'],
+ purchase:['تاریخ','شماره فاکتور','فروشنده','اقلام','مقدار کل','جمع قبل تخفیف','تخفیف','مالیات و عوارض','مبلغ نهایی','انبار','وضعیت'],
+ sales:['تاریخ','شماره فاکتور','خریدار','اقلام','مقدار کل','جمع قبل تخفیف','تخفیف','مالیات و عوارض','مبلغ نهایی','انبار','وضعیت'],
+ receipt:['تاریخ','شماره رسید','طرف حساب','روش دریافت','حساب مقصد','مبلغ','شماره پیگیری / چک','سررسید','وضعیت','شرح'],
+ payment:['تاریخ','شماره پرداخت','طرف حساب','روش پرداخت','حساب مبدأ','مبلغ','شماره پیگیری / چک','سررسید','وضعیت','شرح'],
+ income:['تاریخ','شماره سند','نوع سند','طرف حساب','روش','حساب بانکی / صندوق','مبلغ','شماره چک','سررسید','وضعیت','شرح'],
+ checks:['تاریخ','شماره سند','جهت چک','طرف حساب','شماره چک صیادی','بانک','شماره حساب','سررسید','مبلغ','وضعیت','حساب تسویه'],
+ cash:['عنوان حساب','کد حساب','نوع حساب','بانک','مانده افتتاحیه','دریافت‌ها','پرداخت‌ها','مانده جاری'],
+ journal:['تاریخ','شماره سند روزنامه','شماره سند مبدأ','شرح حساب‌ها','بدهکار','بستانکار','وضعیت تراز'],
+ statements:['عنوان گزارش','نوع شاخص','تاریخ محاسبه','فروش','خرید','هزینه','درآمد','خالص / مانده']
+}[kind]||['عنوان','کد','نوع','طرف حساب','شرح','تاریخ','مبلغ','وضعیت']);
+const reportTableValues=(kind,r)=>{
+ const s=r.source||{},docs=db.docs||[],fmtDate=r.date||'—',qty=(s.items||[]).reduce((n,x)=>n+Number(x.qty||0),0),itemNames=(s.items||[]).map(x=>x.name||db.goods.find(g=>g.id===x.goodId)?.name||'').filter(Boolean).join('، ');
+ if(kind==='people'){const b=partyBalances(r.id),opening=Number(s.opening)||0;return [s.displayName||s.name||r.title,r.code||'—',s.accountType||s.type||'—',s.mobile||'—',s.city||'—',money(opening),money(b.debit),money(b.credit),money(b.debit-b.credit)];}
+ if(kind==='goods'){const stock=Number(db.stock?.[r.id])||0,value=Object.values(db.stockValueByWarehouse||{}).reduce((n,b)=>n+(Number(b?.[r.id])||0),0);return [s.name||r.title,r.code||'—',s.type||'کالا',s.unit||'—',fa(stock),money(stock>0?value/stock:0),money(value),s.warehouse||'انبار اصلی',money(s.buy||0),money(s.sell||0)];}
+ if(kind==='inventory'){const goodId=s.goodId||String(r.id).split('@')[0],good=db.goods.find(g=>g.id===goodId)||s,qtyValue=s.qty??db.stockByWarehouse?.[r.warehouse]?.[goodId]??0;return [fmtDate,s.number||r.code||'—',good.name||r.good||'—',s.reason||r.type||'—',r.warehouse||s.warehouse||'—',fa(qtyValue),money(s.unitCost||good.buy||0),money(r.amount),r.status||'—'];}
+ if(kind==='purchase'||kind==='sales')return [fmtDate,s.number||r.code||'—',s.personName||r.party||'—',itemNames||r.good||'—',fa(qty),money(s.subtotal??s.total??0),money(s.discount||0),money(s.tax||0),money(s.total??s.amount??0),s.warehouse||'—',s.status||'ثبت‌شده'];
+ if(kind==='receipt'||kind==='payment')return [fmtDate,s.number||r.code||'—',s.personName||r.party||'—',s.method||'—',s.cashAccountName||'—',money(s.amount??s.total??0),s.checkNumber||s.tracking||'—',s.dueDate||'—',s.checkStatus||s.status||'ثبت‌شده',s.notes||''];
+ if(kind==='income')return [fmtDate,s.number||r.code||'—',s.type||r.type||'—',s.personName||r.party||'—',s.method||'—',s.cashAccountName||s.settlementCashAccountName||'—',money(s.amount??s.total??0),s.checkNumber||'—',s.dueDate||'—',s.checkStatus||s.status||'ثبت‌شده',s.notes||''];
+ if(kind==='checks')return [fmtDate,s.number||r.code||'—',s.checkDirection==='received'?'دریافتی':'پرداختی',s.personName||r.party||'—',s.checkNumber||'—',s.checkBankName||'—',s.checkAccountNumber||'—',s.dueDate||'—',money(s.amount??s.total??0),s.checkStatus||s.status||'در جریان',s.settlementCashAccountName||'—'];
+ if(kind==='cash'){const related=docs.filter(d=>d.cashAccountId===s.id),inflow=related.filter(d=>['receipt','income'].includes(d.type)&&d.method!=='چک').reduce((n,d)=>n+Number(d.amount??d.total??0),0),outflow=related.filter(d=>['payment','expense'].includes(d.type)&&d.method!=='چک').reduce((n,d)=>n+Number(d.amount??d.total??0),0);return [s.name||r.title,s.code||'—',s.type||'—',s.bank||'—',money(s.opening||0),money(inflow),money(outflow),money(cashBalance(s.id))];}
+ if(kind==='journal'){const lines=s.lines||[],accounts=lines.map(x=>x.account+(x.partyName?' · '+x.partyName:'')+(x.cashAccountName?' · '+x.cashAccountName:'')).join(' | ');return [fmtDate,s.number||r.code||'—',docs.find(d=>d.id===s.docId)?.number||s.docId||'—',accounts||s.description||'—',money(s.debit||0),money(s.credit||0),Math.abs(Number(s.debit||0)-Number(s.credit||0))<.0001?'تراز':'نیازمند بررسی'];}
+ if(kind==='statements'){const x=s||{};return [r.title||r.type||'—',r.type||'—',fmtDate,money(x.sales||0),money(x.purchases||0),money(x.expenses||0),money(x.income||0),money(r.amount||0)];}
+ return [r.title||'—',r.code||'—',r.type||'—',r.party||'—',r.good||'—',fmtDate,money(r.amount),r.status||'—'];
+};
 const reportControls=()=>{
  let panel=document.getElementById('reportWorkspace');if(panel)return panel;
- panel=document.createElement('div');panel.id='reportWorkspace';panel.className='filter';panel.innerHTML=
+ panel=document.createElement('div');panel.id='reportWorkspace';panel.className='filter no-print';panel.innerHTML=
  '<div class="filter-title">فیلترهای پیشرفته گزارش</div><div class="filter-grid">'+
  '<div><label>جستجوی نام / کد / شرح</label><input id="rSearch" placeholder="عبارت جستجو"></div>'+
  '<div><label>از تاریخ</label><input id="rDateFrom" placeholder="از تاریخ"></div>'+
@@ -1177,12 +1205,12 @@ const drawReportRows=()=>{
   const dateMatch=(!from||!d||d>=from)&&(!to||!d||d<=to);
   return (!q||hay.includes(q))&&dateMatch&&(min===''||a>=Number(min))&&(max===''||a<=Number(max))&&partyMatch&&goodMatch&&(!warehouse||r.warehouse===warehouse)&&(!stock||r.status===stock)&&(!type||String(r.type||'').includes(type));
  });
- const labels=['عنوان / شرح','کد','نوع','طرف حساب','کالا','تاریخ','مبلغ','انبار / وضعیت'];
- box.innerHTML=rows.length?rows.map(r=>'<div class="record" data-wdoc="'+esc(r.id)+'">'+['title','code','type','party','good','date','amount','warehouse'].map((key,i)=>'<div class="field"><small>'+labels[i]+'</small><b>'+(key==='amount'?esc(money(r.amount)):esc(r[key]||'—'))+'</b></div>').join('')+'</div>').join(''):'<div class="empty">موردی مطابق فیلترهای گزارش پیدا نشد.</div>';
+ const labels=reportColumnLabels(activeReportKind);
+ box.innerHTML=rows.length?'<div class="report-table-wrap" style="width:100%;overflow:auto"><table class="report-table" style="width:100%;min-width:1050px;border-collapse:collapse;table-layout:auto;background:#fff;color:#111"><thead><tr>'+labels.map(label=>'<th style="padding:8px 7px;border:1px solid #aeb4bd;background:#e8ebef;color:#17191f;white-space:nowrap">'+esc(label)+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr class="record" data-wdoc="'+esc(r.id)+'">'+reportTableValues(activeReportKind,r).map((value,i)=>'<td class="field" style="padding:7px;border:1px solid #d4d8de;vertical-align:top;min-width:75px"><small style="display:none">'+esc(labels[i]||'')+'</small><b style="display:block;font-size:11px;font-weight:500;line-height:1.5;overflow-wrap:anywhere">'+esc(value??'—')+'</b></td>').join('')+'</tr>').join('')+'</tbody></table></div>':'<div class="empty">موردی مطابق فیلترهای گزارش پیدا نشد.</div>';
  const count=document.getElementById('listCount');if(count)count.textContent=fa(rows.length)+' مورد';
  panel.querySelector('#rResultCount').textContent='تعداد نتایج: '+fa(rows.length)+' · جمع مبلغ: '+money(rows.reduce((n,r)=>n+(Number(r.amount)||0),0));
  panel.querySelector('#rPrint').onclick=()=>runDocumentOutput(panel.closest('.wb')||panel.parentElement,{paper:configuredPrintPaper(),title:'گزارش مالی-'+date(),action:'print'});
- panel.querySelector('#rCsv').onclick=()=>{const csv=[labels.join(','),...rows.map(r=>[r.title,r.code,r.type,r.party,r.good,r.date,r.amount,r.warehouse].map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(','))].join('\r\n'),blob=new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='kargozar-report-'+activeReportKind+'.csv';a.click();URL.revokeObjectURL(url)};
+ panel.querySelector('#rCsv').onclick=()=>{const csv=[labels.join(','),...rows.map(r=>reportTableValues(activeReportKind,r).map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(','))].join('\r\n'),blob=new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='kargozar-report-'+activeReportKind+'.csv';a.click();URL.revokeObjectURL(url)};
 };
 const openReportSection=index=>{
  const def=reportSections[index];if(!def)return;
