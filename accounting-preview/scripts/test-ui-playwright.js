@@ -33,6 +33,10 @@ const mime = {
 function serve() {
   const server = http.createServer((req, res) => {
     const pathname = decodeURIComponent(new URL(req.url, 'http://127.0.0.1').pathname);
+    if (pathname === '/__pdf_fixture__') {
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end('<!doctype html><html><head></head><body></body></html>');
+      return;
+    }
     const requested = pathname === '/' ? 'index.html' : pathname.replace(/^\/+/, '');
     const file = path.resolve(root, requested);
     if (!file.startsWith(root + path.sep) && file !== path.join(root, 'index.html')) {
@@ -231,7 +235,7 @@ function serve() {
     const pdfPage = await context.newPage();
     const pdfFontResponses = [];
     pdfPage.on('response', response => { if (response.url().endsWith('.woff')) pdfFontResponses.push({ url: response.url(), status: response.status() }); });
-    await pdfPage.goto('http://127.0.0.1:' + port + '/icons/kargozar-logo.png');
+    await pdfPage.goto('http://127.0.0.1:' + port + '/__pdf_fixture__');
     await pdfPage.setContent(printable, { waitUntil: 'networkidle' });
     const pdfFontCheck = await pdfPage.evaluate(async () => {
       const regular = await document.fonts.load('400 16px KargozarIranianSans', 'فاکتور فروش');
