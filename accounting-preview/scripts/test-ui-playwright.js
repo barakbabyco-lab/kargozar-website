@@ -16,7 +16,8 @@ const mime = {
   '.png': 'image/png',
   '.jpg': 'image/jpeg',
   '.jpeg': 'image/jpeg',
-  '.webp': 'image/webp'
+  '.webp': 'image/webp',
+  '.woff': 'font/woff'
 };
 
 function serve() {
@@ -64,6 +65,16 @@ function serve() {
     await page.waitForSelector('#mainGrid .tile[data-id="sales"]', { timeout: 15000 });
     try { await page.waitForFunction(() => window.__kargozarAccountingReady === true && window.__kargozarStartupMigrationSaveSucceeded === true, null, { timeout: 15000 }); } catch (error) { throw new Error('Accounting engine initialization or startup migration persistence failed: ' + errors.join(' | ') + ' | ' + error.message); }
     await page.waitForFunction(() => { const logo = document.querySelector('.brand-logo'); return !!logo && logo.complete && logo.naturalWidth > 0; }, null, { timeout: 10000 });
+    await page.evaluate(() => document.fonts.ready);
+    const localFontCheck = await page.evaluate(() => ({
+      regular: document.fonts.check('400 16px KargozarIranianSans'),
+      bold: document.fonts.check('700 16px KargozarIranianSans'),
+      family: getComputedStyle(document.body).fontFamily
+    }));
+    if (!localFontCheck.regular || !localFontCheck.bold || !localFontCheck.family.includes('KargozarIranianSans')) {
+      throw new Error('Offline Persian font files did not load correctly: ' + JSON.stringify(localFontCheck));
+    }
+
     const appIdentity = await page.evaluate(() => {
       const logo = document.querySelector('.app-top .brand-logo');
       const title = document.querySelector('.app-top #appName');
