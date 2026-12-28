@@ -16,7 +16,6 @@ void main() {
       await occupied.close(force: true);
     }
   });
-}
 
   test('accounting print formats preserve A4, A5 and thermal roll dimensions', () {
     final a4 = accountingPrintFormat('A4', 297);
@@ -32,3 +31,4 @@ void main() {
     final bounded = accountingPrintFormat('80mm auto', 9000);
     expect(bounded.height, closeTo(14173.23, 0.5));
   });
+}
