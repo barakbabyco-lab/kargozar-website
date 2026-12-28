@@ -70,6 +70,37 @@ function serve() {
       localStorage.setItem('kargozar-prefs', JSON.stringify({
         lang: 'fa', cal: 'persian', zone: 'Asia/Tehran', country: 'IR'
       }));
+      localStorage.setItem('kargozar-accounting-db-v1', JSON.stringify({
+        people: [{
+          id: 'person-1', name: 'مشتری آزمایشی', displayName: 'مشتری آزمایشی', type: 'customer',
+          accountType: 'حقیقی', firstName: 'مشتری', lastName: 'آزمایشی', code: 'P-001',
+          national: '', economic: '', address: 'تهران، خیابان آزمایش', postal: '1234567890',
+          phone: '02100000000', mobile: '09120000000', email: 'customer@example.test',
+          bankAccounts: [], representatives: []
+        }],
+        goods: [
+          { id: 'good-1', name: 'کالای آزمایشی', code: 'G-001', barcode: '6260000000001', type: 'کالا',
+            group: 'عمومی', unit: 'عدد', buy: 100, sell: 150, buy2: 110, sell2: 200,
+            buyDiscount: 0, sellDiscount: 25, warehouse: 'انبار اصلی' },
+          { id: 'zero-stock', name: 'کالای بدون موجودی', code: 'G-002', barcode: '6260000000002',
+            type: 'کالا', unit: 'عدد', buy: 80, sell: 120, warehouse: 'انبار اصلی' },
+          { id: 'service-1', name: 'خدمت آزمایشی', code: 'S-001', type: 'خدمات',
+            unit: 'ساعت', buy: 0, sell: 500, warehouse: 'انبار اصلی' }
+        ],
+        docs: [], journal: [], cashAccounts: [{ id: 'cash-1', name: 'صندوق اصلی' }],
+        stock: { 'good-1': 10, 'zero-stock': 0 },
+        stockByWarehouse: { 'انبار اصلی': { 'good-1': 10 } },
+        stockValue: { 'good-1': 1000 },
+        stockValueByWarehouse: { 'انبار اصلی': { 'good-1': 1000 } },
+        warehouses: [{ id: 'warehouse-1', name: 'انبار اصلی' }],
+        warehouseAliases: {}, counters: {},
+        business: { name: 'فروشگاه آزمایشی', address: 'تهران، خیابان آزمایش', phone: '02100000000', mobile: '09120000000' },
+        appSettings: {
+          print: { discountEnabled: true, discountMode: 'invoice-fixed', taxEnabled: false, taxRate: 0 },
+          export: { printerType: 'a4' }
+        }
+      }));
+      window.print = () => {};
     });
     const page = await context.newPage();
     page.on('pageerror', error => errors.push(error.stack || error.message));
@@ -172,11 +203,55 @@ function serve() {
       throw new Error('Mobile record rows are still clipped or show more than four primary fields: ' + JSON.stringify(listUi));
     }
 
+    await page.locator('#personpick').click();
+    await page.locator('.wchoice[data-id="person-1"]').click();
+    await page.locator('#goodpick').click();
+    if (await page.locator('.wchoice[data-id="zero-stock"]').count() !== 0) throw new Error('Sales picker must exclude products with zero warehouse stock.');
+    if (await page.locator('.wchoice[data-id="service-1"]').count() !== 1) throw new Error('Service items must remain selectable without inventory stock.');
+    await page.locator('.wchoice[data-id="good-1"]').click();
     await page.selectOption('#priceLevel', '2-discount');
-    if (await page.locator('#priceLevel').inputValue() !== '2-discount') {
-      throw new Error('Invoice price tier selector is not interactive.');
+    if (await page.locator('#priceLevel').inputValue() !== '2-discount') throw new Error('Invoice price tier selector is not interactive.');
+    const selectedPrice = await page.locator('#price').inputValue();
+    if (!selectedPrice.includes('۱۷۵') && !selectedPrice.includes('175')) throw new Error('Price tier 2 with configured discount must resolve to 175: ' + selectedPrice);
+    await page.locator('#qty').fill('2');
+    await page.locator('#addline').click();
+    if (await page.locator('#rows tr').count() !== 1) throw new Error('Selected product was not added to the sales invoice.');
+    if (await page.locator('#wprint').count() !== 0) throw new Error('Print action must not appear before an invoice is saved.');
+    const draftTotal = await page.locator('#grand').innerText();
+    if (!draftTotal.includes('۳۵۰') && !draftTotal.includes('350')) throw new Error('Invoice total must reflect tier-2 discounted price: ' + draftTotal);
+    await page.locator('#saveinvoice').click();
+    await page.locator('#documentPaper').waitFor({ timeout: 15000 });
+    if (await page.locator('#wprint').count() !== 1) throw new Error('Print action must appear after successful invoice save.');
+    const savedState = await page.evaluate(async () => new Promise((resolve, reject) => {
+      const request = indexedDB.open('kargozar-accounting-local', 1);
+      request.onerror = () => reject(request.error);
+      request.onsuccess = () => {
+        const transaction = request.result.transaction('snapshots', 'readonly');
+        const read = transaction.objectStore('snapshots').get('kargozar-accounting-db-v1');
+        read.onerror = () => reject(read.error);
+        read.onsuccess = () => resolve(read.result?.data || null);
+      };
+    }));
+    const savedInvoice = savedState?.docs?.find(doc => doc.type === 'sales');
+    if (!savedInvoice?.posted || savedState.stockByWarehouse?.['انبار اصلی']?.['good-1'] !== 8 ||
+        savedState.stock?.['good-1'] !== 8 || !savedState.journal?.length) {
+      throw new Error('Saved sales invoice, journal and warehouse stock were not persisted atomically: ' + JSON.stringify({
+        posted: savedInvoice?.posted, stockByWarehouse: savedState?.stockByWarehouse, stock: savedState?.stock, journal: savedState?.journal?.length
+      }));
     }
-
+    const popupPromise = page.waitForEvent('popup');
+    await page.locator('#wprint').click();
+    const invoicePrint = await popupPromise;
+    await invoicePrint.waitForFunction(() => document.querySelectorAll('.print-page').length >= 1, { timeout: 15000 });
+    const invoicePrintHtml = await invoicePrint.content();
+    if (!invoicePrintHtml.includes('فروشگاه آزمایشی') || !invoicePrintHtml.includes('کالای آزمایشی') ||
+        !invoicePrintHtml.includes('کد ملی شخص') || !invoicePrintHtml.includes('کد اقتصادی') ||
+        !invoicePrintHtml.includes('کد پستی') || !invoicePrintHtml.includes('تلفن ثابت') ||
+        !invoicePrintHtml.includes('تلفن همراه') || !invoicePrintHtml.includes('تهران، خیابان آزمایش') ||
+        !/<span>کد ملی شخص<\\/span><b><\\/b>/.test(invoicePrintHtml)) {
+      throw new Error('Saved invoice print must include business/party fields and fixed empty-field positions.');
+    }
+    await invoicePrint.close();
     await page.locator('#wclose').click();
     await page.locator('#homeBack').click();
     await page.locator('#mainGrid .tile[data-id="people"]').click();
