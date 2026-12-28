@@ -225,6 +225,8 @@ class _AccountingHomeState extends State<AccountingHome> with WidgetsBindingObse
           final heightMm = (message['heightMm'] as num?)?.toDouble() ?? 297.0;
           final format = accountingPrintFormat(paper, heightMm);
           final port = _server?.port ?? _localPort;
+          // Keep the native HTML renderer for CSS-grid, custom-font and RTL fidelity; migrate only after a parity-tested replacement exists.
+          // ignore: deprecated_member_use
           final bytes = await Printing.convertHtml(
             html: html,
             baseUrl: 'http://127.0.0.1:$port/',
