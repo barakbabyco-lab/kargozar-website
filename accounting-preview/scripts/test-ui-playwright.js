@@ -251,6 +251,23 @@ function serve() {
         !/<span>کد ملی شخص<\/span><b><\/b>/.test(invoicePrintHtml)) {
       throw new Error('Saved invoice print must include business/party fields and fixed empty-field positions.');
     }
+    const invoicePdfBytes = await invoicePrint.pdf({ format: 'A4', printBackground: true });
+    const invoicePdfPath = path.join(os.tmpdir(), 'kargozar-invoice-pdf-' + process.pid + '.pdf');
+    fs.writeFileSync(invoicePdfPath, invoicePdfBytes);
+    const invoicePdfText = execFileSync('pdftotext', [invoicePdfPath, '-'], { encoding: 'utf8' })
+      .replace(/[\\u200e\\u200f\\u202a-\\u202e\\u2066-\\u2069]/g, '').replace(/\\s+/g, ' ');
+    const invoicePdfInfo = execFileSync('pdfinfo', [invoicePdfPath], { encoding: 'utf8' });
+    const invoicePdfPages = Number((invoicePdfInfo.match(/^Pages:\\s+(\\d+)/m) || [])[1] || 0);
+    const invoicePdfFonts = execFileSync('pdffonts', [invoicePdfPath], { encoding: 'utf8' });
+    fs.rmSync(invoicePdfPath, { force: true });
+    if (invoicePdfPages !== 2 || !invoicePdfText.includes('فاکتور') || !invoicePdfText.includes('کالای آزمایشی') ||
+        !invoicePdfText.includes('فروشگاه آزمایشی') || !invoicePdfText.includes('نسخه خریدار') ||
+        !invoicePdfText.includes('نسخه بایگانی فروشنده') || !/IranianSans/i.test(invoicePdfFonts) ||
+        !/yes\\s+yes\\s+yes/.test(invoicePdfFonts)) {
+      throw new Error('Actual saved-invoice PDF must preserve selectable Persian text, embedded fonts and both labeled copies: ' +
+        JSON.stringify({ invoicePdfPages, invoicePdfText: invoicePdfText.slice(0, 1200), invoicePdfFonts }));
+    }
+    process.stdout.write('PASS: actual saved invoice PDF contains selectable Persian text, embedded font and two labeled copies\\n');
     await invoicePrint.close();
     await page.locator('#wclose').click();
     await page.locator('#homeBack').click();
