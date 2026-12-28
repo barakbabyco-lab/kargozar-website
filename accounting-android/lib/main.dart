@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:printing/printing.dart';
+import 'package:pdf/pdf.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
 PdfPageFormat accountingPrintFormat(String paper, double heightMm) {
