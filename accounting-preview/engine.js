@@ -495,9 +495,9 @@ const invoiceLineAmounts=doc=>{
 };
 const invoicePrintTable=(doc,paper)=>{
  const lines=invoiceLineAmounts(doc),other=lines.some(x=>x.otherTax>0);
- const widths=paper==='A5'?[4,8,7,23,5,6,11,10,7,9,7,11]:[4,7,7,23,5,6,11,10,7,9,7,11];
+ const widths=paper==='A5'?(other?[3,7,6,18,5,5,9,8,7,8,8,10,6]:[3,7,6,19,5,5,10,9,7,8,8,13]):(other?[3,7,6,20,5,5,10,9,7,8,8,6,6]:[3,7,6,21,5,5,10,9,7,8,8,11]);
  const columns=[['ردیف',widths[0]],['شناسه کالا / خدمت',widths[1]],['بارکد',widths[2]],['شرح کالا یا خدمت',widths[3]],['واحد',widths[4]],['مقدار',widths[5]],['مبلغ واحد (تومان)',widths[6]],['مبلغ کل (تومان)',widths[7]],['تخفیف (تومان)',widths[8]],['پس از تخفیف (تومان)',widths[9]],['مالیات و عوارض (تومان)',widths[10]],['مبلغ نهایی (تومان)',widths[11]]];
- const heads=columns.map(([label,width])=>'<th style="width:'+width+'%">'+label+'</th>').join('')+(other?'<th>سایر عوارض</th>':'');
+ const heads=columns.map(([label,width])=>'<th style="width:'+width+'%">'+label+'</th>').join('')+(other?'<th style="width:'+widths[12]+'%">سایر عوارض</th>':'');
  const rows=lines.map(({item:x,gross,discount,net,tax,otherTax,total},i)=>'<tr><td class="numeric">'+fa(i+1)+'</td><td class="code">'+esc(x.code||'')+'</td><td class="code">'+esc(x.barcode||'—')+'</td><td class="description">'+esc(x.name||'')+'</td><td class="numeric">'+esc(x.unit||'عدد')+'</td><td class="numeric">'+fa(x.qty||0)+'</td><td class="numeric">'+fa(x.price||0)+'</td><td class="numeric">'+fa(gross)+'</td><td class="numeric">'+fa(discount)+'</td><td class="numeric">'+fa(net)+'</td><td class="numeric">'+fa(tax)+'</td><td class="numeric"><b>'+fa(total)+'</b></td>'+(other?'<td class="numeric">'+fa(otherTax)+'</td>':'')+'</tr>').join('');
  return '<div class="wscroll"><table class="invoice-items '+(paper==='A5'?'paper-a5':'')+'"><thead><tr>'+heads+'</tr></thead><tbody>'+rows+'</tbody></table></div>';
 };
