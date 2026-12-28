@@ -336,18 +336,19 @@ function serve() {
       throw new Error('Long invoice pagination must repeat table headers and preserve identical fixed column widths on every page: ' +
         JSON.stringify(longPages));
     }
+    await longPrint.evaluate(() => document.fonts.ready);
     const longPdfBytes = await longPrint.pdf({ format: 'A4', printBackground: true });
     const longPdfPath = path.join(os.tmpdir(), 'kargozar-long-invoice-' + process.pid + '.pdf');
     fs.writeFileSync(longPdfPath, longPdfBytes);
     const longPdfInfo = execFileSync('pdfinfo', [longPdfPath], { encoding: 'utf8' });
-    const longPdfPages = Number((longPdfInfo.match(/^Pages:\\s+(\\d+)/m) || [])[1] || 0);
+    const longPdfPages = Number((longPdfInfo.match(/^Pages:\s+(\d+)/m) || [])[1] || 0);
     const longPdfText = execFileSync('pdftotext', [longPdfPath, '-'], { encoding: 'utf8' })
-      .replace(/[\\u200e\\u200f\\u202a-\\u202e\\u2066-\\u2069]/g, '').replace(/\\s+/g, ' ');
+      .replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, '').replace(/\s+/g, ' ');
     const longPdfFonts = execFileSync('pdffonts', [longPdfPath], { encoding: 'utf8' });
     fs.rmSync(longPdfPath, { force: true });
     if (longPdfPages < 4 || !longPdfText.includes('PG-36') ||
         !longPdfText.includes('نسخه خریدار') || !longPdfText.includes('نسخه بایگانی فروشنده') ||
-        !/IranianSans/i.test(longPdfFonts) || !/yes\\s+yes\\s+yes/.test(longPdfFonts)) {
+        !/IranianSans/i.test(longPdfFonts) || !/yes\s+yes\s+yes/.test(longPdfFonts)) {
       throw new Error('Long invoice PDF must contain all pages, selectable item codes, both copies and embedded Persian fonts: ' +
         JSON.stringify({ longPdfPages, longPdfText: longPdfText.slice(0, 1200), longPdfFonts }));
     }
