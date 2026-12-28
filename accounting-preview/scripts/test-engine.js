@@ -7,6 +7,7 @@ const brandLogo=fs.readFileSync('accounting-preview/icons/kargozar-logo.svg','ut
 const manifest=fs.readFileSync('accounting-preview/manifest.webmanifest','utf8');
 const androidPubspec=fs.readFileSync('accounting-android/pubspec.yaml','utf8');
 const assetPrep=fs.readFileSync('accounting-android/tool/prepare_assets.py','utf8');
+const configureAndroid=fs.readFileSync('accounting-android/tool/configure_android.py','utf8');
 const androidMain=fs.readFileSync('accounting-android/lib/main.dart','utf8');
 const androidBuildWorkflow=fs.readFileSync('.github/workflows/accounting-android-build.yml','utf8');
 const validationWorkflow=fs.readFileSync('.github/workflows/accounting-validation-only.yml','utf8');
