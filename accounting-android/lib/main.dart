@@ -18,6 +18,8 @@ bool isValidPdfBytes(List<int> bytes) {
 }
 
 PdfPageFormat accountingPrintFormat(String paper, double heightMm) {
+  if (paper == 'A5-Landscape') return PdfPageFormat.a5.landscape;
+  if (paper == 'A4-Landscape') return PdfPageFormat.a4.landscape;
   if (paper == 'A5') return PdfPageFormat.a5;
   if (paper == '80mm auto') {
     final safeHeight = heightMm.clamp(100.0, 5000.0).toDouble();
