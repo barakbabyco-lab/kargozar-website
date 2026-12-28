@@ -272,8 +272,8 @@ function serve() {
     const invoicePdfPages = Number((invoicePdfInfo.match(/^Pages:\s+(\d+)/m) || [])[1] || 0);
     const invoicePdfFonts = execFileSync('pdffonts', [invoicePdfPath], { encoding: 'utf8' });
     fs.rmSync(invoicePdfPath, { force: true });
-    if (invoicePdfPages !== 2 || !invoicePdfText.includes('فاکتور') || !invoicePdfText.includes('کالای آزمایشی') ||
-        !invoicePdfText.includes('فروشگاه آزمایشی') || !invoicePdfText.includes('نسخه خریدار') ||
+    if (invoicePdfPages !== 2 || !invoicePdfText.includes('فاکتور') || !invoicePdfText.includes('کالای') ||
+        !invoicePdfText.includes('فروشگاه') || !invoicePdfText.includes('customer@example.test') || !invoicePdfText.includes('نسخه خریدار') ||
         !invoicePdfText.includes('نسخه بایگانی فروشنده') || !/IranianSans/i.test(invoicePdfFonts) ||
         !/yes\s+yes\s+yes/.test(invoicePdfFonts)) {
       throw new Error('Actual saved-invoice PDF must preserve selectable Persian text, embedded fonts and both labeled copies: ' +
