@@ -517,6 +517,29 @@ function serve() {
         (normalizedPdfText.match(/شرح/g) || []).length < 2 || !/IranianSans/i.test(embeddedFonts) || !/yes\s+yes\s+yes/.test(embeddedFonts)) {
       throw new Error('PDF text extraction, repeated table headings, page count or embedded Persian font failed: ' + JSON.stringify({ pdfPages, normalizedPdfText: normalizedPdfText.slice(0, 1000), embeddedFonts, pdfFontCheck, pdfFontResponses }));
     }
+    const additionalFormats = [
+      { paper: 'A5', heightMm: 210, expectedWidth: 148 * 72 / 25.4, expectedHeight: 210 * 72 / 25.4 },
+      { paper: '80mm auto', heightMm: 500, expectedWidth: 80 * 72 / 25.4, expectedHeight: 500 * 72 / 25.4 }
+    ];
+    for (const formatCase of additionalFormats) {
+      const formatHtml = buildPrintableHtml(printCss, [printPage('کالای صفحه اول'), printPage('کالای صفحه دوم')], 'آزمون PDF '+formatCase.paper, formatCase.paper, formatCase.heightMm, 'http://127.0.0.1:' + port + '/');
+      await pdfPage.setContent(formatHtml, { waitUntil: 'networkidle' });
+      await pdfPage.evaluate(() => document.fonts.ready);
+      const formatBytes = await pdfPage.pdf({ preferCSSPageSize: true, printBackground: true });
+      const formatPath = path.join(os.tmpdir(), 'kargozar-'+(formatCase.paper==='A5'?'a5':'thermal')+'-pdf-'+process.pid+'.pdf');
+      fs.writeFileSync(formatPath, formatBytes);
+      const formatText = execFileSync('pdftotext', [formatPath, '-'], { encoding: 'utf8' }).replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, '').replace(/\s+/g, ' ');
+      const formatInfo = execFileSync('pdfinfo', [formatPath], { encoding: 'utf8' });
+      const formatPages = Number((formatInfo.match(/^Pages:\s+(\d+)/m) || [])[1] || 0);
+      const sizeMatch = formatInfo.match(/^Page size:\s+([\d.]+) x ([\d.]+) pts/m);
+      const formatFonts = execFileSync('pdffonts', [formatPath], { encoding: 'utf8' });
+      fs.rmSync(formatPath, { force: true });
+      if (formatPages !== 2 || !formatText.includes('فاکتور فروش') || !formatText.includes('صفحه اول') || !formatText.includes('صفحه دوم') ||
+          !sizeMatch || Math.abs(Number(sizeMatch[1])-formatCase.expectedWidth)>1.5 || Math.abs(Number(sizeMatch[2])-formatCase.expectedHeight)>1.5 ||
+          !/IranianSans/i.test(formatFonts) || !/yes\s+yes\s+yes/.test(formatFonts)) {
+        throw new Error(formatCase.paper+' PDF format, selectable Persian text, page size or embedded font failed: '+JSON.stringify({formatPages,formatInfo,formatText:formatText.slice(0,500),formatFonts}));
+      }
+    }
     await pdfPage.close();
     process.stdout.write('PASS: selectable Persian PDF text, embedded font and two-page output\n');
 
