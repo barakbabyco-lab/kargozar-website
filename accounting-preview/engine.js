@@ -479,6 +479,7 @@ const runDocumentOutput=async(node,{paper='A4',title='سند کارگزار',act
     const rows=[...table.querySelectorAll(':scope > tbody > tr')],head=table.querySelector(':scope > thead'),foot=table.querySelector(':scope > tfoot');
     const createTable=()=>{
      const copy=table.cloneNode(false);copy.style.width='100%';copy.style.borderCollapse='collapse';
+     const colgroup=table.querySelector(':scope > colgroup');if(colgroup)copy.appendChild(colgroup.cloneNode(true));
      if(head)copy.appendChild(head.cloneNode(true));
      const body=document.createElement('tbody');copy.appendChild(body);current.appendChild(copy);return {table:copy,body};
     };
