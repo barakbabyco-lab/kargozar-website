@@ -533,13 +533,15 @@ console.log('PASS: tax-aware invoice print, natural party identity block, and 28
 const taxBuilderStart=source.indexOf('const buildTaxInvoicePayload='),taxBuilderEnd=source.indexOf('\nconst invoicePrintTable=',taxBuilderStart);
 if(taxBuilderStart<0||taxBuilderEnd<0)throw new Error('Could not locate V7.8 tax invoice payload builder');
 const taxDb={goods:[{id:'tax-good',taxId:'1234567890123',taxUnitCode:'164',name:'کالای مشمول'}],people:[],business:{}};
-const buildTaxPayload=new Function('db','invoiceLineAmounts',source.slice(taxBuilderStart,taxBuilderEnd)+';return buildTaxInvoicePayload;')(taxDb,doc=>[{item:{goodId:'tax-good',name:'کالای مشمول',qty:2,price:1000,taxId:'1234567890123',taxUnitCode:'164'},gross:2000,discount:100,net:1900,tax:171,taxRate:9,otherTax:0}]);
+const taxLineAmounts=doc=>(doc.items||[]).map(item=>{const gross=(Number(item.qty)||0)*(Number(item.price)||0),discount=Number(item.discount)||100,net=gross-discount;return {item,gross,discount,net,tax:171,taxRate:9,otherTax:0}});
+const buildTaxPayloadFor=db=>new Function('db','invoiceLineAmounts',source.slice(taxBuilderStart,taxBuilderEnd)+';return buildTaxInvoicePayload;')(db,taxLineAmounts);
+const buildTaxPayload=buildTaxPayloadFor(taxDb);
 const taxDoc={id:'tax-doc',type:'sales',number:'0000000042',issueTimestamp:1760000000000,subtotal:2000,discount:100,tax:171,total:2071,creditPaid:2071,taxInvoice:{version:'RC_IITP.IS_V7.8',inty:1,inno:'0000000042',inp:1,ins:1,tob:1,setm:2},sellerSnapshot:{economic:'41111111111111',branchCode:'0001'},partySnapshot:{personKind:'حقیقی',national:'0012345678',postal:'1234567890',economic:''},items:[{goodId:'tax-good'}]};
 const taxResult=buildTaxPayload(taxDoc);
 assert(taxResult.valid&&taxResult.payload.header.inno==='0000000042'&&taxResult.payload.header.tob===1&&taxResult.payload.header.setm===2,'V7.8 payload must map invoice serial, buyer kind and settlement method');
 assert(taxResult.payload.header.tprdis===20000&&taxResult.payload.header.tdis===1000&&taxResult.payload.header.tvam===1710&&taxResult.payload.header.tbill===20710,'V7.8 tax payload monetary values must convert app Toman to required Rial');
-assert(taxResult.payload.body[0].sstid==='1234567890123'&&taxResult.payload.body[0].mu==='164'&&taxResult.payload.body[0].prdis===20000&&taxResult.payload.body[0].vam===1710,'V7.8 item payload must include tax ID, unit code, gross and VAT in Rial');
-const invalidTax=buildTaxPayload({...taxDoc,sellerSnapshot:{economic:'bad'},items:[{goodId:'tax-good',taxId:'',taxUnitCode:''}]});
+assert(taxResult.payload.body[0].sstid==='1234567890123'&&taxResult.payload.body[0].mu==='164'&&taxResult.payload.body[0].prdis===20000&&taxResult.payload.body[0].vam===1710&&taxResult.payload.body[0].fee===10000,'V7.8 item payload must include tax ID, unit code, unit price, gross and VAT in Rial');
+const invalidTax=buildTaxPayloadFor({goods:[],people:[]})({...taxDoc,sellerSnapshot:{economic:'bad'},items:[{goodId:'missing-good',name:'کالای بدون شناسه',qty:1,price:1000,taxId:'',taxUnitCode:''}]});
 assert(!invalidTax.valid&&invalidTax.errors.some(x=>x.includes('شماره اقتصادی'))&&invalidTax.errors.some(x=>x.includes('شناسه مالیاتی')),'V7.8 payload validator must reject missing seller economic number and item tax identifier');
 console.log('PASS: V7.8 tax invoice payload mapping, Rial conversion and mandatory field validation');
 
