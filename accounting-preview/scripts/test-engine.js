@@ -41,6 +41,7 @@ assert(validationWorkflow.includes('flutter test')&&validationWorkflow.includes(
 assert(validationWorkflow.includes('--org=ir.kargozar')&&configureAndroid.includes('ir" / "kargozar" / "kargozar_accounting"'),'Generated Android package namespace must match the native MainActivity and notification listener package');
 assert(configureAndroid.includes('gradle = "import java.util.Properties\\n\\n" + gradle')&&configureAndroid.indexOf('gradle = "import java.util.Properties')<configureAndroid.indexOf('gradle = gradle.replace('),'Release signing imports must precede Kotlin Gradle declarations');
 assert(configureAndroid.includes('val fingerprint = "${sbn.packageName}|${sbn.postTime}|$combined"'),'Bank notification deduplication fingerprint must interpolate package, timestamp and transaction text');
+assert(configureAndroid.includes('.put("id", "notification-${sbn.postTime}")'),'Bank notification IDs must interpolate the actual notification timestamp');
 assert(configureAndroid.includes('compilerOptions {')&&configureAndroid.includes('JvmTarget.JVM_'),'Generated Android Gradle files must migrate deprecated Kotlin jvmTarget configuration');
 
 assert(!source.includes('businessProfileBtn')&&!source.includes('dashboardSettingsBtn'),'Removed dashboard business/settings shortcuts must not retain stale event handlers');
