@@ -7,6 +7,16 @@ import 'package:share_plus/share_plus.dart';
 import 'package:printing/printing.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
+PdfPageFormat accountingPrintFormat(String paper, double heightMm) {
+  if (paper == 'A5') return PdfPageFormat.a5;
+  if (paper == '80mm auto') {
+    final safeHeight = heightMm.clamp(100.0, 5000.0).toDouble();
+    return PdfPageFormat(80 * PdfPageFormat.mm, safeHeight * PdfPageFormat.mm,
+      marginAll: 2 * PdfPageFormat.mm);
+  }
+  return PdfPageFormat.a4;
+}
+
 Future<HttpServer> bindAccountingServer({int preferredPort = 17654}) async {
   try {
     return await HttpServer.bind(InternetAddress.loopbackIPv4, preferredPort);
@@ -203,6 +213,30 @@ class _AccountingHomeState extends State<AccountingHome> with WidgetsBindingObse
           fileName: name, type: FileType.custom, allowedExtensions: const ['json'], bytes: Uint8List.fromList(bytes));
         if (saved != null && mounted) {
           ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('فایل پشتیبان ذخیره شد.')));
+        }
+      } else if (type == 'renderHtmlPdf') {
+        final id = message['id'] as String;
+        try {
+          final html = message['html'] as String;
+          final paper = (message['paper'] as String?) ?? 'A4';
+          final heightMm = (message['heightMm'] as num?)?.toDouble() ?? 297.0;
+          final format = accountingPrintFormat(paper, heightMm);
+          final port = _server?.port ?? _localPort;
+          final bytes = await Printing.convertHtml(
+            html: html,
+            baseUrl: 'http://127.0.0.1:$port/',
+            format: format,
+          );
+          if (bytes.length < 100 || bytes[0] != 0x25 || bytes[1] != 0x50 ||
+              bytes[2] != 0x44 || bytes[3] != 0x46) {
+            throw Exception('خروجی موتور چاپ، PDF معتبر نیست.');
+          }
+          await _webView?.runJavaScript(
+            'window.__kargozarPdfResponse?.(${jsonEncode(id)}, ${jsonEncode(base64Encode(bytes))}, null);');
+        } catch (error) {
+          await _webView?.runJavaScript(
+            'window.__kargozarPdfResponse?.(${jsonEncode(id)}, null, ${jsonEncode(error.toString())});');
+          rethrow;
         }
       } else if (type == 'printFile') {
         final bytes = base64Decode(message['data'] as String);
