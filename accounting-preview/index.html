@@ -200,6 +200,30 @@
 .activity-indicator{font-size:12px!important}
 .brand-logo{width:96px!important;height:46px!important;object-fit:contain!important;background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;padding:0!important}
 @media(max-width:600px){.brand-logo{width:78px!important;height:38px!important}}
+/* Mobile typography acceptance: readable minimums on narrow Android screens. */
+@media(max-width:600px){
+  .app-top #appName{font-size:16px!important}
+  .tile h3{font-size:14px!important}
+  .tile p,.metric small,.metric em,.section-title span,.page-head p,.list-caption,
+  .list-caption span:last-child,.filter-title,.filter label,.subcard small,.bottom small,
+  .choice small,.wizard label,.date,.dash-live,.period,.donut-center small,.flow-total small,
+  .gauge-number small,.expense-value small,.business-identity span:last-child,
+  .dash-clock .live-weekday,.dash-clock>span{font-size:12px!important;line-height:1.55!important}
+  .tile p{line-height:1.65!important}
+  #sectionPage .field small{font-size:12px!important;line-height:1.45!important}
+  #sectionPage .field b{font-size:13px!important;line-height:1.45!important}
+  #sectionPage .record .field small{font-size:12px!important}
+  #sectionPage .record .field b{font-size:13px!important}
+  #sectionPage .list-filter-grid label,.people-filter-grid label{font-size:12px!important}
+  #sectionPage .list-filter-grid input,#sectionPage .list-filter-grid select,
+  .people-filter-grid input,.people-filter-grid select{font-size:14px!important;min-height:42px}
+  #workbench .wf label,#workbench .wm,#workbench .werr,#workbench .wmeta span,
+  #workbench .wc p,#workbench .wchoice small{font-size:13px!important;line-height:1.55!important}
+  #workbench .wf input,#workbench .wf select,#workbench .wf textarea,#workbench .ws{font-size:15px!important;min-height:42px}
+  #workbench .wb button,#workbench .good-upload,.primary,.secondary,.people-actions button,
+  .person-print,.page-actionbar button{font-size:13px!important;min-height:40px}
+  #sectionPage .page-actionbar #pageActionStatus,#sectionPage .list-filter-grid label{font-size:12px!important}
+}
 /* Keep the in-app product identity visible independently of the Android launcher icon. */
 .app-top .brand{display:flex!important;align-items:center!important;gap:12px!important;min-width:0}
 .app-top .brand-logo{display:block!important;flex:0 0 auto!important;visibility:visible!important;opacity:1!important;width:96px!important;height:46px!important}
