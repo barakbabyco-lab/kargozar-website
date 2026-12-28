@@ -252,14 +252,7 @@ const buildPartyStatementRows=p=>{
   const type=d.type==='sales'?'فاکتور فروش':d.type==='purchase'?'فاکتور خرید':d.type==='sales_return'?'برگشت از فروش':d.type==='purchase_return'?'برگشت از خرید':d.type==='check_event'?(d.checkAction==='bounced'?'برگشت از اسناد دریافتنی':'وصول اسناد دریافتنی'):d.method==='چک'&&d.checkDirection?(d.checkDirection==='issued'?'صدور اسناد پرداختنی':'دریافت اسناد دریافتنی'):d.type==='receipt'?'دریافت وجه':d.type==='payment'?'پرداخت وجه':d.type==='income'?'درآمد':d.type==='expense'?'هزینه':'سند حسابداری';
   const partyNames=[p.displayName,p.name,[p.firstName,p.lastName].filter(Boolean).join(' ')].filter(Boolean).map(x=>String(x).trim()).filter(Boolean);
   let description=String(d.notes||d.description||'').trim();
-  for(const partyName of partyNames)description=description.replace(new RegExp(partyName.replace(/[.*+?^${}()|[\]\\]/g,'\\  let description=d.notes||d.description||'';
-  if(description===(p.displayName||'')||description===(p.name||''))description='';
-  if(d.type==='check_event'){description=d.checkAction==='bounced'?'برگشت چک شماره '+(checkNo||'—')+' از اسناد دریافتنی':'وصول چک شماره '+(checkNo||'—')+' از اسناد در جریان وصول'+(bankName?'؛ واریز به حساب '+bankName:'')}
-  else if(d.method==='چک'&&checkNo){description=(d.checkDirection==='issued'?'صدور چک شماره ':'دریافت چک شماره ')+checkNo+(bankName?'؛ عهده بانک '+bankName:'')+(due?'؛ سررسید '+due:'')+(d.checkDirection==='issued'?'؛ ثبت در اسناد پرداختنی':'؛ ثبت در اسناد دریافتنی')}
-  else if(d.type==='receipt'&&(!description||description===(p.displayName||p.name||''))){description='دریافت وجه'+(d.method&&d.method!=='—'?' به‌صورت '+d.method:'')}
-  else if(d.type==='payment'&&(!description||description===(p.displayName||p.name||''))){description='پرداخت وجه'+(d.method&&d.method!=='—'?' به‌صورت '+d.method:'')}
-  else if(!description&&['sales','purchase','sales_return','purchase_return'].includes(d.type)){description=type+' طبق سند شماره '+(d.number||d.id||'—')}
-  return {id:d.id,date:d.date||d.createdAt||'',number:d.number||d.id,type,description,debit,credit,balance,method:d.method||(d.type==='check_event'?'چک':'—'),checkNumber:checkNo,dueDate:due,checkStatus:d.type==='check_event'?(d.checkAction==='bounced'?'برگشت‌خورده':'وصول‌شده'):(d.checkStatus||d.status||''),cashAccount:d.settlementCashAccountName||d.cashAccountName||''};'),'giu'),'').replace(/^[\s،؛:|–—-]+|[\s،؛:|–—-]+$/g,'').trim();
+  for(const partyName of partyNames)description=description.split(partyName).join('').replace(/^[\s،؛:|–—-]+|[\s،؛:|–—-]+$/g,'').trim();
   if(d.type==='check_event'){
    description=d.checkAction==='bounced'?'برگشت چک شماره '+(checkNo||'—')+' از اسناد دریافتنی':'وصول چک شماره '+(checkNo||'—')+' از اسناد دریافتنی؛ انتقال به حساب '+(d.settlementCashAccountName||bankName||'—');
   }else if(d.method==='چک'&&d.checkDirection){
