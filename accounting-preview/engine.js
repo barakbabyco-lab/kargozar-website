@@ -988,12 +988,29 @@ const reportAmount=d=>Number(d?.total??d?.amount??d?.debit??0)||0;
 const reportDocGoodIds=d=>[...(d.goodId?[d.goodId]:[]),...(d.items||[]).map(x=>x.goodId).filter(Boolean)];
 const reportPartyName=d=>d?.personName||db.people.find(p=>p.id===d?.personId)?.displayName||db.people.find(p=>p.id===d?.personId)?.name||'';
 const reportGoodName=d=>d?.goodName||db.goods.find(g=>g.id===d?.goodId)?.name||(d?.items||[]).map(x=>db.goods.find(g=>g.id===x.goodId)?.name||x.name||'').filter(Boolean).join('، ');
+const buildInventoryReportRows=(database,isService)=>{
+ const goods=database.goods||[],docs=database.docs||[],warehouses=database.warehouses||[],stock=database.stockByWarehouse||{},values=database.stockValueByWarehouse||{};
+ const names=new Set([...warehouses.map(w=>w.name),...Object.keys(stock),...goods.map(g=>g.warehouse||'انبار اصلی')].filter(Boolean));
+ const rows=[];
+ for(const warehouse of names){
+  for(const good of goods){
+   if(isService(good))continue;
+   const qty=Number(stock[warehouse]?.[good.id])||0;
+   const assigned=(good.warehouse||'انبار اصلی')===warehouse;
+   if(Math.abs(qty)<=0.000001&&!assigned)continue;
+   const value=Number(values[warehouse]?.[good.id])||0;
+   rows.push({id:good.id+'@'+warehouse,date:'',amount:value,type:'موجودی',party:'',good:good.name,warehouse,status:qty>0?'موجود':'ناموجود',method:'',title:good.name,code:good.code||'',source:good});
+  }
+ }
+ const makeDoc=d=>({id:d.id,date:d.date||d.createdAt||'',amount:Number(d.total??d.amount??d.debit??0)||0,type:d.type,party:d.personName||'',good:d.goodName||'',warehouse:d.warehouse||'',status:d.status||d.checkStatus||'ثبت‌شده',method:d.method||'',title:d.notes||d.description||d.number||d.type,code:d.number||'',source:d});
+ return [...rows,...docs.filter(d=>['inventory','purchase','sales'].includes(d.type)).map(makeDoc)];
+};
 const reportSourceRows=kind=>{
  const docs=db.docs||[],goods=db.goods||[],people=db.people||[],cash=db.cashAccounts||[];
  const makeDoc=(d)=>({id:d.id,date:d.date||d.createdAt||'',amount:reportAmount(d),type:d.type,party:reportPartyName(d),good:reportGoodName(d),warehouse:d.warehouse||'',status:d.status||d.checkStatus||'ثبت‌شده',method:d.method||'',title:d.notes||d.description||d.number||d.type,code:d.number||'',source:d});
  if(kind==='people')return people.map(p=>({id:p.id,date:p.startDate||p.createdAt||'',amount:Math.abs(partyBalances(p.id).debit-partyBalances(p.id).credit),type:p.accountType||p.type||'',party:p.displayName||p.name,good:'',warehouse:'',status:'فعال',method:'',title:p.displayName||p.name,code:p.code||'',source:p}));
  if(kind==='goods')return goods.map(g=>{const related=docs.filter(d=>reportDocGoodIds(d).includes(g.id));return {id:g.id,date:related.map(d=>reportDateValue(d.date)).filter(Boolean).sort().at(-1)||g.createdAt||'',amount:Math.max(Number(g.buy)||0,Number(g.sell)||0),type:g.type||'کالا',party:[...new Set(related.map(reportPartyName).filter(Boolean))].join('، '),good:g.name,warehouse:g.warehouse||'انبار اصلی',status:(Number(db.stock?.[g.id])||0)>0?'موجود':'ناموجود',method:'',title:g.name,code:g.code||'',source:g,related}}); 
- if(kind==='inventory')return [...goods.map(g=>({id:g.id,date:'',amount:(Number(db.stock?.[g.id])||0)*(Number(g.buy)||0),type:'موجودی',party:'',good:g.name,warehouse:g.warehouse||'انبار اصلی',status:(Number(db.stock?.[g.id])||0)>0?'موجود':'ناموجود',method:'',title:g.name,code:g.code||'',source:g})),...docs.filter(d=>['inventory','purchase','sales'].includes(d.type)).map(makeDoc)];
+ if(kind==='inventory')return buildInventoryReportRows(db,isServiceGood);
  if(kind==='purchase')return docs.filter(d=>d.type==='purchase'||d.type==='purchase_return').map(makeDoc);
  if(kind==='sales')return docs.filter(d=>d.type==='sales'||d.type==='sales_return').map(makeDoc);
  if(kind==='receipt')return docs.filter(d=>d.type==='receipt').map(makeDoc);
