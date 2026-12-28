@@ -7,7 +7,6 @@ from urllib.request import Request, urlopen
 
 ROOT = Path(__file__).resolve().parents[2]
 SOURCE = ROOT / "accounting-preview"
-BRAND = ROOT / "mobile" / "assets" / "brand"
 TARGET = Path(__file__).resolve().parents[1] / "assets" / "accounting"
 LOGO_URL = "https://kargozarr.ir/wp-content/uploads/2026/12/file_0000000054e49210b51d9eef8aa71eeb.png"
 
@@ -90,4 +89,4 @@ registration = "if('serviceWorker' in navigator){window.addEventListener('load',
 html = html.replace(registration, "/* Android package uses versioned APK assets; PWA worker is disabled. */")
 index.write_text(html, encoding="utf-8")
 
-print(f"Prepared {len(FILES) + 2} accounting assets; official logo {width}x{height} and its monochrome launcher mask are bundled locally in {TARGET}")
+print(f"Prepared {len(FILES) + 3} accounting assets; official logo {width}x{height} and its monochrome launcher mask are bundled locally in {TARGET}")
