@@ -97,6 +97,14 @@ const serviceStockDb={goods:[{id:'service-1',type:'service'},{id:'goods-1',type:
 const normalizeServiceStock=new Function('db','isServiceGood',source.slice(serviceStockStart,serviceStockEnd)+';return normalizeServiceStock;')(serviceStockDb,isServiceGood);
 assert(normalizeServiceStock()===true&&serviceStockDb.stock['service-1']===0&&!('service-1' in serviceStockDb.stockByWarehouse['انبار ۱'])&&!('service-1' in serviceStockDb.stockValueByWarehouse['انبار ۱'])&&serviceStockDb.stock['goods-1']===7,'Service stock migration must clear only service quantity and value while preserving goods');
 assert(normalizeServiceStock()===false,'Service stock normalization must be idempotent');
+const inventoryReportStart=source.indexOf('const buildInventoryReportRows='),inventoryReportEnd=source.indexOf('\\nconst reportSourceRows=',inventoryReportStart);
+if(inventoryReportStart<0||inventoryReportEnd<0)throw new Error('Could not locate warehouse inventory report builder');
+const buildInventoryReportRows=new Function(source.slice(inventoryReportStart,inventoryReportEnd)+';return buildInventoryReportRows;')();
+const inventoryReportDb={goods:[{id:'g1',name:'کالای یک',buy:100,warehouse:'انبار الف'},{id:'g2',name:'کالای دو',buy:50,warehouse:'انبار الف'},{id:'s1',name:'خدمت',type:'service',warehouse:'انبار الف'}],warehouses:[{name:'انبار الف'},{name:'انبار ب'}],stock:{g1:9,g2:3},stockByWarehouse:{'انبار الف':{g1:2,g2:0},'انبار ب':{g1:4,g2:3}},stockValueByWarehouse:{'انبار الف':{g1:240,g2:0},'انبار ب':{g1:520,g2:180}},docs:[]};
+const inventoryRows=buildInventoryReportRows(inventoryReportDb,isServiceGood);
+assert(inventoryRows.length===3&&inventoryRows.every(row=>row.good!=='خدمت'),'Inventory report must exclude service items and include each stocked good/warehouse pair');
+assert(inventoryRows.find(row=>row.good==='کالای یک'&&row.warehouse==='انبار الف').amount===240&&inventoryRows.find(row=>row.good==='کالای یک'&&row.warehouse==='انبار ب').amount===520,'Inventory report must use each warehouse weighted valuation rather than aggregate quantity times current buy price');
+assert(inventoryRows.find(row=>row.good==='کالای دو'&&row.warehouse==='انبار ب').status==='موجود','Inventory report must determine stock status independently for each warehouse');
 assert(source.includes("copyLabels=['نسخه طرف معامله','نسخه بایگانی فروشگاه']")&&source.includes("copyCount=action==='print'?(Number.isInteger(copies)&&copies>0?copies:2):1"),'Every print action must produce two separately labeled copies by default');
 assert(source.includes("label.textContent=copyLabels[copyIndex]")&&source.includes("if(action==='print')"),'Printed copies must be labeled and shared exports must remain single-copy');
 assert(source.includes("['نسخه خریدار','نسخه بایگانی فروشنده']")&&source.includes("['نسخه فروشنده','نسخه بایگانی خریدار']"),'Sales and purchase invoices must label buyer and seller copies correctly');
