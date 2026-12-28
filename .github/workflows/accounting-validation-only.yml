@@ -90,6 +90,23 @@ jobs:
           test -s accounting-android/assets/accounting/icons/app-icon-master-1024.png
           test -s accounting-android/assets/accounting/icons/android-adaptive-foreground.png
           test -s accounting-android/assets/accounting/icons/android-adaptive-monochrome.png
+          cmp accounting-android/assets/accounting/icons/app-icon-master-1024.png accounting-android/assets/accounting/icons/android-adaptive-foreground.png
+          python - <<'PY'
+          from PIL import Image
+          from pathlib import Path
+          path = Path("accounting-android/assets/accounting/icons/android-adaptive-monochrome.png")
+          with Image.open(path) as icon:
+              rgba = icon.convert("RGBA")
+              if rgba.width < 1000 or rgba.height < 1000:
+                  raise SystemExit("Adaptive monochrome icon is below 1000px")
+              pixels = list(rgba.getdata())
+              visible = [pixel for pixel in pixels if pixel[3] > 0]
+              if not visible or any(pixel[:3] != (255, 255, 255) for pixel in visible):
+                  raise SystemExit("Adaptive monochrome icon must contain visible white artwork with transparency")
+              if len(visible) == len(pixels):
+                  raise SystemExit("Adaptive monochrome icon must retain transparent background")
+              print(f"Validated adaptive monochrome artwork: {rgba.width}x{rgba.height}, {len(visible)} visible pixels")
+          PY
           test -s accounting-android/assets/accounting/icons/kargozar-logo.png
           test -s accounting-android/assets/accounting/fonts/IranianSansWeb-Regular.woff
           test -s accounting-android/assets/accounting/fonts/IranianSansWeb-Bold.woff
