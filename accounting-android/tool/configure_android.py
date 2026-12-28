@@ -86,10 +86,10 @@ class BankNotificationListener : NotificationListenerService() {
         if (combined.length < 5 || !Regex("واریز|برداشت|انتقال|تراکنش|مانده|خرید|پرداخت|deposit|withdraw|transaction", RegexOption.IGNORE_CASE).containsMatchIn(combined)) return
         val prefs = getSharedPreferences("kargozar_bank_sms", MODE_PRIVATE)
         val items = try { JSONArray(prefs.getString("items", "[]") ?: "[]") } catch (_: Exception) { JSONArray() }
-        val fingerprint = "\${sbn.packageName}|\${sbn.postTime}|\$combined"
+        val fingerprint = "${sbn.packageName}|${sbn.postTime}|$combined"
         for (i in 0 until items.length()) if (items.optJSONObject(i)?.optString("fingerprint") == fingerprint) return
         val item = JSONObject()
-            .put("id", "notification-\${sbn.postTime}")
+            .put("id", "notification-${sbn.postTime}")
             .put("fingerprint", fingerprint)
             .put("packageName", sbn.packageName)
             .put("title", title)
@@ -123,11 +123,10 @@ if not gradle_file.is_file():
     raise SystemExit("Generated Android Kotlin Gradle file is missing.")
 gradle = gradle_file.read_text(encoding="utf-8")
 if "keystorePropertiesFile" not in gradle:
+    gradle = "import java.util.Properties\n\n" + gradle
     gradle = gradle.replace(
         "android {",
-        """import java.util.Properties
-
-val keystoreProperties = Properties()
+        """val keystoreProperties = Properties()
 val keystorePropertiesFile = rootProject.file("key.properties")
 if (keystorePropertiesFile.exists()) {
     keystorePropertiesFile.inputStream().use { keystoreProperties.load(it) }

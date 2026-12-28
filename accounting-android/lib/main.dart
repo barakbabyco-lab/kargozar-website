@@ -1,12 +1,37 @@
 import 'dart:convert';
 import 'dart:io';
-import 'dart:typed_data';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:printing/printing.dart';
+import 'package:pdf/pdf.dart';
 import 'package:webview_flutter/webview_flutter.dart';
+
+bool isValidPdfBytes(List<int> bytes) {
+  if (bytes.length < 100 || bytes[0] != 0x25 || bytes[1] != 0x50 ||
+      bytes[2] != 0x44 || bytes[3] != 0x46 || bytes[4] != 0x2D) return false;
+  final tailStart = bytes.length > 1024 ? bytes.length - 1024 : 0;
+  return String.fromCharCodes(bytes.sublist(tailStart)).contains('%%EOF');
+}
+
+PdfPageFormat accountingPrintFormat(String paper, double heightMm) {
+  if (paper == 'A5') return PdfPageFormat.a5;
+  if (paper == '80mm auto') {
+    final safeHeight = heightMm.clamp(100.0, 5000.0).toDouble();
+    return PdfPageFormat(80 * PdfPageFormat.mm, safeHeight * PdfPageFormat.mm,
+      marginAll: 2 * PdfPageFormat.mm);
+  }
+  return PdfPageFormat.a4;
+}
+
+Future<HttpServer> bindAccountingServer({int preferredPort = 17654}) async {
+  try {
+    return await HttpServer.bind(InternetAddress.loopbackIPv4, preferredPort);
+  } on SocketException {
+    return HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+  }
+}
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -19,9 +44,9 @@ class KargozarAccountingApp extends StatelessWidget {
   const KargozarAccountingApp({super.key});
   @override Widget build(BuildContext context) => MaterialApp(
     debugShowCheckedModeBanner: false, title: 'حسابداری کارگزار',
-    theme: ThemeData(brightness: Brightness.dark, scaffoldBackgroundColor: Color(0xFF090A0D),
-      colorScheme: ColorScheme.fromSeed(seedColor: Color(0xFFE36A24), brightness: Brightness.dark)),
-    home: AccountingHome());
+    theme: ThemeData(brightness: Brightness.dark, scaffoldBackgroundColor: const Color(0xFF090A0D),
+      colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFFE30613), brightness: Brightness.dark)),
+    home: const AccountingHome());
 }
 class AccountingHome extends StatefulWidget {
   const AccountingHome({super.key});
@@ -38,7 +63,9 @@ class _AccountingHomeState extends State<AccountingHome> with WidgetsBindingObse
   static const _assetFiles = <String, String>{
     'index.html': 'text/html; charset=utf-8', 'engine.js': 'text/javascript; charset=utf-8',
     'manifest.webmanifest': 'application/manifest+json', 'icon.svg': 'image/svg+xml',
-    'icons/icon-192.png': 'image/png', 'icons/icon-512.png': 'image/png'};
+    'icons/kargozar-logo.png': 'image/png',
+    'fonts/IranianSansWeb-Regular.woff': 'font/woff',
+    'fonts/IranianSansWeb-Bold.woff': 'font/woff'};
   @override void initState() { super.initState(); WidgetsBinding.instance.addObserver(this); _start(); }
   @override void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed && _webView != null) _syncBankNotifications(_webView!);
@@ -46,7 +73,7 @@ class _AccountingHomeState extends State<AccountingHome> with WidgetsBindingObse
 
   Future<void> _start() async {
     try {
-      final server = await HttpServer.bind(InternetAddress.loopbackIPv4, _localPort);
+      final server = await bindAccountingServer(preferredPort: _localPort);
       _server = server;
       server.listen(_serveAsset, onError: (Object error) {});
       final controller = WebViewController();
@@ -62,7 +89,7 @@ class _AccountingHomeState extends State<AccountingHome> with WidgetsBindingObse
         },
         onPageFinished: (_) => _installAndroidBridge(controller),
         onWebResourceError: (error) {
-          if (error.isForMainFrame == true && mounted) setState(() => _error = 'بارگذاری برنامه ناموفق بود: ' + error.description);
+          if (error.isForMainFrame == true && mounted) setState(() => _error = 'بارگذاری برنامه ناموفق بود: ${error.description}');
         }));
       if (mounted) setState(() => _webView = controller);
       await controller.loadRequest(Uri(scheme: 'http', host: '127.0.0.1', port: server.port, path: '/index.html'));
@@ -187,14 +214,41 @@ class _AccountingHomeState extends State<AccountingHome> with WidgetsBindingObse
         final file = result.files.single;
         final bytes = file.bytes;
         if (bytes == null) throw Exception('خواندن فایل انتخاب‌شده ناموفق بود.');
-        final js = 'window.__kargozarReceiveBackup(' + jsonEncode(file.name) + ',' + jsonEncode(base64Encode(bytes)) + ');';
+        final js = 'window.__kargozarReceiveBackup(${jsonEncode(file.name)},${jsonEncode(base64Encode(bytes))});';
         await _webView?.runJavaScript(js);
       } else if (type == 'saveBackup') {
         final bytes = base64Decode(message['data'] as String);
         final name = (message['name'] as String?) ?? 'kargozar-backup.json';
         final saved = await FilePicker.platform.saveFile(dialogTitle: 'ذخیره نسخه پشتیبان حسابداری',
           fileName: name, type: FileType.custom, allowedExtensions: const ['json'], bytes: Uint8List.fromList(bytes));
-        if (saved != null && mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('فایل پشتیبان ذخیره شد.')));
+        if (saved != null && mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('فایل پشتیبان ذخیره شد.')));
+        }
+      } else if (type == 'renderHtmlPdf') {
+        final id = message['id'] as String;
+        try {
+          final html = message['html'] as String;
+          final paper = (message['paper'] as String?) ?? 'A4';
+          final heightMm = (message['heightMm'] as num?)?.toDouble() ?? 297.0;
+          final format = accountingPrintFormat(paper, heightMm);
+          final port = _server?.port ?? _localPort;
+          // Keep the native HTML renderer for CSS-grid, custom-font and RTL fidelity; migrate only after a parity-tested replacement exists.
+          // ignore: deprecated_member_use
+          final bytes = await Printing.convertHtml(
+            html: html,
+            baseUrl: 'http://127.0.0.1:$port/',
+            format: format,
+          );
+          if (!isValidPdfBytes(bytes)) {
+            throw Exception('خروجی موتور چاپ، PDF معتبر نیست.');
+          }
+          await _webView?.runJavaScript(
+            'window.__kargozarPdfResponse?.(${jsonEncode(id)}, ${jsonEncode(base64Encode(bytes))}, null);');
+        } catch (error) {
+          await _webView?.runJavaScript(
+            'window.__kargozarPdfResponse?.(${jsonEncode(id)}, null, ${jsonEncode(error.toString())});');
+          rethrow;
+        }
       } else if (type == 'printFile') {
         final bytes = base64Decode(message['data'] as String);
         final name = (message['name'] as String?) ?? 'kargozar-document.pdf';
@@ -248,12 +302,30 @@ class _AccountingHomeState extends State<AccountingHome> with WidgetsBindingObse
   @override void dispose() { WidgetsBinding.instance.removeObserver(this); _server?.close(force: true); super.dispose(); }
 
   @override Widget build(BuildContext context) {
-    if (_error != null) return Scaffold(body: Center(child: Padding(padding: const EdgeInsets.all(24),
-      child: Column(mainAxisSize: MainAxisSize.min, children: [
-        const Icon(Icons.error_outline, size: 44), const SizedBox(height: 16),
-        Text(_error!, textAlign: TextAlign.center), const SizedBox(height: 16),
-        FilledButton(onPressed: () { _server?.close(force: true); setState(() { _error = null; _ready = false; }); _start(); }, child: const Text('تلاش دوباره'))]))));
-    if (!_ready || _webView == null) return const Scaffold(body: Center(child: CircularProgressIndicator(color: Color(0xFFE36A24))));
-    return WillPopScope(onWillPop: _handleBack, child: Scaffold(body: Padding(padding: EdgeInsets.only(top: MediaQuery.of(context).viewPadding.top), child: WebViewWidget(controller: _webView!))));
+    if (_error != null) {
+      return Scaffold(body: Center(child: Padding(padding: const EdgeInsets.all(24),
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          const Icon(Icons.error_outline, size: 44), const SizedBox(height: 16),
+          Text(_error!, textAlign: TextAlign.center), const SizedBox(height: 16),
+          FilledButton(onPressed: () { _server?.close(force: true); setState(() { _error = null; _ready = false; }); _start(); }, child: const Text('تلاش دوباره'))]))));
+    }
+    if (!_ready || _webView == null) {
+      return const Scaffold(body: Center(child: CircularProgressIndicator(color: Color(0xFFE30613))));
+    }
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, result) {
+        if (didPop) return;
+        _handleBack().then((shouldPop) {
+          if (shouldPop && mounted) SystemNavigator.pop();
+        });
+      },
+      child: Scaffold(
+        body: Padding(
+          padding: EdgeInsets.only(top: MediaQuery.of(context).viewPadding.top),
+          child: WebViewWidget(controller: _webView!),
+        ),
+      ),
+    );
   }
 }

@@ -1,9 +1,9 @@
 name: Kargozar Accounting Validation Only
 
 on:
-  pull_request:
+  push:
     branches:
-      - preview/accounting-standalone-ui
+      - fix/accounting-final-qa-20261227
     paths:
       - "accounting-android/**"
       - "accounting-preview/index.html"
@@ -11,14 +11,26 @@ on:
       - "accounting-preview/manifest.webmanifest"
       - "accounting-preview/icon.svg"
       - "accounting-preview/icons/**"
+      - "accounting-preview/fonts/**"
       - "accounting-preview/scripts/**"
+      - ".github/workflows/accounting-validation-only.yml"
+      - ".github/workflows/accounting-android-build.yml"
+  pull_request:
+    branches:
+      - preview/accounting-standalone-ui
+    paths:
+      - "accounting-android/**"
+      - "accounting-preview/index.html"
+      - "accounting-preview/engine.js"
+      - "accounting-preview/scripts/**"
+      - "accounting-preview/fonts/**"
       - ".github/workflows/accounting-validation-only.yml"
 
 permissions:
   contents: read
 
 concurrency:
-  group: accounting-validation-${{ github.ref }}
+  group: accounting-validation-recovery-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -38,6 +50,8 @@ jobs:
           cache: true
       - name: Check JavaScript syntax
         run: node --check accounting-preview/engine.js
+      - name: Validate Android build workflow YAML
+        run: ruby -e 'require "yaml"; YAML.load_file(".github/workflows/accounting-android-build.yml")'
       - name: Run accounting engine regression suite
         run: node accounting-preview/scripts/test-engine.js
       - name: Run encrypted backup regression suite
@@ -46,6 +60,25 @@ jobs:
         run: npm install --no-save playwright@1.58.2
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
+      - name: Install PDF text inspection tools
+        run: sudo apt-get update && sudo apt-get install -y poppler-utils
+      - name: Download and validate official in-app logo
+        run: |
+          mkdir -p accounting-preview/icons
+          curl --fail --location --retry 3 --retry-delay 2 --connect-timeout 20 --max-time 120 \
+            "https://kargozarr.ir/wp-content/uploads/2026/12/file_0000000054e49210b51d9eef8aa71eeb.png" -o accounting-preview/icons/kargozar-logo.png
+          python - <<'PY'
+          from pathlib import Path
+          import struct
+          p = Path("accounting-preview/icons/kargozar-logo.png")
+          data = p.read_bytes()
+          if len(data) < 100_000 or data[:8] != b"\x89PNG\r\n\x1a\n":
+              raise SystemExit("Official WordPress logo is not a valid, complete PNG")
+          width, height = struct.unpack(">II", data[16:24])
+          if width < 1000 or height < 1000 or width != height:
+              raise SystemExit(f"Official logo dimensions are not an acceptable square: {width}x{height}")
+          print(f"Validated official logo: {width}x{height}, {len(data)} bytes")
+          PY
       - name: Run browser UI smoke tests
         run: node accounting-preview/scripts/test-ui-playwright.js
       - name: Prepare accounting web and brand assets
@@ -56,24 +89,34 @@ jobs:
           test -s accounting-android/assets/accounting/icons/app-icon-master-1024.png
           test -s accounting-android/assets/accounting/icons/android-adaptive-foreground.png
           test -s accounting-android/assets/accounting/icons/android-adaptive-monochrome.png
-          test -s accounting-android/assets/accounting/icons/kargozar-logo.svg
+          test -s accounting-android/assets/accounting/icons/kargozar-logo.png
+          test -s accounting-android/assets/accounting/fonts/IranianSansWeb-Regular.woff
+          test -s accounting-android/assets/accounting/fonts/IranianSansWeb-Bold.woff
           test -s accounting-android/assets/accounting/icon.svg
-          python -c "import xml.etree.ElementTree as ET; ET.parse('accounting-preview/icon.svg'); ET.parse('accounting-preview/icons/kargozar-logo.svg')"
+          python -c "import xml.etree.ElementTree as ET; ET.parse('accounting-preview/icon.svg')"
       - name: Install Flutter dependencies
         working-directory: accounting-android
         run: flutter pub get
       - name: Generate Android project files without building an APK
         working-directory: accounting-android
-        run: flutter create --platforms=android --project-name=kargozar_accounting .
+        run: flutter create --platforms=android --org=ir.kargozar --project-name=kargozar_accounting .
       - name: Configure Android manifest and native bridges
         working-directory: accounting-android
         run: python tool/configure_android.py
+      - name: Validate Android configuration script syntax
+        run: python -W error::SyntaxWarning -m py_compile accounting-android/tool/configure_android.py
+      - name: Compile Android native sources without packaging an APK
+        timeout-minutes: 10
+        working-directory: accounting-android/android
+        run: |
+          ./gradlew --no-daemon --console=plain --warning-mode all --stacktrace :app:compileDebugKotlin
+          test ! -e app/build/outputs/apk/debug/app-debug.apk
       - name: Generate Android launcher icons without building an APK
         working-directory: accounting-android
         run: dart run flutter_launcher_icons
       - name: Analyze Flutter application
         working-directory: accounting-android
-        run: flutter analyze lib --no-fatal-infos
+        run: flutter analyze lib --fatal-infos
       - name: Run Flutter tests
         working-directory: accounting-android
         run: flutter test
