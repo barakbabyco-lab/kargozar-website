@@ -34,6 +34,8 @@ FILES = [
     "manifest.webmanifest",
     "icon.svg",
     "icons/kargozar-logo.png",
+    "fonts/IranianSansWeb-Regular.woff",
+    "fonts/IranianSansWeb-Bold.woff",
 ]
 BRAND_FILES = {
     "android-adaptive-monochrome.png": "icons/android-adaptive-monochrome.png",
