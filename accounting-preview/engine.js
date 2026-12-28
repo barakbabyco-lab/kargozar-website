@@ -447,7 +447,7 @@ const runDocumentOutput=async(node,{paper='A4',title='سند کارگزار',act
   const browserPrintWindow=fmt==='pdf'&&!window.KargozarAndroid?window.open('about:blank','_blank'):null;
  try{
   let css='';for(const sheet of [...document.styleSheets]){try{css+=[...sheet.cssRules].map(rule=>rule.cssText).join(' ')}catch(e){}}
-  const renderedPages=[],htmlPages=[];
+  const renderedPages=[],htmlPages=[];let thermalHeightMm=100;
   for(let copyIndex=0;copyIndex<copyCount;copyIndex++){
    const clone=node.cloneNode(true);if(paper==='A5')clone.querySelectorAll('.invoice-items').forEach(table=>table.classList.add('paper-a5'));if(!clone.querySelector('.business-print'))clone.insertBefore(document.createRange().createContextualFragment(businessPrintMarkup()),clone.firstChild);clone.querySelectorAll('.wh').forEach(header=>{const sourceTitle=header.querySelector('h2');if(sourceTitle){const heading=document.createElement('h2');heading.textContent=sourceTitle.textContent;heading.style.cssText='text-align:right;color:#111;background:#fff;border-bottom:1px solid #bbb;padding:0 0 7px;margin:0 0 10px';header.replaceWith(heading)}else header.remove()});clone.querySelectorAll('.wc').forEach(card=>{card.style.background='#fff';card.style.color='#111';card.style.border='1px solid #ddd';card.style.boxShadow='none'});clone.querySelectorAll('.wm,.wc small').forEach(el=>el.style.color='#333');
    clone.querySelectorAll('.person-report').forEach(report=>{const reportTitle=report.querySelector('h2'),pageTitle=clone.querySelector('.wh h2')?.textContent||clone.querySelector('h2')?.textContent,meta=report.querySelector('.report-meta'),grid=report.querySelector('.person-report-grid'),items=grid?[...grid.children]:[],blocks=[];if(reportTitle&&reportTitle.textContent!==pageTitle)blocks.push(reportTitle.cloneNode(true));if(meta)blocks.push(meta.cloneNode(true));for(let i=0;i<items.length;i+=6){const group=document.createElement('div');group.className='person-report-grid';items.slice(i,i+6).forEach(item=>group.appendChild(item.cloneNode(true)));blocks.push(group)}report.replaceWith(...blocks)});
@@ -502,6 +502,7 @@ const runDocumentOutput=async(node,{paper='A4',title='سند کارگزار',act
    }else{
     pages.forEach((page,index)=>{const footer=document.createElement('div');footer.textContent='صفحه '+(index+1)+' از '+pages.length;footer.style.cssText='font:10px Tahoma,sans-serif;color:#666;text-align:center;border-top:1px solid #ddd;margin-top:auto;padding-top:5px';page.appendChild(footer);page.style.height=pageHeight+'px';page.style.minHeight=pageHeight+'px';page.style.maxHeight=pageHeight+'px';page.style.overflow='hidden';page.style.display='flex';page.style.flexDirection='column'});
    }
+   if(paper==='80mm auto'){const measuredHeight=Math.max(...pages.map(page=>page.scrollHeight||0));thermalHeightMm=Math.max(thermalHeightMm,Math.min(5000,Math.ceil(measuredHeight*25.4/96)+20))}
    const capture=async(page,width,height)=>{
     const markup='<div xmlns="http://www.w3.org/1999/xhtml" style="width:'+width+'px;height:'+height+'px;box-sizing:border-box;overflow:hidden;background:#fff;color:#111;direction:rtl"><style>'+css+'</style><style>table{width:100%;border-collapse:collapse;table-layout:fixed}thead{display:table-header-group}tr{break-inside:avoid;page-break-inside:avoid}th,td{border:1px solid #999;padding:6px;text-align:right;vertical-align:top;overflow-wrap:anywhere}h2{text-align:center}img{max-width:100%;object-fit:contain}body{margin:0;background:#fff;color:#111}</style>'+page.outerHTML+'</div>';
     const svg='<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="'+width+'" height="'+height+'" viewBox="0 0 '+width+' '+height+'"><foreignObject width="100%" height="100%">'+markup+'</foreignObject></svg>';
@@ -522,7 +523,7 @@ const runDocumentOutput=async(node,{paper='A4',title='سند کارگزار',act
   let blob,mime,extension;
   if(fmt==='jpg'){blob=renderedPages[0].blob;mime='image/jpeg';extension='jpg'}
   else{
-   const baseUrl=new URL('.',location.href).href,thermalHeightMm=Math.max(100,Math.min(5000,Math.ceil((node.scrollHeight||1123)*25.4/96)+20));
+   const baseUrl=new URL('.',location.href).href;
    const html=buildPrintableHtml(css,htmlPages,safeTitle,paper,thermalHeightMm,baseUrl);
    if(window.KargozarAndroid){
     const encoded=await requestNativePdf(html,paper,safeTitle+'.pdf',thermalHeightMm),raw=atob(encoded),bytes=new Uint8Array(raw.length);for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);
