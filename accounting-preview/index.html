@@ -200,6 +200,11 @@
 .activity-indicator{font-size:12px!important}
 .brand-logo{width:96px!important;height:46px!important;object-fit:contain!important;background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;padding:0!important}
 @media(max-width:600px){.brand-logo{width:78px!important;height:38px!important}}
+/* Keep the in-app product identity visible independently of the Android launcher icon. */
+.app-top .brand{display:flex!important;align-items:center!important;gap:12px!important;min-width:0}
+.app-top .brand-logo{display:block!important;flex:0 0 auto!important;visibility:visible!important;opacity:1!important;width:96px!important;height:46px!important}
+.app-top #appName{display:block!important;visibility:visible!important;opacity:1!important;color:#fff!important;font-size:17px!important;font-weight:900!important;line-height:1.5!important;white-space:nowrap!important}
+@media(max-width:600px){.app-top #appName{font-size:15px!important}.app-top .brand-logo{width:78px!important;height:38px!important}}
 /* Ten dashboard module cards use the invoice dark-to-silver header gradient. */
 .tile{border-color:#4b505b!important}
 .tile h3{display:block;width:100%;padding:7px 10px;border-radius:8px;background:linear-gradient(115deg,#17191f 0%,#4a4f58 55%,#b5bac4 100%);color:#fff!important;box-shadow:inset 0 1px 0 #ffffff20}
