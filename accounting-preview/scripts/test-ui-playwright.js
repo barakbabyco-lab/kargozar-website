@@ -616,10 +616,16 @@ function serve() {
     const sampleInvoicePdf = await sampleInvoicePopup.pdf({ format: 'A4', landscape: true, printBackground: true, preferCSSPageSize: true });
     const sampleInvoicePath = path.join(artifactDir, 'kargozar-sample-invoice-from-app.pdf');
     fs.writeFileSync(sampleInvoicePath, sampleInvoicePdf);
-    const sampleInvoiceText = execFileSync('pdftotext', [sampleInvoicePath, '-'], { encoding: 'utf8' }).replace(/\s+/g, ' ');
-    if (!sampleInvoiceText.includes('فروشگاه باران') || !sampleInvoiceText.includes('مالیات و عوارض') ||
-        !sampleInvoiceText.includes('مبلغ نهایی') || !sampleInvoiceText.includes('پارچه کرپ مشکی') || !sampleInvoiceText.includes('1234567890123') || !sampleInvoiceText.includes('ریال')) {
-      throw new Error('Generated app invoice PDF failed text extraction or is missing tax line data.');
+    const sampleInvoiceInfo = execFileSync('pdfinfo', [sampleInvoicePath], { encoding: 'utf8' });
+    const sampleInvoicePages = Number((sampleInvoiceInfo.match(/^Pages:\s+(\d+)/m) || [])[1] || 0);
+    const sampleInvoiceLandscape = /Page size:\s+([0-9.]+) x ([0-9.]+) pts/m.exec(sampleInvoiceInfo);
+    const sampleInvoiceText = execFileSync('pdftotext', [sampleInvoicePath, '-'], { encoding: 'utf8' }).replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, '').replace(/\s+/g, ' ');
+    const taxAndChargeText = /مالیات.{0,40}عوارض|عوارض.{0,40}مالیات/.test(sampleInvoiceText);
+    const itemText = sampleInvoiceText.includes('پارچه کرپ') && /مش(?:کی|یک)/.test(sampleInvoiceText);
+    if (sampleInvoicePages !== 2 || !sampleInvoiceLandscape || Number(sampleInvoiceLandscape[1]) <= Number(sampleInvoiceLandscape[2]) ||
+        !sampleInvoiceText.includes('فروشگاه باران') || !taxAndChargeText || !sampleInvoiceText.includes('مبلغ نهایی') ||
+        !itemText || !sampleInvoiceText.includes('1234567890123') || !sampleInvoiceText.includes('ریال')) {
+      throw new Error('Generated app invoice PDF failed text extraction, A4 landscape, two-copy pagination or tax line checks: ' + JSON.stringify({sampleInvoicePages,sampleInvoiceInfo,taxAndChargeText,itemText,text:sampleInvoiceText.slice(0,1600)}));
     }
     await sampleInvoicePopup.close();
     await samplePage.locator('#wclose').click();
