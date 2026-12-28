@@ -168,7 +168,10 @@ function serve() {
           const node = document.querySelector(selector);
           return node ? parseFloat(getComputedStyle(node).fontSize) : null;
         };
-        const listProbe = document.createElement('div'); listProbe.className = 'field'; listProbe.innerHTML = '<small>برچسب آزمون</small><b>مقدار آزمون</b>'; document.querySelector('#sectionPage').appendChild(listProbe);\n        const listLabelFont = parseFloat(getComputedStyle(listProbe.querySelector('small')).fontSize);\n        const listValueFont = parseFloat(getComputedStyle(listProbe.querySelector('b')).fontSize); listProbe.remove();\n        const brand = document.querySelector('.app-top .brand')?.getBoundingClientRect();
+        const listProbe = document.createElement('div'); listProbe.className = 'field'; listProbe.innerHTML = '<small>برچسب آزمون</small><b>مقدار آزمون</b>'; document.querySelector('#sectionPage').appendChild(listProbe);
+        const listLabelFont = parseFloat(getComputedStyle(listProbe.querySelector('small')).fontSize);
+        const listValueFont = parseFloat(getComputedStyle(listProbe.querySelector('b')).fontSize); listProbe.remove();
+        const brand = document.querySelector('.app-top .brand')?.getBoundingClientRect();
         const logo = document.querySelector('.app-top .brand-logo')?.getBoundingClientRect();
         const title = document.querySelector('.app-top #appName')?.getBoundingClientRect();
         return {
