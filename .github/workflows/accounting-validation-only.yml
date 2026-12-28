@@ -100,11 +100,13 @@ jobs:
       - name: Configure Android manifest and native bridges
         working-directory: accounting-android
         run: python tool/configure_android.py
+      - name: Validate Android configuration script syntax
+        run: python -W error::SyntaxWarning -m py_compile accounting-android/tool/configure_android.py
       - name: Compile Android native sources without packaging an APK
         timeout-minutes: 10
         working-directory: accounting-android/android
         run: |
-          ./gradlew --no-daemon --console=plain --stacktrace :app:compileDebugKotlin
+          ./gradlew --no-daemon --console=plain --warning-mode all --stacktrace :app:compileDebugKotlin
           test ! -e app/build/outputs/apk/debug/app-debug.apk
       - name: Generate Android launcher icons without building an APK
         working-directory: accounting-android
