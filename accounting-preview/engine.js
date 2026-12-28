@@ -240,8 +240,15 @@ const buildPartyStatementRows=p=>{
    else if(['purchase','sales_return','receipt'].includes(d.type))credit=amount;
   }
   balance+=debit-credit;totalDebit+=debit;totalCredit+=credit;
-  const type=d.type==='sales'?'فاکتور فروش':d.type==='purchase'?'فاکتور خرید':d.type==='sales_return'?'برگشت از فروش':d.type==='purchase_return'?'برگشت از خرید':d.type==='receipt'?'دریافت نقدی':d.type==='payment'?'پرداخت نقدی':d.type==='check_event'?(d.checkAction==='bounced'?'برگشت چک':'تعیین تکلیف چک'):d.method==='چک'?(d.checkDirection==='received'?'چک دریافتی':'چک پرداختی'):d.type==='income'?'درآمد':'هزینه';
-  return {id:d.id,date:d.date||d.createdAt||'',number:d.number||d.id,type,description:d.notes||d.description||d.personName||'',debit,credit,balance,method:d.method||'—',checkNumber:d.checkNumber||'',dueDate:d.dueDate||'',checkStatus:d.checkStatus||d.status||'',cashAccount:d.settlementCashAccountName||d.cashAccountName||''};
+  const checkNo=d.checkNumber||d.checkNo||'',bankName=d.checkBankName||d.bankName||'',due=d.dueDate||'';
+  const type=d.type==='sales'?'فاکتور فروش':d.type==='purchase'?'فاکتور خرید':d.type==='sales_return'?'برگشت از فروش':d.type==='purchase_return'?'برگشت از خرید':d.type==='receipt'?'دریافت':d.type==='payment'?'پرداخت':d.type==='check_event'?(d.checkAction==='bounced'?'برگشت چک':'وصول چک'):d.type==='income'?'درآمد':d.type==='expense'?'هزینه':'سند حسابداری';
+  let description=d.notes||d.description||'';
+  if(d.type==='check_event'){description=d.checkAction==='bounced'?'برگشت چک شماره '+(checkNo||'—')+'؛ برگشت از اسناد دریافتنی':'وصول چک شماره '+(checkNo||'—')+'؛ تسویه اسناد در جریان وصول'}
+  else if(d.method==='چک'&&checkNo){description=(d.checkDirection==='issued'?'صدور چک شماره ':'دریافت چک شماره ')+checkNo+(bankName?'؛ عهده بانک '+bankName:'')+(due?'؛ سررسید '+due:'')+(d.checkDirection==='issued'?'':'؛ ثبت در اسناد دریافتنی')}
+  else if(!description&&d.type==='receipt'){description='دریافت وجه'+(d.method&&d.method!=='—'?' از طریق '+d.method:'')}
+  else if(!description&&d.type==='payment'){description='پرداخت وجه'+(d.method&&d.method!=='—'?' از طریق '+d.method:'')}
+  else if(!description&&['sales','purchase','sales_return','purchase_return'].includes(d.type)){description=type+' طبق سند شماره '+(d.number||d.id||'—')}
+  return {id:d.id,date:d.date||d.createdAt||'',number:d.number||d.id,type,description,debit,credit,balance,method:d.method||'—',checkNumber:checkNo,dueDate:due,checkStatus:d.checkStatus||d.status||'',cashAccount:d.settlementCashAccountName||d.cashAccountName||''};
  });
  return {opening,totalDebit,totalCredit,closing:balance,rows};
 };
