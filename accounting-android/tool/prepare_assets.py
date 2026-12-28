@@ -36,7 +36,6 @@ FILES = [
     "icons/kargozar-logo.png",
 ]
 BRAND_FILES = {
-    "android-adaptive-foreground.png": "icons/android-adaptive-foreground.png",
     "android-adaptive-monochrome.png": "icons/android-adaptive-monochrome.png",
 }
 
@@ -55,6 +54,9 @@ for relative in FILES:
 master = TARGET / "icons" / "app-icon-master-1024.png"
 master.parent.mkdir(parents=True, exist_ok=True)
 shutil.copy2(logo_source, master)
+foreground = TARGET / "icons" / "android-adaptive-foreground.png"
+foreground.parent.mkdir(parents=True, exist_ok=True)
+shutil.copy2(logo_source, foreground)
 
 for relative, destination_relative in BRAND_FILES.items():
     source = BRAND / relative
