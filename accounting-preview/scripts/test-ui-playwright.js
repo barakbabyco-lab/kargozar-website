@@ -257,7 +257,7 @@ function serve() {
         !invoicePrintHtml.includes('کد ملی شخص') || !invoicePrintHtml.includes('کد اقتصادی') ||
         !invoicePrintHtml.includes('کد پستی') || !invoicePrintHtml.includes('تلفن ثابت') ||
         !invoicePrintHtml.includes('تلفن همراه') || !invoicePrintHtml.includes('تهران، خیابان آزمایش') ||
-        !/<span>کد ملی شخص<\/span><b><\/b>/.test(invoicePrintHtml)) {
+        !invoicePrintHtml.includes('کد ملی شخص:') || invoicePrintHtml.includes('نوع شخص') || invoicePrintHtml.includes('نوع کسب‌وکار')) {
       throw new Error('Saved invoice print must include business/party fields and fixed empty-field positions.');
     }
     await invoicePrint.evaluate(() => document.fonts.ready);
@@ -318,20 +318,20 @@ function serve() {
     await longPrint.emulateMedia({ media: 'print' });
     const longPages = await longPrint.evaluate(() => [...document.querySelectorAll('.print-page')].map((page, index) => {
       const table = page.querySelector('.invoice-items');
-      const cols = table?.querySelector('colgroup') ? [...table.querySelectorAll('colgroup col')].map(col => col.getAttribute('style') || col.getAttribute('width') || '') : [];
+      const headers = table ? [...table.querySelectorAll('thead th')] : []; const cols = headers.map(th => th.getAttribute('style') || '');
       return {
         index,
         text: (page.innerText || '').slice(0, 100),
         hasTable: !!table,
         headerCount: table?.querySelectorAll('thead').length || 0,
-        colCount: cols.length,
+        colCount: headers.length,
         colWidths: cols,
         tableLayout: table ? getComputedStyle(table).tableLayout : ''
       };
     }));
     const paginatedTables = longPages.filter(page => page.hasTable);
     if (longPages.length < 4 || paginatedTables.length < 2 ||
-        paginatedTables.some(page => page.headerCount !== 1 || page.colCount < 8 || page.tableLayout !== 'fixed') ||
+        paginatedTables.some(page => page.headerCount !== 1 || page.colCount !== 12 || page.tableLayout !== 'fixed') ||
         paginatedTables.some(page => JSON.stringify(page.colWidths) !== JSON.stringify(paginatedTables[0].colWidths))) {
       throw new Error('Long invoice pagination must repeat table headers and preserve identical fixed column widths on every page: ' +
         JSON.stringify(longPages));
