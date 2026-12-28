@@ -391,13 +391,19 @@ function serve() {
     const transferJournal = transferState?.journal?.find(journal => journal.docId === savedTransfer?.id);
     const transferLines = transferJournal?.lines?.filter(line => line.account === 'موجودی کالا') || [];
     const transferTitle = await page.locator('#documentPaper h2').innerText();
+    const sourceQtyBefore = Number(preTransferStock?.stockByWarehouse?.['انبار اصلی']?.['good-1']) || 0;
+    const targetQtyBefore = Number(preTransferStock?.stockByWarehouse?.['انبار دوم']?.['good-1']) || 0;
+    const sourceValueBefore = Number(preTransferStock?.stockValueByWarehouse?.['انبار اصلی']?.['good-1']) || 0;
+    const targetValueBefore = Number(preTransferStock?.stockValueByWarehouse?.['انبار دوم']?.['good-1']) || 0;
+    const transferUnitCost = sourceQtyBefore > 0 ? sourceValueBefore / sourceQtyBefore : 0;
+    const transferValue = transferUnitCost * 2;
     if (!savedTransfer?.posted || savedTransfer.warehouse !== 'انبار اصلی' || savedTransfer.targetWarehouse !== 'انبار دوم' ||
-        transferState.stockByWarehouse?.['انبار اصلی']?.['good-1'] !== 6 ||
-        transferState.stockByWarehouse?.['انبار دوم']?.['good-1'] !== 2 ||
-        transferState.stock?.['good-1'] !== 8 ||
-        transferState.stockValueByWarehouse?.['انبار اصلی']?.['good-1'] !== 600 ||
-        transferState.stockValueByWarehouse?.['انبار دوم']?.['good-1'] !== 200 ||
-        transferLines.length !== 2 || transferJournal?.debit !== 200 || transferJournal?.credit !== 200 ||
+        transferState.stockByWarehouse?.['انبار اصلی']?.['good-1'] !== sourceQtyBefore - 2 ||
+        transferState.stockByWarehouse?.['انبار دوم']?.['good-1'] !== targetQtyBefore + 2 ||
+        transferState.stock?.['good-1'] !== Number(preTransferStock?.stock?.['good-1']) ||
+        transferState.stockValueByWarehouse?.['انبار اصلی']?.['good-1'] !== sourceValueBefore - transferValue ||
+        transferState.stockValueByWarehouse?.['انبار دوم']?.['good-1'] !== targetValueBefore + transferValue ||
+        transferLines.length !== 2 || transferJournal?.debit !== transferValue || transferJournal?.credit !== transferValue ||
         !transferTitle.includes('حواله انتقال')) {
       throw new Error('Warehouse transfer must move stock and moving-average value without changing aggregate stock or inventory value: ' +
         JSON.stringify({ preTransfer: { stock: preTransferStock?.stock, stockByWarehouse: preTransferStock?.stockByWarehouse, salesDocs: (preTransferStock?.docs||[]).filter(doc=>doc.type==='sales').map(doc=>({id:doc.id,posted:doc.posted,goodIds:(doc.items||[]).map(item=>item.goodId),qty:(doc.items||[]).reduce((n,item)=>n+Number(item.qty||0),0)})) }, savedTransfer, stock: transferState?.stock, stockByWarehouse: transferState?.stockByWarehouse,
