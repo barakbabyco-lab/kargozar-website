@@ -8,6 +8,9 @@ import 'package:printing/printing.dart';
 import 'package:pdf/pdf.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
+bool isValidPdfBytes(List<int> bytes) => bytes.length >= 100 &&
+    bytes[0] == 0x25 && bytes[1] == 0x50 && bytes[2] == 0x44 && bytes[3] == 0x46;
+
 PdfPageFormat accountingPrintFormat(String paper, double heightMm) {
   if (paper == 'A5') return PdfPageFormat.a5;
   if (paper == '80mm auto') {
@@ -232,8 +235,7 @@ class _AccountingHomeState extends State<AccountingHome> with WidgetsBindingObse
             baseUrl: 'http://127.0.0.1:$port/',
             format: format,
           );
-          if (bytes.length < 100 || bytes[0] != 0x25 || bytes[1] != 0x50 ||
-              bytes[2] != 0x44 || bytes[3] != 0x46) {
+          if (!isValidPdfBytes(bytes)) {
             throw Exception('خروجی موتور چاپ، PDF معتبر نیست.');
           }
           await _webView?.runJavaScript(
