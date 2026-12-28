@@ -66,7 +66,7 @@ assert(resolveInvoicePrice(priceTestGood,'purchase','1-discount').price===90&&re
 assert(resolveInvoicePrice(priceTestGood,'sales','1-discount').price===175&&resolveInvoicePrice(priceTestGood,'sales','2-discount').price===225,'Sales invoice must apply the selected fixed per-unit discount');
 assert(resolveInvoicePrice({...priceTestGood,buy2:0},'purchase','2').price===100,'Missing price tier 2 must safely fall back to price tier 1');
 assert(source.includes("money(x.configuredDiscount)")&&source.includes("x.priceTierLabel||('قیمت '+fa(x.priceTier||1))"),'Invoice print layouts must expose configured per-unit discounts and the selected price tier');
-assert(source.includes('const invoicePrintTable=')&&source.includes("['مبلغ واحد (تومان)'")&&source.includes("['واحد'")&&source.includes("esc(x.unit||'عدد')")&&source.includes('مالیات و عوارض (تومان)'),'Invoice print must include units and complete line-level tax, discount and final amount columns');
+assert(source.includes('const invoicePrintTable=')&&source.includes("['مبلغ واحد (ریال)'")&&source.includes("['واحد'")&&source.includes("esc(x.unit||'عدد')")&&source.includes('مبلغ مالیات و عوارض (ریال)'),'Invoice print must include units and complete line-level tax, discount and final amount columns');
 assert(source.includes("unit:picked.unit||'عدد'")&&source.includes("unit:selected.unit||good.unit||'عدد'")&&source.includes("fa(x.qty)+' '+esc(x.unit||'عدد')"),'Item units must persist from the goods card through invoice, return and thermal print');
 assert(source.includes('startupMigrationSave=Promise.resolve().then(()=>save())')&&source.includes('const startupMigrationSaveResult=await startupMigrationSave')&&source.includes('window.__kargozarStartupMigrationSaveSucceeded=startupMigrationSaveResult!==false')&&source.includes('window.__kargozarAccountingReady=true;'),'Startup inventory migrations must persist only after activity controls initialize and before the app reports ready');
 assert(html.includes('.invoice-items td.numeric{white-space:nowrap;direction:ltr;unicode-bidi:plaintext')&&html.includes('.invoice-items.paper-a5 th,.invoice-items.paper-a5 td{font-size:9px!important'),'Invoice print numeric fields must not wrap and A5 typography must be compact');
@@ -515,7 +515,7 @@ const invoicePrintFns=new Function('fa','esc',source.slice(invoicePrintStart,inv
 const lineTest=invoicePrintFns.invoiceLineAmounts({subtotal:300,discount:30,lineDiscount:20,globalDiscount:10,tax:24.3,discountMode:'line-amount',items:[{name:'کالای یک',qty:2,price:100,discountValue:20,code:'G1',unit:'عدد'},{name:'کالای دو',qty:1,price:100,code:'G2',unit:'عدد'}]});
 assert(Math.abs(lineTest.reduce((n,x)=>n+x.gross,0)-300)<.001&&Math.abs(lineTest.reduce((n,x)=>n+x.discount,0)-30)<.001&&Math.abs(lineTest.reduce((n,x)=>n+x.net,0)-270)<.001&&Math.abs(lineTest.reduce((n,x)=>n+x.tax,0)-24.3)<.001&&Math.abs(lineTest.reduce((n,x)=>n+x.total,0)-294.3)<.001,'Invoice print must allocate line and invoice discounts plus VAT proportionally without changing document totals');
 const printTableHtml=invoicePrintFns.invoicePrintTable({subtotal:300,discount:30,lineDiscount:20,globalDiscount:10,tax:24.3,discountMode:'line-amount',items:[{name:'کالای یک',qty:2,price:100,discountValue:20,code:'G1',unit:'عدد'},{name:'کالای دو',qty:1,price:100,code:'G2',unit:'عدد'}]},'A4');
-assert(printTableHtml.includes('شناسه کالا / خدمت')&&printTableHtml.includes('نرخ مالیات بر ارزش افزوده')&&printTableHtml.includes('مبلغ مالیات و عوارض (تومان)')&&printTableHtml.includes('مبلغ نهایی قلم (تومان)')&&printTableHtml.includes('کالای یک'),'Invoice print table must expose tax-compliant per-item amounts and totals');
+assert(printTableHtml.includes('شناسه کالا / خدمت')&&printTableHtml.includes('نرخ مالیات بر ارزش افزوده')&&printTableHtml.includes('مبلغ مالیات و عوارض (ریال)')&&printTableHtml.includes('مبلغ نهایی قلم (ریال)')&&printTableHtml.includes('کالای یک'),'Invoice print table must expose tax-compliant per-item amounts and totals');
 const statementStart=source.indexOf('const buildPartyStatementRows='),statementEnd=source.indexOf('\nconst printPersonStatement=',statementStart);
 if(statementStart<0||statementEnd<0)throw new Error('Could not locate party statement calculation');
 const statementDb={docs:[],journal:[]},party={id:'asadi',opening:0,displayName:'آقای اسدی'};
@@ -529,6 +529,20 @@ assert(statement.rows.length===28&&statement.rows.filter(r=>r.type==='فاکتو
 assert(statement.totalDebit===450000000&&statement.totalCredit===400000000&&statement.closing===50000000,'Party statement must calculate 450m debit, 400m credit and 50m closing receivable from journal lines');
 assert(statement.rows.filter(r=>r.method==='چک').every(r=>r.checkNumber&&r.dueDate&&r.checkStatus==='در جریان'),'Party statement must include check number, maturity and lifecycle status on every check row');
 console.log('PASS: tax-aware invoice print, natural party identity block, and 28-row journal-backed party statement');
+
+const taxBuilderStart=source.indexOf('const buildTaxInvoicePayload='),taxBuilderEnd=source.indexOf('\nconst invoicePrintTable=',taxBuilderStart);
+if(taxBuilderStart<0||taxBuilderEnd<0)throw new Error('Could not locate V7.8 tax invoice payload builder');
+const taxDb={goods:[{id:'tax-good',taxId:'1234567890123',taxUnitCode:'164',name:'کالای مشمول'}],people:[],business:{}};
+const buildTaxPayload=new Function('db','invoiceLineAmounts',source.slice(taxBuilderStart,taxBuilderEnd)+';return buildTaxInvoicePayload;')(taxDb,doc=>[{item:{goodId:'tax-good',name:'کالای مشمول',qty:2,price:1000,taxId:'1234567890123',taxUnitCode:'164'},gross:2000,discount:100,net:1900,tax:171,taxRate:9,otherTax:0}]);
+const taxDoc={id:'tax-doc',type:'sales',number:'0000000042',issueTimestamp:1760000000000,subtotal:2000,discount:100,tax:171,total:2071,creditPaid:2071,taxInvoice:{version:'RC_IITP.IS_V7.8',inty:1,inno:'0000000042',inp:1,ins:1,tob:1,setm:2},sellerSnapshot:{economic:'41111111111111',branchCode:'0001'},partySnapshot:{personKind:'حقیقی',national:'0012345678',postal:'1234567890',economic:''},items:[{goodId:'tax-good'}]};
+const taxResult=buildTaxPayload(taxDoc);
+assert(taxResult.valid&&taxResult.payload.header.inno==='0000000042'&&taxResult.payload.header.tob===1&&taxResult.payload.header.setm===2,'V7.8 payload must map invoice serial, buyer kind and settlement method');
+assert(taxResult.payload.header.tprdis===20000&&taxResult.payload.header.tdis===1000&&taxResult.payload.header.tvam===1710&&taxResult.payload.header.tbill===20710,'V7.8 tax payload monetary values must convert app Toman to required Rial');
+assert(taxResult.payload.body[0].sstid==='1234567890123'&&taxResult.payload.body[0].mu==='164'&&taxResult.payload.body[0].prdis===20000&&taxResult.payload.body[0].vam===1710,'V7.8 item payload must include tax ID, unit code, gross and VAT in Rial');
+const invalidTax=buildTaxPayload({...taxDoc,sellerSnapshot:{economic:'bad'},items:[{goodId:'tax-good',taxId:'',taxUnitCode:''}]});
+assert(!invalidTax.valid&&invalidTax.errors.some(x=>x.includes('شماره اقتصادی'))&&invalidTax.errors.some(x=>x.includes('شناسه مالیاتی')),'V7.8 payload validator must reject missing seller economic number and item tax identifier');
+console.log('PASS: V7.8 tax invoice payload mapping, Rial conversion and mandatory field validation');
+
 
 const reportHelperStart=source.indexOf('const reportColumnLabels='),reportHelperEnd=source.indexOf('\nconst reportControls=',reportHelperStart);
 if(reportHelperStart<0||reportHelperEnd<0)throw new Error('Could not locate accounting-specific report table formatters');
