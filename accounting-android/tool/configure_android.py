@@ -123,11 +123,10 @@ if not gradle_file.is_file():
     raise SystemExit("Generated Android Kotlin Gradle file is missing.")
 gradle = gradle_file.read_text(encoding="utf-8")
 if "keystorePropertiesFile" not in gradle:
+    gradle = "import java.util.Properties\\n\\n" + gradle
     gradle = gradle.replace(
         "android {",
-        """import java.util.Properties
-
-val keystoreProperties = Properties()
+        """val keystoreProperties = Properties()
 val keystorePropertiesFile = rootProject.file("key.properties")
 if (keystorePropertiesFile.exists()) {
     keystorePropertiesFile.inputStream().use { keystoreProperties.load(it) }
