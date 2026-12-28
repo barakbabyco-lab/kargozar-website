@@ -425,8 +425,21 @@ const businessPrintMarkup=()=>{
  const cfg=db.appSettings?.print||{},biz=db.business||{},fields=[['نام کسب‌وکار',cfg.name||biz.name||''],['مدیر / مسئول',biz.manager||''],['شماره ثبت',cfg.registration||''],['شناسه ملی',biz.national||''],['کد اقتصادی',cfg.economic||''],['نشانی',cfg.address||biz.address||''],['شهر',biz.city||''],['کد پستی',biz.postal||''],['تلفن ثابت',cfg.phone1||biz.phone||''],['تلفن همراه',cfg.phone2||biz.mobile||''],['ایمیل',cfg.email||''],['وب‌سایت',cfg.website||'']];
  return '<section class="business-print"><div class="business-print-head">'+(cfg.logoData?'<img alt="لوگوی کسب‌وکار" src="'+cfg.logoData+'">':'')+'<h3>مشخصات فروشنده / صادرکننده</h3></div><div class="business-print-grid">'+fields.map(([label,value])=>'<div class="business-print-field"><span>'+esc(label)+'</span><b>'+esc(value)+'</b></div>').join('')+'</div>'+(cfg.stampData||cfg.signatureData?'<div class="business-print-authorizations">'+(cfg.stampData?'<img alt="مهر کسب‌وکار" src="'+cfg.stampData+'">':'')+(cfg.signatureData?'<img alt="امضای مالک کسب‌وکار" src="'+cfg.signatureData+'">':'')+'</div>':'')+'</section>';
 };
+const requestNativePdf=(html,paper,name,heightMm)=>new Promise((resolve,reject)=>{
+ if(!window.KargozarAndroid){reject(new Error('موتور تبدیل PDF اندروید در دسترس نیست.'));return}
+ const id='pdf-'+Date.now()+'-'+Math.random().toString(36).slice(2);
+ const previous=window.__kargozarPdfResponse;
+ const timer=setTimeout(()=>{window.__kargozarPdfResponse=previous;reject(new Error('زمان آماده‌سازی PDF به پایان رسید.'))},90000);
+ window.__kargozarPdfResponse=(responseId,data,error)=>{
+  if(responseId!==id){if(typeof previous==='function')previous(responseId,data,error);return}
+  clearTimeout(timer);window.__kargozarPdfResponse=previous;
+  if(error)reject(new Error(error));else resolve(data);
+ };
+ window.KargozarAndroid.postMessage(JSON.stringify({type:'renderHtmlPdf',id,html,paper,heightMm,name}));
+});
 const runDocumentOutput=async(node,{paper='A4',title='سند کارگزار',action='share',copyLabels=['نسخه طرف معامله','نسخه بایگانی فروشگاه'],copies}={})=>{
  const ex=db.appSettings?.export||{},fmt=action==='print'?'pdf':(ex.format||'pdf'),includeTitle=!!(ex.titleEnabled||ex.printerTitleEnabled),safeTitle=String(includeTitle?title:'خروجی کارگزار').replace(/[\\\\/:*?"<>|]+/g,'-'),copyCount=action==='print'?(Number.isInteger(copies)&&copies>0?copies:2):1;
+  const browserPrintWindow=fmt==='pdf'&&!window.KargozarAndroid?window.open('about:blank','_blank'):null;
  try{
   let css='';for(const sheet of [...document.styleSheets]){try{css+=[...sheet.cssRules].map(rule=>rule.cssText).join(' ')}catch(e){}}
   const renderedPages=[];
@@ -497,25 +510,25 @@ const runDocumentOutput=async(node,{paper='A4',title='سند کارگزار',act
     const width=Math.max(320,Math.min(2400,node.scrollWidth||clone.scrollWidth||pageWidth)),height=Math.max(400,Math.min(12000,node.scrollHeight||clone.scrollHeight||1123)),canvas=await capture(clone,width,height);
     const blob=await new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(new Error('ساخت فایل JPG ناموفق بود.')),'image/jpeg',.92));renderedPages.push({blob,mime:'image/jpeg',extension:'jpg'});canvas.width=0;canvas.height=0;
    }else{
-    for(const page of pages){const canvas=await capture(page,pageWidth,pageHeight||Math.max(400,Math.min(12000,node.scrollHeight||page.scrollHeight||1123))),jb=await new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(new Error('آماده‌سازی صفحه PDF ناموفق بود.')),'image/jpeg',.94));renderedPages.push({width:canvas.width,height:canvas.height,jpeg:new Uint8Array(await jb.arrayBuffer())});canvas.width=0;canvas.height=0}
+    for(const page of pages){page.classList.add('print-page');htmlPages.push(page.outerHTML)}
    }
    holder.remove();
   }
   let blob,mime,extension;
   if(fmt==='jpg'){blob=renderedPages[0].blob;mime='image/jpeg';extension='jpg'}
   else{
-   const enc=new TextEncoder(),NL=String.fromCharCode(10),pages=renderedPages,chunks=[],offsets=[0];let byteLength=0;const push=part=>{chunks.push(part);byteLength+=part.length},ascii=value=>enc.encode(value);
-   push(ascii('%PDF-1.4'+NL));
-   const addObject=(number,parts)=>{offsets[number]=byteLength;push(ascii(number+' 0 obj'+NL));for(const part of parts)push(typeof part==='string'?ascii(part):part);push(ascii(NL+'endobj'+NL))};
-   const count=2+pages.length*3;addObject(1,['<< /Type /Catalog /Pages 2 0 R >>']);
-   addObject(2,['<< /Type /Pages /Count '+pages.length+' /Kids ['+pages.map((_,i)=>(3+i*3)+' 0 R').join(' ')+'] >>']);
-   pages.forEach((page,i)=>{const pageObj=3+i*3,imageObj=pageObj+1,contentObj=pageObj+2,w=paper==='A5'?419.53:paper==='A4'?595.28:226.77,h=paper==='80mm auto'?w*(page.height/page.width):(paper==='A5'?595.28:841.89),drawH=w*(page.height/page.width),content='q'+NL+w+' 0 0 '+drawH+' 0 '+Math.max(0,h-drawH)+' cm'+NL+'/Im0 Do'+NL+'Q';
-    addObject(pageObj,['<< /Type /Page /Parent 2 0 R /MediaBox [0 0 '+w+' '+h+'] /Resources << /XObject << /Im0 '+imageObj+' 0 R >> >> /Contents '+contentObj+' 0 R >>']);
-    addObject(imageObj,['<< /Type /XObject /Subtype /Image /Width '+page.width+' /Height '+page.height+' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length '+page.jpeg.length+' >>'+NL+'stream'+NL,page.jpeg,NL+'endstream']);
-    const cb=ascii(content);addObject(contentObj,['<< /Length '+cb.length+' >>'+NL+'stream'+NL,cb,NL+'endstream']);
-   });
-   const xref=byteLength;let table='xref'+NL+'0 '+(count+1)+NL+'0000000000 65535 f '+NL;for(let i=1;i<=count;i++)table+=String(offsets[i]).padStart(10,'0')+' 00000 n '+NL;push(ascii(table+'trailer'+NL+'<< /Size '+(count+1)+' /Root 1 0 R >>'+NL+'startxref'+NL+xref+NL+'%%EOF'));
-   blob=new Blob(chunks,{type:'application/pdf'});mime='application/pdf';extension='pdf';
+   const baseUrl=new URL('.',location.href).href,thermalHeightMm=Math.max(100,Math.min(5000,Math.ceil((node.scrollHeight||1123)*25.4/96)+20)),pageSize=paper==='A5'?'A5':paper==='80mm auto'?'80mm '+thermalHeightMm+'mm':'A4';
+   const printCss='@page{size:'+pageSize+';margin:0}html,body{margin:0!important;padding:0!important;background:#fff!important;color:#111!important}body{direction:rtl}.print-page{break-after:page;page-break-after:always;break-inside:avoid;page-break-inside:avoid}.print-page:last-child{break-after:auto;page-break-after:auto}table{width:100%;border-collapse:collapse;table-layout:fixed}thead{display:table-header-group}tr{break-inside:avoid;page-break-inside:avoid}th,td{break-inside:avoid;overflow-wrap:anywhere}img{max-width:100%;object-fit:contain}@media print{body{-webkit-print-color-adjust:exact;print-color-adjust:exact}}';
+   const html='<!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><base href="'+baseUrl+'"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+esc(safeTitle)+'</title><style>'+css+printCss+'</style></head><body>'+htmlPages.join('')+'</body></html>';
+   if(window.KargozarAndroid){
+    const encoded=await requestNativePdf(html,paper,safeTitle+'.pdf',thermalHeightMm),raw=atob(encoded),bytes=new Uint8Array(raw.length);for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);
+    blob=new Blob([bytes],{type:'application/pdf'});mime='application/pdf';extension='pdf';
+   }else{
+    if(!browserPrintWindow)throw new Error('مرورگر اجازه بازکردن پنجره چاپ را نداد؛ پنجره‌های بازشو را فعال کنید.');
+    browserPrintWindow.document.open();browserPrintWindow.document.write(html);browserPrintWindow.document.close();
+    browserPrintWindow.addEventListener('load',()=>setTimeout(()=>{browserPrintWindow.focus();browserPrintWindow.print()},500),{once:true});
+    return;
+   }
   }
   const file=new File([blob],safeTitle+'.'+extension,{type:mime}),target=({bale:'بله',eitaa:'ایتا',telegram:'تلگرام'})[ex.shareTarget]||'برنامه اشتراک‌گذاری';
   if(action==='print'&&window.KargozarAndroid){const bytes=new Uint8Array(await blob.arrayBuffer());let binary='';for(let offset=0;offset<bytes.length;offset+=32768)binary+=String.fromCharCode(...bytes.subarray(offset,offset+32768));KargozarAndroid.postMessage(JSON.stringify({type:'printFile',name:file.name,mime:file.type,data:btoa(binary)}));return}
