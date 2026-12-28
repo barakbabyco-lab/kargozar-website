@@ -64,6 +64,17 @@ function serve() {
     await page.waitForSelector('#mainGrid .tile[data-id="sales"]', { timeout: 15000 });
     try { await page.waitForFunction(() => window.__kargozarAccountingReady === true && window.__kargozarStartupMigrationSaveSucceeded === true, null, { timeout: 15000 }); } catch (error) { throw new Error('Accounting engine initialization or startup migration persistence failed: ' + errors.join(' | ') + ' | ' + error.message); }
     await page.waitForFunction(() => { const logo = document.querySelector('.brand-logo'); return !!logo && logo.complete && logo.naturalWidth > 0; }, null, { timeout: 10000 });
+    const appIdentity = await page.evaluate(() => {
+      const logo = document.querySelector('.app-top .brand-logo');
+      const title = document.querySelector('.app-top #appName');
+      const brand = document.querySelector('.app-top .brand');
+      const lr = logo?.getBoundingClientRect(), tr = title?.getBoundingClientRect();
+      return { title: title?.textContent?.trim() || '', titleVisible: !!title && getComputedStyle(title).display !== 'none' && getComputedStyle(title).visibility === 'visible' && tr.width > 0 && tr.height > 0, logoVisible: !!logo && getComputedStyle(logo).display !== 'none' && getComputedStyle(logo).visibility === 'visible' && lr.width > 0 && lr.height > 0 && logo.complete && logo.naturalWidth > 0, sameBrand: !!brand && brand.contains(logo) && brand.contains(title), logoAlt: logo?.alt || '' };
+    });
+    if (appIdentity.title !== 'حسابداری کارگزار' || !appIdentity.titleVisible || !appIdentity.logoVisible || !appIdentity.sameBrand || appIdentity.logoAlt !== 'کارگزار') {
+      throw new Error('In-app identity header must visibly show the official Kargozar logo beside the exact product name "حسابداری کارگزار": ' + JSON.stringify(appIdentity));
+    }
+
 
     const dashboard = await page.evaluate(() => ({
       name: document.getElementById('dashBusinessName')?.textContent || '',
