@@ -1,7 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:kargozar_accounting/main.dart' show accountingPrintFormat, bindAccountingServer;
+import 'package:kargozar_accounting/main.dart' show accountingPrintFormat, bindAccountingServer, isValidPdfBytes;
 
 void main() {
   test('Android local server falls back when the preferred port is occupied', () async {
@@ -15,6 +15,15 @@ void main() {
       await fallback?.close(force: true);
       await occupied.close(force: true);
     }
+  });
+
+  test('native HTML rendering accepts valid PDF bytes and rejects malformed payloads', () {
+    final validPdf = List<int>.filled(100, 0)
+      ..setRange(0, 4, const [0x25, 0x50, 0x44, 0x46]);
+    expect(isValidPdfBytes(validPdf), isTrue);
+    expect(isValidPdfBytes(const []), isFalse);
+    expect(isValidPdfBytes(List<int>.filled(99, 0)..setRange(0, 4, const [0x25, 0x50, 0x44, 0x46])), isFalse);
+    expect(isValidPdfBytes(List<int>.filled(100, 0)), isFalse);
   });
 
   test('accounting print formats preserve A4, A5 and thermal roll dimensions', () {
