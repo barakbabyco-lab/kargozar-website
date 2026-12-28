@@ -638,13 +638,18 @@ function serve() {
     const statementCheck = await samplePage.evaluate(() => {
       const rows = [...document.querySelectorAll('#personStatementPaper tbody tr')];
       const text = document.querySelector('#personStatementPaper')?.innerText || '';
-      return { rows: rows.length, text, summary: document.querySelector('.person-statement-summary')?.innerText || '' };
+      const narrations = rows.map(row => row.querySelector('td:nth-child(4)')?.innerText || '');
+      const table = document.querySelector('.person-statement-table');
+      return { rows: rows.length, text, narrations, partyNameInNarration: narrations.some(value => value.includes('آقای احمد اسدی') || value === 'احمد اسدی'),
+        fontSize: table ? parseFloat(getComputedStyle(table).fontSize) : 0,
+        summary: document.querySelector('.person-statement-summary')?.innerText || '' };
     });
-    if (statementCheck.rows !== 28 || !statementCheck.text.includes('فاکتور فروش') ||
-        !statementCheck.text.includes('دریافت اسناد دریافتنی') || !statementCheck.text.includes('دریافت چک شماره ') || !statementCheck.summary.includes('۴۵۰٬۰۰۰٬۰۰۰') ||
+    if (statementCheck.rows !== 28 || statementCheck.partyNameInNarration || statementCheck.fontSize < 13 ||
+        !statementCheck.text.includes('فاکتور فروش') || !statementCheck.text.includes('دریافت اسناد دریافتنی') ||
+        !statementCheck.text.includes('دریافت چک شماره ') || !statementCheck.summary.includes('۴۵۰٬۰۰۰٬۰۰۰') ||
         !statementCheck.summary.includes('۴۰۰٬۰۰۰٬۰۰۰') || !statementCheck.summary.includes('۵۰٬۰۰۰٬۰۰۰')) {
       throw new Error('The app-generated party statement must contain 22 invoices, one cash receipt, five checks and the 50m ending balance: ' +
-        JSON.stringify({ rows: statementCheck.rows, summary: statementCheck.summary, sample: statementCheck.text.slice(0, 900) }));
+        JSON.stringify({ rows: statementCheck.rows, partyNameInNarration: statementCheck.partyNameInNarration, fontSize: statementCheck.fontSize, summary: statementCheck.summary, sample: statementCheck.text.slice(0, 900) }));
     }
     const sampleStatementPopupPromise = samplePage.waitForEvent('popup');
     await samplePage.locator('#printPartyStatement').click();
