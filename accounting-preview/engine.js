@@ -425,6 +425,11 @@ const businessPrintMarkup=()=>{
  const cfg=db.appSettings?.print||{},biz=db.business||{},fields=[['نام کسب‌وکار',cfg.name||biz.name||''],['مدیر / مسئول',biz.manager||''],['شماره ثبت',cfg.registration||''],['شناسه ملی',biz.national||''],['کد اقتصادی',cfg.economic||''],['نشانی',cfg.address||biz.address||''],['شهر',biz.city||''],['کد پستی',biz.postal||''],['تلفن ثابت',cfg.phone1||biz.phone||''],['تلفن همراه',cfg.phone2||biz.mobile||''],['ایمیل',cfg.email||''],['وب‌سایت',cfg.website||'']];
  return '<section class="business-print"><div class="business-print-head">'+(cfg.logoData?'<img alt="لوگوی کسب‌وکار" src="'+cfg.logoData+'">':'')+'<h3>مشخصات فروشنده / صادرکننده</h3></div><div class="business-print-grid">'+fields.map(([label,value])=>'<div class="business-print-field"><span>'+esc(label)+'</span><b>'+esc(value)+'</b></div>').join('')+'</div>'+(cfg.stampData||cfg.signatureData?'<div class="business-print-authorizations">'+(cfg.stampData?'<img alt="مهر کسب‌وکار" src="'+cfg.stampData+'">':'')+(cfg.signatureData?'<img alt="امضای مالک کسب‌وکار" src="'+cfg.signatureData+'">':'')+'</div>':'')+'</section>';
 };
+const buildPrintableHtml=(css,htmlPages,title,paper,heightMm,baseUrl)=>{
+ const pageSize=paper==='A5'?'A5':paper==='80mm auto'?'80mm '+Math.max(100,Math.min(5000,heightMm))+'mm':'A4';
+ const printCss='@page{size:'+pageSize+';margin:0}html,body{margin:0!important;padding:0!important;background:#fff!important;color:#111!important}body{direction:rtl;font-family:KargozarIranianSans,Tahoma,sans-serif}.print-page{break-after:page;page-break-after:always;break-inside:avoid;page-break-inside:avoid}.print-page:last-child{break-after:auto;page-break-after:auto}table{width:100%;border-collapse:collapse;table-layout:fixed}thead{display:table-header-group}tr{break-inside:avoid;page-break-inside:avoid}th,td{break-inside:avoid;overflow-wrap:anywhere}img{max-width:100%;object-fit:contain}@media print{body{-webkit-print-color-adjust:exact;print-color-adjust:exact}}';
+ return '<!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><base href="'+baseUrl+'"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+esc(title)+'</title><style>'+css+printCss+'</style></head><body>'+htmlPages.join('')+'</body></html>';
+};
 const requestNativePdf=(html,paper,name,heightMm)=>new Promise((resolve,reject)=>{
  if(!window.KargozarAndroid){reject(new Error('موتور تبدیل PDF اندروید در دسترس نیست.'));return}
  const id='pdf-'+Date.now()+'-'+Math.random().toString(36).slice(2);
@@ -517,9 +522,8 @@ const runDocumentOutput=async(node,{paper='A4',title='سند کارگزار',act
   let blob,mime,extension;
   if(fmt==='jpg'){blob=renderedPages[0].blob;mime='image/jpeg';extension='jpg'}
   else{
-   const baseUrl=new URL('.',location.href).href,thermalHeightMm=Math.max(100,Math.min(5000,Math.ceil((node.scrollHeight||1123)*25.4/96)+20)),pageSize=paper==='A5'?'A5':paper==='80mm auto'?'80mm '+thermalHeightMm+'mm':'A4';
-   const printCss='@page{size:'+pageSize+';margin:0}html,body{margin:0!important;padding:0!important;background:#fff!important;color:#111!important}body{direction:rtl}.print-page{break-after:page;page-break-after:always;break-inside:avoid;page-break-inside:avoid}.print-page:last-child{break-after:auto;page-break-after:auto}table{width:100%;border-collapse:collapse;table-layout:fixed}thead{display:table-header-group}tr{break-inside:avoid;page-break-inside:avoid}th,td{break-inside:avoid;overflow-wrap:anywhere}img{max-width:100%;object-fit:contain}@media print{body{-webkit-print-color-adjust:exact;print-color-adjust:exact}}';
-   const html='<!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><base href="'+baseUrl+'"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+esc(safeTitle)+'</title><style>'+css+printCss+'</style></head><body>'+htmlPages.join('')+'</body></html>';
+   const baseUrl=new URL('.',location.href).href,thermalHeightMm=Math.max(100,Math.min(5000,Math.ceil((node.scrollHeight||1123)*25.4/96)+20));
+   const html=buildPrintableHtml(css,htmlPages,safeTitle,paper,thermalHeightMm,baseUrl);
    if(window.KargozarAndroid){
     const encoded=await requestNativePdf(html,paper,safeTitle+'.pdf',thermalHeightMm),raw=atob(encoded),bytes=new Uint8Array(raw.length);for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);
     blob=new Blob([bytes],{type:'application/pdf'});mime='application/pdf';extension='pdf';
