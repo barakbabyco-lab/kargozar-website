@@ -248,7 +248,7 @@ function serve() {
         !invoicePrintHtml.includes('کد ملی شخص') || !invoicePrintHtml.includes('کد اقتصادی') ||
         !invoicePrintHtml.includes('کد پستی') || !invoicePrintHtml.includes('تلفن ثابت') ||
         !invoicePrintHtml.includes('تلفن همراه') || !invoicePrintHtml.includes('تهران، خیابان آزمایش') ||
-        !/<span>کد ملی شخص<\\/span><b><\\/b>/.test(invoicePrintHtml)) {
+        !/<span>کد ملی شخص<\/span><b><\/b>/.test(invoicePrintHtml)) {
       throw new Error('Saved invoice print must include business/party fields and fixed empty-field positions.');
     }
     await invoicePrint.close();
