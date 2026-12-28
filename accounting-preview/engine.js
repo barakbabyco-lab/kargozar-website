@@ -138,19 +138,14 @@ const resolveInvoicePrice=(good,docType,mode='1')=>{
  const configuredDiscount=discountApplied?Math.min(basePrice,Math.max(0,Number(purchase?good.buyDiscount:good.sellDiscount)||0)):0;
  return {price:Math.max(0,basePrice-configuredDiscount),basePrice,configuredDiscount,priceTier:tier,discountApplied};
 };
-const invoicePrintColumnWidths=(items,hasDiscount,paper,discountMode='line-amount')=>{
- const a5=paper==='A5';
- const base=a5?(hasDiscount?[4,7,8,24,6,7,14,13,17]:[4,7,8,28,6,7,16,24]):(hasDiscount?[4,7,8,28,6,6,13,13,15]:[4,7,8,32,6,6,15,22]);
+const invoicePrintColumnWidths=(items,paper,doc={})=>{
+ const a5=String(paper).startsWith('A5'),base=a5?[3,8,18,4,5,8,8,6,8,6,7,6,13]:[3,8,21,5,5,8,8,6,8,6,7,6,9];
  const maxLength=fn=>Math.max(0,...items.map(x=>String(fn(x)||'').length));
- const code=maxLength(x=>x.code),barcode=maxLength(x=>x.barcode),description=maxLength(x=>x.name),unit=maxLength(x=>x.unit||'عدد'),qty=maxLength(x=>fa(x.qty)),price=maxLength(x=>fa(x.price));
- const discount=maxLength(x=>fa(Math.min(Number(x.qty||0)*Number(x.price||0),discountMode==='line-percent'?Number(x.qty||0)*Number(x.price||0)*(Number(x.discountValue||0)/100):Number(x.discountValue||0))));
- const total=maxLength(x=>fa(Number(x.qty||0)*Number(x.price||0)));
- const extras=[Math.min(1.5,Math.max(0,code-8)*.25),Math.min(2,Math.max(0,barcode-10)*.2),0,0,Math.min(1.5,Math.max(0,unit-4)*.35),Math.min(1,Math.max(0,qty-4)*.2),Math.min(3,Math.max(0,price-9)*.3),hasDiscount?Math.min(3,Math.max(0,discount-9)*.3):0,Math.min(3,Math.max(0,total-9)*.3)];
- const otherExtra=extras.reduce((sum,value,index)=>index===3?sum:sum+value,0),descriptionExtra=Math.min(5,Math.max(0,description-20)*.12),budget=Math.max(0,base[3]-18),scale=otherExtra+descriptionExtra>budget&&otherExtra+descriptionExtra>0?budget/(otherExtra+descriptionExtra):1;
- const otherBase=base.reduce((sum,value,index)=>index===3?sum:sum+value,0);
- const widths=base.map((value,index)=>index===3?value-otherExtra*scale+descriptionExtra*scale:value+extras[index]*scale-descriptionExtra*scale*(value/otherBase));
- widths[3]=100-widths.reduce((sum,value,index)=>index===3?sum:sum+value,0);
- const rounded=widths.map((value,index)=>index===3?0:Math.round(value*10)/10);rounded[3]=Math.round((100-rounded.reduce((sum,value)=>sum+value,0))*10)/10;return rounded;
+ const description=maxLength(x=>x.name),taxId=maxLength(x=>x.taxId),unit=maxLength(x=>x.unit||'عدد'),qty=maxLength(x=>fa(x.qty)),price=maxLength(x=>fa(x.price)),gross=maxLength(x=>fa(Number(x.qty||0)*Number(x.price||0))),discount=maxLength(x=>fa(x.discountValue)),net=maxLength(x=>fa(Number(x.qty||0)*Number(x.price||0)-Number(x.discountValue||0))),tax=maxLength(x=>fa(x.taxAmount)),other=maxLength(x=>fa(x.otherTax)),total=maxLength(x=>fa(Number(x.qty||0)*Number(x.price||0)));
+ const extras=[0,Math.min(2.5,Math.max(0,taxId-10)*.35),Math.min(7,Math.max(0,description-18)*.22),Math.min(1,Math.max(0,unit-4)*.2),Math.min(1,Math.max(0,qty-4)*.2),Math.min(2,Math.max(0,price-8)*.25),Math.min(2,Math.max(0,gross-9)*.25),Math.min(2.5,Math.max(0,discount-8)*.25),Math.min(2,Math.max(0,net-9)*.25),0,Math.min(2,Math.max(0,tax-8)*.25),Math.min(2,Math.max(0,other-8)*.25),Math.min(2,Math.max(0,total-9)*.25)];
+ const weights=base.map((value,index)=>value+extras[index]),sum=weights.reduce((n,value)=>n+value,0),rounded=weights.map(value=>Math.round(value*1000/sum)/10);
+ rounded[2]=Math.round((100-rounded.reduce((n,value)=>n+value,0)+rounded[2])*10)/10;
+ return rounded;
 };
 const pick=(type,cb,filter=()=>true)=>{let arr=(type==='goods'?db.goods:db.people).filter(filter);let ov=document.createElement('div');ov.style.cssText='position:fixed;inset:0;z-index:95;background:#090a0d;color:#f4f5f7;padding:14px;overflow:auto';ov.innerHTML='<div style="max-width:760px;margin:auto"><div class="wh"><b>'+(type==='goods'?'انتخاب کالا':'انتخاب طرف حساب')+'</b><button id="pickcancel">بازگشت</button></div><input class="ws" id="wsearch" placeholder="نام، کد یا بارکد"><div class="wlist" id="wlist"></div></div>';root.appendChild(ov);const draw=()=>{let q=ov.querySelector('#wsearch').value.toLowerCase();let a=arr.filter(x=>[x.name,x.displayName,x.businessName,x.city,x.code,x.barcode,x.mobile,x.phone].join(' ').toLowerCase().includes(q));ov.querySelector('#wlist').innerHTML=a.map(x=>'<button class="wchoice" data-id="'+x.id+'"><span><b>'+esc(type==='goods'?x.name:(x.displayName||x.name))+'</b><br><small>'+esc(x.code||'')+' '+esc(x.barcode||'')+'</small></span><b>'+(type==='goods'?money(x.sell):esc(x.mobile||''))+'</b></button>').join('')||'<p class="wm">موردی پیدا نشد.</p>';ov.querySelectorAll('[data-id]').forEach(b=>b.onclick=()=>{let selected=arr.find(x=>x.id===b.dataset.id);ov.remove();cb(selected)})};ov.querySelector('#pickcancel').onclick=()=>ov.remove();ov.querySelector('#wsearch').oninput=draw;draw();setTimeout(()=>ov.querySelector('#wsearch')?.focus(),50)};
 const transitionCheck=(db,checkDoc,action,cashAccountId,next,nextCode,dateValue,findFinancialPeriod,todayIso)=>{
@@ -516,7 +511,7 @@ const buildTaxInvoicePayload=doc=>{
 };
 const invoicePrintTable=(doc,paper)=>{
  const lines=invoiceLineAmounts(doc);
- const widths=paper.startsWith('A5')?[3,8,18,4,5,8,8,6,8,6,7,6,13]:[3,8,21,5,5,8,8,6,8,6,7,6,9];
+ const widths=invoicePrintColumnWidths(doc.items||[],paper,doc);
  const columns=[['ردیف',widths[0]],['شناسه کالا / خدمت',widths[1]],['شرح کالا یا خدمت',widths[2]],['واحد',widths[3]],['مقدار / تعداد',widths[4]],['مبلغ واحد (ریال)',widths[5]],['مبلغ قبل از تخفیف (ریال)',widths[6]],['مبلغ تخفیف (ریال)',widths[7]],['مبلغ پس از تخفیف (ریال)',widths[8]],['نرخ مالیات بر ارزش افزوده',widths[9]],['مبلغ مالیات و عوارض (ریال)',widths[10]],['سایر مالیات، عوارض و وجوه قانونی (ریال)',widths[11]],['مبلغ نهایی قلم (ریال)',widths[12]]];
  const heads=columns.map(([label,width])=>'<th style="width:'+width+'%">'+label+'</th>').join('');
  const rows=lines.map(({item:x,gross,discount,net,tax,taxRate,otherTax,total},i)=>'<tr><td class="numeric">'+fa(i+1)+'</td><td class="code"><b>'+esc(x.taxId||'')+'</b><small>کد داخلی: '+esc(x.code||'—')+'</small></td><td class="description"><b>'+esc(x.name||'')+'</b><small>بارکد: '+esc(x.barcode||'—')+'</small></td><td class="numeric">'+esc(x.unit||'عدد')+'</td><td class="numeric">'+fa(x.qty||0)+'</td><td class="numeric">'+fa(Math.round((Number(x.price)||0)*10))+'</td><td class="numeric">'+fa(Math.round(gross*10))+'</td><td class="numeric">'+fa(Math.round(discount*10))+'</td><td class="numeric">'+fa(Math.round(net*10))+'</td><td class="numeric">'+fa(taxRate)+'٪</td><td class="numeric">'+fa(Math.round(tax*10))+'</td><td class="numeric">'+fa(Math.round(otherTax*10))+'</td><td class="numeric"><b>'+fa(Math.round(total*10))+'</b></td></tr>').join('');
