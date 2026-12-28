@@ -181,10 +181,10 @@ function serve() {
           formLabel: px('#workbench .wf label'),
           formInput: px('#workbench .wf input'),
           actionButton: px('#workbench .wb button'),
-          brandFits: !!brand && !!logo && !!title && brand.left >= 0 && brand.right <= innerWidth + 1 && logo.right <= title.left + 2 && title.right <= brand.right + 1
+          brandFits: !!brand && !!logo && !!title && brand.left >= 0 && brand.right <= innerWidth + 1 && title.right <= logo.left + 2 && title.left >= brand.left - 1 && logo.right <= brand.right + 1
         };
       });
-      if (metrics.title < 15 || metrics.tileTitle < 13 || metrics.tileDescription < 12 ||
+      if (metrics.title == null || metrics.tileTitle == null || metrics.tileDescription == null || metrics.dashboardMetric == null || metrics.listLabel == null || metrics.listValue == null || metrics.formLabel == null || metrics.formInput == null || metrics.actionButton == null || metrics.title < 15 || metrics.tileTitle < 13 || metrics.tileDescription < 12 ||
           metrics.dashboardMetric < 12 || metrics.listLabel < 12 || metrics.listValue < 13 ||
           metrics.formLabel < 13 || metrics.formInput < 15 || metrics.actionButton < 13 ||
           !metrics.brandFits) {
