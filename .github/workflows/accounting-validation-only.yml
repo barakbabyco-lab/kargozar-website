@@ -14,6 +14,7 @@ on:
       - "accounting-preview/fonts/**"
       - "accounting-preview/scripts/**"
       - ".github/workflows/accounting-validation-only.yml"
+      - ".github/workflows/accounting-android-build.yml"
   pull_request:
     branches:
       - preview/accounting-standalone-ui
@@ -49,6 +50,8 @@ jobs:
           cache: true
       - name: Check JavaScript syntax
         run: node --check accounting-preview/engine.js
+      - name: Validate Android build workflow YAML
+        run: ruby -e 'require "yaml"; YAML.load_file(".github/workflows/accounting-android-build.yml")'
       - name: Run accounting engine regression suite
         run: node accounting-preview/scripts/test-engine.js
       - name: Run encrypted backup regression suite
