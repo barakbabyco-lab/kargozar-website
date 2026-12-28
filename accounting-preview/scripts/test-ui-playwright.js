@@ -229,7 +229,8 @@ function serve() {
     const draftTotal = await page.locator('#grand').innerText();
     if (!draftTotal.includes('۳۵۰') && !draftTotal.includes('350')) throw new Error('Invoice total must reflect tier-2 discounted price: ' + draftTotal);
     await page.locator('#saveinvoice').click();
-    await page.locator('#documentPaper').waitFor({ timeout: 15000 });
+    await page.waitForFunction(() => !!document.querySelector('#documentPaper') || !!(document.querySelector('#werr')?.textContent || '').trim(), null, { timeout: 15000 });
+    if (!await page.locator('#documentPaper').count()) throw new Error('Invoice save did not open the saved document: ' + (await page.locator('#werr').innerText()) + ' | page=' + (await page.locator('#workbench').innerText()).slice(-900));
     if (await page.locator('#wprint').count() !== 1) throw new Error('Print action must appear after successful invoice save.');
     const savedState = await page.evaluate(async () => new Promise((resolve, reject) => {
       const request = indexedDB.open('kargozar-accounting-local', 1);
