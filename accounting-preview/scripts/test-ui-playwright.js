@@ -98,10 +98,10 @@ function serve() {
         ],
         docs: [], journal: [], cashAccounts: [{ id: 'cash-1', name: 'صندوق اصلی' }],
         stock: { 'good-1': 10, 'zero-stock': 0, ...paginationStock },
-        stockByWarehouse: { 'انبار اصلی': { 'good-1': 10, ...paginationStock } },
+        stockByWarehouse: { 'انبار اصلی': { 'good-1': 10, ...paginationStock }, 'انبار دوم': {} },
         stockValue: { 'good-1': 1000, ...paginationValues },
-        stockValueByWarehouse: { 'انبار اصلی': { 'good-1': 1000, ...paginationValues } },
-        warehouses: [{ id: 'warehouse-1', name: 'انبار اصلی' }],
+        stockValueByWarehouse: { 'انبار اصلی': { 'good-1': 1000, ...paginationValues }, 'انبار دوم': {} },
+        warehouses: [{ id: 'warehouse-1', name: 'انبار اصلی' }, { id: 'warehouse-2', name: 'انبار دوم' }],
         warehouseAliases: {}, counters: {},
         business: { name: 'فروشگاه آزمایشی', address: 'تهران، خیابان آزمایش', phone: '02100000000', mobile: '09120000000' },
         appSettings: {
@@ -354,6 +354,46 @@ function serve() {
     }
     process.stdout.write('PASS: long invoice PDF repeats table headers and preserves column widths across page breaks\\n');
     await longPrint.close();
+    await page.locator('#wclose').click();
+    await page.locator('#homeBack').click();
+
+    // Exercise a real warehouse-to-warehouse transfer through the inventory UI.
+    await page.locator('#mainGrid .tile[data-id="inventory"]').click();
+    await page.locator('#addRecord').click();
+    await page.locator('#goodpick').click();
+    await page.locator('.wchoice[data-id="good-1"]').click();
+    await page.selectOption('#reason', 'transfer');
+    await page.locator('#targetWarehouseWrap').waitFor({ state: 'visible' });
+    await page.selectOption('#warehouse', 'انبار اصلی');
+    await page.selectOption('#targetWarehouse', 'انبار دوم');
+    await page.locator('#qty').fill('2');
+    await page.locator('#saveinv').click();
+    await page.locator('#documentPaper').waitFor({ timeout: 15000 });
+    const transferState = await page.evaluate(async () => new Promise((resolve, reject) => {
+      const request = indexedDB.open('kargozar-accounting-local', 1);
+      request.onerror = () => reject(request.error);
+      request.onsuccess = () => {
+        const transaction = request.result.transaction('snapshots', 'readonly');
+        const read = transaction.objectStore('snapshots').get('kargozar-accounting-db-v1');
+        read.onerror = () => reject(read.error);
+        read.onsuccess = () => resolve(read.result?.data || null);
+      };
+    }));
+    const savedTransfer = transferState?.docs?.find(doc => doc.type === 'transfer');
+    const transferJournal = transferState?.journal?.find(journal => journal.docId === savedTransfer?.id);
+    const transferLines = transferJournal?.lines?.filter(line => line.account === 'موجودی کالا') || [];
+    if (!savedTransfer?.posted || savedTransfer.warehouse !== 'انبار اصلی' || savedTransfer.targetWarehouse !== 'انبار دوم' ||
+        transferState.stockByWarehouse?.['انبار اصلی']?.['good-1'] !== 6 ||
+        transferState.stockByWarehouse?.['انبار دوم']?.['good-1'] !== 2 ||
+        transferState.stock?.['good-1'] !== 8 ||
+        transferState.stockValueByWarehouse?.['انبار اصلی']?.['good-1'] !== 600 ||
+        transferState.stockValueByWarehouse?.['انبار دوم']?.['good-1'] !== 200 ||
+        transferLines.length !== 2 || transferJournal?.debit !== 200 || transferJournal?.credit !== 200 ||
+        !document.querySelector('#documentPaper h2')?.textContent.includes('حواله انتقال')) {
+      throw new Error('Warehouse transfer must move stock and moving-average value without changing aggregate stock or inventory value: ' +
+        JSON.stringify({ savedTransfer, stock: transferState?.stock, stockByWarehouse: transferState?.stockByWarehouse,
+          stockValueByWarehouse: transferState?.stockValueByWarehouse, transferJournal }));
+    }
     await page.locator('#wclose').click();
     await page.locator('#homeBack').click();
     await page.locator('#mainGrid .tile[data-id="people"]').click();
