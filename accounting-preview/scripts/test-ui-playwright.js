@@ -641,7 +641,7 @@ function serve() {
       return { rows: rows.length, text, summary: document.querySelector('.person-statement-summary')?.innerText || '' };
     });
     if (statementCheck.rows !== 28 || !statementCheck.text.includes('فاکتور فروش') ||
-        !statementCheck.text.includes('چک دریافتی') || !statementCheck.summary.includes('۴۵۰٬۰۰۰٬۰۰۰') ||
+        !statementCheck.text.includes('دریافت اسناد دریافتنی') || !statementCheck.text.includes('دریافت چک شماره ') || !statementCheck.summary.includes('۴۵۰٬۰۰۰٬۰۰۰') ||
         !statementCheck.summary.includes('۴۰۰٬۰۰۰٬۰۰۰') || !statementCheck.summary.includes('۵۰٬۰۰۰٬۰۰۰')) {
       throw new Error('The app-generated party statement must contain 22 invoices, one cash receipt, five checks and the 50m ending balance: ' +
         JSON.stringify({ rows: statementCheck.rows, summary: statementCheck.summary, sample: statementCheck.text.slice(0, 900) }));
