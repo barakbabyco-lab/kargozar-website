@@ -72,20 +72,18 @@ assert(source.includes('startupMigrationSave=Promise.resolve().then(()=>save())'
 assert(html.includes('.invoice-items td.numeric{white-space:nowrap;direction:ltr;unicode-bidi:plaintext')&&html.includes('.invoice-items.paper-a5 th,.invoice-items.paper-a5 td{font-size:9px!important'),'Invoice print numeric fields must not wrap and A5 typography must be compact');
 const widthsStart=source.indexOf('const invoicePrintColumnWidths='),widthsEnd=source.indexOf('\nconst pick=',widthsStart);
 if(widthsStart<0||widthsEnd<0)throw new Error('Could not locate adaptive invoice column sizing helper');
-const invoicePrintColumnWidths=new Function('fa',source.slice(widthsStart,widthsEnd)+';return invoicePrintColumnWidths;')(value=>Number(value).toLocaleString('en-US'));
-const wideInvoiceItems=[{code:'12345678901',barcode:'123456789012345',name:'شرح بسیار طولانی کالای آزمایشی برای بررسی عرض ستون',unit:'بسته‌بندی',qty:999,price:999999999,configuredDiscount:999999999,discountValue:999999999}];
-for(const paper of ['A4','A5']){
- const widths=invoicePrintColumnWidths(wideInvoiceItems,true,paper);
- assert(widths.length===9&&Math.abs(widths.reduce((sum,value)=>sum+value,0)-100)<0.2&&widths[3]>=18,'Adaptive '+paper+' invoice columns must total 100 percent and retain readable description width for long numeric data');
+const invoicePrintColumnWidths=new Function('fa',source.slice(widthsStart,widthsEnd)+';return invoicePrintColumnWidths;')(value=>String(value));
+const wideInvoiceItems=[{code:'12345678901',taxId:'1234567890123',barcode:'123456789012345',name:'شرح بسیار طولانی کالای آزمایشی برای بررسی عرض ستون',unit:'بسته‌بندی',qty:999,price:999999999,discountValue:999999999,taxAmount:999999999,otherTax:999999999}];
+for(const paper of ['A4-Landscape','A5-Landscape']){
+ const widths=invoicePrintColumnWidths(wideInvoiceItems,paper,{discountMode:'line-amount'});
+ assert(widths.length===13&&Math.abs(widths.reduce((sum,value)=>sum+value,0)-100)<0.2&&widths[2]>=16,'Adaptive '+paper+' tax invoice columns must total 100 percent and retain readable item descriptions');
 }
-const noDiscountWidths=invoicePrintColumnWidths(wideInvoiceItems,false,'A4');
-assert(noDiscountWidths.length===8&&Math.abs(noDiscountWidths.reduce((sum,value)=>sum+value,0)-100)<0.2,'Invoice print must produce a correct column grid when line discount is disabled');
-const shortDescriptionWidths=invoicePrintColumnWidths([{...wideInvoiceItems[0],name:'کالا'}],true,'A4','line-amount');
-const longDescriptionWidths=invoicePrintColumnWidths(wideInvoiceItems,true,'A4','line-amount');
-assert(longDescriptionWidths[3]>shortDescriptionWidths[3],'Long item descriptions must receive additional print width when available');
-const shortDiscountWidths=invoicePrintColumnWidths([{...wideInvoiceItems[0],discountValue:1}],true,'A5','line-amount');
-const largeDiscountWidths=invoicePrintColumnWidths(wideInvoiceItems,true,'A5','line-amount');
-assert(largeDiscountWidths[7]>shortDiscountWidths[7],'Nine-digit line discounts must receive additional A5 print width');
+const shortDescriptionWidths=invoicePrintColumnWidths([{...wideInvoiceItems[0],name:'کالا'}],'A4-Landscape');
+const longDescriptionWidths=invoicePrintColumnWidths(wideInvoiceItems,'A4-Landscape');
+assert(longDescriptionWidths[2]>shortDescriptionWidths[2],'Long item descriptions must receive additional print width when available');
+const shortDiscountWidths=invoicePrintColumnWidths([{...wideInvoiceItems[0],discountValue:1}],'A5-Landscape');
+const largeDiscountWidths=invoicePrintColumnWidths(wideInvoiceItems,'A5-Landscape');
+assert(largeDiscountWidths[7]>shortDiscountWidths[7],'Large line discounts must receive additional A5 print width');
 assert(source.includes("root.querySelector('#savereturn').onclick=async()=>")&&source.includes("ذخیره برگشت فاکتور ناموفق بود؛ سند و گردش موجودی ثبت نشد.")&&source.includes("const ok=await save();if(!ok)throw Error"),'Invoice returns must wait for durable persistence and roll back failed saves');
 assert(source.includes("const before=JSON.stringify(db);try{createFinancialPeriod")&&source.includes("const before=JSON.stringify(db);try{createOpeningEntry")&&source.includes("catch(error=>{db=JSON.parse(before)"),'Financial period creation, closure and opening entries must restore their state on failed persistence');
 assert(source.includes("let settingsRollbackSnapshot=null")&&source.includes("restoreSettingsInPlace(db.appSettings,snapshot.appSettings||{})")&&source.includes("settingsRollbackSnapshot=JSON.stringify(db);"),'All settings changes must roll back without invalidating the active form references');
