@@ -3,7 +3,7 @@ name: Kargozar Accounting Validation Only
 on:
   push:
     branches:
-      - fix/accounting-final-qa-20261227
+      - fix/accounting-final-qa-reconciled-20261228
     paths:
       - "accounting-android/**"
       - "accounting-preview/index.html"
@@ -83,6 +83,7 @@ jobs:
         run: node accounting-preview/scripts/test-ui-playwright.js
       - name: Prepare accounting web and brand assets
         run: |
+          python -m pip install --disable-pip-version-check Pillow==11.3.0
           python -m py_compile accounting-android/tool/prepare_assets.py
           python -m py_compile accounting-android/tool/configure_android.py
           python accounting-android/tool/prepare_assets.py
