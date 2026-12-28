@@ -110,6 +110,8 @@ assert(source.includes("label.textContent=copyLabels[copyIndex]")&&source.includ
 assert(source.includes("['نسخه خریدار','نسخه بایگانی فروشنده']")&&source.includes("['نسخه فروشنده','نسخه بایگانی خریدار']"),'Sales and purchase invoices must label buyer and seller copies correctly');
 assert(source.includes("copies:1,copyLabels:['چاپ آزمایشی']"),'Printer self-test must remain a single test sheet');
 assert(source.includes('const splitTable=table=>')&&source.includes('head.cloneNode(true)')&&source.includes('صفحه \'+(index+1)+\' از \'+pages.length')&&source.includes('contentLimit=pageHeight?Math.floor(pageHeight-74):Infinity'),'A4/A5 PDF output must paginate document blocks, repeat table headers and label pages');
+assert(source.includes('const requestNativePdf=')&&source.includes("type:'renderHtmlPdf'")&&source.includes('const printCss=')&&source.includes("htmlPages.join('')")&&!source.includes('/Subtype /Image')&&!source.includes('jpeg:new Uint8Array'),'PDF export must retain real selectable text and must not rasterize pages into JPEG images');
+assert(androidMain.includes('Printing.convertHtml')&&androidMain.includes('window.__kargozarPdfResponse')&&androidMain.includes('accountingPrintFormat'),'Android bridge must convert the HTML document to a real PDF and return validated bytes');
 assert(source.includes("title:'گزارش شخص-'+(p.displayName||p.name||''),action:'print'")&&source.includes("title:'گزارش-'+date(),action:'print'"),'Report print controls must use the two-copy print path');
 const balanced=j=>Math.abs(j.debit-j.credit)<0.0001;
 const purchase={id:'d1',type:'purchase',personId:'supplier1',personName:'تأمین‌کننده',date:'1405/10/05',total:500,items:[{goodId:'g1',qty:5,price:100,cost:100}]};
