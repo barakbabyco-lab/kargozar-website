@@ -530,6 +530,9 @@ assert(statement.rows.length===28&&statement.rows.filter(r=>r.type==='فاکتو
 assert(statement.totalDebit===450000000&&statement.totalCredit===400000000&&statement.closing===50000000,'Party statement must calculate 450m debit, 400m credit and 50m closing receivable from journal lines');
 assert(statement.rows.filter(r=>r.method==='چک').every(r=>r.checkNumber&&r.dueDate&&r.checkStatus==='در جریان'),'Party statement must include check number, maturity and lifecycle status on every check row');
 assert(statement.rows.filter(r=>r.method==='چک').every(r=>r.type==='دریافت'&&r.description.startsWith('دریافت چک شماره ')&&r.description.includes('ثبت در اسناد دریافتنی')),'Received cheque rows must use the receipt document type and describe the cheque, never repeat the account holder name');
+statementDb.docs.push({id:'check-event-1',number:'CE-001',type:'check_event',checkOriginalDocId:'check-1',checkAction:'cleared',checkDirection:'received',personId:'asadi',date:'1405/11/02',status:'ثبت‌شده'});
+const resolvedCheck=buildStatement(party).rows.find(r=>r.id==='check-event-1');
+assert(resolvedCheck&&resolvedCheck.type==='وصول چک'&&resolvedCheck.checkNumber==='1001'&&resolvedCheck.dueDate==='1405/11/01'&&resolvedCheck.checkStatus==='وصول‌شده'&&resolvedCheck.description.includes('وصول چک شماره 1001'),'Cheque lifecycle statement rows must inherit original cheque number and maturity and use the correct accounting status');
 console.log('PASS: tax-aware invoice print, natural party identity block, and 28-row journal-backed party statement');
 
 const taxBuilderStart=source.indexOf('const buildTaxInvoicePayload='),taxBuilderEnd=source.indexOf('\nconst invoicePrintTable=',taxBuilderStart);
