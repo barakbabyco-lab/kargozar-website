@@ -257,12 +257,16 @@ class _AccountingHomeState extends State<AccountingHome> with WidgetsBindingObse
   @override void dispose() { WidgetsBinding.instance.removeObserver(this); _server?.close(force: true); super.dispose(); }
 
   @override Widget build(BuildContext context) {
-    if (_error != null) return Scaffold(body: Center(child: Padding(padding: const EdgeInsets.all(24),
-      child: Column(mainAxisSize: MainAxisSize.min, children: [
-        const Icon(Icons.error_outline, size: 44), const SizedBox(height: 16),
-        Text(_error!, textAlign: TextAlign.center), const SizedBox(height: 16),
-        FilledButton(onPressed: () { _server?.close(force: true); setState(() { _error = null; _ready = false; }); _start(); }, child: const Text('تلاش دوباره'))]))));
-    if (!_ready || _webView == null) return const Scaffold(body: Center(child: CircularProgressIndicator(color: Color(0xFFE30613))));
+    if (_error != null) {
+      return Scaffold(body: Center(child: Padding(padding: const EdgeInsets.all(24),
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          const Icon(Icons.error_outline, size: 44), const SizedBox(height: 16),
+          Text(_error!, textAlign: TextAlign.center), const SizedBox(height: 16),
+          FilledButton(onPressed: () { _server?.close(force: true); setState(() { _error = null; _ready = false; }); _start(); }, child: const Text('تلاش دوباره'))]))));
+    }
+    if (!_ready || _webView == null) {
+      return const Scaffold(body: Center(child: CircularProgressIndicator(color: Color(0xFFE30613))));
+    }
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, result) {
