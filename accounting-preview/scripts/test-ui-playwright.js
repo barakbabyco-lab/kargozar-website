@@ -80,8 +80,8 @@ function serve() {
     }
 
     await page.locator('#mainGrid .tile[data-id="sales"]').click();
-    await page.waitForSelector('#subCards .subcard[data-sub="2"]');
-    await page.locator('#subCards .subcard[data-sub="2"]').click();
+    await page.waitForSelector('#addRecord', { state: 'visible' });
+    await page.locator('#addRecord').click();
     await page.waitForSelector('#workbench #priceLevel', { timeout: 10000 });
     const invoiceUi = await page.evaluate(() => {
       const workbench = document.getElementById('workbench');
