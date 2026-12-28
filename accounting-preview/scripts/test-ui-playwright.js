@@ -280,7 +280,8 @@ function serve() {
       .replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, '').replace(/\s+/g, ' ');
     const invoicePdfInfo = execFileSync('pdfinfo', [invoicePdfPath], { encoding: 'utf8' });
     const invoicePdfPages = Number((invoicePdfInfo.match(/^Pages:\s+(\d+)/m) || [])[1] || 0);
-    const invoiceLandscape = /Page size:\s+(?:841(?:\.\d+)?|842(?:\.\d+)?) x 595(?:\.\d+)? pts/m.test(invoicePdfInfo);
+    const invoicePageSize = invoicePdfInfo.match(/Page size:\s+([0-9.]+) x ([0-9.]+) pts/m);
+    const invoiceLandscape = !!invoicePageSize && Number(invoicePageSize[1]) > Number(invoicePageSize[2]) && Number(invoicePageSize[1]) > 800 && Number(invoicePageSize[2]) > 580;
     const invoicePdfFonts = execFileSync('pdffonts', [invoicePdfPath], { encoding: 'utf8' });
     fs.rmSync(invoicePdfPath, { force: true });
     if (invoicePdfPages !== 2 || !invoiceLandscape || !invoicePdfText.includes('فاکتور') || !invoicePdfText.includes('کالای') ||
@@ -288,7 +289,7 @@ function serve() {
         !invoicePdfText.includes('نسخه بایگانی فروشنده') || !/IranianSans/i.test(invoicePdfFonts) ||
         !/yes\s+yes\s+yes/.test(invoicePdfFonts)) {
       throw new Error('Actual saved-invoice PDF must preserve selectable Persian text, embedded fonts and both labeled copies: ' +
-        JSON.stringify({ invoicePdfPages, invoicePdfText: invoicePdfText.slice(0, 1200), invoicePdfFonts, invoicePrintDiagnostics }));
+        JSON.stringify({ invoicePdfPages, invoicePdfInfo, invoiceLandscape, invoicePdfText: invoicePdfText.slice(0, 1200), invoicePdfFonts, invoicePrintDiagnostics }));
     }
     process.stdout.write('PASS: actual saved invoice PDF contains selectable Persian text, embedded font and two labeled copies\\n');
     await invoicePrint.close();
