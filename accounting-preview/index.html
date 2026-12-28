@@ -256,6 +256,23 @@
 #workbench .wchoice:hover{background:#292f39!important}
 #workbench .wb>header.wh small,#workbench .wm,#workbench .werr{color:#c0c5ce!important}
 #sectionPage small{font-size:11px!important}
+ /* Desktop UI typography acceptance: keep screen labels and controls readable without changing print styles. */
+@media screen and (min-width:601px){
+ .metric small,.metric em,.business-identity small,.business-identity span:last-child,.dash-clock .live-weekday,.dash-clock>span,
+ .widget-heading small,.widget-foot span,.flow-bars span,.dash-title span,.donut-center small,.flow-total small,
+ .gauge-number small,.expense-value small,.tile p,.section-title span,.page-head p,.list-caption,.filter-title,
+ .filter label,.subcard small,.bottom small,.choice small,.wizard label,.date,.dash-live,.period,
+ .people-actions #peopleActionStatus,#pageActionStatus,#workbench .good-photo-control small{
+  font-size:12px!important;line-height:1.45!important
+ }
+ .people-filter-grid label,.list-filter-grid label,#sectionPage .field small{font-size:12px!important}
+ .people-filter-grid input,.people-filter-grid select,.list-filter-grid input,.list-filter-grid select{font-size:13px!important;min-height:40px}
+ #sectionPage .field b{font-size:13px!important;line-height:1.45!important}
+ .people-actions button,.person-print,.page-actionbar button,.primary,.secondary,#workbench .good-upload{font-size:13px!important;min-height:40px}
+ #workbench .wf label,#workbench .wm,#workbench .werr,#workbench .wmeta span,#workbench .wc p,#workbench .wchoice small{font-size:12px!important;line-height:1.45!important}
+ #workbench .wf input,#workbench .wf select,#workbench .wf textarea,#workbench .ws{font-size:14px!important;min-height:40px}
+ #workbench .wb button{font-size:13px!important;min-height:40px}
+ }
 </style>
 </head>
 <body>
