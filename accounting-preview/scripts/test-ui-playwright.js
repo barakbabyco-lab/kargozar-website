@@ -272,16 +272,17 @@ function serve() {
         rect: (() => { const r = page.getBoundingClientRect(); return { width: r.width, height: r.height }; })()
       }))
     }));
-    const invoicePdfBytes = await invoicePrint.pdf({ format: 'A4', printBackground: true });
+    const invoicePdfBytes = await invoicePrint.pdf({ format: 'A4', landscape: true, printBackground: true });
     const invoicePdfPath = path.join(os.tmpdir(), 'kargozar-invoice-pdf-' + process.pid + '.pdf');
     fs.writeFileSync(invoicePdfPath, invoicePdfBytes);
     const invoicePdfText = execFileSync('pdftotext', [invoicePdfPath, '-'], { encoding: 'utf8' })
       .replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, '').replace(/\s+/g, ' ');
     const invoicePdfInfo = execFileSync('pdfinfo', [invoicePdfPath], { encoding: 'utf8' });
     const invoicePdfPages = Number((invoicePdfInfo.match(/^Pages:\s+(\d+)/m) || [])[1] || 0);
+    const invoiceLandscape = /Page size:\s+842(?:\.\d+)? x 595(?:\.\d+)? pts/m.test(invoicePdfInfo);
     const invoicePdfFonts = execFileSync('pdffonts', [invoicePdfPath], { encoding: 'utf8' });
     fs.rmSync(invoicePdfPath, { force: true });
-    if (invoicePdfPages !== 2 || !invoicePdfText.includes('فاکتور') || !invoicePdfText.includes('کالای') ||
+    if (invoicePdfPages !== 2 || !invoiceLandscape || !invoicePdfText.includes('فاکتور') || !invoicePdfText.includes('کالای') ||
         !invoicePdfText.includes('فروشگاه') || !invoicePdfText.includes('customer@example.test') || !invoicePdfText.includes('نسخه خریدار') ||
         !invoicePdfText.includes('نسخه بایگانی فروشنده') || !/IranianSans/i.test(invoicePdfFonts) ||
         !/yes\s+yes\s+yes/.test(invoicePdfFonts)) {
@@ -601,7 +602,7 @@ function serve() {
     await sampleInvoicePopup.emulateMedia({ media: 'print' });
     const artifactDir = path.resolve(root, '..', 'artifacts');
     fs.mkdirSync(artifactDir, { recursive: true });
-    const sampleInvoicePdf = await sampleInvoicePopup.pdf({ format: 'A4', printBackground: true });
+    const sampleInvoicePdf = await sampleInvoicePopup.pdf({ format: 'A4', landscape: true, printBackground: true, preferCSSPageSize: true });
     const sampleInvoicePath = path.join(artifactDir, 'kargozar-sample-invoice-from-app.pdf');
     fs.writeFileSync(sampleInvoicePath, sampleInvoicePdf);
     const sampleInvoiceText = execFileSync('pdftotext', [sampleInvoicePath, '-'], { encoding: 'utf8' }).replace(/\s+/g, ' ');
@@ -639,7 +640,7 @@ function serve() {
     }
     await sampleStatementPopup.evaluate(() => document.fonts.ready);
     await sampleStatementPopup.emulateMedia({ media: 'print' });
-    const sampleStatementPdf = await sampleStatementPopup.pdf({ format: 'A4', printBackground: true });
+    const sampleStatementPdf = await sampleStatementPopup.pdf({ format: 'A4', landscape: true, printBackground: true, preferCSSPageSize: true });
     const sampleStatementPath = path.join(artifactDir, 'kargozar-sample-party-statement-from-app.pdf');
     fs.writeFileSync(sampleStatementPath, sampleStatementPdf);
     const sampleStatementText = execFileSync('pdftotext', [sampleStatementPath, '-'], { encoding: 'utf8' }).replace(/\s+/g, ' ');
