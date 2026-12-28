@@ -249,9 +249,9 @@ function serve() {
     const pdfPages = Number((pdfInfo.match(/^Pages:\s+(\d+)/m) || [])[1] || 0);
     const embeddedFonts = execFileSync('pdffonts', [pdfPath], { encoding: 'utf8' });
     fs.rmSync(pdfPath, { force: true });
-    const normalizedPdfText = extractedPdfText.replace(/[\\u200e\\u200f\\u202a-\\u202e\\u2066-\\u2069]/g, '').replace(/\\s+/g, ' ');
+    const normalizedPdfText = extractedPdfText.replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, '').replace(/\s+/g, ' ');
     if (pdfPages !== 2 || !normalizedPdfText.includes('فاکتور فروش') || !normalizedPdfText.includes('صفحه اول') || !normalizedPdfText.includes('صفحه دوم') ||
-        (normalizedPdfText.match(/شرح/g) || []).length < 2 || !/IranianSans/i.test(embeddedFonts) || !/yes\\s+yes\\s+yes/.test(embeddedFonts)) {
+        (normalizedPdfText.match(/شرح/g) || []).length < 2 || !/IranianSans/i.test(embeddedFonts) || !/yes\s+yes\s+yes/.test(embeddedFonts)) {
       throw new Error('PDF text extraction, repeated table headings, page count or embedded Persian font failed: ' + JSON.stringify({ pdfPages, normalizedPdfText: normalizedPdfText.slice(0, 1000), embeddedFonts, pdfFontCheck, pdfFontResponses }));
     }
     await pdfPage.close();
