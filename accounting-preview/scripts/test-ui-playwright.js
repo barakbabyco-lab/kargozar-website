@@ -359,6 +359,8 @@ function serve() {
 
     // Exercise a real warehouse-to-warehouse transfer through the inventory UI.
     await page.locator('#mainGrid .tile[data-id="inventory"]').click();
+    await page.locator('#recordsList .record[data-wdoc="warehouse:warehouse-1"]').click();
+    await page.locator('#warehouseListBack').waitFor({ state: 'visible' });
     await page.locator('#addRecord').click();
     await page.locator('#goodpick').click();
     await page.locator('.wchoice[data-id="good-1"]').click();
