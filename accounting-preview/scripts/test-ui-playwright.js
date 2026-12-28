@@ -531,7 +531,7 @@ function serve() {
         docs.push(doc);
         journal.push({ id: 'journal-' + id, number: 'J-' + number, docId: id, date: doc.date, docType: 'sales',
           lines: [{ account: 'حساب دریافتنی', partyId: person.id, partyName: person.displayName, debit: total, credit: 0 },
-            { account: 'فروش', debit: subtotal - discount, credit: 0 + (subtotal - discount) },
+            { account: 'فروش', debit: 0, credit: subtotal - discount },
             ...(tax ? [{ account: 'مالیات ارزش افزوده پرداختنی', debit: 0, credit: tax }] : [])],
           debit: total, credit: total
         });
@@ -643,7 +643,7 @@ function serve() {
     const sampleStatementPath = path.join(artifactDir, 'kargozar-sample-party-statement-from-app.pdf');
     fs.writeFileSync(sampleStatementPath, sampleStatementPdf);
     const sampleStatementText = execFileSync('pdftotext', [sampleStatementPath, '-'], { encoding: 'utf8' }).replace(/\s+/g, ' ');
-    if (!sampleStatementText.includes('صورت‌حساب تفصیلی شخص') || !sampleStatementText.includes('۱۰۰۰۰۰۰۰۰۰۰۰۰۰۰۱') ||
+    if (!sampleStatementText.includes('صورت‌حساب تفصیلی شخص') || !sampleStatementText.includes('1000000000000001') ||
         !sampleStatementText.includes('۵۰٬۰۰۰٬۰۰۰')) {
       throw new Error('Generated app party statement PDF failed text extraction or omitted cheque/ending balance data.');
     }
