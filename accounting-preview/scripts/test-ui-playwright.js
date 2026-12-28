@@ -329,6 +329,44 @@ function serve() {
       }
       mobileTypography.push({ width, ...metrics });
     }
+    await page.setViewportSize({ width: 1280, height: 900 });
+    const desktopTypography = await page.evaluate(() => {
+      const px = selector => {
+        const node = document.querySelector(selector);
+        return node ? parseFloat(getComputedStyle(node).fontSize) : null;
+      };
+      const listProbe = document.createElement('div'); listProbe.className = 'field';
+      listProbe.innerHTML = '<small>برچسب آزمون</small><b>مقدار آزمون</b>';
+      document.querySelector('#sectionPage').appendChild(listProbe);
+      const listLabel = parseFloat(getComputedStyle(listProbe.querySelector('small')).fontSize);
+      const listValue = parseFloat(getComputedStyle(listProbe.querySelector('b')).fontSize);
+      listProbe.remove();
+      return {
+        dashboardMetric: px('.widget-heading small'),
+        dashboardFoot: px('.widget-foot span'),
+        dashboardMeta: px('.business-identity span:last-child'),
+        tileDescription: px('.dash-title span'),
+        listLabel, listValue,
+        peopleFilterLabel: px('.people-filter-grid label'),
+        peopleFilterInput: px('.people-filter-grid input'),
+        listFilterLabel: px('.list-filter-grid label'),
+        listFilterInput: px('.list-filter-grid input'),
+        formLabel: px('#workbench .wf label'),
+        formInput: px('#workbench .wf input'),
+        actionButton: px('#workbench .wb button')
+      };
+    });
+    if (Object.values(desktopTypography).some(value => value == null) ||
+        desktopTypography.dashboardMetric < 12 || desktopTypography.dashboardFoot < 12 ||
+        desktopTypography.dashboardMeta < 12 || desktopTypography.tileDescription < 12 ||
+        desktopTypography.listLabel < 12 || desktopTypography.listValue < 13 ||
+        desktopTypography.peopleFilterLabel < 12 || desktopTypography.peopleFilterInput < 13 ||
+        desktopTypography.listFilterLabel < 12 || desktopTypography.listFilterInput < 13 ||
+        desktopTypography.formLabel < 12 || desktopTypography.formInput < 14 ||
+        desktopTypography.actionButton < 13) {
+      throw new Error('Desktop typography is below acceptance thresholds: ' + JSON.stringify(desktopTypography));
+    }
+    process.stdout.write('PASS: desktop typography thresholds at 1280 CSS px ' + JSON.stringify(desktopTypography) + '\\n');
     await page.setViewportSize({ width: 390, height: 844 });
     process.stdout.write('PASS: Android mobile typography thresholds at 320/360/390/430 CSS px ' + JSON.stringify(mobileTypography) + '\\n');
 
