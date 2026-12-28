@@ -346,7 +346,7 @@ function serve() {
       .replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, '').replace(/\s+/g, ' ');
     const longPdfFonts = execFileSync('pdffonts', [longPdfPath], { encoding: 'utf8' });
     fs.rmSync(longPdfPath, { force: true });
-    if (longPdfPages < 4 || !longPdfText.includes('PG-36') ||
+    if (longPdfPages < 4 || !longPdfText.includes('6260000000036') ||
         !longPdfText.includes('نسخه خریدار') || !longPdfText.includes('نسخه بایگانی فروشنده') ||
         !/IranianSans/i.test(longPdfFonts) || !/yes\s+yes\s+yes/.test(longPdfFonts)) {
       throw new Error('Long invoice PDF must contain all pages, selectable item codes, both copies and embedded Persian fonts: ' +
