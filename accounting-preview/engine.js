@@ -240,7 +240,8 @@ const buildPartyStatementRows=p=>{
    else if(['purchase','sales_return','receipt'].includes(d.type))credit=amount;
   }
   balance+=debit-credit;totalDebit+=debit;totalCredit+=credit;
-  const checkNo=d.checkNumber||d.checkNo||'',bankName=d.checkBankName||d.bankName||'',due=d.dueDate||'';
+  const sourceCheck=d.type==='check_event'?(db.docs||[]).find(x=>x.id===d.checkOriginalDocId)||{}:d;
+  const checkNo=sourceCheck.checkNumber||sourceCheck.checkNo||'',bankName=sourceCheck.checkBankName||sourceCheck.bankName||'',due=sourceCheck.dueDate||'';
   const type=d.type==='sales'?'فاکتور فروش':d.type==='purchase'?'فاکتور خرید':d.type==='sales_return'?'برگشت از فروش':d.type==='purchase_return'?'برگشت از خرید':d.type==='receipt'?'دریافت':d.type==='payment'?'پرداخت':d.type==='check_event'?(d.checkAction==='bounced'?'برگشت چک':'وصول چک'):d.type==='income'?'درآمد':d.type==='expense'?'هزینه':'سند حسابداری';
   let description=d.notes||d.description||'';
   if(d.type==='check_event'){description=d.checkAction==='bounced'?'برگشت چک شماره '+(checkNo||'—')+'؛ برگشت از اسناد دریافتنی':'وصول چک شماره '+(checkNo||'—')+'؛ تسویه اسناد در جریان وصول'}
@@ -248,7 +249,7 @@ const buildPartyStatementRows=p=>{
   else if(!description&&d.type==='receipt'){description='دریافت وجه'+(d.method&&d.method!=='—'?' از طریق '+d.method:'')}
   else if(!description&&d.type==='payment'){description='پرداخت وجه'+(d.method&&d.method!=='—'?' از طریق '+d.method:'')}
   else if(!description&&['sales','purchase','sales_return','purchase_return'].includes(d.type)){description=type+' طبق سند شماره '+(d.number||d.id||'—')}
-  return {id:d.id,date:d.date||d.createdAt||'',number:d.number||d.id,type,description,debit,credit,balance,method:d.method||'—',checkNumber:checkNo,dueDate:due,checkStatus:d.checkStatus||d.status||'',cashAccount:d.settlementCashAccountName||d.cashAccountName||''};
+  return {id:d.id,date:d.date||d.createdAt||'',number:d.number||d.id,type,description,debit,credit,balance,method:d.method||(d.type==='check_event'?'چک':'—'),checkNumber:checkNo,dueDate:due,checkStatus:d.type==='check_event'?(d.checkAction==='bounced'?'برگشت‌خورده':'وصول‌شده'):(d.checkStatus||d.status||''),cashAccount:d.settlementCashAccountName||d.cashAccountName||''};
  });
  return {opening,totalDebit,totalCredit,closing:balance,rows};
 };
