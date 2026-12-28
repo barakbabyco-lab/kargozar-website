@@ -656,9 +656,11 @@ function serve() {
     const sampleStatementPopup = await sampleStatementPopupPromise;
     await sampleStatementPopup.waitForFunction(() => document.querySelectorAll('.print-page').length >= 1, { timeout: 20000 });
     const sampleStatementHtml = await sampleStatementPopup.content();
-    if (!(sampleStatementHtml.includes('صورت‌حساب تفصیلی طرف حساب') || sampleStatementHtml.includes('صورت‌حساب تفصیلی شخص')) || !sampleStatementHtml.includes('شماره چک') ||
-        !sampleStatementHtml.includes('سررسید') || !sampleStatementHtml.includes('مانده پایان دوره')) {
-      throw new Error('The generated party statement PDF is missing detailed check and balance fields.');
+    const statementHtmlChecks = { title: sampleStatementHtml.includes('صورت‌حساب تفصیلی طرف حساب') || sampleStatementHtml.includes('صورت‌حساب تفصیلی شخص'),
+      checkNumber: sampleStatementHtml.includes('شماره چک'), dueDate: sampleStatementHtml.includes('سررسید'),
+      closingBalance: sampleStatementHtml.includes('مانده پایان دوره') };
+    if (Object.values(statementHtmlChecks).some(value => !value)) {
+      throw new Error('The generated party statement HTML is missing expected fields: ' + JSON.stringify({ statementHtmlChecks, html: sampleStatementHtml.slice(0, 5000) }));
     }
     await sampleStatementPopup.evaluate(() => document.fonts.ready);
     await sampleStatementPopup.emulateMedia({ media: 'print' });
