@@ -10,7 +10,9 @@ import 'package:webview_flutter/webview_flutter.dart';
 
 bool isValidPdfBytes(List<int> bytes) {
   if (bytes.length < 100 || bytes[0] != 0x25 || bytes[1] != 0x50 ||
-      bytes[2] != 0x44 || bytes[3] != 0x46 || bytes[4] != 0x2D) return false;
+      bytes[2] != 0x44 || bytes[3] != 0x46 || bytes[4] != 0x2D) {
+    return false;
+  }
   final tailStart = bytes.length > 1024 ? bytes.length - 1024 : 0;
   return String.fromCharCodes(bytes.sublist(tailStart)).contains('%%EOF');
 }
