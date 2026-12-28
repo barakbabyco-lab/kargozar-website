@@ -97,7 +97,7 @@ const serviceStockDb={goods:[{id:'service-1',type:'service'},{id:'goods-1',type:
 const normalizeServiceStock=new Function('db','isServiceGood',source.slice(serviceStockStart,serviceStockEnd)+';return normalizeServiceStock;')(serviceStockDb,isServiceGood);
 assert(normalizeServiceStock()===true&&serviceStockDb.stock['service-1']===0&&!('service-1' in serviceStockDb.stockByWarehouse['انبار ۱'])&&!('service-1' in serviceStockDb.stockValueByWarehouse['انبار ۱'])&&serviceStockDb.stock['goods-1']===7,'Service stock migration must clear only service quantity and value while preserving goods');
 assert(normalizeServiceStock()===false,'Service stock normalization must be idempotent');
-const inventoryReportStart=source.indexOf('const buildInventoryReportRows='),inventoryReportEnd=source.indexOf('\\nconst reportSourceRows=',inventoryReportStart);
+const inventoryReportStart=source.indexOf('const buildInventoryReportRows='),inventoryReportEnd=source.indexOf('\nconst reportSourceRows=',inventoryReportStart);
 if(inventoryReportStart<0||inventoryReportEnd<0)throw new Error('Could not locate warehouse inventory report builder');
 const buildInventoryReportRows=new Function(source.slice(inventoryReportStart,inventoryReportEnd)+';return buildInventoryReportRows;')();
 const inventoryReportDb={goods:[{id:'g1',name:'کالای یک',buy:100,warehouse:'انبار الف'},{id:'g2',name:'کالای دو',buy:50,warehouse:'انبار الف'},{id:'s1',name:'خدمت',type:'service',warehouse:'انبار الف'}],warehouses:[{name:'انبار الف'},{name:'انبار ب'}],stock:{g1:9,g2:3},stockByWarehouse:{'انبار الف':{g1:2,g2:0},'انبار ب':{g1:4,g2:3}},stockValueByWarehouse:{'انبار الف':{g1:240,g2:0},'انبار ب':{g1:520,g2:180}},docs:[]};
