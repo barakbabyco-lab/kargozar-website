@@ -1,6 +1,5 @@
 import 'dart:convert';
 import 'dart:io';
-import 'dart:typed_data';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -27,9 +26,9 @@ class KargozarAccountingApp extends StatelessWidget {
   const KargozarAccountingApp({super.key});
   @override Widget build(BuildContext context) => MaterialApp(
     debugShowCheckedModeBanner: false, title: 'حسابداری کارگزار',
-    theme: ThemeData(brightness: Brightness.dark, scaffoldBackgroundColor: Color(0xFF090A0D),
+    theme: ThemeData(brightness: Brightness.dark, scaffoldBackgroundColor: const Color(0xFF090A0D),
       colorScheme: ColorScheme.fromSeed(seedColor: Color(0xFFE30613), brightness: Brightness.dark)),
-    home: AccountingHome());
+    home: const AccountingHome());
 }
 class AccountingHome extends StatefulWidget {
   const AccountingHome({super.key});
@@ -70,7 +69,7 @@ class _AccountingHomeState extends State<AccountingHome> with WidgetsBindingObse
         },
         onPageFinished: (_) => _installAndroidBridge(controller),
         onWebResourceError: (error) {
-          if (error.isForMainFrame == true && mounted) setState(() => _error = 'بارگذاری برنامه ناموفق بود: ' + error.description);
+          if (error.isForMainFrame == true && mounted) setState(() => _error = 'بارگذاری برنامه ناموفق بود: ${error.description}');
         }));
       if (mounted) setState(() => _webView = controller);
       await controller.loadRequest(Uri(scheme: 'http', host: '127.0.0.1', port: server.port, path: '/index.html'));
@@ -195,14 +194,16 @@ class _AccountingHomeState extends State<AccountingHome> with WidgetsBindingObse
         final file = result.files.single;
         final bytes = file.bytes;
         if (bytes == null) throw Exception('خواندن فایل انتخاب‌شده ناموفق بود.');
-        final js = 'window.__kargozarReceiveBackup(' + jsonEncode(file.name) + ',' + jsonEncode(base64Encode(bytes)) + ');';
+        final js = 'window.__kargozarReceiveBackup(${jsonEncode(file.name)},${jsonEncode(base64Encode(bytes))});';
         await _webView?.runJavaScript(js);
       } else if (type == 'saveBackup') {
         final bytes = base64Decode(message['data'] as String);
         final name = (message['name'] as String?) ?? 'kargozar-backup.json';
         final saved = await FilePicker.platform.saveFile(dialogTitle: 'ذخیره نسخه پشتیبان حسابداری',
           fileName: name, type: FileType.custom, allowedExtensions: const ['json'], bytes: Uint8List.fromList(bytes));
-        if (saved != null && mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('فایل پشتیبان ذخیره شد.')));
+        if (saved != null && mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('فایل پشتیبان ذخیره شد.')));
+        }
       } else if (type == 'printFile') {
         final bytes = base64Decode(message['data'] as String);
         final name = (message['name'] as String?) ?? 'kargozar-document.pdf';
@@ -262,6 +263,20 @@ class _AccountingHomeState extends State<AccountingHome> with WidgetsBindingObse
         Text(_error!, textAlign: TextAlign.center), const SizedBox(height: 16),
         FilledButton(onPressed: () { _server?.close(force: true); setState(() { _error = null; _ready = false; }); _start(); }, child: const Text('تلاش دوباره'))]))));
     if (!_ready || _webView == null) return const Scaffold(body: Center(child: CircularProgressIndicator(color: Color(0xFFE30613))));
-    return WillPopScope(onWillPop: _handleBack, child: Scaffold(body: Padding(padding: EdgeInsets.only(top: MediaQuery.of(context).viewPadding.top), child: WebViewWidget(controller: _webView!))));
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, result) {
+        if (didPop) return;
+        _handleBack().then((shouldPop) {
+          if (shouldPop && mounted) SystemNavigator.pop();
+        });
+      },
+      child: Scaffold(
+        body: Padding(
+          padding: EdgeInsets.only(top: MediaQuery.of(context).viewPadding.top),
+          child: WebViewWidget(controller: _webView!),
+        ),
+      ),
+    );
   }
 }
