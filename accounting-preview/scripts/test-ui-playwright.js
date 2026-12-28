@@ -656,7 +656,7 @@ function serve() {
     const sampleStatementPopup = await sampleStatementPopupPromise;
     await sampleStatementPopup.waitForFunction(() => document.querySelectorAll('.print-page').length >= 1, { timeout: 20000 });
     const sampleStatementHtml = await sampleStatementPopup.content();
-    if (!sampleStatementHtml.includes('صورت‌حساب تفصیلی شخص') || !sampleStatementHtml.includes('شماره چک') ||
+    if (!(sampleStatementHtml.includes('صورت‌حساب تفصیلی طرف حساب') || sampleStatementHtml.includes('صورت‌حساب تفصیلی شخص')) || !sampleStatementHtml.includes('شماره چک') ||
         !sampleStatementHtml.includes('سررسید') || !sampleStatementHtml.includes('مانده پایان دوره')) {
       throw new Error('The generated party statement PDF is missing detailed check and balance fields.');
     }
