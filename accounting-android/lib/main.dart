@@ -56,7 +56,9 @@ class _AccountingHomeState extends State<AccountingHome> with WidgetsBindingObse
   static const _assetFiles = <String, String>{
     'index.html': 'text/html; charset=utf-8', 'engine.js': 'text/javascript; charset=utf-8',
     'manifest.webmanifest': 'application/manifest+json', 'icon.svg': 'image/svg+xml',
-    'icons/kargozar-logo.png': 'image/png'};
+    'icons/kargozar-logo.png': 'image/png',
+    'fonts/IranianSansWeb-Regular.woff': 'font/woff',
+    'fonts/IranianSansWeb-Bold.woff': 'font/woff'};
   @override void initState() { super.initState(); WidgetsBinding.instance.addObserver(this); _start(); }
   @override void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed && _webView != null) _syncBankNotifications(_webView!);
