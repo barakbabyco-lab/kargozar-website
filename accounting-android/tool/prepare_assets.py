@@ -22,7 +22,7 @@ if not logo_source.is_file() or logo_source.stat().st_size < 100_000:
     logo_source.write_bytes(payload)
 
 data = logo_source.read_bytes()
-if len(data) < 100_000 or data[:8] != b"\\x89PNG\\r\\n\\x1a\\n":
+if len(data) < 100_000 or data[:8] != b"\x89PNG\r\n\x1a\n":
     raise SystemExit("Official Kargozar logo is not a valid complete PNG")
 width, height = struct.unpack(">II", data[16:24])
 if width < 1000 or height < 1000 or width != height:
