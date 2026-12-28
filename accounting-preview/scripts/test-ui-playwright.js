@@ -71,7 +71,7 @@ function serve() {
       const lr = logo?.getBoundingClientRect(), tr = title?.getBoundingClientRect();
       return { title: title?.textContent?.trim() || '', titleVisible: !!title && getComputedStyle(title).display !== 'none' && getComputedStyle(title).visibility === 'visible' && tr.width > 0 && tr.height > 0, logoVisible: !!logo && getComputedStyle(logo).display !== 'none' && getComputedStyle(logo).visibility === 'visible' && lr.width > 0 && lr.height > 0 && logo.complete && logo.naturalWidth > 0, sameBrand: !!brand && brand.contains(logo) && brand.contains(title), logoAlt: logo?.alt || '' };
     });
-    if (appIdentity.title !== 'حسابداری کارگزار' || !appIdentity.titleVisible || !appIdentity.logoVisible || !appIdentity.sameBrand || appIdentity.logoAlt !== 'کارگزار') {
+    if (appIdentity.title !== 'حسابداری کارگزار' || !appIdentity.titleVisible || !appIdentity.logoVisible || !appIdentity.sameBrand || appIdentity.logoAlt !== 'لوگوی حسابداری کارگزار') {
       throw new Error('In-app identity header must visibly show the official Kargozar logo beside the exact product name "حسابداری کارگزار": ' + JSON.stringify(appIdentity));
     }
 
