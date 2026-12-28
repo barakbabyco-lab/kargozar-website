@@ -38,6 +38,26 @@ FILES = [
     "fonts/IranianSansWeb-Regular.woff",
     "fonts/IranianSansWeb-Bold.woff",
 ]
+
+if TARGET.exists():
+    shutil.rmtree(TARGET)
+
+for relative in FILES:
+    source = SOURCE / relative
+    if not source.is_file():
+        raise SystemExit(f"Required accounting asset is missing: {source}")
+    destination = TARGET / relative
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(source, destination)
+
+# Use the newly approved WordPress logo as the launcher master image as well.
+master = TARGET / "icons" / "app-icon-master-1024.png"
+master.parent.mkdir(parents=True, exist_ok=True)
+shutil.copy2(logo_source, master)
+foreground = TARGET / "icons" / "android-adaptive-foreground.png"
+foreground.parent.mkdir(parents=True, exist_ok=True)
+shutil.copy2(logo_source, foreground)
+
 # Android 13+ monochrome launcher artwork must match the current official logo.
 # Preserve source transparency where present; otherwise derive a mask from the
 # image's corner background color and reject an unusable flat result.
@@ -63,24 +83,6 @@ with Image.open(logo_source) as source_image:
     monochrome_path.parent.mkdir(parents=True, exist_ok=True)
     monochrome.save(monochrome_path, format="PNG", optimize=True)
 
-if TARGET.exists():
-    shutil.rmtree(TARGET)
-
-for relative in FILES:
-    source = SOURCE / relative
-    if not source.is_file():
-        raise SystemExit(f"Required accounting asset is missing: {source}")
-    destination = TARGET / relative
-    destination.parent.mkdir(parents=True, exist_ok=True)
-    shutil.copy2(source, destination)
-
-# Use the newly approved WordPress logo as the launcher master image as well.
-master = TARGET / "icons" / "app-icon-master-1024.png"
-master.parent.mkdir(parents=True, exist_ok=True)
-shutil.copy2(logo_source, master)
-foreground = TARGET / "icons" / "android-adaptive-foreground.png"
-foreground.parent.mkdir(parents=True, exist_ok=True)
-shutil.copy2(logo_source, foreground)
 
 index = TARGET / "index.html"
 html = index.read_text(encoding="utf-8")
