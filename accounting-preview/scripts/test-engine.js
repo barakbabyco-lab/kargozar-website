@@ -79,7 +79,7 @@ const invoicePrintColumnWidths=new Function('fa',source.slice(widthsStart,widths
 const wideInvoiceItems=[{code:'12345678901',taxId:'1234567890123',barcode:'123456789012345',name:'شرح بسیار طولانی کالای آزمایشی برای بررسی عرض ستون',unit:'بسته‌بندی',qty:999,price:999999999,discountValue:999999999,taxAmount:999999999,otherTax:999999999}];
 for(const paper of ['A4-Landscape','A5-Landscape']){
  const widths=invoicePrintColumnWidths(wideInvoiceItems,paper,{discountMode:'line-amount'});
- assert(widths.length===10&&Math.abs(widths.reduce((sum,value)=>sum+value,0)-100)<0.2&&widths[2]>=16,'Parmis-aligned '+paper+' invoice columns must total 100 percent and retain readable item descriptions');
+ assert(widths.length===11&&Math.abs(widths.reduce((sum,value)=>sum+value,0)-100)<0.2&&widths[2]>=18,'Parmis-aligned '+paper+' eleven-column invoice must total 100 percent and retain readable item descriptions');
 }
 const shortDescriptionWidths=invoicePrintColumnWidths([{...wideInvoiceItems[0],name:'کالا'}],'A4-Landscape');
 const longDescriptionWidths=invoicePrintColumnWidths(wideInvoiceItems,'A4-Landscape');
