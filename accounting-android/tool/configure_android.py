@@ -89,7 +89,7 @@ class BankNotificationListener : NotificationListenerService() {
         val fingerprint = "${sbn.packageName}|${sbn.postTime}|$combined"
         for (i in 0 until items.length()) if (items.optJSONObject(i)?.optString("fingerprint") == fingerprint) return
         val item = JSONObject()
-            .put("id", "notification-\${sbn.postTime}")
+            .put("id", "notification-${sbn.postTime}")
             .put("fingerprint", fingerprint)
             .put("packageName", sbn.packageName)
             .put("title", title)
@@ -123,10 +123,10 @@ if not gradle_file.is_file():
     raise SystemExit("Generated Android Kotlin Gradle file is missing.")
 gradle = gradle_file.read_text(encoding="utf-8")
 if "import org.jetbrains.kotlin.gradle.dsl.JvmTarget" not in gradle:
-    gradle = "import org.jetbrains.kotlin.gradle.dsl.JvmTarget\\n" + gradle
+    gradle = "import org.jetbrains.kotlin.gradle.dsl.JvmTarget\n" + gradle
 gradle, jvm_target_migrations = re.subn(
-    r"kotlinOptions\\s*\\{\\s*jvmTarget\\s*=\\s*JavaVersion\\.VERSION_(\\d+)\\.toString\\(\\)\\s*\\}",
-    lambda match: "compilerOptions {\\n        jvmTarget = JvmTarget.JVM_" + match.group(1) + "\\n    }",
+    r"kotlinOptions\s*\{\s*jvmTarget\s*=\s*JavaVersion\.VERSION_(\d+)\.toString\(\)\s*\}",
+    lambda match: "compilerOptions {\n        jvmTarget = JvmTarget.JVM_" + match.group(1) + "\n    }",
     gradle,
 )
 if "kotlinOptions {" in gradle:
