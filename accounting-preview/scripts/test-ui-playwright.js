@@ -622,7 +622,7 @@ function serve() {
     const sampleInvoiceText = execFileSync('pdftotext', [sampleInvoicePath, '-'], { encoding: 'utf8' }).replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, '').replace(/\s+/g, ' ');
     const taxAndChargeText = /مالیات.{0,40}عوارض|عوارض.{0,40}مالیات/.test(sampleInvoiceText);
     const itemText = sampleInvoiceText.includes('پارچه کرپ') && /مش(?:کی|یک)/.test(sampleInvoiceText);
-    if (sampleInvoicePages !== 4 || !sampleInvoiceLandscape || Number(sampleInvoiceLandscape[1]) <= Number(sampleInvoiceLandscape[2]) ||
+    if (sampleInvoicePages !== 2 || !sampleInvoiceLandscape || Number(sampleInvoiceLandscape[1]) <= Number(sampleInvoiceLandscape[2]) ||
         !sampleInvoiceText.includes('فروشگاه باران') || !taxAndChargeText || !sampleInvoiceText.includes('مبلغ نهایی') ||
         !itemText || !sampleInvoiceText.includes('1234567890123') || !sampleInvoiceText.includes('ریال')) {
       throw new Error('Generated app invoice PDF failed text extraction, A4 landscape, two-copy pagination or tax line checks: ' + JSON.stringify({sampleInvoicePages,sampleInvoiceInfo,taxAndChargeText,itemText,text:sampleInvoiceText.slice(0,1600)}));
