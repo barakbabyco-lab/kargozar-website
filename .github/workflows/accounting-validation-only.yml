@@ -58,14 +58,14 @@ jobs:
       - name: Download and validate official in-app logo
         run: |
           mkdir -p accounting-preview/icons
-          curl --fail --location --retry 3 --retry-delay 2 --connect-timeout 20 --max-time 120 \\
+          curl --fail --location --retry 3 --retry-delay 2 --connect-timeout 20 --max-time 120 \
             "https://kargozarr.ir/wp-content/uploads/2026/12/file_0000000054e49210b51d9eef8aa71eeb.png" -o accounting-preview/icons/kargozar-logo.png
           python - <<'PY'
           from pathlib import Path
           import struct
           p = Path("accounting-preview/icons/kargozar-logo.png")
           data = p.read_bytes()
-          if len(data) < 100_000 or data[:8] != b"\\x89PNG\\r\\n\\x1a\\n":
+          if len(data) < 100_000 or data[:8] != b"\x89PNG\r\n\x1a\n":
               raise SystemExit("Official WordPress logo is not a valid, complete PNG")
           width, height = struct.unpack(">II", data[16:24])
           if width < 1000 or height < 1000 or width != height:
