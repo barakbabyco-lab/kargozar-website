@@ -332,7 +332,7 @@ function serve() {
     }));
     const paginatedTables = longPages.filter(page => page.hasTable);
     if (longPages.length < 4 || paginatedTables.length < 2 ||
-        paginatedTables.some(page => page.headerCount !== 1 || page.colCount !== 12 || page.tableLayout !== 'fixed') ||
+        paginatedTables.some(page => page.headerCount !== 1 || page.colCount !== 13 || page.tableLayout !== 'fixed') ||
         paginatedTables.some(page => JSON.stringify(page.colWidths) !== JSON.stringify(paginatedTables[0].colWidths))) {
       throw new Error('Long invoice pagination must repeat table headers and preserve identical fixed column widths on every page: ' +
         JSON.stringify(longPages));
@@ -591,7 +591,7 @@ function serve() {
     const sampleInvoicePopup = await sampleInvoicePopupPromise;
     await sampleInvoicePopup.waitForFunction(() => document.querySelectorAll('.print-page').length >= 2, { timeout: 20000 });
     const sampleInvoiceHtml = await sampleInvoicePopup.content();
-    const requiredInvoiceColumns = ['شناسه کالا / خدمت','شرح کالا یا خدمت','واحد','مقدار','مبلغ واحد','مبلغ کل','تخفیف','پس از تخفیف','مالیات و عوارض','مبلغ نهایی'];
+    const requiredInvoiceColumns = ['شناسه کالا / خدمت','شرح کالا یا خدمت','واحد','مقدار / تعداد','مبلغ واحد','مبلغ قبل از تخفیف','مبلغ تخفیف','مبلغ پس از تخفیف','نرخ مالیات بر ارزش افزوده','مبلغ مالیات و عوارض','سایر مالیات، عوارض و وجوه قانونی','مبلغ نهایی قلم'];
     if (!requiredInvoiceColumns.every(label => sampleInvoiceHtml.includes(label)) ||
         !sampleInvoiceHtml.includes('فروشگاه باران') || !sampleInvoiceHtml.includes('آقای احمد اسدی') ||
         !sampleInvoiceHtml.includes('پارچه کرپ مشکی') || !sampleInvoiceHtml.includes('نسخه خریدار') ||
