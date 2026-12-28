@@ -357,6 +357,11 @@ function serve() {
     await longPrint.close();
     await page.locator('#wclose').click();
     await page.locator('#homeBack').click();
+    const preTransferStock = await page.evaluate(async () => new Promise((resolve, reject) => {
+      const request = indexedDB.open('kargozar-accounting-local', 1);
+      request.onerror = () => reject(request.error);
+      request.onsuccess = () => { const tx = request.result.transaction('snapshots', 'readonly'); const read = tx.objectStore('snapshots').get('kargozar-accounting-db-v1'); read.onerror = () => reject(read.error); read.onsuccess = () => resolve(read.result?.data || null); };
+    }));
 
     // Exercise a real warehouse-to-warehouse transfer through the inventory UI.
     await page.locator('#mainGrid .tile[data-id="inventory"]').click();
@@ -395,7 +400,7 @@ function serve() {
         transferLines.length !== 2 || transferJournal?.debit !== 200 || transferJournal?.credit !== 200 ||
         !transferTitle.includes('حواله انتقال')) {
       throw new Error('Warehouse transfer must move stock and moving-average value without changing aggregate stock or inventory value: ' +
-        JSON.stringify({ savedTransfer, stock: transferState?.stock, stockByWarehouse: transferState?.stockByWarehouse,
+        JSON.stringify({ preTransfer: { stock: preTransferStock?.stock, stockByWarehouse: preTransferStock?.stockByWarehouse }, savedTransfer, stock: transferState?.stock, stockByWarehouse: transferState?.stockByWarehouse,
           stockValueByWarehouse: transferState?.stockValueByWarehouse, transferJournal }));
     }
     await page.locator('#wclose').click();
