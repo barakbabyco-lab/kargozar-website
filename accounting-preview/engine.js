@@ -493,6 +493,27 @@ const invoiceLineAmounts=doc=>{
   return {item,gross,discount,net,tax:taxAmount,taxRate,otherTax,total:net+taxAmount+otherTax};
  });
 };
+const buildTaxInvoicePayload=doc=>{
+ const seller=doc.sellerSnapshot||db.business||{},buyer=doc.partySnapshot||db.people.find(p=>p.id===doc.personId)||{},lines=invoiceLineAmounts(doc),kind=doc.taxInvoice?.tob||({حقیقی:1,حقوقی:2,'مشارکت مدنی':3,'اتباع غیرایرانی':4})[buyer.personKind||'حقیقی']||1;
+ const subtotal=Number(doc.subtotal)||0,discount=Number(doc.discount)||0,tax=Number(doc.tax)||0,otherTax=lines.reduce((n,x)=>n+x.otherTax,0),total=Number(doc.total)||0,inno=String(doc.taxInvoice?.inno||doc.number||'').replace(/\D/g,'').padStart(10,'0');
+ const header={indatim:Number(doc.issueTimestamp)||Date.now(),inty:Number(doc.taxInvoice?.inty)||1,inno,inp:Number(doc.taxInvoice?.inp)||1,ins:Number(doc.taxInvoice?.ins)||1,tins:String(seller.economic||''),tob:kind,bid:String(buyer.nationalId||buyer.national||''),tinb:String(buyer.economic||''),sbc:String(seller.branchCode||''),bpc:String(buyer.postal||''),bbc:String(buyer.branchCode||''),tprdis:subtotal,tdis:discount,tadis:subtotal-discount,tvam:tax,todam:otherTax,tbill:total,setm:Number(doc.taxInvoice?.setm)||2,cap:Number(doc.cashPaid)||0,insp:Number(doc.creditPaid??total)||0};
+ if(doc.taxInvoice?.irtaxid)header.irtaxid=doc.taxInvoice.irtaxid;
+ const body=lines.map(({item:x,gross,discount:lineDiscount,net,tax:lineTax,taxRate,otherTax:lineOther})=>{
+  const good=db.goods.find(g=>g.id===x.goodId)||{};
+  const row={sstid:String(x.taxId||good.taxId||''),sstt:String(x.name||good.name||''),am:Number(x.qty)||0,mu:String(x.taxUnitCode||good.taxUnitCode||''),fee:Number(x.price)||0,prdis:gross,dis:lineDiscount,adis:net,vra:taxRate,vam:lineTax,odt:String(x.otherTaxTitle||''),odr:Number(x.otherTaxRate)||0,odam:lineOther};
+  return row;
+ });
+ const payments=(doc.payments||[]).map(x=>({iinn:String(x.invoiceNumber||doc.number||''),acn:String(x.accountNumber||''),trmn:String(x.terminalNumber||''),pmt:Number(x.paymentType)||1,trn:String(x.tracking||''),pcn:String(x.cardNumber||''),pid:String(x.payerId||''),pdt:Number(x.timestamp)||Number(doc.issueTimestamp)||Date.now(),pv:Number(x.amount)||0}));
+ const errors=[];
+ if(!/^\d{11}(?:\d{3})?$/.test(header.tins))errors.push('شماره اقتصادی فروشنده باید ۱۱ یا ۱۴ رقم معتبر باشد.');
+ if(!/^\d{10}$/.test(header.inno))errors.push('سریال داخلی مالیاتی صورتحساب باید ۱۰ رقم باشد.');
+ if(kind===1||kind===4){if(!/^\d{10,12}$/.test(header.bid))errors.push('شناسه ملی / شماره ملی خریدار باید معتبر باشد.');if(!/^\d{10}$/.test(header.bpc))errors.push('کد پستی خریدار باید ۱۰ رقم باشد.');}
+ if(kind===2||kind===3){if(!/^\d{11}(?:\d{3})?$/.test(header.tinb))errors.push('شماره اقتصادی خریدار حقوقی یا مشارکت باید معتبر باشد.');}
+ body.forEach((row,index)=>{if(!/^\d{13}$/.test(row.sstid))errors.push('شناسه مالیاتی ۱۳ رقمی برای قلم '+(index+1)+' ثبت نشده است.');if(!/^\d+$/.test(row.mu))errors.push('کد واحد اندازه‌گیری مالیاتی برای قلم '+(index+1)+' ثبت نشده است.');});
+ if(![1,2,3].includes(header.setm))errors.push('روش تسویه صورتحساب معتبر نیست.');
+ if(Math.abs((header.tprdis-header.tdis+header.tvam+header.todam)-header.tbill)>1)errors.push('جمع مبلغ، تخفیف، مالیات و عوارض با مبلغ نهایی صورتحساب تطابق ندارد.');
+ return {valid:errors.length===0,errors,payload:{header,body,payments}};
+};
 const invoicePrintTable=(doc,paper)=>{
  const lines=invoiceLineAmounts(doc);
  const widths=paper.startsWith('A5')?[3,8,18,4,5,8,8,6,8,6,7,6,13]:[3,8,21,5,5,8,8,6,8,6,7,6,9];
