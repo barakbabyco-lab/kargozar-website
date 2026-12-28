@@ -17,13 +17,19 @@ void main() {
     }
   });
 
-  test('native HTML rendering accepts valid PDF bytes and rejects malformed payloads', () {
+  test('native HTML rendering accepts complete PDF files and rejects truncated or malformed payloads', () {
     final validPdf = List<int>.filled(100, 0)
-      ..setRange(0, 4, const [0x25, 0x50, 0x44, 0x46]);
+      ..setRange(0, 5, const [0x25, 0x50, 0x44, 0x46, 0x2D])
+      ..setRange(94, 99, const [0x25, 0x25, 0x45, 0x4F, 0x46]);
     expect(isValidPdfBytes(validPdf), isTrue);
     expect(isValidPdfBytes(const []), isFalse);
-    expect(isValidPdfBytes(List<int>.filled(99, 0)..setRange(0, 4, const [0x25, 0x50, 0x44, 0x46])), isFalse);
-    expect(isValidPdfBytes(List<int>.filled(100, 0)), isFalse);
+    expect(isValidPdfBytes(List<int>.filled(99, 0)
+      ..setRange(0, 5, const [0x25, 0x50, 0x44, 0x46, 0x2D])), isFalse);
+    expect(isValidPdfBytes(List<int>.filled(100, 0)
+      ..setRange(0, 5, const [0x25, 0x50, 0x44, 0x46, 0x2D])), isFalse);
+    expect(isValidPdfBytes(List<int>.filled(100, 0)
+      ..setRange(0, 5, const [0x25, 0x50, 0x44, 0x46, 0x58])
+      ..setRange(94, 99, const [0x25, 0x25, 0x45, 0x4F, 0x46])), isFalse);
   });
 
   test('accounting print formats preserve A4, A5 and thermal roll dimensions', () {
