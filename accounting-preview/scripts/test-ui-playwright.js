@@ -67,6 +67,14 @@ function serve() {
   try {
     const context = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1 });
     await context.addInitScript(() => {
+      const paginationGoods = Array.from({ length: 36 }, (_, index) => {
+        const number = String(index + 1).padStart(2, '0');
+        return { id: 'page-good-' + number, name: 'کالای صفحه‌بندی ' + number, code: 'PG-' + number,
+          barcode: '626000000' + String(index + 1).padStart(4, '0'), type: 'کالا', group: 'عمومی', unit: 'عدد',
+          buy: 10, sell: 20, warehouse: 'انبار اصلی' };
+      });
+      const paginationStock = Object.fromEntries(paginationGoods.map(good => [good.id, 5]));
+      const paginationValues = Object.fromEntries(paginationGoods.map(good => [good.id, 50]));
       localStorage.setItem('kargozar-prefs', JSON.stringify({
         lang: 'fa', cal: 'persian', zone: 'Asia/Tehran', country: 'IR'
       }));
@@ -85,13 +93,14 @@ function serve() {
           { id: 'zero-stock', name: 'کالای بدون موجودی', code: 'G-002', barcode: '6260000000002',
             type: 'کالا', unit: 'عدد', buy: 80, sell: 120, warehouse: 'انبار اصلی' },
           { id: 'service-1', name: 'خدمت آزمایشی', code: 'S-001', type: 'خدمات',
-            unit: 'ساعت', buy: 0, sell: 500, warehouse: 'انبار اصلی' }
+            unit: 'ساعت', buy: 0, sell: 500, warehouse: 'انبار اصلی' },
+          ...paginationGoods
         ],
         docs: [], journal: [], cashAccounts: [{ id: 'cash-1', name: 'صندوق اصلی' }],
-        stock: { 'good-1': 10, 'zero-stock': 0 },
-        stockByWarehouse: { 'انبار اصلی': { 'good-1': 10 } },
-        stockValue: { 'good-1': 1000 },
-        stockValueByWarehouse: { 'انبار اصلی': { 'good-1': 1000 } },
+        stock: { 'good-1': 10, 'zero-stock': 0, ...paginationStock },
+        stockByWarehouse: { 'انبار اصلی': { 'good-1': 10, ...paginationStock } },
+        stockValue: { 'good-1': 1000, ...paginationValues },
+        stockValueByWarehouse: { 'انبار اصلی': { 'good-1': 1000, ...paginationValues } },
         warehouses: [{ id: 'warehouse-1', name: 'انبار اصلی' }],
         warehouseAliases: {}, counters: {},
         business: { name: 'فروشگاه آزمایشی', address: 'تهران، خیابان آزمایش', phone: '02100000000', mobile: '09120000000' },
@@ -281,6 +290,69 @@ function serve() {
     }
     process.stdout.write('PASS: actual saved invoice PDF contains selectable Persian text, embedded font and two labeled copies\\n');
     await invoicePrint.close();
+    await page.locator('#wclose').click();
+    await page.locator('#homeBack').click();
+
+    // Exercise real document pagination with enough stocked goods to overflow an A4 page.
+    await page.locator('#mainGrid .tile[data-id="sales"]').click();
+    await page.locator('#addRecord').click();
+    await page.locator('#personpick').click();
+    await page.locator('.wchoice[data-id="person-1"]').click();
+    for (let index = 1; index <= 36; index++) {
+      const number = String(index).padStart(2, '0');
+      await page.locator('#goodpick').click();
+      await page.locator('.wchoice[data-id="page-good-' + number + '"]').click();
+      await page.locator('#qty').fill('1');
+      await page.locator('#addline').click();
+    }
+    if (await page.locator('#rows tr').count() !== 36) {
+      throw new Error('Long invoice fixture did not retain all 36 item rows.');
+    }
+    await page.locator('#saveinvoice').click();
+    await page.locator('#documentPaper').waitFor({ timeout: 15000 });
+    const longPopupPromise = page.waitForEvent('popup');
+    await page.locator('#wprint').click();
+    const longPrint = await longPopupPromise;
+    await longPrint.waitForFunction(() => document.querySelectorAll('.print-page').length >= 4, { timeout: 20000 });
+    await longPrint.evaluate(() => document.fonts.ready);
+    await longPrint.emulateMedia({ media: 'print' });
+    const longPages = await longPrint.evaluate(() => [...document.querySelectorAll('.print-page')].map((page, index) => {
+      const table = page.querySelector('.invoice-items');
+      const cols = table?.querySelector('colgroup') ? [...table.querySelectorAll('colgroup col')].map(col => col.getAttribute('style') || col.getAttribute('width') || '') : [];
+      return {
+        index,
+        text: (page.innerText || '').slice(0, 100),
+        hasTable: !!table,
+        headerCount: table?.querySelectorAll('thead').length || 0,
+        colCount: cols.length,
+        colWidths: cols,
+        tableLayout: table ? getComputedStyle(table).tableLayout : ''
+      };
+    }));
+    const paginatedTables = longPages.filter(page => page.hasTable);
+    if (longPages.length < 4 || paginatedTables.length < 2 ||
+        paginatedTables.some(page => page.headerCount !== 1 || page.colCount < 8 || page.tableLayout !== 'fixed') ||
+        paginatedTables.some(page => JSON.stringify(page.colWidths) !== JSON.stringify(paginatedTables[0].colWidths))) {
+      throw new Error('Long invoice pagination must repeat table headers and preserve identical fixed column widths on every page: ' +
+        JSON.stringify(longPages));
+    }
+    const longPdfBytes = await longPrint.pdf({ format: 'A4', printBackground: true });
+    const longPdfPath = path.join(os.tmpdir(), 'kargozar-long-invoice-' + process.pid + '.pdf');
+    fs.writeFileSync(longPdfPath, longPdfBytes);
+    const longPdfInfo = execFileSync('pdfinfo', [longPdfPath], { encoding: 'utf8' });
+    const longPdfPages = Number((longPdfInfo.match(/^Pages:\\s+(\\d+)/m) || [])[1] || 0);
+    const longPdfText = execFileSync('pdftotext', [longPdfPath, '-'], { encoding: 'utf8' })
+      .replace(/[\\u200e\\u200f\\u202a-\\u202e\\u2066-\\u2069]/g, '').replace(/\\s+/g, ' ');
+    const longPdfFonts = execFileSync('pdffonts', [longPdfPath], { encoding: 'utf8' });
+    fs.rmSync(longPdfPath, { force: true });
+    if (longPdfPages < 4 || !longPdfText.includes('PG-36') ||
+        !longPdfText.includes('نسخه خریدار') || !longPdfText.includes('نسخه بایگانی فروشنده') ||
+        !/IranianSans/i.test(longPdfFonts) || !/yes\\s+yes\\s+yes/.test(longPdfFonts)) {
+      throw new Error('Long invoice PDF must contain all pages, selectable item codes, both copies and embedded Persian fonts: ' +
+        JSON.stringify({ longPdfPages, longPdfText: longPdfText.slice(0, 1200), longPdfFonts }));
+    }
+    process.stdout.write('PASS: long invoice PDF repeats table headers and preserves column widths across page breaks\\n');
+    await longPrint.close();
     await page.locator('#wclose').click();
     await page.locator('#homeBack').click();
     await page.locator('#mainGrid .tile[data-id="people"]').click();
