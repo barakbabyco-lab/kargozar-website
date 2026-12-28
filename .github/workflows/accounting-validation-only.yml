@@ -11,6 +11,30 @@ on:
       - "accounting-preview/manifest.webmanifest"
       - "accounting-preview/icon.svg"
       - "accounting-preview/icons/**"
+      - "accounting-preview/fonts/**"
+      - "accounting-preview/scripts/**"
+      - ".github/workflows/accounting-validation-only.yml"
+  pull_request:
+    branches:
+      - preview/accounting-standalone-ui
+    paths:
+      - "accounting-android/**"
+      - "accounting-preview/index.html"
+      - "accounting-preview/engine.js"
+name: Kargozar Accounting Validation Only
+
+on:
+  push:
+    branches:
+      - fix/accounting-final-qa-20261227
+    paths:
+      - "accounting-android/**"
+      - "accounting-preview/index.html"
+      - "accounting-preview/engine.js"
+      - "accounting-preview/manifest.webmanifest"
+      - "accounting-preview/icon.svg"
+      - "accounting-preview/icons/**"
+      - "accounting-preview/fonts/**"
       - "accounting-preview/scripts/**"
       - ".github/workflows/accounting-validation-only.yml"
   pull_request:
@@ -21,6 +45,7 @@ on:
       - "accounting-preview/index.html"
       - "accounting-preview/engine.js"
       - "accounting-preview/scripts/**"
+      - "accounting-preview/fonts/**"
       - ".github/workflows/accounting-validation-only.yml"
 
 permissions:
