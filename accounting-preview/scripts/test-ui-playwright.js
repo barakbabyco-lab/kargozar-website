@@ -541,7 +541,7 @@ function serve() {
       }
     }
     await pdfPage.close();
-    process.stdout.write('PASS: selectable Persian PDF text, embedded font and two-page output\n');
+    process.stdout.write('PASS: selectable Persian PDF text, embedded fonts and A4/A5/80mm output\n');
 
     if (errors.length) throw new Error('Browser runtime errors: ' + errors.join(' | '));
 
