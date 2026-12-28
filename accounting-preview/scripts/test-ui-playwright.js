@@ -252,6 +252,17 @@ function serve() {
       throw new Error('Saved invoice print must include business/party fields and fixed empty-field positions.');
     }
     await invoicePrint.evaluate(() => document.fonts.ready);
+    await invoicePrint.emulateMedia({ media: 'print' });
+    const invoicePrintDiagnostics = await invoicePrint.evaluate(() => ({
+      bodyText: (document.body.innerText || '').slice(0, 240),
+      pages: [...document.querySelectorAll('.print-page')].map(page => ({
+        text: (page.innerText || '').slice(0, 100),
+        visibility: getComputedStyle(page).visibility,
+        childVisibility: getComputedStyle(page.querySelector('*')).visibility,
+        display: getComputedStyle(page).display,
+        rect: (() => { const r = page.getBoundingClientRect(); return { width: r.width, height: r.height }; })()
+      }))
+    }));
     const invoicePdfBytes = await invoicePrint.pdf({ format: 'A4', printBackground: true });
     const invoicePdfPath = path.join(os.tmpdir(), 'kargozar-invoice-pdf-' + process.pid + '.pdf');
     fs.writeFileSync(invoicePdfPath, invoicePdfBytes);
@@ -266,7 +277,7 @@ function serve() {
         !invoicePdfText.includes('نسخه بایگانی فروشنده') || !/IranianSans/i.test(invoicePdfFonts) ||
         !/yes\s+yes\s+yes/.test(invoicePdfFonts)) {
       throw new Error('Actual saved-invoice PDF must preserve selectable Persian text, embedded fonts and both labeled copies: ' +
-        JSON.stringify({ invoicePdfPages, invoicePdfText: invoicePdfText.slice(0, 1200), invoicePdfFonts }));
+        JSON.stringify({ invoicePdfPages, invoicePdfText: invoicePdfText.slice(0, 1200), invoicePdfFonts, invoicePrintDiagnostics }));
     }
     process.stdout.write('PASS: actual saved invoice PDF contains selectable Persian text, embedded font and two labeled copies\\n');
     await invoicePrint.close();
