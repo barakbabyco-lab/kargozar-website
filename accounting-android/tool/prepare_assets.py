@@ -75,7 +75,7 @@ with Image.open(logo_source) as source_image:
         background = tuple(round(sum(pixel[channel] for pixel in corners) / 4) for channel in range(3))
         difference = ImageChops.difference(rgb, Image.new("RGB", rgb.size, background)).convert("L")
         alpha = difference.point(lambda value: min(255, value * 4))
-    if alpha.getbbox() is None or len(alpha.getcolors(maxcolors=2) or []) < 2:
+    if alpha.getbbox() is None or alpha.getextrema()[0] == alpha.getextrema()[1]:
         raise SystemExit("Could not derive a non-empty transparent mask for the official monochrome launcher icon")
     monochrome = Image.new("RGBA", rgba.size, (255, 255, 255, 0))
     monochrome.putalpha(alpha)
