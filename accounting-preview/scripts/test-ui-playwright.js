@@ -174,7 +174,7 @@ function serve() {
         return {
           title: px('.app-top #appName'),
           tileTitle: px('#mainGrid .tile h3'),
-          tileDescription: px('#mainGrid .tile p'),
+          tileDescription: px('.dash-title span'),
           dashboardMetric: px('.widget-heading small'),
           listLabel: px('#sectionPage .field small'),
           listValue: px('#sectionPage .field b'),
