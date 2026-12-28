@@ -2,6 +2,7 @@
 from pathlib import Path
 import shutil
 import struct
+from PIL import Image, ImageChops
 from urllib.request import Request, urlopen
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -37,9 +38,30 @@ FILES = [
     "fonts/IranianSansWeb-Regular.woff",
     "fonts/IranianSansWeb-Bold.woff",
 ]
-BRAND_FILES = {
-    "android-adaptive-monochrome.png": "icons/android-adaptive-monochrome.png",
-}
+# Android 13+ monochrome launcher artwork must match the current official logo.
+# Preserve source transparency where present; otherwise derive a mask from the
+# image's corner background color and reject an unusable flat result.
+with Image.open(logo_source) as source_image:
+    rgba = source_image.convert("RGBA")
+    alpha = rgba.getchannel("A")
+    if alpha.getextrema() == (255, 255):
+        rgb = rgba.convert("RGB")
+        corners = [
+            rgb.getpixel((0, 0)),
+            rgb.getpixel((rgb.width - 1, 0)),
+            rgb.getpixel((0, rgb.height - 1)),
+            rgb.getpixel((rgb.width - 1, rgb.height - 1)),
+        ]
+        background = tuple(round(sum(pixel[channel] for pixel in corners) / 4) for channel in range(3))
+        difference = ImageChops.difference(rgb, Image.new("RGB", rgb.size, background)).convert("L")
+        alpha = difference.point(lambda value: min(255, value * 4))
+    if alpha.getbbox() is None or len(alpha.getcolors(maxcolors=2) or []) < 2:
+        raise SystemExit("Could not derive a non-empty transparent mask for the official monochrome launcher icon")
+    monochrome = Image.new("RGBA", rgba.size, (255, 255, 255, 0))
+    monochrome.putalpha(alpha)
+    monochrome_path = TARGET / "icons" / "android-adaptive-monochrome.png"
+    monochrome_path.parent.mkdir(parents=True, exist_ok=True)
+    monochrome.save(monochrome_path, format="PNG", optimize=True)
 
 if TARGET.exists():
     shutil.rmtree(TARGET)
@@ -60,18 +82,10 @@ foreground = TARGET / "icons" / "android-adaptive-foreground.png"
 foreground.parent.mkdir(parents=True, exist_ok=True)
 shutil.copy2(logo_source, foreground)
 
-for relative, destination_relative in BRAND_FILES.items():
-    source = BRAND / relative
-    if not source.is_file():
-        raise SystemExit(f"Required official Kargozar adaptive icon asset is missing: {source}")
-    destination = TARGET / destination_relative
-    destination.parent.mkdir(parents=True, exist_ok=True)
-    shutil.copy2(source, destination)
-
 index = TARGET / "index.html"
 html = index.read_text(encoding="utf-8")
 registration = "if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js',{scope:'./',updateViaCache:'none'}).catch(()=>{}));}"
 html = html.replace(registration, "/* Android package uses versioned APK assets; PWA worker is disabled. */")
 index.write_text(html, encoding="utf-8")
 
-print(f"Prepared {len(FILES) + len(BRAND_FILES) + 1} accounting assets; official logo {width}x{height} is bundled locally in {TARGET}")
+print(f"Prepared {len(FILES) + 2} accounting assets; official logo {width}x{height} and its monochrome launcher mask are bundled locally in {TARGET}")
