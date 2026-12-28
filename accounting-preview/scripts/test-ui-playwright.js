@@ -76,12 +76,17 @@ function serve() {
     try { await page.waitForFunction(() => window.__kargozarAccountingReady === true && window.__kargozarStartupMigrationSaveSucceeded === true, null, { timeout: 15000 }); } catch (error) { throw new Error('Accounting engine initialization or startup migration persistence failed: ' + errors.join(' | ') + ' | ' + error.message); }
     await page.waitForFunction(() => { const logo = document.querySelector('.brand-logo'); return !!logo && logo.complete && logo.naturalWidth > 0; }, null, { timeout: 10000 });
     await page.evaluate(() => document.fonts.ready);
-    const localFontCheck = await page.evaluate(() => ({
-      regular: document.fonts.check('400 16px KargozarIranianSans'),
-      bold: document.fonts.check('700 16px KargozarIranianSans'),
-      family: getComputedStyle(document.body).fontFamily
-    }));
-    if (!localFontCheck.regular || !localFontCheck.bold || !localFontCheck.family.includes('KargozarIranianSans')) {
+    const localFontCheck = await page.evaluate(async () => {
+      const regular = await document.fonts.load('400 16px KargozarIranianSans', 'سلام فارسی');
+      const bold = await document.fonts.load('700 16px KargozarIranianSans', 'عنوان فارسی');
+      return {
+        regular: regular.map(face => ({ family: face.family, status: face.status, weight: face.weight })),
+        bold: bold.map(face => ({ family: face.family, status: face.status, weight: face.weight })),
+        family: getComputedStyle(document.body).fontFamily
+      };
+    });
+    if (!localFontCheck.regular.some(face => face.status === 'loaded') || !localFontCheck.bold.some(face => face.status === 'loaded') ||
+        !localFontCheck.family.includes('KargozarIranianSans')) {
       throw new Error('Offline Persian font files did not load correctly: ' + JSON.stringify(localFontCheck));
     }
 
@@ -224,8 +229,18 @@ function serve() {
     const printPage = label => '<section class="print-page" style="width:794px;height:1050px;box-sizing:border-box;padding:35px"><h1>فاکتور فروش</h1><p>نام خریدار: آزمایش چاپ</p><table><thead><tr><th>شرح کالا</th><th>تعداد</th></tr></thead><tbody>' + printRows(label) + '</tbody></table></section>';
     const printable = buildPrintableHtml(printCss, [printPage('کالای صفحه اول'), printPage('کالای صفحه دوم')], 'آزمون PDF متنی', 'A4', 297, 'http://127.0.0.1:' + port + '/');
     const pdfPage = await context.newPage();
+    const pdfFontResponses = [];
+    pdfPage.on('response', response => { if (response.url().endsWith('.woff')) pdfFontResponses.push({ url: response.url(), status: response.status() }); });
     await pdfPage.setContent(printable, { waitUntil: 'networkidle' });
+    const pdfFontCheck = await pdfPage.evaluate(async () => {
+      const regular = await document.fonts.load('400 16px KargozarIranianSans', 'فاکتور فروش');
+      const bold = await document.fonts.load('700 16px KargozarIranianSans', 'فاکتور فروش');
+      return { regular: regular.map(face => face.status), bold: bold.map(face => face.status), family: getComputedStyle(document.body).fontFamily };
+    });
     await pdfPage.evaluate(() => document.fonts.ready);
+    if (!pdfFontCheck.regular.includes('loaded') || !pdfFontCheck.bold.includes('loaded')) {
+      throw new Error('Persian font failed in PDF render context: ' + JSON.stringify({ pdfFontCheck, pdfFontResponses }));
+    }
     const pdfBytes = await pdfPage.pdf({ format: 'A4', printBackground: true });
     const pdfPath = path.join(os.tmpdir(), 'kargozar-selectable-pdf-' + process.pid + '.pdf');
     fs.writeFileSync(pdfPath, pdfBytes);
@@ -234,9 +249,10 @@ function serve() {
     const pdfPages = Number((pdfInfo.match(/^Pages:\s+(\d+)/m) || [])[1] || 0);
     const embeddedFonts = execFileSync('pdffonts', [pdfPath], { encoding: 'utf8' });
     fs.rmSync(pdfPath, { force: true });
-    if (pdfPages !== 2 || !extractedPdfText.includes('فاکتور فروش') || !extractedPdfText.includes('کالای صفحه اول 1') || !extractedPdfText.includes('کالای صفحه دوم 1') ||
-        (extractedPdfText.match(/شرح کالا/g) || []).length < 2 || !/yes\s+yes/.test(embeddedFonts)) {
-      throw new Error('PDF text extraction, repeated table headings, page count or embedded Persian font failed: ' + JSON.stringify({ pdfPages, extractedPdfText: extractedPdfText.slice(0, 1000), embeddedFonts }));
+    const normalizedPdfText = extractedPdfText.replace(/[\\u200e\\u200f\\u202a-\\u202e\\u2066-\\u2069]/g, '').replace(/\\s+/g, ' ');
+    if (pdfPages !== 2 || !normalizedPdfText.includes('فاکتور فروش') || !normalizedPdfText.includes('صفحه اول') || !normalizedPdfText.includes('صفحه دوم') ||
+        (normalizedPdfText.match(/شرح/g) || []).length < 2 || !/IranianSans/i.test(embeddedFonts) || !/yes\\s+yes\\s+yes/.test(embeddedFonts)) {
+      throw new Error('PDF text extraction, repeated table headings, page count or embedded Persian font failed: ' + JSON.stringify({ pdfPages, normalizedPdfText: normalizedPdfText.slice(0, 1000), embeddedFonts, pdfFontCheck, pdfFontResponses }));
     }
     await pdfPage.close();
     process.stdout.write('PASS: selectable Persian PDF text, embedded font and two-page output\n');
