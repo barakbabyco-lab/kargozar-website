@@ -242,7 +242,7 @@ const buildPartyStatementRows=p=>{
   balance+=debit-credit;totalDebit+=debit;totalCredit+=credit;
   const sourceCheck=d.type==='check_event'?(db.docs||[]).find(x=>x.id===d.checkOriginalDocId)||{}:d;
   const checkNo=sourceCheck.checkNumber||sourceCheck.checkNo||'',bankName=sourceCheck.checkBankName||sourceCheck.bankName||'',due=sourceCheck.dueDate||'';
-  const type=d.type==='sales'?'فاکتور فروش':d.type==='purchase'?'فاکتور خرید':d.type==='sales_return'?'برگشت از فروش':d.type==='purchase_return'?'برگشت از خرید':d.type==='receipt'?'دریافت':d.type==='payment'?'پرداخت':d.type==='check_event'?(d.checkAction==='bounced'?'برگشت چک':'وصول چک'):d.type==='income'?'درآمد':d.type==='expense'?'هزینه':'سند حسابداری';
+  const type=d.type==='sales'?'فاکتور فروش':d.type==='purchase'?'فاکتور خرید':d.type==='sales_return'?'برگشت از فروش':d.type==='purchase_return'?'برگشت از خرید':d.type==='check_event'?(d.checkAction==='bounced'?'برگشت چک':'وصول چک'):d.method==='چک'&&d.checkDirection?(d.checkDirection==='issued'?'پرداخت':'دریافت'):d.type==='receipt'?'دریافت':d.type==='payment'?'پرداخت':d.type==='income'?'درآمد':d.type==='expense'?'هزینه':'سند حسابداری';
   let description=d.notes||d.description||'';
   if(d.type==='check_event'){description=d.checkAction==='bounced'?'برگشت چک شماره '+(checkNo||'—')+'؛ برگشت از اسناد دریافتنی':'وصول چک شماره '+(checkNo||'—')+'؛ تسویه اسناد در جریان وصول'}
   else if(d.method==='چک'&&checkNo){description=(d.checkDirection==='issued'?'صدور چک شماره ':'دریافت چک شماره ')+checkNo+(bankName?'؛ عهده بانک '+bankName:'')+(due?'؛ سررسید '+due:'')+(d.checkDirection==='issued'?'':'؛ ثبت در اسناد دریافتنی')}
