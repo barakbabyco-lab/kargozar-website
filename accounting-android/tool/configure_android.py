@@ -86,7 +86,7 @@ class BankNotificationListener : NotificationListenerService() {
         if (combined.length < 5 || !Regex("واریز|برداشت|انتقال|تراکنش|مانده|خرید|پرداخت|deposit|withdraw|transaction", RegexOption.IGNORE_CASE).containsMatchIn(combined)) return
         val prefs = getSharedPreferences("kargozar_bank_sms", MODE_PRIVATE)
         val items = try { JSONArray(prefs.getString("items", "[]") ?: "[]") } catch (_: Exception) { JSONArray() }
-        val fingerprint = "\${sbn.packageName}|\${sbn.postTime}|\$combined"
+        val fingerprint = "${sbn.packageName}|${sbn.postTime}|$combined"
         for (i in 0 until items.length()) if (items.optJSONObject(i)?.optString("fingerprint") == fingerprint) return
         val item = JSONObject()
             .put("id", "notification-\${sbn.postTime}")
@@ -122,6 +122,17 @@ gradle_file = root / "android" / "app" / "build.gradle.kts"
 if not gradle_file.is_file():
     raise SystemExit("Generated Android Kotlin Gradle file is missing.")
 gradle = gradle_file.read_text(encoding="utf-8")
+if "import org.jetbrains.kotlin.gradle.dsl.JvmTarget" not in gradle:
+    gradle = "import org.jetbrains.kotlin.gradle.dsl.JvmTarget\\n" + gradle
+gradle, jvm_target_migrations = re.subn(
+    r"kotlinOptions\\s*\\{\\s*jvmTarget\\s*=\\s*JavaVersion\\.VERSION_(\\d+)\\.toString\\(\\)\\s*\\}",
+    lambda match: "compilerOptions {\\n        jvmTarget = JvmTarget.JVM_" + match.group(1) + "\\n    }",
+    gradle,
+)
+if "kotlinOptions {" in gradle:
+    raise SystemExit("Could not migrate generated Kotlin jvmTarget to compilerOptions.")
+if jvm_target_migrations:
+    print("Migrated deprecated Kotlin jvmTarget configuration to compilerOptions.")
 if "keystorePropertiesFile" not in gradle:
     gradle = "import java.util.Properties\n\n" + gradle
     gradle = gradle.replace(
