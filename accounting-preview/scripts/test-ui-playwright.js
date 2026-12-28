@@ -332,7 +332,7 @@ function serve() {
     }));
     const paginatedTables = longPages.filter(page => page.hasTable);
     if (longPages.length < 4 || paginatedTables.length < 2 ||
-        paginatedTables.some(page => page.headerCount !== 1 || page.colCount !== 13 || page.tableLayout !== 'fixed') ||
+        paginatedTables.some(page => page.headerCount !== 1 || page.colCount !== 11 || page.tableLayout !== 'fixed') ||
         paginatedTables.some(page => JSON.stringify(page.colWidths) !== JSON.stringify(paginatedTables[0].colWidths))) {
       throw new Error('Long invoice pagination must repeat table headers and preserve identical fixed column widths on every page: ' +
         JSON.stringify(longPages));
