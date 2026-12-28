@@ -29,7 +29,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: accounting-validation-${{ github.ref }}
+  group: accounting-validation-recovery-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
