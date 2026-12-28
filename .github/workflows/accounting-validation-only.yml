@@ -96,7 +96,7 @@ jobs:
         run: flutter pub get
       - name: Generate Android project files without building an APK
         working-directory: accounting-android
-        run: flutter create --platforms=android --project-name=kargozar_accounting .
+        run: flutter create --platforms=android --org=ir.kargozar --project-name=kargozar_accounting .
       - name: Configure Android manifest and native bridges
         working-directory: accounting-android
         run: python tool/configure_android.py
