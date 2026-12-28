@@ -3,9 +3,19 @@
 const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
+const os = require('node:os');
+const { execFileSync } = require('node:child_process');
 const { chromium } = require('playwright');
 
 const root = path.resolve(__dirname, '..');
+const engineSource = fs.readFileSync(path.join(root, 'engine.js'), 'utf8');
+const printableStart = engineSource.indexOf('const buildPrintableHtml=');
+const printableEnd = engineSource.indexOf('\nconst requestNativePdf=', printableStart);
+if (printableStart < 0 || printableEnd < 0) throw new Error('Selectable PDF HTML builder is missing.');
+const buildPrintableHtml = new Function('esc', engineSource.slice(printableStart, printableEnd) + ';return buildPrintableHtml;')(
+  value => String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]))
+);
+
 const mime = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
@@ -208,6 +218,28 @@ function serve() {
     }
     await page.setViewportSize({ width: 390, height: 844 });
     process.stdout.write('PASS: Android mobile typography thresholds at 320/360/390/430 CSS px ' + JSON.stringify(mobileTypography) + '\\n');
+
+    const printRows = label => Array.from({ length: 18 }, (_, index) => '<tr><td>' + label + ' ' + (index + 1) + '</td><td>' + (index + 1) + '</td></tr>').join('');
+    const printCss = "@font-face{font-family:KargozarIranianSans;src:url('./fonts/IranianSansWeb-Regular.woff') format('woff');font-weight:400}@font-face{font-family:KargozarIranianSans;src:url('./fonts/IranianSansWeb-Bold.woff') format('woff');font-weight:700}body{font-family:KargozarIranianSans,Tahoma,sans-serif;font-size:14px}table{width:100%;border-collapse:collapse}th,td{border:1px solid #222;padding:5px}";
+    const printPage = label => '<section class="print-page" style="width:794px;height:1123px;box-sizing:border-box;padding:35px"><h1>فاکتور فروش</h1><p>نام خریدار: آزمایش چاپ</p><table><thead><tr><th>شرح کالا</th><th>تعداد</th></tr></thead><tbody>' + printRows(label) + '</tbody></table></section>';
+    const printable = buildPrintableHtml(printCss, [printPage('کالای صفحه اول'), printPage('کالای صفحه دوم')], 'آزمون PDF متنی', 'A4', 297, 'http://127.0.0.1:' + port + '/');
+    const pdfPage = await context.newPage();
+    await pdfPage.setContent(printable, { waitUntil: 'networkidle' });
+    await pdfPage.evaluate(() => document.fonts.ready);
+    const pdfBytes = await pdfPage.pdf({ format: 'A4', printBackground: true });
+    const pdfPath = path.join(os.tmpdir(), 'kargozar-selectable-pdf-' + process.pid + '.pdf');
+    fs.writeFileSync(pdfPath, pdfBytes);
+    const extractedPdfText = execFileSync('pdftotext', [pdfPath, '-'], { encoding: 'utf8' });
+    const pdfInfo = execFileSync('pdfinfo', [pdfPath], { encoding: 'utf8' });
+    const pdfPages = Number((pdfInfo.match(/^Pages:\s+(\d+)/m) || [])[1] || 0);
+    const embeddedFonts = execFileSync('pdffonts', [pdfPath], { encoding: 'utf8' });
+    fs.rmSync(pdfPath, { force: true });
+    if (pdfPages !== 2 || !extractedPdfText.includes('فاکتور فروش') || !extractedPdfText.includes('کالای صفحه اول 1') || !extractedPdfText.includes('کالای صفحه دوم 1') ||
+        (extractedPdfText.match(/شرح کالا/g) || []).length < 2 || !/yes\s+yes/.test(embeddedFonts)) {
+      throw new Error('PDF text extraction, repeated table headings, page count or embedded Persian font failed: ' + JSON.stringify({ pdfPages, extractedPdfText: extractedPdfText.slice(0, 1000), embeddedFonts }));
+    }
+    await pdfPage.close();
+    process.stdout.write('PASS: selectable Persian PDF text, embedded font and two-page output\n');
 
     if (errors.length) throw new Error('Browser runtime errors: ' + errors.join(' | '));
 
