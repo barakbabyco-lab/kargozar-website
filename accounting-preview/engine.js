@@ -1172,7 +1172,7 @@ const reportSourceRows=kind=>{
 };
 const reportColumnLabels=kind=>({
  people:['نام شخص / کسب‌وکار','کد حساب','نوع حساب','تلفن همراه','شهر','مانده افتتاحیه','بدهکار','بستانکار','مانده جاری'],
- goods:['نام کالا / خدمت','کد','نوع','واحد','موجودی','میانگین بهای تمام‌شده','ارزش موجودی','انبار','قیمت خرید','قیمت فروش'],
+ goods:['نام کالا / خدمت','کد داخلی','شناسه مالیاتی ۱۳ رقمی','کد واحد مالیاتی','نوع','واحد','موجودی','میانگین بهای تمام‌شده','ارزش موجودی','انبار','قیمت خرید','قیمت فروش'],
  inventory:['تاریخ','شماره سند','کالا','نوع گردش','انبار','مقدار','بهای واحد','ارزش گردش','وضعیت'],
  purchase:['تاریخ','شماره فاکتور','فروشنده','اقلام','مقدار کل','جمع قبل تخفیف','تخفیف','مالیات و عوارض','مبلغ نهایی','انبار','وضعیت'],
  sales:['تاریخ','شماره فاکتور','خریدار','اقلام','مقدار کل','جمع قبل تخفیف','تخفیف','مالیات و عوارض','مبلغ نهایی','انبار','وضعیت'],
@@ -1187,7 +1187,7 @@ const reportColumnLabels=kind=>({
 const reportTableValues=(kind,r)=>{
  const s=r.source||{},docs=db.docs||[],fmtDate=r.date||'—',qty=(s.items||[]).reduce((n,x)=>n+Number(x.qty||0),0),itemNames=(s.items||[]).map(x=>x.name||db.goods.find(g=>g.id===x.goodId)?.name||'').filter(Boolean).join('، ');
  if(kind==='people'){const b=partyBalances(r.id),opening=Number(s.opening)||0;return [s.displayName||s.name||r.title,r.code||'—',s.accountType||s.type||'—',s.mobile||'—',s.city||'—',money(opening),money(b.debit),money(b.credit),money(b.debit-b.credit)];}
- if(kind==='goods'){const stock=Number(db.stock?.[r.id])||0,value=Object.values(db.stockValueByWarehouse||{}).reduce((n,b)=>n+(Number(b?.[r.id])||0),0);return [s.name||r.title,r.code||'—',s.type||'کالا',s.unit||'—',fa(stock),money(stock>0?value/stock:0),money(value),s.warehouse||'انبار اصلی',money(s.buy||0),money(s.sell||0)];}
+ if(kind==='goods'){const stock=Number(db.stock?.[r.id])||0,value=Object.values(db.stockValueByWarehouse||{}).reduce((n,b)=>n+(Number(b?.[r.id])||0),0);return [s.name||r.title,r.code||'—',s.taxId||'—',s.taxUnitCode||'—',s.type||'کالا',s.unit||'—',fa(stock),money(stock>0?value/stock:0),money(value),s.warehouse||'انبار اصلی',money(s.buy||0),money(s.sell||0)];}
  if(kind==='inventory'){const goodId=s.goodId||String(r.id).split('@')[0],good=db.goods.find(g=>g.id===goodId)||s,qtyValue=s.qty??db.stockByWarehouse?.[r.warehouse]?.[goodId]??0;return [fmtDate,s.number||r.code||'—',good.name||r.good||'—',s.reason||r.type||'—',r.warehouse||s.warehouse||'—',fa(qtyValue),money(s.unitCost||good.buy||0),money(r.amount),r.status||'—'];}
  if(kind==='purchase'||kind==='sales')return [fmtDate,s.number||r.code||'—',s.personName||r.party||'—',itemNames||r.good||'—',fa(qty),money(s.subtotal??s.total??0),money(s.discount||0),money(s.tax||0),money(s.total??s.amount??0),s.warehouse||'—',s.status||'ثبت‌شده'];
  if(kind==='receipt'||kind==='payment')return [fmtDate,s.number||r.code||'—',s.personName||r.party||'—',s.method||'—',s.cashAccountName||'—',money(s.amount??s.total??0),s.checkNumber||s.tracking||'—',s.dueDate||'—',s.checkStatus||s.status||'ثبت‌شده',s.notes||''];
