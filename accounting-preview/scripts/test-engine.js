@@ -529,3 +529,17 @@ assert(statement.rows.length===28&&statement.rows.filter(r=>r.type==='فاکتو
 assert(statement.totalDebit===450000000&&statement.totalCredit===400000000&&statement.closing===50000000,'Party statement must calculate 450m debit, 400m credit and 50m closing receivable from journal lines');
 assert(statement.rows.filter(r=>r.method==='چک').every(r=>r.checkNumber&&r.dueDate&&r.checkStatus==='در جریان'),'Party statement must include check number, maturity and lifecycle status on every check row');
 console.log('PASS: tax-aware invoice print, natural party identity block, and 28-row journal-backed party statement');
+
+const reportHelperStart=source.indexOf('const reportColumnLabels='),reportHelperEnd=source.indexOf('\nconst reportControls=',reportHelperStart);
+if(reportHelperStart<0||reportHelperEnd<0)throw new Error('Could not locate accounting-specific report table formatters');
+const reportDb={docs:[],goods:[{id:'g-report',name:'کالای گزارش',code:'G-1',type:'کالا',unit:'عدد',buy:100,sell:150,warehouse:'انبار اصلی'}],stock:{'g-report':4},stockByWarehouse:{'انبار اصلی':{'g-report':4}},stockValueByWarehouse:{'انبار اصلی':{'g-report':360}},cashAccounts:[]};
+const reportFns=new Function('db','partyBalances','money','fa','cashBalance','esc',source.slice(reportHelperStart,reportHelperEnd)+';return {reportColumnLabels,reportTableValues};')(reportDb,id=>({debit:500,credit:0}),value=>String(value),value=>String(value),()=>0,value=>String(value??''));
+const sampleReportSale={id:'sale-report',date:'1405/10/01',source:{number:'SL-1',personName:'آقای اسدی',items:[{name:'کالای گزارش',qty:2}],subtotal:300,discount:20,tax:25,total:305,warehouse:'انبار اصلی',status:'تأییدشده'}};
+const salesLabels=reportFns.reportColumnLabels('sales'),salesValues=reportFns.reportTableValues('sales',sampleReportSale);
+assert(salesLabels.includes('مالیات و عوارض')&&salesLabels.includes('مبلغ نهایی')&&salesValues.length===salesLabels.length&&salesValues.includes('آقای اسدی')&&salesValues.includes('کالای گزارش')&&salesValues.includes('305'),'Sales and purchase reports must expose invoice number, party, item detail, discounts, VAT and final total');
+const checkReport=reportFns.reportTableValues('checks',{date:'1405/10/02',source:{number:'CH-1',checkDirection:'received',personName:'آقای اسدی',checkNumber:'123456',checkBankName:'بانک آزمون',checkAccountNumber:'987',dueDate:'1405/11/01',amount:50000000,checkStatus:'در جریان',settlementCashAccountName:''}});
+assert(checkReport.includes('123456')&&checkReport.includes('1405/11/01')&&checkReport.includes('در جریان'),'Check reports must expose cheque identifier, bank account, maturity and lifecycle state');
+const goodsReport=reportFns.reportTableValues('goods',{id:'g-report',source:reportDb.goods[0],title:'کالای گزارش'});
+assert(goodsReport.includes('4')&&goodsReport.includes('90'),'Goods reports must use live stock quantity and weighted-average carrying value');
+for(const kind of ['people','goods','inventory','purchase','sales','receipt','payment','income','checks','cash','journal','statements'])assert(reportFns.reportColumnLabels(kind).length>=7,'Report '+kind+' must have a meaningful multi-column accounting layout');
+console.log('PASS: accounting-specific report schemas and data mapping for all report families');
