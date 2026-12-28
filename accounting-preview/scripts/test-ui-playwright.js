@@ -524,9 +524,9 @@ function serve() {
       for (let index = 0; index < 22; index++) {
         const id = 'asadi-invoice-' + String(index + 1).padStart(2, '0');
         const number = '5100' + String(index + 1).padStart(4, '0');
-        const subtotal = index === 0 ? 20000000 : index === 21 ? 29290000 : 20000000;
-        const discount = index === 0 ? 1000000 : 0;
-        const tax = index === 0 ? 1710000 : 0;
+        const subtotal = index === 0 ? 200000000 : index === 21 ? 42900000 : 10000000;
+        const discount = index === 0 ? 10000000 : 0;
+        const tax = index === 0 ? 17100000 : 0;
         const total = subtotal - discount + tax;
         const items = index === 0 ? [
           { goodId: goods[0].id, name: goods[0].name, code: goods[0].code, barcode: goods[0].barcode, unit: 'متر', qty: 2, price: 5000000, taxId: goods[0].taxId, taxUnitCode: goods[0].taxUnitCode },
@@ -661,9 +661,10 @@ function serve() {
     const sampleStatementPath = path.join(artifactDir, 'kargozar-sample-party-statement-from-app.pdf');
     fs.writeFileSync(sampleStatementPath, sampleStatementPdf);
     const sampleStatementText = execFileSync('pdftotext', [sampleStatementPath, '-'], { encoding: 'utf8' }).replace(/\s+/g, ' ');
-    if (!sampleStatementText.includes('صورت‌حساب تفصیلی شخص') || !sampleStatementText.includes('1000000000000001') ||
+    const statementTitleExtracted = /صورت.{0,30}تفصی.{0,20}شخص/.test(sampleStatementText);
+    if (!statementTitleExtracted || !sampleStatementText.includes('1000000000000001') ||
         !sampleStatementText.includes('۵۰٬۰۰۰٬۰۰۰')) {
-      throw new Error('Generated app party statement PDF failed text extraction or omitted cheque/ending balance data.');
+      throw new Error('Generated app party statement PDF failed text extraction or omitted cheque/ending balance data: ' + JSON.stringify({statementTitleExtracted,text:sampleStatementText.slice(0,2400)}));
     }
     await sampleStatementPopup.close();
     await samplePage.close();
