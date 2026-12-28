@@ -529,6 +529,7 @@ const statement=buildStatement(party);
 assert(statement.rows.length===28&&statement.rows.filter(r=>r.type==='فاکتور فروش').length===22&&statement.rows.filter(r=>r.method==='چک').length===5,'Party statement must retain all 22 invoices, one cash receipt and five separate check transactions');
 assert(statement.totalDebit===450000000&&statement.totalCredit===400000000&&statement.closing===50000000,'Party statement must calculate 450m debit, 400m credit and 50m closing receivable from journal lines');
 assert(statement.rows.filter(r=>r.method==='چک').every(r=>r.checkNumber&&r.dueDate&&r.checkStatus==='در جریان'),'Party statement must include check number, maturity and lifecycle status on every check row');
+assert(statement.rows.filter(r=>r.method==='چک').every(r=>r.type==='دریافت'&&r.description.startsWith('دریافت چک شماره ')&&r.description.includes('ثبت در اسناد دریافتنی')),'Received cheque rows must use the receipt document type and describe the cheque, never repeat the account holder name');
 console.log('PASS: tax-aware invoice print, natural party identity block, and 28-row journal-backed party statement');
 
 const taxBuilderStart=source.indexOf('const buildTaxInvoicePayload='),taxBuilderEnd=source.indexOf('\nconst invoicePrintTable=',taxBuilderStart);
