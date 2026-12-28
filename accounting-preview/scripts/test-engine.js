@@ -170,6 +170,22 @@ const multiWarehouseSaleA={id:'wh-s-a',type:'sales',warehouse:'انبار الف
 multiWarehouseAuditPost(multiWarehouseSaleA);
 assert(multiWarehouseAuditDb.stockByWarehouse['انبار الف'].g1===1&&multiWarehouseAuditDb.stockByWarehouse['انبار ب'].g1===3&&multiWarehouseAuditDb.stock.g1===4,'A sale from warehouse A must not change warehouse B stock');
 assert(multiWarehouseSaleA.items[0].cost===100&&multiWarehouseAuditDb.journal[0].lines.some(x=>x.account==='بهای تمام‌شده'&&x.debit===100),'Warehouse-specific COGS must use the source warehouse valuation');
+const transferDb=makeDb();transferDb.warehouses=[{id:'wa',name:'انبار الف'},{id:'wb',name:'انبار ب'}];transferDb.stock={g1:5};transferDb.stockByWarehouse={'انبار الف':{g1:5},'انبار ب':{}};transferDb.stockValueByWarehouse={'انبار الف':{g1:500},'انبار ب':{}};
+const transferPost=new Function('db','next','findFinancialPeriod','normalizeWarehouseName','ensureWarehouseValuation','isServiceGood',postSource+';return post;')(transferDb,next,()=>null,normalizeFor(transferDb),valuationFor(transferDb),isServiceGood);
+const transferDoc={id:'wh-transfer',type:'transfer',warehouse:'انبار الف',targetWarehouse:'انبار ب',goodId:'g1',qty:2,date:'1405/10/08',number:'TR-001'};
+transferPost(transferDoc);
+const transferJournal=transferDb.journal[0],transferInventoryLines=transferJournal.lines.filter(line=>line.account==='موجودی کالا');
+assert(transferDb.stockByWarehouse['انبار الف'].g1===3&&transferDb.stockByWarehouse['انبار ب'].g1===2&&transferDb.stock.g1===5,'Warehouse transfer must move quantity between warehouses without changing aggregate stock');
+assert(transferDb.stockValueByWarehouse['انبار الف'].g1===300&&transferDb.stockValueByWarehouse['انبار ب'].g1===200&&transferDb.stockValueByWarehouse['انبار الف'].g1+transferDb.stockValueByWarehouse['انبار ب'].g1===500,'Warehouse transfer must carry the source moving-average value without changing total inventory value');
+assert(transferDoc.unitCost===100&&transferDoc.items[0].cost===100&&transferInventoryLines.length===2&&transferJournal.debit===200&&transferJournal.credit===200,'Warehouse transfer must preserve source average cost and create a balanced inventory-only journal');
+const transferSnapshot=JSON.stringify(transferDb);let transferRejected=false;
+try{transferPost({id:'wh-transfer-over',type:'transfer',warehouse:'انبار الف',targetWarehouse:'انبار ب',goodId:'g1',qty:4,date:'1405/10/08'})}catch(e){transferRejected=/موجودی/.test(e.message)}
+assert(transferRejected&&JSON.stringify(transferDb)===transferSnapshot,'Transfer beyond source stock must be rejected without mutating quantities, values or journals');
+transferRejected=false;try{transferPost({id:'wh-transfer-same',type:'transfer',warehouse:'انبار الف',targetWarehouse:'انبار الف',goodId:'g1',qty:1,date:'1405/10/08'})}catch(e){transferRejected=/متفاوت/.test(e.message)}
+assert(transferRejected&&JSON.stringify(transferDb)===transferSnapshot,'Transfer to the same warehouse must be rejected without mutation');
+transferRejected=false;try{transferPost({id:'wh-transfer-missing',type:'transfer',warehouse:'انبار الف',targetWarehouse:'انبار ناشناخته',goodId:'g1',qty:1,date:'1405/10/08'})}catch(e){transferRejected=/فهرست انبارها/.test(e.message)}
+assert(transferRejected&&JSON.stringify(transferDb)===transferSnapshot,'Transfer to an unknown warehouse must be rejected without mutation');
+console.log('PASS: atomic warehouse transfers, moving-average valuation carryover, balanced inventory-only journal and rejection guards');
 
 // Service purchases and sales are expenses/revenue, never inventory movements or COGS.
 const serviceAuditDb=makeDb();serviceAuditDb.goods.push({id:'s1',name:'خدمت آزمایشی',type:'service',buy:300,sell:500});serviceAuditDb.stockByWarehouse={};
