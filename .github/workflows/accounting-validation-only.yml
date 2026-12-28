@@ -15,16 +15,6 @@ on:
       - "accounting-preview/scripts/**"
       - ".github/workflows/accounting-validation-only.yml"
       - ".github/workflows/accounting-android-build.yml"
-  pull_request:
-    branches:
-      - preview/accounting-standalone-ui
-    paths:
-      - "accounting-android/**"
-      - "accounting-preview/index.html"
-      - "accounting-preview/engine.js"
-      - "accounting-preview/scripts/**"
-      - "accounting-preview/fonts/**"
-      - ".github/workflows/accounting-validation-only.yml"
 
 permissions:
   contents: read
