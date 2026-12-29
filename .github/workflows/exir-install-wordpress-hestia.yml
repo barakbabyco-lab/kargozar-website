@@ -1,0 +1,299 @@
+name: Install isolated Exir WordPress and Hestia
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/exir-install-wordpress-hestia.yml"
+permissions:
+  contents: read
+jobs:
+  install:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Install WordPress core, isolated database, Hestia and media catalog
+        shell: bash
+        env:
+          CPANEL_HOST: kargozarr.ir
+          CPANEL_USERNAME: onnusrbl
+          CPANEL_API_TOKEN: ${{ secrets.CPANEL_API_TOKEN }}
+        run: |
+          set -euo pipefail
+          set +x
+          [[ -n "$CPANEL_API_TOKEN" ]] || { echo "::error::Missing cPanel API token"; exit 1; }
+          HOST="https://${CPANEL_HOST}:2083"
+          ROOT="/home/${CPANEL_USERNAME}/exir.kargozarr.ir"
+          DOMAIN="exir.kargozarr.ir"
+          DB="${CPANEL_USERNAME}_exirwp"
+          DBUSER="${CPANEL_USERNAME}_exiruser"
+          TMP="$RUNNER_TEMP/exir-install"
+          mkdir -p "$TMP"
+
+          uapi() {
+            local module="$1" fn="$2"; shift 2
+            local out="$TMP/uapi.json" code
+            code="$(curl --silent --show-error --connect-timeout 15 --max-time 180 --get --output "$out" --write-out "%{http_code}" \
+              --header "Authorization: cpanel ${CPANEL_USERNAME}:${CPANEL_API_TOKEN}" \
+              "$HOST/execute/$module/$fn" "$@")"
+            [[ "$code" == "200" ]] || { echo "::error::$module/$fn returned HTTP $code"; exit 1; }
+            python3 - "$out" "$module/$fn" <<'PY'
+          import json,sys
+          o=json.load(open(sys.argv[1])); r=o.get("result",o)
+          if r.get("status") != 1:
+              print("cPanel operation failed:",sys.argv[2],r.get("errors") or r.get("messages") or "unknown error")
+              raise SystemExit(1)
+          PY
+          }
+
+          api2() {
+            local module="$1" fn="$2"; shift 2
+            local out="$TMP/api2.json" code
+            code="$(curl --silent --show-error --connect-timeout 15 --max-time 180 --get --output "$out" --write-out "%{http_code}" \
+              --header "Authorization: cpanel ${CPANEL_USERNAME}:${CPANEL_API_TOKEN}" \
+              "$HOST/json-api/cpanel" \
+              --data-urlencode "cpanel_jsonapi_user=${CPANEL_USERNAME}" \
+              --data-urlencode "cpanel_jsonapi_apiversion=2" \
+              --data-urlencode "cpanel_jsonapi_module=$module" \
+              --data-urlencode "cpanel_jsonapi_func=$fn" "$@")"
+            [[ "$code" == "200" ]] || { echo "::error::cPanel API2 $module/$fn returned HTTP $code"; exit 1; }
+            python3 - "$out" "$module/$fn" <<'PY'
+          import json,sys
+          o=json.load(open(sys.argv[1])).get("cpanelresult",{})
+          rows=[x for x in o.get("data",[]) if isinstance(x,dict)]
+          ok=(o.get("event",{}).get("result")==1) or (bool(rows) and all(x.get("result")==1 for x in rows))
+          if not ok:
+              print("cPanel API2 operation failed:",sys.argv[2],o.get("data") or o.get("error") or "unknown error")
+              raise SystemExit(1)
+          PY
+          }
+
+          echo "Checking that the Exir document root is isolated and not already a WordPress site..."
+          FILES="$TMP/root.json"
+          curl --silent --show-error --connect-timeout 15 --max-time 90 --get -o "$FILES" \
+            --header "Authorization: cpanel ${CPANEL_USERNAME}:${CPANEL_API_TOKEN}" \
+            "$HOST/execute/Fileman/list_files" --data-urlencode "dir=$ROOT"
+          python3 - "$FILES" <<'PY'
+          import json,sys
+          o=json.load(open(sys.argv[1])); r=o.get("result",o)
+          if r.get("status") != 1: raise SystemExit("Cannot inspect Exir document root.")
+          rows=r.get("data",[])
+          names={x.get("file") for x in rows if isinstance(x,dict)}
+          if {"wp-config.php","wp-admin","wp-includes","index.php"} & names:
+              raise SystemExit("WordPress files already exist in Exir root; refusing to overwrite.")
+          print("Exir root is clear for an initial WordPress installation.")
+          PY
+
+          echo "Checking database inventory before creating Exir-only resources..."
+          DBLIST="$TMP/dbs.json"
+          USERLIST="$TMP/dbusers.json"
+          for spec in "Mysql/list_databases:$DBLIST" "Mysql/list_users:$USERLIST"; do
+            ep="${spec%%:*}"; out="${spec#*:}"
+            curl --silent --show-error --connect-timeout 15 --max-time 90 --get -o "$out" \
+              --header "Authorization: cpanel ${CPANEL_USERNAME}:${CPANEL_API_TOKEN}" "$HOST/execute/$ep"
+          done
+          python3 - "$DBLIST" "$USERLIST" "$DB" "$DBUSER" <<'PY'
+          import json,sys
+          dbs=json.load(open(sys.argv[1])).get("result",{}).get("data",[])
+          users=json.load(open(sys.argv[2])).get("result",{}).get("data",[])
+          dbnames={x.get("database") for x in dbs if isinstance(x,dict)}
+          usernames={x.get("user") for x in users if isinstance(x,dict)}
+          if sys.argv[3] in dbnames or sys.argv[4] in usernames:
+              raise SystemExit("An Exir database resource already exists; refusing to reset or reuse it automatically.")
+          print("No conflicting Exir database or user exists.")
+          PY
+
+          echo "Creating the dedicated Exir database and user..."
+          DBPASS="$(openssl rand -hex 32)"
+          echo "::add-mask::$DBPASS"
+          uapi Mysql create_database --data-urlencode "name=exirwp"
+          uapi Mysql create_user --data-urlencode "name=exiruser" --data-urlencode "password=$DBPASS"
+          uapi Mysql set_privileges_on_database --data-urlencode "user=$DBUSER" --data-urlencode "database=$DB" --data-urlencode "privileges=ALL PRIVILEGES"
+          echo "Dedicated Exir database created and privileges assigned."
+
+          echo "Downloading the official WordPress package..."
+          curl --fail --silent --show-error --location --retry 2 --connect-timeout 20 --max-time 300 \
+            https://wordpress.org/latest.zip -o "$TMP/wordpress.zip"
+          mkdir -p "$TMP/site"
+          python3 - "$TMP/wordpress.zip" "$TMP/site" "$DB" "$DBUSER" "$DBPASS" "$DOMAIN" <<'PY'
+          import sys,zipfile,os,secrets
+          archive,target,db,user,pw,domain=sys.argv[1:]
+          with zipfile.ZipFile(archive) as z:
+              members=z.namelist()
+              marker=next((m for m in members if m.endswith("/wp-settings.php")),None)
+              if not marker: raise SystemExit("Official WordPress archive failed validation.")
+              prefix=marker.rsplit("/",1)[0]+"/"
+              for name in members:
+                  if name.startswith(prefix) and not name.endswith("/"):
+                      rel=name[len(prefix):]
+                      if rel:
+                          out=os.path.join(target,rel)
+                          os.makedirs(os.path.dirname(out),exist_ok=True)
+                          with z.open(name) as src,open(out,"wb") as dst: dst.write(src.read())
+          if not os.path.isfile(os.path.join(target,"wp-settings.php")):
+              raise SystemExit("WordPress core extraction failed.")
+          keys=["AUTH_KEY","SECURE_AUTH_KEY","LOGGED_IN_KEY","NONCE_KEY","AUTH_SALT","SECURE_AUTH_SALT","LOGGED_IN_SALT","NONCE_SALT"]
+          salts="\n".join("define('%s', '%s');"%(k,secrets.token_urlsafe(64)) for k in keys)
+          cfg="""<?php
+          define('DB_NAME', '%s');
+          define('DB_USER', '%s');
+          define('DB_PASSWORD', '%s');
+          define('DB_HOST', 'localhost');
+          define('DB_CHARSET', 'utf8mb4');
+          define('DB_COLLATE', '');
+          %s
+          $table_prefix = 'exir_';
+          define('WP_HOME', 'https://%s');
+          define('WP_SITEURL', 'https://%s');
+          define('WPLANG', 'fa_IR');
+          define('WP_DEBUG', false);
+          if (!defined('ABSPATH')) define('ABSPATH', __DIR__ . '/');
+          require_once ABSPATH . 'wp-settings.php';
+          """%(db,user,pw,salts,domain,domain)
+          open(os.path.join(target,"wp-config.php"),"w").write(cfg)
+          os.chmod(os.path.join(target,"wp-config.php"),0o600)
+          print("WordPress core and protected configuration prepared.")
+          PY
+
+          echo "Adding the Exir media catalog for named company logos and desktop/mobile posters..."
+          mkdir -p "$TMP/site/wp-content/mu-plugins"
+          cat > "$TMP/site/wp-content/mu-plugins/exir-media-catalog.php" <<'PHP'
+          <?php
+          /*
+          Plugin Name: Exir Brand Media Library
+          Description: Structured upload library for company logos, brand logos, desktop/mobile posters, factory and laboratory photography.
+          Version: 1.0.0
+          */
+          if (!defined('ABSPATH')) exit;
+          add_action('admin_menu', function () {
+              add_menu_page('رسانه‌های شرکت', 'رسانه‌های اکسیر', 'upload_files', 'exir-media-library', 'exir_media_library_page', 'dashicons-format-gallery', 58);
+          });
+          function exir_media_asset_types() {
+              return [
+                  'company_logo'=>'لوگوی شرکت','albino_logo'=>'لوگوی آلبینو','prowash_logo'=>'لوگوی پرو واش','prima_logo'=>'لوگوی پریما',
+                  'hero_desktop'=>'پوستر اصلی دسکتاپ','hero_mobile'=>'پوستر اصلی موبایل',
+                  'prima_desktop'=>'پوستر پریما دسکتاپ','prima_mobile'=>'پوستر پریما موبایل',
+                  'albino_desktop'=>'پوستر آلبینو دسکتاپ','albino_mobile'=>'پوستر آلبینو موبایل',
+                  'prowash_desktop'=>'پوستر پرو واش دسکتاپ','prowash_mobile'=>'پوستر پرو واش موبایل',
+                  'factory'=>'تصاویر خط تولید','laboratory'=>'تصاویر آزمایشگاه','products'=>'تصاویر محصولات','other'=>'سایر تصاویر شرکت'
+              ];
+          }
+          add_action('admin_post_exir_media_upload', function () {
+              if (!current_user_can('upload_files')) wp_die('دسترسی غیرمجاز');
+              check_admin_referer('exir_media_upload');
+              if (empty($_FILES['exir_file']['name'])) wp_die('فایلی انتخاب نشده است.');
+              require_once ABSPATH . 'wp-admin/includes/file.php';
+              require_once ABSPATH . 'wp-admin/includes/media.php';
+              require_once ABSPATH . 'wp-admin/includes/image.php';
+              $types=exir_media_asset_types();
+              $key=sanitize_key($_POST['asset_type'] ?? 'other');
+              if (!isset($types[$key])) $key='other';
+              $id=media_handle_upload('exir_file', 0);
+              if (is_wp_error($id)) wp_die(esc_html($id->get_error_message()));
+              update_post_meta($id, '_exir_asset_type', $key);
+              update_post_meta($id, '_exir_asset_label', $types[$key]);
+              wp_update_post(['ID'=>$id,'post_title'=>$types[$key]]);
+              wp_safe_redirect(admin_url('admin.php?page=exir-media-library&uploaded=1'));
+              exit;
+          });
+          function exir_media_library_page() {
+              if (!current_user_can('upload_files')) return;
+              $types=exir_media_asset_types();
+              echo '<div class="wrap" dir="rtl"><h1>کتابخانه رسانه شرکت یگانه اکسیر کهن</h1>';
+              echo '<p>هر فایل را از فهرست زیر انتخاب کنید تا با عنوان استاندارد در رسانه‌های سایت ثبت شود. برای پوسترها نسخه دسکتاپ و موبایل جداگانه بارگذاری می‌شود.</p>';
+              if (isset($_GET['uploaded'])) echo '<div class="notice notice-success"><p>فایل با موفقیت به کتابخانه رسانه اضافه شد.</p></div>';
+              echo '<form method="post" action="'.esc_url(admin_url('admin-post.php')).'" enctype="multipart/form-data" style="background:#fff;padding:20px;max-width:760px;border:1px solid #ddd">';
+              echo '<input type="hidden" name="action" value="exir_media_upload">';
+              wp_nonce_field('exir_media_upload');
+              echo '<p><label for="asset_type"><strong>عنوان و محل استفاده فایل</strong></label><br><select id="asset_type" name="asset_type" required style="min-width:320px;max-width:100%;padding:8px">';
+              foreach ($types as $key=>$label) echo '<option value="'.esc_attr($key).'">'.esc_html($label).'</option>';
+              echo '</select></p><p><label for="exir_file"><strong>انتخاب فایل</strong></label><br><input type="file" id="exir_file" name="exir_file" accept="image/*" required></p>';
+              echo '<p><button class="button button-primary">بارگذاری در کتابخانه رسانه</button></p></form>';
+              echo '<h2 style="margin-top:28px">فایل‌های بارگذاری‌شده</h2>';
+              $ids=get_posts(['post_type'=>'attachment','post_status'=>'inherit','posts_per_page'=>100,'orderby'=>'date','order'=>'DESC','meta_key'=>'_exir_asset_type']);
+              if (!$ids) { echo '<p>هنوز فایلی بارگذاری نشده است.</p>'; }
+              else {
+                  echo '<table class="widefat striped"><thead><tr><th>عنوان استاندارد</th><th>پیش‌نمایش</th><th>نوع فایل</th><th>تاریخ</th></tr></thead><tbody>';
+                  foreach ($ids as $item) {
+                      $key=get_post_meta($item->ID,'_exir_asset_type',true);
+                      $label=$types[$key] ?? 'سایر';
+                      echo '<tr><td>'.esc_html(get_the_title($item)).'</td><td>'.wp_get_attachment_image($item->ID,[100,70],true).'</td><td>'.esc_html($label).'</td><td>'.esc_html(get_the_date('', $item)).'</td></tr>';
+                  }
+                  echo '</tbody></table>';
+              }
+              echo '<p style="margin-top:18px">تمام فایل‌ها علاوه بر این صفحه در بخش «رسانه ← کتابخانه» وردپرس نیز در دسترس هستند.</p></div>';
+          }
+          PHP
+
+          (cd "$TMP/site" && zip -qr "$TMP/exir-wordpress.zip" .)
+
+          echo "Uploading WordPress files to the isolated Exir document root..."
+          UP="$TMP/upload.json"
+          CODE="$(curl --silent --show-error --connect-timeout 20 --max-time 600 --output "$UP" --write-out "%{http_code}" \
+            --header "Authorization: cpanel ${CPANEL_USERNAME}:${CPANEL_API_TOKEN}" \
+            -F "dir=$ROOT" -F "overwrite=0" -F "file-0=@$TMP/exir-wordpress.zip;filename=exir-wordpress.zip" \
+            "$HOST/execute/Fileman/upload_files")"
+          [[ "$CODE" == "200" ]] || { echo "::error::WordPress upload failed (HTTP $CODE)"; exit 1; }
+          python3 - "$UP" <<'PY'
+          import json,sys
+          o=json.load(open(sys.argv[1])); r=o.get("result",o)
+          if r.get("status") != 1:
+              print("Upload rejected:",r.get("errors") or r.get("messages") or "unknown")
+              raise SystemExit(1)
+          print("WordPress archive upload confirmed.")
+          PY
+
+          echo "Extracting WordPress into the Exir document root..."
+          api2 Fileman fileop --data-urlencode "op=extract" --data-urlencode "sourcefiles=$ROOT/exir-wordpress.zip" --data-urlencode "destfiles=$ROOT" --data-urlencode "doubledecode=1"
+          uapi Fileman delete_file --data-urlencode "path=$ROOT/exir-wordpress.zip" >/dev/null
+
+          echo "Downloading and installing the official Hestia theme package..."
+          curl --fail --silent --show-error --location --retry 2 --connect-timeout 20 --max-time 180 \
+            https://downloads.wordpress.org/theme/hestia.latest-stable.zip -o "$TMP/hestia.zip"
+          CODE="$(curl --silent --show-error --connect-timeout 20 --max-time 300 --output "$UP" --write-out "%{http_code}" \
+            --header "Authorization: cpanel ${CPANEL_USERNAME}:${CPANEL_API_TOKEN}" \
+            -F "dir=$ROOT/wp-content/themes" -F "overwrite=0" -F "file-0=@$TMP/hestia.zip;filename=hestia.zip" \
+            "$HOST/execute/Fileman/upload_files")"
+          [[ "$CODE" == "200" ]] || { echo "::error::Hestia upload failed (HTTP $CODE)"; exit 1; }
+          python3 - "$UP" <<'PY'
+          import json,sys
+          o=json.load(open(sys.argv[1])); r=o.get("result",o)
+          if r.get("status") != 1: raise SystemExit("Hestia theme upload was not confirmed.")
+          PY
+          api2 Fileman fileop --data-urlencode "op=extract" --data-urlencode "sourcefiles=$ROOT/wp-content/themes/hestia.zip" --data-urlencode "destfiles=$ROOT/wp-content/themes" --data-urlencode "doubledecode=1"
+          uapi Fileman delete_file --data-urlencode "path=$ROOT/wp-content/themes/hestia.zip" >/dev/null
+
+          echo "Verifying WordPress, Hestia and the media catalog files..."
+          VERIFY="$TMP/verify.json"
+          curl --silent --show-error --connect-timeout 15 --max-time 90 --get -o "$VERIFY" \
+            --header "Authorization: cpanel ${CPANEL_USERNAME}:${CPANEL_API_TOKEN}" \
+            "$HOST/execute/Fileman/list_files" --data-urlencode "dir=$ROOT"
+          python3 - "$VERIFY" "$ROOT/wp-content/themes" "$ROOT/wp-content/mu-plugins" <<'PY'
+          import json,sys,urllib.parse
+          o=json.load(open(sys.argv[1])); r=o.get("result",o)
+          if r.get("status") != 1: raise SystemExit("Could not verify Exir root after upload.")
+          names={x.get("file") for x in r.get("data",[]) if isinstance(x,dict)}
+          required={"index.php","wp-admin","wp-includes","wp-content","wp-config.php"}
+          missing=required-names
+          if missing: raise SystemExit("Missing WordPress paths: "+", ".join(sorted(missing)))
+          print("WordPress core and wp-config.php confirmed.")
+          PY
+          for spec in "themes:hestia" "mu-plugins:exir-media-catalog.php"; do
+            kind="${spec%%:*}"; expected="${spec#*:}"
+            dir="$ROOT/wp-content/$kind"
+            curl --silent --show-error --connect-timeout 15 --max-time 90 --get -o "$VERIFY" \
+              --header "Authorization: cpanel ${CPANEL_USERNAME}:${CPANEL_API_TOKEN}" \
+              "$HOST/execute/Fileman/list_files" --data-urlencode "dir=$dir"
+            python3 - "$VERIFY" "$expected" "$kind" <<'PY'
+          import json,sys
+          o=json.load(open(sys.argv[1])); r=o.get("result",o)
+          if r.get("status") != 1: raise SystemExit("Could not inspect "+sys.argv[3])
+          rows=r.get("data",[])
+          names={x.get("file") for x in rows if isinstance(x,dict)}
+          if sys.argv[2] not in names: raise SystemExit("Missing "+sys.argv[2]+" in "+sys.argv[3])
+          print("Confirmed:",sys.argv[2])
+          PY
+          done
+          echo "EXIR_WORDPRESS_FILES_AND_HESTIA_CONFIRMED"
+          echo "WordPress first-run setup URL: https://${DOMAIN}/wp-admin/install.php"
+          echo "After the first-run setup, the dashboard URL will be: https://${DOMAIN}/wp-admin/"
+          echo "The Exir media catalog MU plugin is installed and will appear after WordPress setup."
