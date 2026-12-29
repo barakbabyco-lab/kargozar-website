@@ -5100,3 +5100,66 @@ html body.kg-theme .kg-reference-page .kg-modules-page .kg-services-tools-grid >
 html body.kg-theme .kg-module-card-demo .kg-module-free {
   border:1px solid #FF9412!important;
 }
+
+
+/* User-requested lighter card gray: two visual steps brighter than #F0F1F3. */
+html body.kg-theme .kg-content-card,
+html body.kg-theme .kg-post-card,
+html body.kg-theme .kg-account-entry-card,
+html body.kg-theme .kg-module-product-card,
+html body.kg-theme .kg-module-tile:not(.kg-module-free),
+html body.kg-theme .kg-module-product-name,
+html body.kg-theme .kg-tool-card,
+html body.kg-theme .kg-tool-icon-box,
+html body.kg-theme .kg-design-service-card,
+html body.kg-theme .kg-design-service-large-panel,
+html body.kg-theme .kg-design-service-subtile,
+html body.kg-theme .kg-identity-card,
+html body.kg-theme .kg-identity-postal-card,
+html body.kg-theme .kg-identity-result,
+html body.kg-theme .kg-postal-result,
+html body.kg-theme .kg-knowledge-card,
+html body.kg-theme .kg-service-catalog-card,
+html body.kg-theme .kg-account-drawer-panel,
+html body.kg-theme .kg-account-legal-placeholder,
+html body.kg-theme .kg-account-legal-section,
+html body.kg-theme .kg-document-preview,
+html body.kg-theme .kg-document-editor,
+html body.kg-theme .kg-document-viewer,
+html body.kg-theme .kg-profile-page-heading,
+html body.kg-theme .kg-documents-heading,
+html body.kg-theme .kg-account-subpage-bar,
+html body.kg-theme .kg-documents-topbar,
+html body.kg-theme .kg-account-drawer-heading,
+html body.kg-theme .account-page-intro,
+html body.kg-theme .kg-legal-hero,
+html body.kg-theme #kg-service-page-title,
+html body.kg-theme .kg-home-anchor-nav,
+html body.kg-theme .kg-home-anchor-nav a,
+html body.kg-theme .kg-account-menu,
+html body.kg-theme .kg-account-menu .account-menu-item,
+html body.kg-theme .kg-account-menu .panel,
+html body.kg-theme .kg-reference-page #page-account .account-grid .panel,
+html body.kg-theme .kg-reference-page .kg-modules-page .kg-module-card-demo .kg-module-product-card,
+html body.kg-theme .kg-reference-page .kg-modules-page .kg-module-card-demo .kg-module-tile:not(.kg-module-free),
+html body.kg-theme .kg-reference-page .kg-modules-page .kg-module-card-demo .kg-module-product-name,
+html body.kg-theme .kg-reference-page .kg-modules-page .kg-services-tools-grid > .kg-tool-card,
+html body.kg-theme .kg-reference-page .kg-modules-page .kg-services-tools-grid > .kg-tool-card > .kg-tool-icon-box,
+html body.kg-theme .kg-reference-page .kg-modules-page .kg-design-studio-section .kg-design-service-card,
+html body.kg-theme .kg-reference-page .kg-modules-page .kg-design-studio-section .kg-design-service-large-panel,
+html body.kg-theme .kg-reference-page .kg-modules-page .kg-design-studio-section .kg-design-service-subtile,
+html body.kg-theme .kg-reference-page .kg-modules-page #kg-knowledge-media .kg-knowledge-grid > .kg-knowledge-card,
+html body.kg-theme .kg-reference-page-knowledge-media .kg-knowledge-media-card,
+html body.kg-theme .kg-reference-page-identity-verification .kg-identity-card,
+html body.kg-theme .kg-reference-page-identity-verification .kg-identity-postal-card,
+html body.kg-theme .kg-inline-identity-section .kg-identity-card,
+html body.kg-theme .kg-inline-identity-section .kg-identity-postal-card {
+  background:#FAFAFA!important;
+  background-color:#FAFAFA!important;
+  border-color:#E7E7E7!important;
+}
+html body.kg-theme .kg-module-card-demo .kg-module-platforms .kg-module-tile:not(.kg-module-free) {
+  background:#F5F5F5!important;
+  background-color:#F5F5F5!important;
+  border-color:#E7E7E7!important;
+}
