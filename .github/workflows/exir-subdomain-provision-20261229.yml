@@ -1,6 +1,7 @@
 name: Provision Exir subdomain on cPanel
 
 on:
+  workflow_dispatch:
   push:
     paths:
       - ".github/workflows/exir-subdomain-provision-20261229.yml"
