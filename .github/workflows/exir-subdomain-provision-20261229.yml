@@ -1,0 +1,88 @@
+name: Provision Exir subdomain on cPanel
+
+on:
+  push:
+    paths:
+      - ".github/workflows/exir-subdomain-provision-20261229.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  provision:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check and create exir.kargozarr.ir
+        shell: bash
+        env:
+          CPANEL_HOST: ${{ secrets.CPANEL_HOST }}
+          CPANEL_USERNAME: ${{ secrets.CPANEL_USERNAME }}
+          CPANEL_API_TOKEN: ${{ secrets.CPANEL_API_TOKEN }}
+        run: |
+          set -euo pipefail
+          [[ -n "$CPANEL_HOST" && -n "$CPANEL_USERNAME" && -n "$CPANEL_API_TOKEN" ]] || {
+            echo "::error::Required cPanel repository secrets are missing."
+            exit 1
+          }
+
+          api="https://${CPANEL_HOST}:2083/json-api/cpanel"
+          auth="cpanel ${CPANEL_USERNAME}:${CPANEL_API_TOKEN}"
+          response="$RUNNER_TEMP/exir-subdomains.json"
+
+          code="$(curl --silent --show-error --connect-timeout 15 --max-time 45 \
+            --get --output "$response" --write-out "%{http_code}" \
+            --header "Authorization: $auth" "$api" \
+            --data-urlencode "cpanel_jsonapi_user=${CPANEL_USERNAME}" \
+            --data-urlencode "cpanel_jsonapi_apiversion=2" \
+            --data-urlencode "cpanel_jsonapi_module=SubDomain" \
+            --data-urlencode "cpanel_jsonapi_func=listsubdomains" \
+            --data-urlencode "regex=exir")
+          [[ "$code" == "200" ]] || { echo "::error::cPanel returned HTTP $code while listing subdomains."; cat "$response"; exit 1; }
+
+          python3 - "$response" <<'PY'
+          import json, sys
+          obj=json.load(open(sys.argv[1]))
+          cp=obj.get("cpanelresult", {})
+          if cp.get("event", {}).get("result") != 1:
+              print(cp.get("error") or cp.get("data") or obj)
+              raise SystemExit("cPanel subdomain listing failed")
+          for item in cp.get("data", []) or []:
+              if isinstance(item, dict) and item.get("domain") == "exir.kargozarr.ir":
+                  print("EXISTS")
+                  print("DOCUMENT_ROOT=" + str(item.get("dir", "")))
+                  raise SystemExit(10)
+          print("NOT_FOUND")
+          PY
+          result=$?
+          if [[ "$result" -eq 10 ]]; then
+            echo "Subdomain already exists; no changes made."
+            exit 0
+          elif [[ "$result" -ne 0 ]]; then
+            exit "$result"
+          fi
+
+          code="$(curl --silent --show-error --connect-timeout 15 --max-time 45 \
+            --get --output "$response" --write-out "%{http_code}" \
+            --header "Authorization: $auth" "$api" \
+            --data-urlencode "cpanel_jsonapi_user=${CPANEL_USERNAME}" \
+            --data-urlencode "cpanel_jsonapi_apiversion=2" \
+            --data-urlencode "cpanel_jsonapi_module=SubDomain" \
+            --data-urlencode "cpanel_jsonapi_func=addsubdomain" \
+            --data-urlencode "domain=exir" \
+            --data-urlencode "rootdomain=kargozarr.ir" \
+            --data-urlencode "dir=/exir.kargozarr.ir" \
+            --data-urlencode "disallowdot=1")
+          [[ "$code" == "200" ]] || { echo "::error::cPanel returned HTTP $code while creating the subdomain."; cat "$response"; exit 1; }
+
+          python3 - "$response" <<'PY'
+          import json, sys
+          obj=json.load(open(sys.argv[1]))
+          cp=obj.get("cpanelresult", {})
+          data=cp.get("data") or []
+          ok=cp.get("event", {}).get("result") == 1 or any(isinstance(x, dict) and x.get("result") == 1 for x in data)
+          if not ok:
+              print(cp.get("error") or data or obj)
+              raise SystemExit("cPanel did not confirm subdomain creation")
+          print(data)
+          print("SUBDOMAIN_CREATE_CONFIRMED")
+          PY
