@@ -4798,3 +4798,156 @@ body.kg-theme .kg-reference-page .kg-modules-page .kg-tool-section[aria-labelled
   color:#171717!important;
   -webkit-text-fill-color:#171717!important;
 }
+
+
+/* =========================================================
+   FINAL LIGHT MODE OVERRIDES — gateways, quick links and footer.
+   Higher-specificity selectors neutralize legacy dark declarations.
+   ========================================================= */
+
+/* Identity-verification gateway cards and their result surfaces. */
+html body.kg-theme main.kg-reference-page #kg-identity-gateways .kg-identity-grid > .kg-identity-item > .kg-identity-card,
+html body.kg-theme main.kg-reference-page #kg-identity-gateways .kg-identity-grid > .kg-identity-item > .kg-identity-postal-card,
+html body.kg-theme main.kg-reference-page #kg-identity-gateways .kg-identity-card,
+html body.kg-theme main.kg-reference-page #kg-identity-gateways .kg-identity-postal-card,
+html body.kg-theme main.kg-reference-page .kg-inline-identity-section .kg-identity-card,
+html body.kg-theme main.kg-reference-page .kg-inline-identity-section .kg-identity-postal-card {
+  background:#FFFFFF!important;
+  background-color:#FFFFFF!important;
+  color:#171717!important;
+  border:1px solid rgba(20,20,20,.14)!important;
+  box-shadow:0 5px 18px rgba(0,0,0,.045)!important;
+}
+html body.kg-theme main.kg-reference-page #kg-identity-gateways .kg-identity-card *,
+html body.kg-theme main.kg-reference-page #kg-identity-gateways .kg-identity-postal-card *,
+html body.kg-theme main.kg-reference-page .kg-inline-identity-section .kg-identity-card *,
+html body.kg-theme main.kg-reference-page .kg-inline-identity-section .kg-identity-postal-card * {
+  color:#171717!important;
+  -webkit-text-fill-color:#171717!important;
+}
+html body.kg-theme main.kg-reference-page #kg-identity-gateways .kg-identity-field input,
+html body.kg-theme main.kg-reference-page #kg-identity-gateways .kg-identity-field select,
+html body.kg-theme main.kg-reference-page #kg-identity-gateways .kg-identity-field textarea,
+html body.kg-theme main.kg-reference-page #kg-identity-gateways .kg-identity-result,
+html body.kg-theme main.kg-reference-page #kg-identity-gateways .kg-postal-result,
+html body.kg-theme main.kg-reference-page .kg-inline-identity-section .kg-identity-result,
+html body.kg-theme main.kg-reference-page .kg-inline-identity-section .kg-postal-result {
+  background:#FFFFFF!important;
+  background-color:#FFFFFF!important;
+  color:#171717!important;
+  -webkit-text-fill-color:#171717!important;
+  border:1px solid rgba(20,20,20,.16)!important;
+  box-shadow:none!important;
+}
+html body.kg-theme main.kg-reference-page #kg-identity-gateways .kg-identity-card-title,
+html body.kg-theme main.kg-reference-page #kg-identity-gateways .kg-inline-identity-heading,
+html body.kg-theme main.kg-reference-page #kg-identity-gateways .kg-identity-field>span {
+  color:#171717!important;
+  -webkit-text-fill-color:#171717!important;
+}
+html body.kg-theme main.kg-reference-page #kg-identity-gateways .kg-identity-submit,
+html body.kg-theme main.kg-reference-page #kg-identity-gateways .kg-postal-submit,
+html body.kg-theme main.kg-reference-page .kg-inline-identity-section .kg-identity-submit,
+html body.kg-theme main.kg-reference-page .kg-inline-identity-section .kg-postal-submit {
+  background:#FF9412!important;
+  background-color:#FF9412!important;
+  color:#171717!important;
+  -webkit-text-fill-color:#171717!important;
+  border-color:#FF9412!important;
+}
+
+/* All five top-of-page quick-access links use the same light surface. */
+html body.kg-theme main.kg-reference-page .kg-home-anchor-nav,
+html body.kg-theme main.kg-reference-page .kg-home-anchor-nav>a,
+html body.kg-theme main.kg-reference-page .kg-home-anchor-nav>a:visited,
+html body.kg-theme main.kg-reference-page .kg-home-anchor-nav>a:hover,
+html body.kg-theme main.kg-reference-page .kg-home-anchor-nav>a:focus-visible,
+html body.kg-theme main.kg-reference-page .kg-home-anchor-nav>a:active {
+  background:#FFFFFF!important;
+  background-color:#FFFFFF!important;
+  color:#171717!important;
+  -webkit-text-fill-color:#171717!important;
+  border:1px solid #FF9412!important;
+  box-shadow:0 3px 10px rgba(0,0,0,.045)!important;
+  filter:none!important;
+}
+html body.kg-theme main.kg-reference-page .kg-home-anchor-nav>a * {
+  color:#171717!important;
+  -webkit-text-fill-color:#171717!important;
+}
+html body.kg-theme main.kg-reference-page .kg-home-anchor-nav>a:hover,
+html body.kg-theme main.kg-reference-page .kg-home-anchor-nav>a:focus-visible {
+  background:#FFF7ED!important;
+  background-color:#FFF7ED!important;
+  color:#171717!important;
+}
+
+/* Entire footer, social strip and trust-logo tiles become matte white. */
+html body.kg-theme footer.kg-site-footer,
+html body.kg-theme footer.kg-site-footer .kg-footer-inner,
+html body.kg-theme footer.kg-site-footer .kg-footer-grid,
+html body.kg-theme footer.kg-site-footer .kg-footer-column,
+html body.kg-theme footer.kg-site-footer .kg-trust-logos,
+html body.kg-theme .kg-footer-social.kg-social-above-footer,
+html body.kg-theme footer.kg-site-footer .kg-footer-rights,
+html body.kg-theme footer.kg-site-footer .kg-footer-site {
+  background:#FFFFFF!important;
+  background-color:#FFFFFF!important;
+  color:#171717!important;
+  border-color:rgba(20,20,20,.12)!important;
+  box-shadow:none!important;
+}
+html body.kg-theme footer.kg-site-footer *,
+html body.kg-theme .kg-footer-social.kg-social-above-footer * {
+  color:#171717!important;
+  -webkit-text-fill-color:#171717!important;
+}
+html body.kg-theme footer.kg-site-footer .kg-trust-logo,
+html body.kg-theme footer.kg-site-footer .kg-trust-logo>a {
+  display:flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  min-width:0!important;
+  min-height:64px!important;
+  padding:4px!important;
+  background:#FFFFFF!important;
+  background-color:#FFFFFF!important;
+  border:1px solid rgba(20,20,20,.10)!important;
+  border-radius:10px!important;
+  box-shadow:0 3px 12px rgba(0,0,0,.045)!important;
+}
+html body.kg-theme footer.kg-site-footer .kg-trust-logo img {
+  display:block!important;
+  background:#FFFFFF!important;
+  background-color:#FFFFFF!important;
+  object-fit:contain!important;
+  mix-blend-mode:normal!important;
+  filter:none!important;
+}
+html body.kg-theme footer.kg-site-footer .kg-footer-social .kg-social-icon,
+html body.kg-theme .kg-footer-social.kg-social-above-footer .kg-social-icon {
+  background:#FFFFFF!important;
+  background-color:#FFFFFF!important;
+  color:#FF9412!important;
+  border:1px solid #FF9412!important;
+}
+html body.kg-theme footer.kg-site-footer .kg-footer-social .kg-social-icon svg,
+html body.kg-theme .kg-footer-social.kg-social-above-footer .kg-social-icon svg {
+  color:#FF9412!important;
+  fill:currentColor!important;
+}
+html body.kg-theme footer.kg-site-footer .kg-footer-title,
+html body.kg-theme footer.kg-site-footer .kg-footer-links a,
+html body.kg-theme footer.kg-site-footer .kg-footer-rights,
+html body.kg-theme footer.kg-site-footer .kg-footer-credit,
+html body.kg-theme footer.kg-site-footer .kg-footer-site a {
+  color:#171717!important;
+  -webkit-text-fill-color:#171717!important;
+}
+@media(max-width:640px) {
+  html body.kg-theme footer.kg-site-footer .kg-trust-logo,
+  html body.kg-theme footer.kg-site-footer .kg-trust-logo>a {
+    min-height:54px!important;
+    padding:3px!important;
+  }
+}
