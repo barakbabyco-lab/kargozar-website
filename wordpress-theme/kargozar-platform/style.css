@@ -5213,3 +5213,22 @@ html body.kg-theme main.kg-reference-page section#kg-identity-gateways .kg-posta
   -webkit-text-fill-color:#202124!important;
   border-color:#E1E1E1!important;
 }
+
+
+/* Module cards: inner platform tiles white; the special free tile uses brand red. */
+html body.kg-theme .kg-reference-page .kg-modules-page .kg-module-card-demo .kg-module-platforms .kg-module-tile:not(.kg-module-free),
+html body.kg-theme .kg-reference-page .kg-modules-page .kg-module-card-demo .kg-module-platforms .kg-module-tile:not(.kg-module-free) * {
+  background:#FFFFFF!important;
+  background-color:#FFFFFF!important;
+  color:#202124!important;
+  -webkit-text-fill-color:#202124!important;
+  border-color:#E7E7E7!important;
+}
+html body.kg-theme .kg-reference-page .kg-modules-page .kg-module-card-demo .kg-module-platforms .kg-module-tile.kg-module-free,
+html body.kg-theme .kg-reference-page .kg-modules-page .kg-module-card-demo .kg-module-platforms .kg-module-tile.kg-module-free * {
+  background:#E30613!important;
+  background-color:#E30613!important;
+  color:#FFFFFF!important;
+  -webkit-text-fill-color:#FFFFFF!important;
+  border-color:#E30613!important;
+}
