@@ -1,0 +1,37 @@
+name: Check live Exir installation progress
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/exir-install-live-check.yml"
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Read current Exir files and database resources
+        shell: bash
+        env:
+          CPANEL_HOST: kargozarr.ir
+          CPANEL_USERNAME: onnusrbl
+          CPANEL_API_TOKEN: ${{ secrets.CPANEL_API_TOKEN }}
+        run: |
+          set -euo pipefail
+          base="https://${CPANEL_HOST}:2083/execute"
+          auth="Authorization: cpanel ${CPANEL_USERNAME}:${CPANEL_API_TOKEN}"
+          tmp="$RUNNER_TEMP/r.json"
+          for item in "Fileman/list_files?dir=%2Fhome%2Fonnusrbl%2Fexir.kargozarr.ir" "Mysql/list_databases" "Mysql/list_users"; do
+            curl --silent --show-error --connect-timeout 15 --max-time 60 -H "$auth" "$base/$item" -o "$tmp"
+            python3 - "$tmp" "$item" <<'PY'
+          import json,sys
+          o=json.load(open(sys.argv[1])); r=o.get("result",o)
+          print("==",sys.argv[2],"status",r.get("status"),"==")
+          for x in (r.get("data") or [])[:60]:
+              if isinstance(x,dict):
+                  if "file" in x: print("FILE",x.get("file"),x.get("type"),x.get("size"))
+                  elif "database" in x: print("DB",x.get("database"))
+                  elif "user" in x: print("USER",x.get("user"))
+          PY
+          done
