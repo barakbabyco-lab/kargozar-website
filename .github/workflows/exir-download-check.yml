@@ -1,0 +1,19 @@
+name: Check WordPress package download sources
+on:
+  push:
+    paths:
+      - ".github/workflows/exir-download-check.yml"
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - shell: bash
+        run: |
+          set -euo pipefail
+          for url in https://wordpress.org/latest.zip https://github.com/WordPress/WordPress/archive/refs/heads/master.zip https://downloads.wordpress.org/theme/hestia.latest-stable.zip; do
+            echo "CHECK $url"
+            curl -L -sS -o /dev/null --connect-timeout 8 --max-time 25 -w "HTTP=%{http_code} BYTES=%{size_download} SECONDS=%{time_total}\n" "$url" || true
+          done
