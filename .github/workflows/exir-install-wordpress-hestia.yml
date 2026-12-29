@@ -105,8 +105,8 @@ jobs:
           echo "Creating the dedicated Exir database and user..."
           DBPASS="$(openssl rand -hex 32)"
           echo "::add-mask::$DBPASS"
-          uapi Mysql create_database --data-urlencode "name=exirwp"
-          uapi Mysql create_user --data-urlencode "name=exiruser" --data-urlencode "password=$DBPASS"
+          uapi Mysql create_database --data-urlencode "name=$DB"
+          uapi Mysql create_user --data-urlencode "name=$DBUSER" --data-urlencode "password=$DBPASS"
           uapi Mysql set_privileges_on_database --data-urlencode "user=$DBUSER" --data-urlencode "database=$DB" --data-urlencode "privileges=ALL PRIVILEGES"
           echo "Dedicated Exir database created and privileges assigned."
 
