@@ -22,7 +22,7 @@ jobs:
           base="https://${CPANEL_HOST}:2083/execute"
           auth="Authorization: cpanel ${CPANEL_USERNAME}:${CPANEL_API_TOKEN}"
           tmp="$RUNNER_TEMP/r.json"
-          for item in "Fileman/list_files?dir=%2Fhome%2Fonnusrbl%2Fexir.kargozarr.ir" "Mysql/list_databases" "Mysql/list_users"; do
+          for item in "Fileman/list_files?dir=%2Fhome%2Fonnusrbl%2Fexir.kargozarr.ir" "Mysql/list_databases" "Mysql/list_users" "Mysql/get_privileges_on_database?user=onnusrbl_exiruser&database=onnusrbl_exirwp"; do
             curl --silent --show-error --connect-timeout 15 --max-time 60 -H "$auth" "$base/$item" -o "$tmp"
             python3 - "$tmp" "$item" <<'PY'
           import json,sys
