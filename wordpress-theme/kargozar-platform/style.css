@@ -4345,3 +4345,375 @@ body .kg-reference-page .kg-modules-page #kg-knowledge-media .kg-knowledge-card-
 body .kg-reference-page .kg-modules-page #kg-knowledge-media .kg-knowledge-card-link{
   color:#FFFFFF!important;
 }
+
+
+/* =========================================================
+   Kargozar light palette rollout — preserve orange brand accents.
+   Dark canvas -> white; charcoal surfaces -> matte white;
+   all formerly light-on-dark typography -> dark readable text.
+   ========================================================= */
+:root{
+  --kg-paper:#FFFFFF;
+  --kg-white:#FFFFFF;
+  --kg-text:#171717;
+  --kg-muted:#666666;
+  --kg-line:rgba(20,20,20,.12);
+  color-scheme:light;
+}
+html,body,body.kg-theme{
+  background:#FFFFFF!important;
+  background-color:#FFFFFF!important;
+  color:#171717!important;
+  color-scheme:light!important;
+}
+body.kg-theme .kg-reference-page,
+body.kg-theme .kg-reference-page-documents,
+body.kg-theme .kg-content,
+body.kg-theme .kg-content-card,
+body.kg-theme #content,
+body.kg-theme .site-content,
+body.kg-theme .site-main,
+body.kg-theme main.wrap,
+body.kg-theme .kg-modules-page,
+body.kg-theme .kg-page,
+body.kg-theme .kg-main,
+body.kg-theme .kg-main-content,
+body.kg-theme .kg-page-content,
+body.kg-theme #page-account,
+body.kg-theme .kg-account-page{
+  background:#FFFFFF!important;
+  background-color:#FFFFFF!important;
+  color:#171717!important;
+}
+
+/* Header and navigation */
+body.kg-theme .kg-site-header,
+body.kg-theme .kg-reference-page header.site-head,
+body.kg-theme .site-head,
+body.kg-theme .kg-header-inner,
+body.kg-theme .kg-nav,
+body.kg-theme .kg-nav.is-open{
+  background:rgba(255,255,255,.97)!important;
+  background-color:rgba(255,255,255,.97)!important;
+  color:#171717!important;
+  border-color:rgba(20,20,20,.12)!important;
+  box-shadow:0 3px 18px rgba(0,0,0,.045)!important;
+}
+body.kg-theme .kg-brand,
+body.kg-theme .kg-reference-page .site-head .header-brand-copy,
+body.kg-theme .kg-reference-page .site-head .brand-name,
+body.kg-theme .kg-reference-page .site-head .brand-tag,
+body.kg-theme .kg-nav a,
+body.kg-theme .kg-nav a:visited,
+body.kg-theme .kg-menu-toggle{
+  color:#171717!important;
+  -webkit-text-fill-color:#171717!important;
+}
+body.kg-theme .kg-nav a:hover,
+body.kg-theme .kg-nav .current-menu-item>a,
+body.kg-theme a:hover{
+  color:#FF9412!important;
+  -webkit-text-fill-color:#FF9412!important;
+}
+body.kg-theme .kg-menu-toggle{
+  background:#FFFFFF!important;
+  border-color:#FF9412!important;
+}
+body.kg-theme .kg-menu-toggle svg,
+body.kg-theme .kg-menu-toggle .icon,
+body.kg-theme .kg-menu-toggle .menu-icon{
+  color:#FF9412!important;
+  stroke:#FF9412!important;
+}
+
+/* Main hero and dark promotional bands */
+body.kg-theme .kg-hero{
+  background:linear-gradient(125deg,#FFFFFF 0%,#FAFAFA 58%,#FFF8F1 100%)!important;
+  color:#171717!important;
+}
+body.kg-theme .kg-hero:after{
+  border-color:rgba(20,20,20,.08)!important;
+  box-shadow:0 0 0 50px rgba(20,20,20,.018),0 0 0 100px rgba(20,20,20,.012)!important;
+}
+body.kg-theme .kg-hero h1,
+body.kg-theme .kg-hero p,
+body.kg-theme .kg-hero .kg-eyebrow,
+body.kg-theme .kg-hero .kg-hero-copy,
+body.kg-theme .kg-hero .kg-hero-description{
+  color:#171717!important;
+  -webkit-text-fill-color:#171717!important;
+}
+body.kg-theme .kg-hero h1 span,
+body.kg-theme .kg-eyebrow:before,
+body.kg-theme .kg-panel-icon{
+  color:#FF9412!important;
+}
+body.kg-theme .kg-hero-panel,
+body.kg-theme .kg-growth-box,
+body.kg-theme .kg-trust-strip{
+  background:#FFFFFF!important;
+  background-color:#FFFFFF!important;
+  color:#171717!important;
+  border-color:rgba(20,20,20,.10)!important;
+  box-shadow:0 8px 26px rgba(0,0,0,.055)!important;
+}
+
+/* Matte white cards and inner tiles */
+body.kg-theme .kg-module-card,
+body.kg-theme .kg-content-card,
+body.kg-theme .kg-post-card,
+body.kg-theme .kg-account-entry-card,
+body.kg-theme .kg-module-product-card,
+body.kg-theme .kg-module-tile:not(.kg-module-free),
+body.kg-theme .kg-module-product-name,
+body.kg-theme .kg-tool-card,
+body.kg-theme .kg-tool-icon-box,
+body.kg-theme .kg-design-service-card,
+body.kg-theme .kg-design-service-large-panel,
+body.kg-theme .kg-design-service-subtile,
+body.kg-theme .kg-identity-card,
+body.kg-theme .kg-identity-postal-card,
+body.kg-theme .kg-identity-result,
+body.kg-theme .kg-postal-result,
+body.kg-theme .kg-knowledge-card,
+body.kg-theme .kg-service-catalog-card,
+body.kg-theme .kg-account-drawer-panel,
+body.kg-theme .kg-account-legal-placeholder,
+body.kg-theme .kg-account-legal-section,
+body.kg-theme .kg-document-preview,
+body.kg-theme .kg-document-editor,
+body.kg-theme .kg-document-viewer,
+body.kg-theme .kg-profile-page-heading,
+body.kg-theme .kg-documents-heading,
+body.kg-theme .kg-account-subpage-bar,
+body.kg-theme .kg-documents-topbar,
+body.kg-theme .kg-account-drawer-heading,
+body.kg-theme .account-page-intro,
+body.kg-theme .kg-legal-hero,
+body.kg-theme #kg-service-page-title,
+body.kg-theme .kg-home-anchor-nav,
+body.kg-theme .kg-home-anchor-nav a,
+body.kg-theme .kg-account-menu,
+body.kg-theme .kg-account-menu .account-menu-item,
+body.kg-theme .kg-account-menu .panel,
+body.kg-theme .kg-reference-page #page-account .account-grid .panel{
+  background:#FFFFFF!important;
+  background-color:#FFFFFF!important;
+  color:#171717!important;
+  box-shadow:0 5px 18px rgba(0,0,0,.045)!important;
+}
+body.kg-theme .kg-module-tile:not(.kg-module-free),
+body.kg-theme .kg-module-product-name,
+body.kg-theme .kg-tool-icon-box,
+body.kg-theme .kg-design-service-large-panel,
+body.kg-theme .kg-design-service-subtile{
+  border-color:rgba(20,20,20,.08)!important;
+}
+body.kg-theme .kg-module-tile:not(.kg-module-free):hover,
+body.kg-theme .kg-module-product-name:hover,
+body.kg-theme .kg-tool-card:hover,
+body.kg-theme .kg-tool-icon-box:hover,
+body.kg-theme .kg-design-service-large-panel:hover,
+body.kg-theme .kg-design-service-subtile:hover,
+body.kg-theme .kg-knowledge-card:hover,
+body.kg-theme .kg-service-catalog-card:hover{
+  background:#F5F5F5!important;
+  background-color:#F5F5F5!important;
+  color:#171717!important;
+}
+
+/* Readable typography on all converted white surfaces */
+body.kg-theme .kg-module-card *,
+body.kg-theme .kg-content-card *,
+body.kg-theme .kg-post-card *,
+body.kg-theme .kg-account-entry-card *,
+body.kg-theme .kg-module-product-card *,
+body.kg-theme .kg-module-tile:not(.kg-module-free) *,
+body.kg-theme .kg-module-product-name *,
+body.kg-theme .kg-tool-card *,
+body.kg-theme .kg-tool-icon-box *,
+body.kg-theme .kg-design-service-card *,
+body.kg-theme .kg-design-service-large-panel *,
+body.kg-theme .kg-design-service-subtile *,
+body.kg-theme .kg-identity-card *,
+body.kg-theme .kg-identity-postal-card *,
+body.kg-theme .kg-identity-result *,
+body.kg-theme .kg-postal-result *,
+body.kg-theme .kg-knowledge-card *,
+body.kg-theme .kg-service-catalog-card *,
+body.kg-theme .kg-account-drawer-panel *,
+body.kg-theme .kg-account-legal-placeholder *,
+body.kg-theme .kg-account-legal-section *,
+body.kg-theme .kg-document-preview *,
+body.kg-theme .kg-document-editor *,
+body.kg-theme .kg-document-viewer *,
+body.kg-theme .kg-profile-page-heading *,
+body.kg-theme .kg-documents-heading *,
+body.kg-theme .kg-account-subpage-bar *,
+body.kg-theme .kg-documents-topbar *,
+body.kg-theme .kg-account-drawer-heading *,
+body.kg-theme .account-page-intro *,
+body.kg-theme .kg-legal-hero *,
+body.kg-theme #kg-service-page-title *,
+body.kg-theme .kg-home-anchor-nav a *,
+body.kg-theme .kg-account-menu *,
+body.kg-theme .kg-reference-page #page-account .account-grid .panel *,
+body.kg-theme .kg-identity-field,
+body.kg-theme .kg-identity-field>span{
+  color:#171717!important;
+  -webkit-text-fill-color:#171717!important;
+}
+body.kg-theme .kg-tool-section-title,
+body.kg-theme .kg-inline-identity-heading,
+body.kg-theme .kg-identity-card-title{
+  background:#FFFFFF!important;
+  background-color:#FFFFFF!important;
+  color:#171717!important;
+  -webkit-text-fill-color:#171717!important;
+  border-color:#FF9412!important;
+}
+
+/* Forms and results: white fields, dark values, muted placeholders */
+body.kg-theme input,
+body.kg-theme select,
+body.kg-theme textarea,
+body.kg-theme .kg-identity-field input,
+body.kg-theme .kg-identity-field select,
+body.kg-theme .kg-identity-field textarea,
+body.kg-theme .kg-postal-input,
+body.kg-theme .kg-reference-page #page-account .account-grid .field input,
+body.kg-theme .kg-reference-page #page-account .account-grid .field textarea{
+  background:#FFFFFF!important;
+  background-color:#FFFFFF!important;
+  color:#171717!important;
+  -webkit-text-fill-color:#171717!important;
+  border-color:rgba(20,20,20,.22)!important;
+  caret-color:#FF9412!important;
+  color-scheme:light!important;
+}
+body.kg-theme input::placeholder,
+body.kg-theme textarea::placeholder,
+body.kg-theme .kg-identity-field input::placeholder,
+body.kg-theme .kg-identity-field textarea::placeholder{
+  color:#777777!important;
+  -webkit-text-fill-color:#777777!important;
+  opacity:1!important;
+}
+body.kg-theme input:focus,
+body.kg-theme select:focus,
+body.kg-theme textarea:focus{
+  border-color:#FF9412!important;
+  box-shadow:0 0 0 2px rgba(255,148,18,.14)!important;
+  outline:none!important;
+}
+
+/* Footer and overlays */
+body.kg-theme .kg-site-footer,
+body.kg-theme .kg-site-footer-light,
+body.kg-theme .kg-site-footer .kg-footer-inner,
+body.kg-theme .kg-footer-grid,
+body.kg-theme .kg-footer-social,
+body.kg-theme .kg-footer-bottom,
+body.kg-theme .kg-social-above-footer,
+body.kg-theme .kg-bottom-nav{
+  background:#FFFFFF!important;
+  background-color:#FFFFFF!important;
+  color:#171717!important;
+  border-color:rgba(20,20,20,.12)!important;
+  box-shadow:none!important;
+}
+body.kg-theme .kg-site-footer *,
+body.kg-theme .kg-footer-grid *,
+body.kg-theme .kg-footer-social *,
+body.kg-theme .kg-footer-bottom *,
+body.kg-theme .kg-bottom-nav a{
+  color:#171717!important;
+  -webkit-text-fill-color:#171717!important;
+}
+body.kg-theme .kg-site-footer a:hover,
+body.kg-theme .kg-footer-links a:hover,
+body.kg-theme .kg-footer-site a:hover,
+body.kg-theme .kg-bottom-nav a:hover,
+body.kg-theme .kg-bottom-nav a[aria-current="page"]{
+  color:#FF9412!important;
+  -webkit-text-fill-color:#FF9412!important;
+}
+body.kg-theme .kg-social-icon,
+body.kg-theme .kg-site-footer .kg-social-icon,
+body.kg-theme .kg-social-above-footer .kg-social-icon,
+body.kg-theme .kg-home-anchor-nav a{
+  background:#FFFFFF!important;
+  color:#FF9412!important;
+  border-color:#FF9412!important;
+}
+body.kg-theme .kg-social-icon svg,
+body.kg-theme .kg-site-footer .kg-social-icon svg{
+  color:#FF9412!important;
+  fill:currentColor!important;
+}
+body.kg-theme .kg-account-subpage-overlay,
+body.kg-theme .kg-account-drawer-backdrop{
+  color:#171717!important;
+}
+body.kg-theme .kg-account-subpage-overlay .kg-account-subpage-bar,
+body.kg-theme .kg-account-drawer .kg-account-drawer-heading{
+  background:#FFFFFF!important;
+  background-color:#FFFFFF!important;
+  color:#171717!important;
+  border-color:#FF9412!important;
+}
+body.kg-theme .kg-account-subpage-overlay .kg-account-subpage-bar *,
+body.kg-theme .kg-account-drawer .kg-account-drawer-heading *{
+  color:#171717!important;
+  -webkit-text-fill-color:#171717!important;
+}
+body.kg-theme .kg-account-subpage-overlay .kg-account-subpage-bar .kg-account-subpage-back,
+body.kg-theme .kg-account-drawer .kg-account-drawer-heading button{
+  background:#FFFFFF!important;
+  color:#171717!important;
+  border-color:#FF9412!important;
+}
+
+/* Keep orange primary actions and existing brand outlines intact. */
+body.kg-theme .kg-btn-primary,
+body.kg-theme .kg-module-free,
+body.kg-theme .kg-identity-submit,
+body.kg-theme .kg-postal-submit,
+body.kg-theme .kg-card-detail-action,
+body.kg-theme .kg-account-drawer-heading #kgAccountDrawerInstall{
+  background:#FF9412!important;
+  background-color:#FF9412!important;
+  color:#171717!important;
+  -webkit-text-fill-color:#171717!important;
+  border-color:#FF9412!important;
+}
+body.kg-theme .kg-btn-primary:hover,
+body.kg-theme .kg-module-free:hover,
+body.kg-theme .kg-identity-submit:hover,
+body.kg-theme .kg-postal-submit:hover{
+  background:#F58A00!important;
+  color:#171717!important;
+}
+body.kg-theme .kg-reference-page .kg-modules-page .kg-design-studio-section .kg-design-service-card,
+body.kg-theme #kg-identity-gateways .kg-identity-card,
+body.kg-theme #kg-identity-gateways .kg-identity-postal-card,
+body.kg-theme .kg-account-subpage-bar,
+body.kg-theme .kg-documents-topbar,
+body.kg-theme .kg-tool-section-title,
+body.kg-theme #kg-service-page-title{
+  border-color:#FF9412!important;
+}
+
+/* Legal-page body copy and metadata */
+body.kg-theme .kg-account-legal-section p,
+body.kg-theme .kg-legal-intro,
+body.kg-theme .kg-account-legal-updated,
+body.kg-theme .kg-legal-tagline{
+  color:#333333!important;
+  -webkit-text-fill-color:#333333!important;
+}
+body.kg-theme .kg-account-legal-section h2,
+body.kg-theme .kg-legal-brand span{
+  color:#FF9412!important;
+  -webkit-text-fill-color:#FF9412!important;
+}
