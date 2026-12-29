@@ -5163,3 +5163,17 @@ html body.kg-theme .kg-module-card-demo .kg-module-platforms .kg-module-tile:not
   background-color:#F5F5F5!important;
   border-color:#E7E7E7!important;
 }
+
+
+/* Remove the remaining dark canvas visible as narrow strips outside the page. */
+html,
+html:root {
+  background:#FFFFFF!important;
+  background-color:#FFFFFF!important;
+  color-scheme:light!important;
+}
+html body,
+html body.kg-theme {
+  background:#FFFFFF!important;
+  background-color:#FFFFFF!important;
+}
