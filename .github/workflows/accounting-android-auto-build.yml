@@ -24,6 +24,12 @@ jobs:
         with:
           flutter-version: "3.41.5"
           cache: true
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install asset preparation dependencies
+        run: python -m pip install --disable-pip-version-check Pillow
       - name: Prepare the current accounting engine and UI
         run: python3 accounting-android/tool/prepare_assets.py
       - name: Generate Android platform files
