@@ -1,0 +1,115 @@
+name: Build Kargozar Accounting Android (Automatic)
+on:
+  push:
+    branches:
+      - fix/accounting-final-qa-reconciled-20261228
+concurrency:
+  group: accounting-android-auto-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  build-accounting-android:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.41.5"
+          cache: true
+      - name: Prepare the current accounting engine and UI
+        run: python3 accounting-android/tool/prepare_assets.py
+      - name: Generate Android platform files
+        run: flutter create --platforms=android --project-name=kargozar_accounting --org=ir.kargozar --no-pub /tmp/kargozar_accounting
+      - name: Attach generated Android platform
+        run: cp -R /tmp/kargozar_accounting/android accounting-android/android
+      - name: Configure standalone Android identity
+        working-directory: accounting-android
+        run: python3 tool/configure_android.py
+      - name: Verify configured settings and document output integration
+        shell: bash
+        run: |
+          set -euo pipefail
+          grep -q "const runDocumentOutput=" accounting-preview/engine.js
+          grep -q "data-admin-tool" accounting-preview/engine.js
+          grep -q "exFormat" accounting-preview/engine.js
+          grep -q "mime:file.type" accounting-android/lib/main.dart
+      - name: Test accounting engine regression suite
+        run: node accounting-preview/scripts/test-engine.js
+      - name: Test encrypted backup regression suite
+        run: node accounting-preview/scripts/test-backup.js
+      - name: Install dependencies
+        working-directory: accounting-android
+        run: flutter pub get
+      - name: Generate branded Android launcher icons
+        working-directory: accounting-android
+        run: dart run flutter_launcher_icons
+      - name: Analyze Flutter code
+        working-directory: accounting-android
+        run: flutter analyze lib --no-fatal-infos
+      - name: Run Flutter tests
+        working-directory: accounting-android
+        run: flutter test
+      - name: Build optimized installable ARM64 test APK
+        working-directory: accounting-android
+        run: flutter build apk --release --target-platform android-arm64
+      - name: Verify APK exists and package identity
+        working-directory: accounting-android
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK="build/app/outputs/flutter-apk/app-release.apk"
+          test -s "$APK"
+          AAPT="$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort -V | tail -n 1)"
+          APKSIGNER="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
+          test -x "$AAPT"
+          test -x "$APKSIGNER"
+          "$APKSIGNER" verify --verbose --print-certs "$APK"
+          VERSION_LINE="$(sed -n 's/^version: //p' pubspec.yaml)"
+          VERSION_NAME="${VERSION_LINE%%+*}"
+          BUILD_NUMBER="${VERSION_LINE##*+}"
+          BADGING="$("$AAPT" dump badging "$APK")"
+          grep -F "package: name='ir.kargozar.kargozar_accounting' versionCode='$BUILD_NUMBER' versionName='$VERSION_NAME'" <<<"$BADGING"
+          grep -F "sdkVersion:'24'" <<<"$BADGING"
+          grep -F "targetSdkVersion:'36'" <<<"$BADGING"
+      - name: Package reproducible source bundle and checksums
+        shell: bash
+        run: |
+          set -euo pipefail
+          VERSION_LINE="$(sed -n 's/^version: //p' accounting-android/pubspec.yaml)"
+          VERSION_NAME="${VERSION_LINE%%+*}"
+          BUILD_NUMBER="${VERSION_LINE##*+}"
+          PACKAGE="ir.kargozar.kargozar_accounting"
+          mkdir -p dist
+          SOURCE_ZIP="dist/Kargozar-Accounting-Source-${VERSION_NAME}-build${BUILD_NUMBER}.zip"
+          git archive --format=zip --prefix="Kargozar-Accounting-Source-${VERSION_NAME}-build${BUILD_NUMBER}/" HEAD accounting-preview accounting-android .github/workflows/accounting-android-build.yml .github/workflows/accounting-android-auto-build.yml > "$SOURCE_ZIP"
+          {
+            echo "Application: حسابداری کارگزار"
+            echo "Package: $PACKAGE"
+            echo "Version: $VERSION_NAME"
+            echo "Build: $BUILD_NUMBER"
+            echo "Git commit: $GITHUB_SHA"
+            echo "Architecture: Android ARM64"
+            echo "Signing: debug unless a private android/key.properties is supplied to the build"
+            echo "Source bundle: $(basename "$SOURCE_ZIP")"
+          } > dist/RELEASE-INFO.txt
+          sha256sum accounting-android/build/app/outputs/flutter-apk/app-release.apk "$SOURCE_ZIP" > dist/SHA256SUMS.txt
+          test -s "$SOURCE_ZIP"
+      - name: Upload accounting APK and complete source package
+        uses: actions/upload-artifact@v4
+        with:
+          name: kargozar-accounting-release-candidate
+          path: |
+            accounting-android/build/app/outputs/flutter-apk/app-release.apk
+            dist/*.zip
+            dist/RELEASE-INFO.txt
+            dist/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 30
