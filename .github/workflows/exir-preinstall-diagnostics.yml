@@ -1,0 +1,63 @@
+name: Exir pre-install diagnostics
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/exir-preinstall-diagnostics.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  diagnose:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check public DNS and HTTP endpoints
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "=== DNS A record via Google DNS-over-HTTPS ==="
+          curl --fail --silent --show-error "https://dns.google/resolve?name=exir.kargozarr.ir&type=A" | python3 -c 'import json,sys; d=json.load(sys.stdin); print("Status:",d.get("Status")); [print("A:",x.get("data")) for x in d.get("Answer",[]) if x.get("type")==1]; print("No A answer" if not any(x.get("type")==1 for x in d.get("Answer",[])) else "")'
+          echo "=== DNS AAAA record via Google DNS-over-HTTPS ==="
+          curl --fail --silent --show-error "https://dns.google/resolve?name=exir.kargozarr.ir&type=AAAA" | python3 -c 'import json,sys; d=json.load(sys.stdin); print("Status:",d.get("Status")); [print("AAAA:",x.get("data")) for x in d.get("Answer",[]) if x.get("type")==28]'
+          echo "=== HTTP response ==="
+          curl --location --silent --show-error --connect-timeout 10 --max-time 25 --output /dev/null --write-out "HTTP=%{http_code} FINAL_URL=%{url_effective} IP=%{remote_ip}\n" http://exir.kargozarr.ir/ || true
+          echo "=== HTTPS response ==="
+          curl --location --silent --show-error --connect-timeout 10 --max-time 25 --output /dev/null --write-out "HTTP=%{http_code} FINAL_URL=%{url_effective} IP=%{remote_ip} TLS_VERIFY=%{ssl_verify_result}\n" https://exir.kargozarr.ir/ || true
+      - name: Verify isolated document root in cPanel
+        shell: bash
+        env:
+          CPANEL_HOST: kargozarr.ir
+          CPANEL_USERNAME: onnusrbl
+          CPANEL_API_TOKEN: ${{ secrets.CPANEL_API_TOKEN }}
+        run: |
+          set -euo pipefail
+          [[ -n "$CPANEL_API_TOKEN" ]] || { echo "::error::Missing cPanel API token."; exit 1; }
+          api="https://${CPANEL_HOST}:2083/json-api/cpanel"
+          auth="cpanel ${CPANEL_USERNAME}:${CPANEL_API_TOKEN}"
+          response="$RUNNER_TEMP/exir-subdomains.json"
+          code="$(curl --silent --show-error --connect-timeout 15 --max-time 45 --get --output "$response" --write-out "%{http_code}" --header "Authorization: $auth" "$api" \
+            --data-urlencode "cpanel_jsonapi_user=${CPANEL_USERNAME}" \
+            --data-urlencode "cpanel_jsonapi_apiversion=2" \
+            --data-urlencode "cpanel_jsonapi_module=SubDomain" \
+            --data-urlencode "cpanel_jsonapi_func=listsubdomains" \
+            --data-urlencode "regex=exir")"
+          [[ "$code" == "200" ]] || { echo "::error::cPanel HTTP $code."; exit 1; }
+          python3 - "$response" <<'PY'
+          import json, os, sys
+          obj=json.load(open(sys.argv[1]))
+          cp=obj.get("cpanelresult", {})
+          if cp.get("event", {}).get("result") != 1:
+              raise SystemExit("cPanel lookup failed: " + str(cp.get("error") or cp))
+          rows=[x for x in cp.get("data",[]) or [] if isinstance(x,dict) and x.get("domain")=="exir.kargozarr.ir"]
+          if len(rows)!=1: raise SystemExit("Expected one Exir subdomain; found "+str(len(rows)))
+          raw=str(rows[0].get("dir") or "").strip()
+          home="/home/onnusrbl"
+          root=os.path.normpath(raw if raw.startswith("/") else os.path.join(home,raw))
+          expected=os.path.normpath(home+"/exir.kargozarr.ir")
+          print("SUBDOMAIN=exir.kargozarr.ir")
+          print("DOCUMENT_ROOT="+root)
+          if root!=expected: raise SystemExit("Unexpected document root; expected "+expected)
+          print("ISOLATED_DOCUMENT_ROOT_CONFIRMED")
+          PY
