@@ -5232,3 +5232,50 @@ html body.kg-theme .kg-reference-page .kg-modules-page .kg-module-card-demo .kg-
   -webkit-text-fill-color:#FFFFFF!important;
   border-color:#E30613!important;
 }
+
+/* Requested global body canvas and light-gray section-title cards. */
+html,
+html:root,
+html body.kg-theme,
+html body.kg-theme #page,
+html body.kg-theme .site,
+html body.kg-theme .site-content,
+html body.kg-theme .site-main,
+html body.kg-theme main,
+html body.kg-theme main.kg-reference-page,
+html body.kg-theme .kg-reference-page,
+html body.kg-theme .kg-reference-page .kg-modules-page,
+html body.kg-theme .kg-account-page,
+html body.kg-theme .kg-account-dashboard,
+html body.kg-theme .kg-account-entry {
+  background:#FFFFFF!important;
+  background-color:#FFFFFF!important;
+}
+
+/* Every section heading card uses the same quiet light-gray surface. */
+html body.kg-theme .kg-tool-section-title,
+html body.kg-theme .kg-inline-identity-heading,
+html body.kg-theme .kg-profile-page-heading,
+html body.kg-theme .kg-documents-heading,
+html body.kg-theme .kg-account-subpage-bar,
+html body.kg-theme .kg-documents-topbar,
+html body.kg-theme .kg-account-drawer-heading,
+html body.kg-theme #kg-service-page-title {
+  background:#F0F1F3!important;
+  background-color:#F0F1F3!important;
+  color:#202124!important;
+  -webkit-text-fill-color:#202124!important;
+  border-color:#D9DCE1!important;
+  box-shadow:0 4px 14px rgba(0,0,0,.045)!important;
+}
+html body.kg-theme .kg-tool-section-title *,
+html body.kg-theme .kg-inline-identity-heading *,
+html body.kg-theme .kg-profile-page-heading *,
+html body.kg-theme .kg-documents-heading *,
+html body.kg-theme .kg-account-subpage-bar *,
+html body.kg-theme .kg-documents-topbar *,
+html body.kg-theme .kg-account-drawer-heading *,
+html body.kg-theme #kg-service-page-title * {
+  color:#202124!important;
+  -webkit-text-fill-color:#202124!important;
+}
