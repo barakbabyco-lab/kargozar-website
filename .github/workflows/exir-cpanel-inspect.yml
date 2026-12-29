@@ -1,0 +1,45 @@
+name: Inspect Exir cPanel resources
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/exir-cpanel-inspect.yml"
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Read Exir folder and database inventory
+        shell: bash
+        env:
+          CPANEL_HOST: kargozarr.ir
+          CPANEL_USERNAME: onnusrbl
+          CPANEL_API_TOKEN: ${{ secrets.CPANEL_API_TOKEN }}
+        run: |
+          set -euo pipefail
+          [[ -n "$CPANEL_API_TOKEN" ]] || { echo "::error::Missing cPanel API token"; exit 1; }
+          base="https://${CPANEL_HOST}:2083"
+          auth="cpanel ${CPANEL_USERNAME}:${CPANEL_API_TOKEN}"
+          call() {
+            local endpoint="$1" out="$2"
+            curl --silent --show-error --fail --connect-timeout 15 --max-time 45 -H "Authorization: $auth" "$base/execute/$endpoint" -o "$out"
+          }
+          call "Fileman/list_files?dir=%2Fhome%2Fonnusrbl%2Fexir.kargozarr.ir" "$RUNNER_TEMP/files.json"
+          call "Mysql/list_databases" "$RUNNER_TEMP/dbs.json"
+          call "Mysql/list_users" "$RUNNER_TEMP/dbusers.json"
+          python3 - "$RUNNER_TEMP/files.json" "$RUNNER_TEMP/dbs.json" "$RUNNER_TEMP/dbusers.json" <<'PY'
+          import json,sys
+          for label,path in zip(("FILES","DATABASES","DB_USERS"),sys.argv[1:]):
+              d=json.load(open(path))
+              print("=="+label+"==")
+              print("status:",d.get("status"),"errors:",d.get("errors"))
+              data=d.get("data")
+              if label=="FILES" and isinstance(data,list):
+                  for x in data[:40]:
+                      if isinstance(x,dict): print(x.get("file"),x.get("type"),x.get("size"))
+                      else: print(str(x)[:300])
+              elif isinstance(data,list):
+                  for x in data: print(x)
+              else: print(str(data)[:2000])
+          PY
