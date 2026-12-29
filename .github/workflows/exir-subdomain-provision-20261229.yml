@@ -28,6 +28,7 @@ jobs:
           api="https://${CPANEL_HOST}:2083/json-api/cpanel"
           auth="cpanel ${CPANEL_USERNAME}:${CPANEL_API_TOKEN}"
           response="$RUNNER_TEMP/exir-subdomains.json"
+          status="$RUNNER_TEMP/exir-status.txt"
 
           code="$(curl --silent --show-error --connect-timeout 15 --max-time 45 \
             --get --output "$response" --write-out "%{http_code}" \
@@ -39,7 +40,7 @@ jobs:
             --data-urlencode "regex=exir")
           [[ "$code" == "200" ]] || { echo "::error::cPanel returned HTTP $code while listing subdomains."; cat "$response"; exit 1; }
 
-          python3 - "$response" <<'PY'
+          python3 - "$response" "$status" <<'PY'
           import json, sys
           obj=json.load(open(sys.argv[1]))
           cp=obj.get("cpanelresult", {})
@@ -50,15 +51,16 @@ jobs:
               if isinstance(item, dict) and item.get("domain") == "exir.kargozarr.ir":
                   print("EXISTS")
                   print("DOCUMENT_ROOT=" + str(item.get("dir", "")))
-                  raise SystemExit(10)
-          print("NOT_FOUND")
+                  open(sys.argv[2], "w").write("EXISTS")
+                  break
+          else:
+              print("NOT_FOUND")
+              open(sys.argv[2], "w").write("NOT_FOUND")
           PY
-          result=$?
-          if [[ "$result" -eq 10 ]]; then
+
+          if [[ "$(cat "$status")" == "EXISTS" ]]; then
             echo "Subdomain already exists; no changes made."
             exit 0
-          elif [[ "$result" -ne 0 ]]; then
-            exit "$result"
           fi
 
           code="$(curl --silent --show-error --connect-timeout 15 --max-time 45 \
