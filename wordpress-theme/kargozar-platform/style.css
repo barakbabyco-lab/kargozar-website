@@ -5177,3 +5177,39 @@ html body.kg-theme {
   background:#FFFFFF!important;
   background-color:#FFFFFF!important;
 }
+
+
+/* Inquiry gateways: white section canvas with light-gray gateway cards. */
+html body.kg-theme main.kg-reference-page section#kg-identity-gateways,
+html body.kg-theme main.kg-reference-page section#kg-identity-gateways > .kg-identity-grid,
+html body.kg-theme main.kg-reference-page section#kg-identity-gateways > .kg-identity-grid > .kg-identity-item {
+  background:#FFFFFF!important;
+  background-color:#FFFFFF!important;
+  color:#202124!important;
+}
+html body.kg-theme main.kg-reference-page section#kg-identity-gateways > .kg-identity-grid > .kg-identity-item > .kg-identity-card,
+html body.kg-theme main.kg-reference-page section#kg-identity-gateways > .kg-identity-grid > .kg-identity-item > .kg-identity-postal-card,
+html body.kg-theme main.kg-reference-page section#kg-identity-gateways .kg-identity-card,
+html body.kg-theme main.kg-reference-page section#kg-identity-gateways .kg-identity-postal-card {
+  background:#FAFAFA!important;
+  background-color:#FAFAFA!important;
+  color:#202124!important;
+  border:1px solid #E7E7E7!important;
+  box-shadow:0 4px 14px rgba(0,0,0,.045)!important;
+}
+html body.kg-theme main.kg-reference-page section#kg-identity-gateways .kg-identity-card *,
+html body.kg-theme main.kg-reference-page section#kg-identity-gateways .kg-identity-postal-card * {
+  color:#202124!important;
+  -webkit-text-fill-color:#202124!important;
+}
+html body.kg-theme main.kg-reference-page section#kg-identity-gateways .kg-identity-field input,
+html body.kg-theme main.kg-reference-page section#kg-identity-gateways .kg-identity-field select,
+html body.kg-theme main.kg-reference-page section#kg-identity-gateways .kg-identity-field textarea,
+html body.kg-theme main.kg-reference-page section#kg-identity-gateways .kg-identity-result,
+html body.kg-theme main.kg-reference-page section#kg-identity-gateways .kg-postal-result {
+  background:#FFFFFF!important;
+  background-color:#FFFFFF!important;
+  color:#202124!important;
+  -webkit-text-fill-color:#202124!important;
+  border-color:#E1E1E1!important;
+}
