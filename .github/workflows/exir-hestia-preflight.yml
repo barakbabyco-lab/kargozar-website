@@ -1,0 +1,25 @@
+name: Exir Hestia preflight
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/exir-hestia-preflight.yml"
+permissions:
+  contents: read
+jobs:
+  preflight:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check public DNS, HTTP and HTTPS
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "=== DNS ==="
+          if command -v dig >/dev/null; then dig +short exir.kargozarr.ir A; else getent ahostsv4 exir.kargozarr.ir || true; fi
+          echo "=== HTTP ==="
+          curl -sSIL --connect-timeout 10 --max-time 25 http://exir.kargozarr.ir/ | head -n 12 || true
+          echo "=== HTTPS ==="
+          curl -sSIL --connect-timeout 10 --max-time 25 https://exir.kargozarr.ir/ | head -n 12 || true
+          echo "=== ROOT HTTPS ==="
+          curl -sSIL --connect-timeout 10 --max-time 25 https://kargozarr.ir/ | head -n 8 || true
+          echo "PREFLIGHT_COMPLETE"
