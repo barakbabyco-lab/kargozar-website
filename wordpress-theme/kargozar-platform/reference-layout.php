@@ -1249,11 +1249,6 @@ $kg_legal_content = array(
  line-height:1.45!important;
  text-align:center!important;
 }
-.kg-modules-page .kg-tool-section[aria-labelledby="kg-services-title"] .kg-services-tools-grid > .kg-tool-card.kg-service-light-active{
- background:#0C0C0C!important;
- border:none!important;
- box-shadow:none!important;
-}
 .kg-modules-page .kg-tool-section[aria-labelledby="kg-services-title"] .kg-services-tools-grid > .kg-tool-card:hover{
  background:#0C0C0C!important;
  border:none!important;
@@ -1275,32 +1270,6 @@ $kg_legal_content = array(
  }
 }
 </style>
-<script>
-(function(){
- const grid=document.querySelector('.kg-modules-page .kg-services-tools-grid[aria-label="فهرست خدمات کارگزار"]');
- if(!grid || grid.dataset.serviceLight==='running') return;
- const cards=Array.from(grid.querySelectorAll(':scope > .kg-tool-card'));
- if(cards.length!==20) return;
- grid.dataset.serviceLight='running';
- let previous=-1;
- let active=null;
- const choose=()=>{
-  const pool=cards.map((card,index)=>index).filter(index=>index!==previous);
-  return pool[Math.floor(Math.random()*pool.length)];
- };
- const cycle=()=>{
-  if(active!==null){
-   cards[active].classList.remove('kg-service-light-active');
-   previous=active;
-   active=null;
-   window.setTimeout(cycle,450+Math.floor(Math.random()*950));
-   return;
-  }
-  active=choose();
-  cards[active].classList.add('kg-service-light-active');
-  window.setTimeout(cycle,650+Math.floor(Math.random()*850));
- };
- cycle();
-})();</script>
+
 
 <?php /* Footer visual refinements are defined in style.css. */ ?>
