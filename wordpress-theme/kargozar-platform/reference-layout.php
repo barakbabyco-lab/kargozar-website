@@ -738,11 +738,11 @@ $kg_sections['modules'] = '<section class="kg-modules-page" aria-label="ماژو
  <div class="kg-tool-section kg-knowledge-section" id="kg-knowledge-media" aria-labelledby="kg-knowledge-title">
   <h2 class="kg-tool-section-title" id="kg-knowledge-title">دانش، آموزش و رسانه</h2>
   <div class="kg-knowledge-grid" aria-label="بخش‌های دانش و رسانه کارگزار">
-   <article class="kg-knowledge-card"><div><strong class="kg-knowledge-card-title">مقالات و وبلاگ</strong><p class="kg-knowledge-card-copy">مقالات تخصصی، راهنماها و مطالب کاربردی مدیریت و توسعه کسب‌وکار</p></div><span class="kg-knowledge-card-link">مطالعه مقالات ←</span></article>
-   <article class="kg-knowledge-card"><span><strong class="kg-knowledge-card-title">نمونه‌کارها و ویترین</strong><p class="kg-knowledge-card-copy">نمایش پروژه‌ها، نمونه‌کارها و تجربه‌های اجرایی کسب‌وکارها</p></span><span class="kg-knowledge-card-link">مشاهده نمونه‌کارها ←</span></article>
-   <article class="kg-knowledge-card"><span><strong class="kg-knowledge-card-title">آموزش و دانلود</strong><p class="kg-knowledge-card-copy">دسترسی به آموزش‌های متنی، فایل‌ها، جزوه‌ها و ویدئوهای آموزشی</p></span><span class="kg-knowledge-card-link">ورود به آموزش ←</span></article>
-   <article class="kg-knowledge-card"><span><strong class="kg-knowledge-card-title">رسانه و ویدئو</strong><p class="kg-knowledge-card-copy">محتوای دیداری و شنیداری، ویدئوها و پادکست‌های کسب‌وکار</p></span><span class="kg-knowledge-card-link">مشاهده رسانه ←</span></article>
-   <article class="kg-knowledge-card kg-wiki-card" id="kg-wiki-knowledge"><span><strong class="kg-knowledge-card-title">دانش‌نامه ویکی کارگزار</strong><p class="kg-knowledge-card-copy">مرجع موضوعی و قابل جست‌وجوی مفاهیم، اصطلاحات و راهنماهای کسب‌وکار</p></span><span class="kg-knowledge-card-link">بخش دانش‌نامه در حال آماده‌سازی</span></article>
+   <article class="kg-knowledge-card"><strong class="kg-knowledge-card-title">مقالات و وبلاگ</strong></article>
+   <article class="kg-knowledge-card"><strong class="kg-knowledge-card-title">نمونه‌کارها و ویترین</strong></article>
+   <article class="kg-knowledge-card"><strong class="kg-knowledge-card-title">آموزش و دانلود</strong></article>
+   <article class="kg-knowledge-card"><strong class="kg-knowledge-card-title">رسانه و ویدئو</strong></article>
+   <article class="kg-knowledge-card kg-wiki-card" id="kg-wiki-knowledge"><strong class="kg-knowledge-card-title">دانش‌نامه ویکی کارگزار</strong></article>
   </div>
  </div>
       
