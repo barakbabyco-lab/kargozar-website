@@ -5346,3 +5346,56 @@ html body.kg-theme .kg-page-content {
   background-color:#FFFFFF!important;
   color:#202124!important;
 }
+
+
+/* Unified light-gray section headers and five homepage quick-access cards. */
+html body.kg-theme main.kg-reference-page .kg-modules-page .kg-tool-section > .kg-tool-section-title,
+html body.kg-theme main.kg-reference-page .kg-modules-page .kg-tool-section[aria-labelledby="kg-services-title"] > .kg-tool-section-title,
+html body.kg-theme main.kg-reference-page .kg-modules-page .kg-tool-section[aria-labelledby="kg-knowledge-title"] > .kg-tool-section-title,
+html body.kg-theme main.kg-reference-page .kg-modules-page .kg-design-studio-section > .kg-tool-section-title,
+html body.kg-theme main.kg-reference-page .kg-modules-page .kg-knowledge-section > .kg-tool-section-title,
+html body.kg-theme main.kg-reference-page .kg-tool-section-title,
+html body.kg-theme main.kg-reference-page .kg-inline-identity-heading,
+html body.kg-theme main.kg-reference-page .kg-profile-page-heading,
+html body.kg-theme main.kg-reference-page .kg-documents-heading,
+html body.kg-theme main.kg-reference-page .kg-account-subpage-bar,
+html body.kg-theme main.kg-reference-page .kg-documents-topbar,
+html body.kg-theme main.kg-reference-page .kg-account-drawer-heading,
+html body.kg-theme main.kg-reference-page #kg-service-page-title {
+  background:#F0F1F3!important;
+  background-color:#F0F1F3!important;
+  color:#202124!important;
+  -webkit-text-fill-color:#202124!important;
+  border-color:#D9DCE1!important;
+  box-shadow:0 4px 14px rgba(0,0,0,.045)!important;
+}
+html body.kg-theme main.kg-reference-page .kg-tool-section-title *,
+html body.kg-theme main.kg-reference-page .kg-inline-identity-heading *,
+html body.kg-theme main.kg-reference-page .kg-profile-page-heading *,
+html body.kg-theme main.kg-reference-page .kg-documents-heading *,
+html body.kg-theme main.kg-reference-page .kg-account-subpage-bar *,
+html body.kg-theme main.kg-reference-page .kg-documents-topbar *,
+html body.kg-theme main.kg-reference-page .kg-account-drawer-heading *,
+html body.kg-theme main.kg-reference-page #kg-service-page-title * {
+  color:#202124!important;
+  -webkit-text-fill-color:#202124!important;
+}
+
+/* Five quick-access cards: replace white/orange styling with the same light gray. */
+html body.kg-theme main.kg-reference-page .kg-home-anchor-nav > a,
+html body.kg-theme main.kg-reference-page .kg-home-anchor-nav > a:visited,
+html body.kg-theme main.kg-reference-page .kg-home-anchor-nav > a:hover,
+html body.kg-theme main.kg-reference-page .kg-home-anchor-nav > a:focus-visible,
+html body.kg-theme main.kg-reference-page .kg-home-anchor-nav > a:active {
+  background:#F0F1F3!important;
+  background-color:#F0F1F3!important;
+  color:#202124!important;
+  -webkit-text-fill-color:#202124!important;
+  border:1px solid #D9DCE1!important;
+  box-shadow:0 3px 10px rgba(0,0,0,.045)!important;
+  filter:none!important;
+}
+html body.kg-theme main.kg-reference-page .kg-home-anchor-nav > a * {
+  color:#202124!important;
+  -webkit-text-fill-color:#202124!important;
+}
