@@ -1,0 +1,103 @@
+name: Remove retired Barakmod domain and mailbox
+on:
+  push:
+    paths:
+      - ".github/workflows/remove-old-barakmod.yml"
+permissions:
+  contents: read
+jobs:
+  retire:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - name: Remove only the old Barakmod mailbox and subdomain
+        shell: bash
+        env:
+          CPANEL_HOST: wphost2.unitedhost.org
+          CPANEL_USERNAME: onnusrbl
+          CPANEL_API_TOKEN: ${{ secrets.CPANEL_API_TOKEN1 }}
+        run: |
+          set -euo pipefail
+          api="https://${CPANEL_HOST}:2083/execute"
+          api2="https://${CPANEL_HOST}:2083/json-api/cpanel"
+          auth="cpanel ${CPANEL_USERNAME}:${CPANEL_API_TOKEN}"
+          f="$RUNNER_TEMP/result.json"
+          uapi() {
+            curl -fsS --get -o "$f" --header "Authorization: $auth" "${api}/$1" "${@:2}"
+          }
+          api2() {
+            curl -fsS --get -o "$f" --header "Authorization: $auth" "$api2" \
+              --data-urlencode "cpanel_jsonapi_user=${CPANEL_USERNAME}" \
+              --data-urlencode "cpanel_jsonapi_apiversion=2" \
+              --data-urlencode "cpanel_jsonapi_module=SubDomain" \
+              --data-urlencode "cpanel_jsonapi_func=$1" "${@:2}"
+          }
+
+          # Remove old mailbox if it exists.
+          uapi Email/list_pops --data-urlencode "domain=barakmod.kargozarr.ir"
+          python3 - "$f" <<'PY'
+          import json,sys
+          x=json.load(open(sys.argv[1]))
+          assert x.get("status")==1, x
+          s=json.dumps(x.get("data") or [])
+          if "info@barakmod.kargozarr.ir" in s or '"info"' in s:
+              open(sys.argv[1]+".mail","w").write("1")
+              print("OLD_MAILBOX_FOUND")
+          else:
+              print("OLD_MAILBOX_ALREADY_ABSENT")
+          PY
+          if [ -f "$f.mail" ]; then
+            rm "$f.mail"
+            uapi Email/delete_pop --data-urlencode "email=info@barakmod.kargozarr.ir"
+            python3 - "$f" <<'PY'
+          import json,sys
+          x=json.load(open(sys.argv[1]))
+          assert x.get("status")==1, x
+          print("OLD_MAILBOX_DELETED")
+          PY
+          fi
+
+          # Remove old subdomain; do not delete its document-root files.
+          api2 listsubdomains --data-urlencode "regex=^barakmod\\.kargozarr\\.ir$"
+          python3 - "$f" <<'PY'
+          import json,sys
+          cp=json.load(open(sys.argv[1])).get("cpanelresult",{})
+          assert cp.get("event",{}).get("result")==1, cp
+          if any(isinstance(x,dict) and x.get("domain")=="barakmod.kargozarr.ir" for x in cp.get("data",[]) or []):
+              open(sys.argv[1]+".sub","w").write("1")
+              print("OLD_SUBDOMAIN_FOUND")
+          else:
+              print("OLD_SUBDOMAIN_ALREADY_ABSENT")
+          PY
+          if [ -f "$f.sub" ]; then
+            rm "$f.sub"
+            api2 delsubdomain --data-urlencode "domain=barakmod.kargozarr.ir"
+            python3 - "$f" <<'PY'
+          import json,sys
+          cp=json.load(open(sys.argv[1])).get("cpanelresult",{})
+          data=cp.get("data") or []
+          assert cp.get("event",{}).get("result")==1 and any(isinstance(x,dict) and x.get("result")==1 for x in data), cp
+          print("OLD_SUBDOMAIN_DELETED")
+          PY
+          fi
+
+          # Read back final state.
+          api2 listsubdomains --data-urlencode "regex=^(barak|barakmod)\\.kargozarr\\.ir$"
+          python3 - "$f" <<'PY'
+          import json,sys
+          cp=json.load(open(sys.argv[1])).get("cpanelresult",{})
+          domains=[x.get("domain") for x in cp.get("data",[]) or [] if isinstance(x,dict)]
+          assert cp.get("event",{}).get("result")==1 and "barak.kargozarr.ir" in domains and "barakmod.kargozarr.ir" not in domains, domains
+          print("FINAL_SUBDOMAIN_STATE_VERIFIED")
+          PY
+          uapi Email/list_pops --data-urlencode "domain=barakmod.kargozarr.ir"
+          python3 - "$f" <<'PY'
+          import json,sys
+          x=json.load(open(sys.argv[1]))
+          assert x.get("status")==1, x
+          s=json.dumps(x.get("data") or [])
+          assert "info@barakmod.kargozarr.ir" not in s and '"info"' not in s, s
+          print("FINAL_OLD_MAILBOX_ABSENCE_VERIFIED")
+          PY
+          dig +short A barak.kargozarr.ir
+          dig +short MX barak.kargozarr.ir
