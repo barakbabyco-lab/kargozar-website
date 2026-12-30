@@ -5433,3 +5433,38 @@ html body.kg-theme .kg-header-inner {
 html body.kg-theme main.wrap.kg-reference-page {
   background-image:none!important;
 }
+
+
+/* Final requested contrast: lighten section-title cards and keep studio mini-tiles white. */
+html body.kg-theme main.kg-reference-page .kg-tool-section-title,
+html body.kg-theme main.kg-reference-page .kg-inline-identity-heading,
+html body.kg-theme main.kg-reference-page .kg-profile-page-heading,
+html body.kg-theme main.kg-reference-page .kg-documents-heading,
+html body.kg-theme main.kg-reference-page .kg-account-subpage-bar,
+html body.kg-theme main.kg-reference-page .kg-documents-topbar,
+html body.kg-theme main.kg-reference-page .kg-account-drawer-heading,
+html body.kg-theme main.kg-reference-page #kg-service-page-title {
+  background:#F0F1F3!important;
+  background-color:#F0F1F3!important;
+  color:#202124!important;
+  -webkit-text-fill-color:#202124!important;
+  border-color:#D9DCE1!important;
+}
+html body.kg-theme main.kg-reference-page .kg-design-studio-section .kg-design-service-card,
+html body.kg-theme main.kg-reference-page .kg-design-studio-section .kg-design-service-large-panel {
+  background:#F0F1F3!important;
+  background-color:#F0F1F3!important;
+  color:#202124!important;
+}
+html body.kg-theme main.kg-reference-page .kg-design-studio-section .kg-design-service-subtile,
+html body.kg-theme main.kg-reference-page .kg-design-studio-section .kg-design-service-subtile:hover {
+  background:#FFFFFF!important;
+  background-color:#FFFFFF!important;
+  color:#202124!important;
+  -webkit-text-fill-color:#202124!important;
+  border-color:#E5E7EB!important;
+}
+html body.kg-theme main.kg-reference-page .kg-design-studio-section .kg-design-service-subtile * {
+  color:#202124!important;
+  -webkit-text-fill-color:#202124!important;
+}
