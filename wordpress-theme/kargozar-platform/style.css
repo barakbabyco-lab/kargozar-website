@@ -5399,3 +5399,37 @@ html body.kg-theme main.kg-reference-page .kg-home-anchor-nav > a * {
   color:#202124!important;
   -webkit-text-fill-color:#202124!important;
 }
+
+
+/* Final correction: the branded top bar is removed and all page canvases are white. */
+html,
+html:root,
+html body,
+html body.kg-theme,
+html body.kg-theme #page,
+html body.kg-theme .site,
+html body.kg-theme .site-content,
+html body.kg-theme .site-main,
+html body.kg-theme #content,
+html body.kg-theme main,
+html body.kg-theme main.wrap,
+html body.kg-theme main.wrap.kg-reference-page,
+html body.kg-theme .kg-reference-page,
+html body.kg-theme .kg-reference-page > .kg-content,
+html body.kg-theme .kg-container {
+  background:#FFFFFF!important;
+  background-color:#FFFFFF!important;
+  color:#202124!important;
+  color-scheme:light!important;
+}
+html body.kg-theme .site-head,
+html body.kg-theme .kg-site-header,
+html body.kg-theme .kg-header-inner {
+  display:none!important;
+  background:transparent!important;
+  border:0!important;
+  box-shadow:none!important;
+}
+html body.kg-theme main.wrap.kg-reference-page {
+  background-image:none!important;
+}
