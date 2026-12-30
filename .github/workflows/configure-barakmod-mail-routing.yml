@@ -13,7 +13,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 4
     steps:
-      - name: Add and verify Barakmod MX record
+      - name: Verify Barakmod MX record in cPanel
         shell: bash
         env:
           CPANEL_HOST: wphost2.unitedhost.org
@@ -31,37 +31,59 @@ jobs:
           domain="barakmod.kargozarr.ir"
           exchanger="mail.kargozarr.ir"
 
-          code="$(curl --silent --show-error --connect-timeout 15 --max-time 45 \
-            --get --output "$response" --write-out "%{http_code}" \
-            --header "Authorization: $auth" "${api}/Email/add_mx" \
-            --data-urlencode "domain=${domain}" \
-            --data-urlencode "exchanger=${exchanger}" \
-            --data-urlencode "priority=0")"
-          [[ "$code" == "200" ]] || {
-            echo "::error::cPanel returned HTTP $code while adding the MX record."
-            cat "$response"
-            exit 1
+          request_mx_list() {
+            local code
+            code="$(curl --silent --show-error --connect-timeout 15 --max-time 45 \
+              --get --output "$response" --write-out "%{http_code}" \
+              --header "Authorization: $auth" "${api}/Email/list_mxs" \
+              --data-urlencode "domain=${domain}")"
+            [[ "$code" == "200" ]] || {
+              echo "::error::cPanel returned HTTP $code while listing MX records."
+              cat "$response"
+              exit 1
+            }
           }
-          python3 - "$response" <<'PY'
+
+          request_mx_list
+          if python3 - "$response" "$exchanger" <<'PY'
           import json, sys
           obj=json.load(open(sys.argv[1]))
           result=obj.get("result", {})
           if result.get("status") != 1:
-              errors=result.get("errors") or result.get("messages") or obj
-              print(errors)
-              raise SystemExit("cPanel did not confirm MX record creation")
-          print("MX_CREATE_CONFIRMED")
+              print(result.get("errors") or obj)
+              raise SystemExit("cPanel MX listing failed")
+          data=result.get("data") or []
+          print(json.dumps(data, sort_keys=True))
+          raise SystemExit(0 if sys.argv[2] in json.dumps(data) else 1)
           PY
+          then
+            echo "MX_ALREADY_PRESENT"
+          else
+            code="$(curl --silent --show-error --connect-timeout 15 --max-time 45 \
+              --get --output "$response" --write-out "%{http_code}" \
+              --header "Authorization: $auth" "${api}/Email/add_mx" \
+              --data-urlencode "domain=${domain}" \
+              --data-urlencode "exchanger=${exchanger}" \
+              --data-urlencode "priority=0")"
+            [[ "$code" == "200" ]] || {
+              echo "::error::cPanel returned HTTP $code while adding the MX record."
+              cat "$response"
+              exit 1
+            }
+            python3 - "$response" <<'PY'
+          import json, sys
+          obj=json.load(open(sys.argv[1]))
+          result=obj.get("result", {})
+          data=result.get("data") or {}
+          ok=result.get("status") == 1 and (data.get("status") == 1 if isinstance(data, dict) else True)
+          if not ok:
+              print(result.get("errors") or data or obj)
+              raise SystemExit("cPanel did not confirm MX record creation")
+          print(data.get("statusmsg") if isinstance(data, dict) else "MX_CREATE_CONFIRMED")
+          PY
+          fi
 
-          code="$(curl --silent --show-error --connect-timeout 15 --max-time 45 \
-            --get --output "$response" --write-out "%{http_code}" \
-            --header "Authorization: $auth" "${api}/Email/list_mxs" \
-            --data-urlencode "domain=${domain}")"
-          [[ "$code" == "200" ]] || {
-            echo "::error::cPanel returned HTTP $code while verifying MX records."
-            cat "$response"
-            exit 1
-          }
+          request_mx_list
           python3 - "$response" "$domain" "$exchanger" <<'PY'
           import json, sys
           obj=json.load(open(sys.argv[1]))
@@ -70,8 +92,8 @@ jobs:
               print(result.get("errors") or obj)
               raise SystemExit("cPanel MX read-back failed")
           data=result.get("data") or []
-          text=json.dumps(data, sort_keys=True)
-          if sys.argv[3] not in text:
+          rendered=json.dumps(data, sort_keys=True)
+          if sys.argv[3] not in rendered:
               print(data)
               raise SystemExit("Expected MX exchanger not found in cPanel read-back")
           print("MX_READBACK_VERIFIED")
