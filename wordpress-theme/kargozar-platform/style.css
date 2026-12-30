@@ -5468,3 +5468,21 @@ html body.kg-theme main.kg-reference-page .kg-design-studio-section .kg-design-s
   color:#202124!important;
   -webkit-text-fill-color:#202124!important;
 }
+
+
+/* Remove the dark frame/border around the five homepage section shortcuts. */
+html body.kg-theme main.kg-reference-page .kg-home-anchor-nav {
+  border:0!important;
+  outline:0!important;
+  box-shadow:none!important;
+}
+html body.kg-theme main.kg-reference-page .kg-home-anchor-nav > a,
+html body.kg-theme main.kg-reference-page .kg-home-anchor-nav > a:visited,
+html body.kg-theme main.kg-reference-page .kg-home-anchor-nav > a:hover,
+html body.kg-theme main.kg-reference-page .kg-home-anchor-nav > a:focus,
+html body.kg-theme main.kg-reference-page .kg-home-anchor-nav > a:focus-visible,
+html body.kg-theme main.kg-reference-page .kg-home-anchor-nav > a:active {
+  border:0!important;
+  outline:0!important;
+  box-shadow:none!important;
+}
