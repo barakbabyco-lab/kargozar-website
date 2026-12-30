@@ -5599,3 +5599,16 @@ html body.kg-theme main.kg-reference-page #kg-identity-gateways .kg-identity-pos
     font-size:11px!important;
   }
 }
+
+
+/* Gateway card geometry: transfer the removed outer heading height to the main card only. */
+html body.kg-theme main.kg-reference-page #kg-identity-gateways .kg-identity-item > .kg-identity-card,
+html body.kg-theme main.kg-reference-page #kg-identity-gateways .kg-identity-item > .kg-identity-postal-card {
+  min-height:248px!important;
+}
+@media(max-width:600px){
+  html body.kg-theme main.kg-reference-page #kg-identity-gateways .kg-identity-item > .kg-identity-card,
+  html body.kg-theme main.kg-reference-page #kg-identity-gateways .kg-identity-item > .kg-identity-postal-card {
+    min-height:238px!important;
+  }
+}
