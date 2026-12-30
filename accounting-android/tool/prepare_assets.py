@@ -81,6 +81,8 @@ with Image.open(logo_source) as source_image:
     transparent_logo.putalpha(alpha)
     if alpha.getbbox() is None or alpha.getextrema() == (0, 0):
         raise SystemExit("Background removal produced an empty Kargozar logo")
+    # Keep the web/PWA source asset transparent too; the dashboard loads it locally.
+    transparent_logo.save(logo_source, format="PNG", optimize=True)
     transparent_logo_path = TARGET / "icons" / "kargozar-logo.png"
     transparent_logo_path.parent.mkdir(parents=True, exist_ok=True)
     transparent_logo.save(transparent_logo_path, format="PNG", optimize=True)
