@@ -628,8 +628,8 @@ $kg_sections['modules'] = '<section class="kg-modules-page" aria-label="ماژو
   <h2 class="kg-inline-identity-heading" id="kg-identity-gateways-title">درگاه‌های استعلام</h2>
   <div class="kg-identity-grid kg-inline-identity-grid" aria-label="هشت درگاه استعلام">
    <section class="kg-identity-item">
-    <h2 class="kg-identity-card-title">درگاه استعلام کدپستی</h2>
     <article class="kg-identity-card kg-identity-postal-card" data-postal-gateway>
+     <h2 class="kg-identity-card-title kg-identity-card-prompt">درگاه استعلام کدپستی</h2>
      <form class="kg-postal-form" novalidate>
       <label class="kg-identity-field"><span>کدپستی ۱۰ رقمی</span><input id="kgPostalCode" class="kg-postal-input" name="postal_code" type="text" inputmode="numeric" pattern="[0-9]{10}" maxlength="10" autocomplete="off" dir="ltr" data-numeric-width="10" placeholder="کدپستی را وارد کنید"></label>
       <button class="kg-postal-submit" type="submit">استعلام</button>
@@ -638,8 +638,8 @@ $kg_sections['modules'] = '<section class="kg-modules-page" aria-label="ماژو
     </article>
    </section>
    <section class="kg-identity-item">
-    <h2 class="kg-identity-card-title">درگاه احراز شماره موبایل از طریق شاهکار</h2>
     <article class="kg-identity-card" data-unconnected-gateway>
+     <h2 class="kg-identity-card-title kg-identity-card-prompt">درگاه احراز شماره موبایل از طریق شاهکار</h2>
      <form class="kg-identity-gateway-form">
       <div class="kg-identity-fields">
        <label class="kg-identity-field"><span>شماره تلفن همراه</span><input type="text" name="mobile" inputmode="numeric" maxlength="11" data-numeric-width="11" placeholder="09xxxxxxxxx" dir="ltr"></label>
@@ -651,8 +651,8 @@ $kg_sections['modules'] = '<section class="kg-modules-page" aria-label="ماژو
     </article>
    </section>
    <section class="kg-identity-item">
-    <h2 class="kg-identity-card-title">درگاه استعلام کارت بانکی</h2>
     <article class="kg-identity-card" data-unconnected-gateway>
+     <h2 class="kg-identity-card-title kg-identity-card-prompt">درگاه استعلام کارت بانکی</h2>
      <form class="kg-identity-gateway-form">
       <div class="kg-identity-fields">
        <label class="kg-identity-field kg-field-wide"><span>شماره ۱۶ رقمی کارت بانکی</span><input type="text" name="card_number" inputmode="numeric" maxlength="16" data-numeric-width="16" placeholder="شماره کارت بانکی" dir="ltr"></label>
@@ -663,8 +663,8 @@ $kg_sections['modules'] = '<section class="kg-modules-page" aria-label="ماژو
     </article>
    </section>
    <section class="kg-identity-item">
-    <h2 class="kg-identity-card-title">درگاه استعلام اطلاعات هویتی اشخاص حقیقی</h2>
     <article class="kg-identity-card" data-unconnected-gateway>
+     <h2 class="kg-identity-card-title kg-identity-card-prompt">درگاه استعلام اطلاعات هویتی اشخاص حقیقی</h2>
      <form class="kg-identity-gateway-form">
       <div class="kg-identity-fields">
        <label class="kg-identity-field"><span>کد ملی</span><input type="text" name="national_code" inputmode="numeric" maxlength="10" data-numeric-width="10" placeholder="کد ملی ۱۰ رقمی" dir="ltr"></label>
@@ -676,8 +676,8 @@ $kg_sections['modules'] = '<section class="kg-modules-page" aria-label="ماژو
     </article>
    </section>
    <section class="kg-identity-item">
-    <h2 class="kg-identity-card-title">درگاه استعلام اطلاعات ثبتی شرکت</h2>
     <article class="kg-identity-card" data-unconnected-gateway>
+     <h2 class="kg-identity-card-title kg-identity-card-prompt">درگاه استعلام اطلاعات ثبتی شرکت</h2>
      <form class="kg-identity-gateway-form">
       <div class="kg-identity-fields">
        <label class="kg-identity-field kg-field-wide"><span>شناسه ملی شرکت (۱۱ رقم)</span><input type="text" name="national_id" inputmode="numeric" maxlength="11" data-numeric-width="11" placeholder="شناسه ملی شرکت" dir="ltr"></label>
@@ -688,8 +688,8 @@ $kg_sections['modules'] = '<section class="kg-modules-page" aria-label="ماژو
     </article>
    </section>
    <section class="kg-identity-item">
-    <h2 class="kg-identity-card-title">درگاه احراز هویت ویدیویی و زنده‌بودن</h2>
     <article class="kg-identity-card" data-unconnected-gateway>
+     <h2 class="kg-identity-card-title kg-identity-card-prompt">درگاه احراز هویت ویدیویی و زنده‌بودن</h2>
      <form class="kg-identity-gateway-form">
       <div class="kg-identity-fields">
        <label class="kg-identity-field"><span>نوع رسانه</span><input type="text" name="type" dir="ltr"></label>
@@ -705,8 +705,8 @@ $kg_sections['modules'] = '<section class="kg-modules-page" aria-label="ماژو
     </article>
    </section>
    <section class="kg-identity-item">
-    <h2 class="kg-identity-card-title">درگاه استعلام اعتبارسنجی بانکی</h2>
     <article class="kg-identity-card" data-unconnected-gateway>
+     <h2 class="kg-identity-card-title kg-identity-card-prompt">درگاه استعلام اعتبارسنجی بانکی</h2>
      <form class="kg-identity-gateway-form">
       <div class="kg-identity-fields">
        <label class="kg-identity-field"><span>کد ملی</span><input type="text" name="national_code" inputmode="numeric" maxlength="10" data-numeric-width="10" dir="ltr"></label>
@@ -718,8 +718,8 @@ $kg_sections['modules'] = '<section class="kg-modules-page" aria-label="ماژو
     </article>
    </section>
    <section class="kg-identity-item">
-    <h2 class="kg-identity-card-title">درگاه تطبیق شماره ملی با کارت بانکی</h2>
     <article class="kg-identity-card" data-unconnected-gateway>
+     <h2 class="kg-identity-card-title kg-identity-card-prompt">درگاه تطبیق شماره ملی با کارت بانکی</h2>
      <form class="kg-identity-gateway-form">
       <div class="kg-identity-fields">
        <label class="kg-identity-field"><span>کد ملی</span><input type="text" name="national_code" inputmode="numeric" maxlength="10" data-numeric-width="10" dir="ltr"></label>
