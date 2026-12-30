@@ -165,9 +165,9 @@ function serve() {
     const peopleSearchUi = await page.evaluate(() => ({
       peoplePage: document.getElementById('sectionPage').classList.contains('people-page'),
       peopleSearchVisible: getComputedStyle(document.getElementById('peopleSearch')).display !== 'none',
-      genericSearchVisible: getComputedStyle(document.getElementById('quickSearch')).display !== 'none',
-      productListSearchVisible: getComputedStyle(document.getElementById('listFilterSearch')).display !== 'none',
-      reportSearchVisible: getComputedStyle(document.getElementById('filterText')).display !== 'none'
+      genericSearchVisible: getComputedStyle(document.getElementById('genericPageTools')).display !== 'none',
+      productListSearchVisible: getComputedStyle(document.getElementById('listFilterPanel')).display !== 'none',
+      reportSearchVisible: getComputedStyle(document.querySelector('#sectionPage > .filter')).display !== 'none'
     }));
     if (!peopleSearchUi.peoplePage || !peopleSearchUi.peopleSearchVisible ||
         peopleSearchUi.genericSearchVisible || peopleSearchUi.productListSearchVisible ||
