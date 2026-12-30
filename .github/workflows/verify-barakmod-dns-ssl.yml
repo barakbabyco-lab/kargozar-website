@@ -1,0 +1,30 @@
+name: Verify Barakmod DNS and HTTPS
+
+on:
+  push:
+    paths:
+      - ".github/workflows/verify-barakmod-dns-ssl.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Inspect DNS and HTTPS without changing records
+        shell: bash
+        run: |
+          set -euo pipefail
+          domain="barakmod.kargozarr.ir"
+          echo "A records:"
+          dig +noall +answer A "$domain" || true
+          echo "MX records for subdomain:"
+          dig +noall +answer MX "$domain" || true
+          echo "Parent domain MX records:"
+          dig +noall +answer MX "kargozarr.ir" || true
+          echo "HTTPS response:"
+          curl --silent --show-error --location --max-time 20 --output /dev/null \
+            --write-out "HTTP_STATUS=%{http_code} TLS_VERIFY=%{ssl_verify_result} REMOTE_IP=%{remote_ip}\n" \
+            "https://${domain}/" || echo "HTTPS_CHECK_FAILED"
