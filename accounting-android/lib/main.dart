@@ -280,10 +280,10 @@ class _AccountingHomeState extends State<AccountingHome> with WidgetsBindingObse
           return false;
         }
       } catch (_) {}
-      if (await controller.canGoBack()) {
-        await controller.goBack();
-        return false;
-      }
+      // This app is a single-page local WebView. Browser-history fallback can
+      // navigate away from the app shell and make the app appear to close.
+      // Let the app's own back handler manage in-app navigation; otherwise
+      // require the explicit double-press exit confirmation below.
     }
     if (!mounted) return false;
     final now = DateTime.now();
