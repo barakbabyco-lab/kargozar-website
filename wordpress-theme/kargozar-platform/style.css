@@ -5659,3 +5659,24 @@ html body.kg-theme main.kg-reference-page #kg-identity-gateways .kg-identity-fie
     min-height:368px!important;
   }
 }
+
+
+/* Inquiry gateway action buttons: use the platform's primary red instead of orange. */
+html body.kg-theme main.kg-reference-page #kg-identity-gateways .kg-identity-submit,
+html body.kg-theme main.kg-reference-page #kg-identity-gateways .kg-postal-submit {
+  background:#E30613!important;
+  background-color:#E30613!important;
+  color:#FFFFFF!important;
+  -webkit-text-fill-color:#FFFFFF!important;
+  border-color:#E30613!important;
+}
+html body.kg-theme main.kg-reference-page #kg-identity-gateways .kg-identity-submit:hover,
+html body.kg-theme main.kg-reference-page #kg-identity-gateways .kg-postal-submit:hover,
+html body.kg-theme main.kg-reference-page #kg-identity-gateways .kg-identity-submit:focus-visible,
+html body.kg-theme main.kg-reference-page #kg-identity-gateways .kg-postal-submit:focus-visible {
+  background:#BD0711!important;
+  background-color:#BD0711!important;
+  color:#FFFFFF!important;
+  -webkit-text-fill-color:#FFFFFF!important;
+  border-color:#BD0711!important;
+}
