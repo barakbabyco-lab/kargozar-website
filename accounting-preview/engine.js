@@ -578,7 +578,7 @@ const requestNativePdf=(html,paper,name,heightMm)=>new Promise((resolve,reject)=
  window.KargozarAndroid.postMessage(JSON.stringify({type:'renderHtmlPdf',id,html,paper,heightMm,name}));
 });
 const runDocumentOutput=async(node,{paper='A4',title='سند کارگزار',action='share',copyLabels=['نسخه طرف معامله','نسخه بایگانی فروشگاه'],copies}={})=>{
- const ex=db.appSettings?.export||{},fmt=action==='print'?'pdf':(ex.format||'pdf'),includeTitle=!!(ex.titleEnabled||ex.printerTitleEnabled),safeTitle=String(includeTitle?title:'خروجی کارگزار').replace(/[\\\\/:*?"<>|]+/g,'-'),copyCount=action==='print'?(Number.isInteger(copies)&&copies>0?copies:2):1;
+ const ex=db.appSettings?.export||{},fmt=action==='print'?'pdf':(ex.format||'pdf'),includeTitle=!!(ex.titleEnabled||ex.printerTitleEnabled),safeTitle=String(includeTitle?title:'خروجی کارگزار').replace(/[\\\\/:*?"<>|]+/g,'-'),copyCount=action==='print'?(Number.isInteger(copies)&&copies>0?copies:1):1;
   const browserPrintWindow=fmt==='pdf'&&!window.KargozarAndroid?window.open('about:blank','_blank'):null;
  try{
   let css='';for(const sheet of [...document.styleSheets]){try{css+=[...sheet.cssRules].map(rule=>rule.cssText.replace(/visibility\s*:\s*hidden\s*!important/gi,'visibility:visible!important').replace(/body\s*>\s*\*\s*:\s*not\(#workbench\)\s*\{\s*display\s*:\s*none\s*!important\s*\}/gi,'body>.print-page{display:block!important}')).join(' ')}catch(e){}}
@@ -587,8 +587,8 @@ const runDocumentOutput=async(node,{paper='A4',title='سند کارگزار',act
    const clone=node.cloneNode(true);if(paper==='A5'||paper==='A5-Landscape')clone.querySelectorAll('.invoice-items').forEach(table=>table.classList.add('paper-a5'));if(!clone.querySelector('.business-print'))clone.insertBefore(document.createRange().createContextualFragment(businessPrintMarkup()),clone.firstChild);clone.querySelectorAll('.wh').forEach(header=>{const sourceTitle=header.querySelector('h2');if(sourceTitle){const heading=document.createElement('h2');heading.textContent=sourceTitle.textContent;heading.style.cssText='text-align:right;color:#111;background:#fff;border-bottom:1px solid #bbb;padding:0 0 7px;margin:0 0 10px';header.replaceWith(heading)}else header.remove()});clone.querySelectorAll('.wc').forEach(card=>{card.style.background='#fff';card.style.color='#111';card.style.border='1px solid #ddd';card.style.boxShadow='none'});clone.querySelectorAll('.wm,.wc small').forEach(el=>el.style.color='#333');
 
    clone.style.display='block';clone.style.position='static';clone.style.left='auto';clone.style.top='auto';clone.style.visibility='visible';clone.style.width=(paper==='A5'?559:paper==='A5-Landscape'?794:paper==='A4-Landscape'?1123:paper==='A4'?794:302)+'px';clone.style.maxWidth='none';clone.style.margin='0';clone.style.boxSizing='border-box';if(clone.classList.contains('wb'))clone.style.padding='16px 18px';clone.style.background='#fff';clone.style.color='#111';clone.querySelectorAll('.wtotal').forEach(el=>{el.style.background='#fff';el.style.color='#111';el.style.border='1px solid #ddd'});
-   if(action==='print'){
-    const label=document.createElement('div');label.textContent=copyLabels[copyIndex];label.style.cssText='display:block;text-align:center;font-family:Tahoma,sans-serif;font-size:9px;font-weight:700;color:#111;border:1px solid #bbb;padding:4px;margin:0 0 5px;background:#f1f1f1;direction:rtl';
+   if(action==='print'&&copyCount>1){
+    const label=document.createElement('div');label.textContent=copyLabels[copyIndex]||('نسخه '+(copyIndex+1));label.style.cssText='display:block;text-align:center;font-family:Tahoma,sans-serif;font-size:9px;font-weight:700;color:#111;border:1px solid #bbb;padding:4px;margin:0 0 5px;background:#f1f1f1;direction:rtl';
     clone.insertBefore(label,clone.firstChild);
    }
    clone.querySelectorAll('.no-print,button,input,select,textarea').forEach(el=>el.remove());
@@ -674,7 +674,7 @@ const runDocumentOutput=async(node,{paper='A4',title='سند کارگزار',act
   const file=new File([blob],safeTitle+'.'+extension,{type:mime}),target=({bale:'بله',eitaa:'ایتا',telegram:'تلگرام'})[ex.shareTarget]||'برنامه اشتراک‌گذاری';
   if(action==='print'&&window.KargozarAndroid){const bytes=new Uint8Array(await blob.arrayBuffer());let binary='';for(let offset=0;offset<bytes.length;offset+=32768)binary+=String.fromCharCode(...bytes.subarray(offset,offset+32768));KargozarAndroid.postMessage(JSON.stringify({type:'printFile',name:file.name,mime:file.type,data:btoa(binary)}));return}
   if(action==='share'&&navigator.share&&navigator.canShare?.({files:[file]})){await navigator.share({files:[file],title:safeTitle,text:target==='برنامه اشتراک‌گذاری'?'سند حسابداری کارگزار':'سند حسابداری کارگزار · مقصد پیشنهادی: '+target})}
-  else{const fileUrl=URL.createObjectURL(blob),a=document.createElement('a');a.href=fileUrl;a.download=safeTitle+'.'+extension;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(fileUrl),1500);if(action==='print')cloudStatus('فایل PDF دو نسخه‌ای آماده چاپ است.')}
+  else{const fileUrl=URL.createObjectURL(blob),a=document.createElement('a');a.href=fileUrl;a.download=safeTitle+'.'+extension;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(fileUrl),1500);if(action==='print')cloudStatus('فایل PDF آماده چاپ است.')}
  }catch(err){alert('ساخت یا ارسال فایل سند انجام نشد: '+err.message)}
 };
 const showDoc=doc=>{
