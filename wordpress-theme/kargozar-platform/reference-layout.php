@@ -766,14 +766,8 @@ $kg_service_blank_pages = array(
 );
 $kg_is_service_blank_page = isset($kg_service_blank_pages[$kg_slug]);
 ?>
-<main class="wrap kg-reference-page kg-reference-page-<?php echo esc_attr($kg_slug); ?><?php echo $kg_account_subpage_mode ? ' kg-account-subpage-mode' : ''; ?>" data-kargozar-page="<?php echo esc_attr($kg_slug); ?>" style="display:block!important;visibility:visible!important;opacity:1!important;min-height:<?php echo $kg_is_service_blank_page ? '0' : '320px'; ?>!important;background:<?php echo (($kg_account_panel_mode && $kg_slug === 'account') || $kg_account_subpage_mode) ? '#0C0C0C' : ($kg_account_panel_mode ? '#fff' : '#0C0C0C'); ?>!important;color:<?php echo (($kg_account_panel_mode && $kg_slug === 'account') || $kg_account_subpage_mode) ? '#FFFFFF' : ($kg_account_panel_mode ? '#24202b' : '#FFFFFF'); ?>!important;">
+<main class="wrap kg-reference-page kg-reference-page-<?php echo esc_attr($kg_slug); ?><?php echo $kg_account_subpage_mode ? ' kg-account-subpage-mode' : ''; ?>" data-kargozar-page="<?php echo esc_attr($kg_slug); ?>" style="display:block!important;visibility:visible!important;opacity:1!important;min-height:<?php echo $kg_is_service_blank_page ? '0' : '320px'; ?>!important;background:#FFFFFF!important;background-color:#FFFFFF!important;color:#202124!important;">
 <?php if (!$kg_account_panel_mode) : ?>
-<header class="site-head">
- <a class="brand" href="<?php echo esc_url(home_url('/#kg-modules-title')); ?>" aria-label="صفحه اصلی کارگزار"><img class="brand-mark" src="https://raw.githubusercontent.com/barakbabyco-lab/kargozar-website/main/backend/public/kargozar-logo-transparent.svg" alt="لوگوی کارگزار"></a>
- <button type="button" class="kg-account-trigger" id="kgAccountTrigger" aria-label="حساب کاربری" aria-expanded="false" aria-controls="kgAccountDrawer">
-  <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="8" r="3.6"></circle><path d="M4.5 20c.5-3.8 3.4-6 7.5-6s7 2.2 7.5 6"></path></svg>
- </button>
-</header>
 <?php if ($kg_slug === 'modules') : ?>
 <nav class="kg-home-anchor-nav" aria-label="دسترسی به بخش‌های صفحه اصلی">
  <a href="#kg-modules-title">ماژول‌ها</a>
