@@ -273,6 +273,46 @@
  #workbench .wf input,#workbench .wf select,#workbench .wf textarea,#workbench .ws{font-size:14px!important;min-height:40px}
  #workbench .wb button{font-size:13px!important;min-height:40px}
  }
+
+/* Unified IRANSans mobile-app typography system; screen only, print templates remain independent. */
+:root{--app-font-family:KargozarIranianSans,Tahoma,sans-serif;--font-page-title:18px;--font-section-title:16px;--font-body:14px;--font-secondary:12px;--font-field:13px;--font-control:14px}
+html,body{font-family:var(--app-font-family)!important}
+body{font-size:var(--font-body);line-height:1.55}
+button,input,select,textarea{font-family:var(--app-font-family)!important}
+.brand h1,.dashboard-brand h1,.app-top #appName{font-family:var(--app-font-family)!important}
+.section-title h2,.page-head h2{font-size:var(--font-section-title)!important;line-height:1.5!important;font-weight:700!important}
+#sectionPage .section-title-band,.wizard h2{font-weight:700!important}
+.tile h3,.subcard b,.widget-heading strong{font-weight:700!important}
+.tile p,.subcard small,.page-head p,.section-title span{font-size:var(--font-secondary)!important;line-height:1.6!important}
+#workbench .wf label,#workbench label,#sectionPage .field small,#sectionPage .list-filter-grid label,.people-filter-grid label{font-size:12px!important;line-height:1.5!important;font-weight:500!important}
+#workbench .wf input,#workbench .wf select,#workbench .wf textarea,#workbench .ws,
+#sectionPage input,#sectionPage select,#detailPage input,#detailPage select,#detailPage textarea{font-size:var(--font-control)!important;line-height:1.45!important}
+#workbench .wb button,#workbench button.primary,#workbench button.secondary,
+.primary,.secondary,.page-actionbar button,.people-actions button{font-size:13px!important;font-weight:600!important}
+#sectionPage .record .field b,#sectionPage .field b{font-size:13px!important;line-height:1.45!important;font-weight:600!important}
+#sectionPage .record .field small{font-size:11px!important;line-height:1.4!important}
+#workbench .wt th,#workbench .wt td{font-size:12px!important;line-height:1.45!important}
+.metric b,.invoice-legend b,.dash-clock>strong{font-variant-numeric:tabular-nums}
+@media(max-width:600px){
+ :root{--font-page-title:17px;--font-section-title:16px;--font-body:14px;--font-secondary:12px;--font-field:13px;--font-control:15px}
+ body{font-size:14px!important;line-height:1.6!important}
+ .dashboard-brand h1,.app-top #appName{font-size:16px!important;line-height:1.5!important}
+ .section-title h2,.page-head h2{font-size:16px!important}
+ .tile h3{font-size:14px!important;line-height:1.5!important}
+ .tile p,.subcard small,.page-head p,.section-title span{font-size:12px!important;line-height:1.6!important}
+ #sectionPage .record,#sectionPage.people-page .record{min-height:64px!important;height:auto!important;overflow:visible!important}
+ #sectionPage .record .field{min-height:30px!important}
+ #sectionPage .record .field small{font-size:11px!important}
+ #sectionPage .record .field b,#sectionPage .field b{font-size:13px!important;line-height:1.45!important}
+ #workbench .wf label,#workbench label,#sectionPage .field small,#sectionPage .list-filter-grid label,.people-filter-grid label{font-size:12px!important}
+ #workbench .wf input,#workbench .wf select,#workbench .wf textarea,#workbench .ws,
+ #sectionPage input,#sectionPage select,#detailPage input,#detailPage select,#detailPage textarea{font-size:15px!important;min-height:44px!important}
+ #workbench .wf textarea,#detailPage textarea{min-height:84px!important}
+ #workbench .wt th,#workbench .wt td{font-size:12px!important}
+ #workbench .wb button,#workbench button.primary,#workbench button.secondary,
+ .primary,.secondary,.page-actionbar button,.people-actions button{font-size:14px!important;min-height:44px!important}
+ .bottom button{font-size:12px!important;min-height:44px!important}
+}
 </style>
 <style id="kargozar-accounting-report-print">
 .report-table-wrap{width:100%;max-width:100%;overflow:auto;background:#fff;border:1px solid #aeb4bd;border-radius:7px}
