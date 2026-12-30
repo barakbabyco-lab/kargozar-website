@@ -460,7 +460,7 @@ function serve() {
         const listLabelFont = parseFloat(getComputedStyle(listProbe.querySelector('small')).fontSize);
         const listValueFont = parseFloat(getComputedStyle(listProbe.querySelector('b')).fontSize); listProbe.remove();
         const brand = document.querySelector('.dashboard-brand')?.getBoundingClientRect();
-        const logo = document.querySelector('.dashboard-brand-logo')?.getBoundingClientRect();
+        const logo = document.querySelector('.dashboard-brand .brand-logo')?.getBoundingClientRect();
         const title = document.querySelector('.dashboard-brand #appName')?.getBoundingClientRect();
         return {
           title: px('.dashboard-brand #appName'),
