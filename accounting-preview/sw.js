@@ -1,8 +1,10 @@
-const CACHE_NAME = 'kargozar-accounting-shell-v1';
+const CACHE_NAME = 'kargozar-accounting-shell-v2';
 const SHELL_FILES = [
   './',
   './index.html',
   './engine.js',
+  './fonts/IranianSansWeb-Regular.woff',
+  './fonts/IranianSansWeb-Bold.woff',
   './manifest.webmanifest',
   './icon.svg',
   './icons/icon-192.png',
