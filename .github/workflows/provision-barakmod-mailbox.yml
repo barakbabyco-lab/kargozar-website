@@ -1,0 +1,109 @@
+name: Provision Barakmod info mailbox on cPanel
+
+on:
+  push:
+    paths:
+      - ".github/workflows/provision-barakmod-mailbox.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  mailbox:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Create and verify info mailbox
+        id: mailbox
+        shell: bash
+        env:
+          CPANEL_HOST: wphost2.unitedhost.org
+          CPANEL_USERNAME: onnusrbl
+          CPANEL_API_TOKEN: ${{ secrets.CPANEL_API_TOKEN1 }}
+        run: |
+          set -euo pipefail
+          [[ -n "$CPANEL_API_TOKEN" ]] || {
+            echo "::error::Repository secret CPANEL_API_TOKEN1 is missing or empty."
+            exit 1
+          }
+
+          domain="barakmod.kargozarr.ir"
+          email="info@${domain}"
+          api="https://${CPANEL_HOST}:2083/execute"
+          auth="cpanel ${CPANEL_USERNAME}:${CPANEL_API_TOKEN}"
+          response="$RUNNER_TEMP/cpanel-mailbox.json"
+          credentials="$RUNNER_TEMP/barakmod-mailbox.txt"
+
+          # Generate a strong, unique password. Never print it to the workflow log.
+          password="$(python3 -c 'import secrets; print(secrets.token_urlsafe(24))')"
+          echo "::add-mask::$password"
+
+          code="$(curl --silent --show-error --connect-timeout 15 --max-time 45 \
+            --get --output "$response" --write-out "%{http_code}" \
+            --header "Authorization: $auth" "${api}/Email/add_pop" \
+            --data-urlencode "email=info" \
+            --data-urlencode "domain=${domain}" \
+            --data-urlencode "password=${password}" \
+            --data-urlencode "quota=0")"
+          [[ "$code" == "200" ]] || {
+            echo "::error::cPanel returned HTTP $code while creating the mailbox."
+            cat "$response"
+            exit 1
+          }
+
+          python3 - "$response" <<'PY'
+          import json, sys
+          obj=json.load(open(sys.argv[1]))
+          if obj.get("status") != 1:
+              print(obj.get("errors") or obj)
+              raise SystemExit("cPanel did not confirm mailbox creation")
+          print("MAILBOX_CREATE_CONFIRMED")
+          PY
+
+          # Read-after-write verification: list mailboxes for this exact domain.
+          code="$(curl --silent --show-error --connect-timeout 15 --max-time 45 \
+            --get --output "$response" --write-out "%{http_code}" \
+            --header "Authorization: $auth" "${api}/Email/list_pops" \
+            --data-urlencode "domain=${domain}")"
+          [[ "$code" == "200" ]] || {
+            echo "::error::cPanel returned HTTP $code while verifying the mailbox."
+            cat "$response"
+            exit 1
+          }
+
+          python3 - "$response" "$email" <<'PY'
+          import json, sys
+          obj=json.load(open(sys.argv[1]))
+          if obj.get("status") != 1:
+              print(obj.get("errors") or obj)
+              raise SystemExit("cPanel mailbox listing failed")
+          wanted=sys.argv[2]
+          data=obj.get("data") or []
+          found=False
+          for item in data:
+              if isinstance(item, dict):
+                  candidate=item.get("email") or item.get("login") or ""
+                  if candidate == wanted or candidate == wanted.split("@")[0]:
+                      found=True
+                      break
+          if not found:
+              print(data)
+              raise SystemExit("Mailbox was not found in cPanel read-after-write verification")
+          print("MAILBOX_READBACK_VERIFIED")
+          PY
+
+          {
+            printf 'Email: %s\n' "$email"
+            printf 'Password: %s\n' "$password"
+            printf 'Webmail: https://%s:2096\n' "$CPANEL_HOST"
+          } > "$credentials"
+          chmod 600 "$credentials"
+          echo "CREDENTIALS_FILE=$credentials" >> "$GITHUB_OUTPUT"
+
+      - name: Upload mailbox credentials for secure retrieval
+        uses: actions/upload-artifact@v4
+        with:
+          name: barakmod-mailbox-credentials
+          path: ${{ steps.mailbox.outputs.CREDENTIALS_FILE }}
+          retention-days: 1
+          if-no-files-found: error
