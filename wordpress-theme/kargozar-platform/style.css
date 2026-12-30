@@ -5710,3 +5710,31 @@ html body.kg-theme main.kg-reference-page .kg-knowledge-section .kg-wiki-card .k
   color:#202124!important;
   -webkit-text-fill-color:#202124!important;
 }
+
+
+/* Knowledge/media cards: title-only layout with the final card centered. */
+html body.kg-theme main.kg-reference-page .kg-knowledge-section .kg-knowledge-card {
+  min-height:96px!important;
+  justify-content:center!important;
+  align-items:center!important;
+  text-align:center!important;
+  gap:0!important;
+}
+html body.kg-theme main.kg-reference-page .kg-knowledge-section .kg-knowledge-card-title {
+  display:block;
+  width:100%;
+  text-align:center!important;
+}
+html body.kg-theme main.kg-reference-page .kg-knowledge-section .kg-knowledge-grid > .kg-knowledge-card:last-child {
+  grid-column:2!important;
+}
+@media(max-width:640px) {
+  html body.kg-theme main.kg-reference-page .kg-knowledge-section .kg-knowledge-card {
+    min-height:88px!important;
+  }
+  html body.kg-theme main.kg-reference-page .kg-knowledge-section .kg-knowledge-grid > .kg-knowledge-card:last-child {
+    grid-column:1 / -1!important;
+    width:50%!important;
+    justify-self:center!important;
+  }
+}
