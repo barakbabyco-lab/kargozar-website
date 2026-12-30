@@ -459,11 +459,11 @@ function serve() {
         const listProbe = document.createElement('div'); listProbe.className = 'field'; listProbe.innerHTML = '<small>برچسب آزمون</small><b>مقدار آزمون</b>'; document.querySelector('#sectionPage').appendChild(listProbe);
         const listLabelFont = parseFloat(getComputedStyle(listProbe.querySelector('small')).fontSize);
         const listValueFont = parseFloat(getComputedStyle(listProbe.querySelector('b')).fontSize); listProbe.remove();
-        const brand = document.querySelector('.app-top .brand')?.getBoundingClientRect();
-        const logo = document.querySelector('.app-top .brand-logo')?.getBoundingClientRect();
-        const title = document.querySelector('.app-top #appName')?.getBoundingClientRect();
+        const brand = document.querySelector('.dashboard-brand')?.getBoundingClientRect();
+        const logo = document.querySelector('.dashboard-brand-logo')?.getBoundingClientRect();
+        const title = document.querySelector('.dashboard-brand #appName')?.getBoundingClientRect();
         return {
-          title: px('.app-top #appName'),
+          title: px('.dashboard-brand #appName'),
           tileTitle: px('#mainGrid .tile h3'),
           tileDescription: px('.dash-title span'),
           dashboardMetric: px('.widget-heading small'),
