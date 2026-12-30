@@ -5486,3 +5486,14 @@ html body.kg-theme main.kg-reference-page .kg-home-anchor-nav > a:active {
   outline:0!important;
   box-shadow:none!important;
 }
+
+
+/* Module section spacing: 20px below its title card and 10px between all six module cards. */
+html body.kg-theme .kg-reference-page .kg-modules-page > .kg-tool-section[aria-labelledby="kg-modules-title"] > .kg-tool-section-title {
+  margin-bottom:20px!important;
+}
+html body.kg-theme .kg-reference-page .kg-modules-page .kg-module-card-demo .kg-inline-identity-grid {
+  gap:10px!important;
+  row-gap:10px!important;
+  column-gap:10px!important;
+}
