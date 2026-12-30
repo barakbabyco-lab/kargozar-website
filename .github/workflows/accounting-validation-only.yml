@@ -121,6 +121,24 @@ jobs:
         run: python tool/configure_android.py
       - name: Validate Android configuration script syntax
         run: python -W error::SyntaxWarning -m py_compile accounting-android/tool/configure_android.py
+      - name: Install pinned Android NDK before Gradle configuration
+        timeout-minutes: 10
+        run: |
+          set -euo pipefail
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          test -x "$SDKMANAGER"
+          for attempt in 1 2 3; do
+            rm -rf "$ANDROID_HOME/ndk/28.2.13676358" "$ANDROID_HOME/temp/package.xml"
+            if "$SDKMANAGER" --install "ndk;28.2.13676358"; then
+              test -s "$ANDROID_HOME/ndk/28.2.13676358/source.properties"
+              grep -q 'Pkg.Revision = 28.2.13676358' "$ANDROID_HOME/ndk/28.2.13676358/source.properties"
+              exit 0
+            fi
+            echo "NDK installation attempt $attempt failed; retrying."
+            sleep 5
+          done
+          echo "Unable to install the pinned Android NDK after three attempts."
+          exit 1
       - name: Compile Android native sources without packaging an APK
         timeout-minutes: 10
         working-directory: accounting-android/android
