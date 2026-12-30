@@ -5612,3 +5612,50 @@ html body.kg-theme main.kg-reference-page #kg-identity-gateways .kg-identity-ite
     min-height:238px!important;
   }
 }
+
+
+/* Correct inquiry gateway layout: keep gateway titles outside; move only field labels into input placeholders. */
+html body.kg-theme main.kg-reference-page #kg-identity-gateways .kg-identity-item > .kg-identity-card-title {
+  display:block!important;
+  height:auto!important;
+  min-height:0!important;
+  max-height:none!important;
+  margin:0 0 7px!important;
+  padding:0!important;
+  overflow:visible!important;
+  visibility:visible!important;
+}
+html body.kg-theme main.kg-reference-page #kg-identity-gateways .kg-identity-item > .kg-identity-card,
+html body.kg-theme main.kg-reference-page #kg-identity-gateways .kg-identity-item > .kg-identity-postal-card {
+  min-height:388px!important;
+}
+html body.kg-theme main.kg-reference-page #kg-identity-gateways .kg-identity-card > .kg-identity-card-prompt {
+  display:none!important;
+}
+html body.kg-theme main.kg-reference-page #kg-identity-gateways .kg-identity-field > .kg-field-sr-label {
+  position:absolute!important;
+  width:1px!important;
+  height:1px!important;
+  padding:0!important;
+  margin:-1px!important;
+  overflow:hidden!important;
+  clip:rect(0,0,0,0)!important;
+  white-space:nowrap!important;
+  border:0!important;
+}
+html body.kg-theme main.kg-reference-page #kg-identity-gateways .kg-identity-field input::placeholder {
+  color:#6B6472!important;
+  opacity:1!important;
+  text-align:center!important;
+  font-weight:700!important;
+}
+html body.kg-theme main.kg-reference-page #kg-identity-gateways .kg-identity-field input:focus::placeholder {
+  color:transparent!important;
+  opacity:0!important;
+}
+@media(max-width:680px){
+  html body.kg-theme main.kg-reference-page #kg-identity-gateways .kg-identity-item > .kg-identity-card,
+  html body.kg-theme main.kg-reference-page #kg-identity-gateways .kg-identity-item > .kg-identity-postal-card {
+    min-height:368px!important;
+  }
+}
