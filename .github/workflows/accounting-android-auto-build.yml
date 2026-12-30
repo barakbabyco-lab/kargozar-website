@@ -10,6 +10,7 @@ permissions:
   contents: read
 jobs:
   build-accounting-android:
+    if: contains(github.event.head_commit.message, '[approved-android-release-build]')
     runs-on: ubuntu-latest
     steps:
       - name: Checkout source
