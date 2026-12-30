@@ -135,14 +135,15 @@ function serve() {
     }
 
     const appIdentity = await page.evaluate(() => {
-      const logo = document.querySelector('.app-top .brand-logo');
-      const title = document.querySelector('.app-top #appName');
-      const brand = document.querySelector('.app-top .brand');
+      const logo = document.querySelector('.dashboard-brand .brand-logo');
+      const title = document.querySelector('.dashboard-brand #appName');
+      const brand = document.querySelector('.dashboard-brand');
+      const dashboardCard = document.querySelector('#home .dashboard');
       const lr = logo?.getBoundingClientRect(), tr = title?.getBoundingClientRect();
-      return { title: title?.textContent?.trim() || '', titleVisible: !!title && getComputedStyle(title).display !== 'none' && getComputedStyle(title).visibility === 'visible' && tr.width > 0 && tr.height > 0, logoVisible: !!logo && getComputedStyle(logo).display !== 'none' && getComputedStyle(logo).visibility === 'visible' && lr.width > 0 && lr.height > 0 && logo.complete && logo.naturalWidth > 0, sameBrand: !!brand && brand.contains(logo) && brand.contains(title), logoAlt: logo?.alt || '' };
+      return { title: title?.textContent?.trim() || '', titleVisible: !!title && getComputedStyle(title).display !== 'none' && getComputedStyle(title).visibility === 'visible' && tr.width > 0 && tr.height > 0, logoVisible: !!logo && getComputedStyle(logo).display !== 'none' && getComputedStyle(logo).visibility === 'visible' && lr.width > 0 && lr.height > 0 && logo.complete && logo.naturalWidth > 0, sameBrand: !!brand && brand.contains(logo) && brand.contains(title), insideDashboard: !!dashboardCard && dashboardCard.contains(brand), strayReadabilityText: document.body.innerText.includes('Dashboard readability pass'), logoAlt: logo?.alt || '' };
     });
-    if (appIdentity.title !== 'حسابداری کارگزار' || !appIdentity.titleVisible || !appIdentity.logoVisible || !appIdentity.sameBrand || appIdentity.logoAlt !== 'لوگوی حسابداری کارگزار') {
-      throw new Error('In-app identity header must visibly show the official Kargozar logo beside the exact product name "حسابداری کارگزار": ' + JSON.stringify(appIdentity));
+    if (appIdentity.title !== 'حسابداری کارگزار' || !appIdentity.titleVisible || !appIdentity.logoVisible || !appIdentity.sameBrand || !appIdentity.insideDashboard || appIdentity.strayReadabilityText || appIdentity.logoAlt !== 'لوگوی حسابداری کارگزار') {
+      throw new Error('Dashboard card must contain the loaded official logo and exact product name, without stray CSS text: ' + JSON.stringify(appIdentity));
     }
 
 
