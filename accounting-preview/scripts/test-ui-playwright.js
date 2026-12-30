@@ -529,11 +529,14 @@ function serve() {
         const tax = index === 0 ? 17100000 : 0;
         const total = subtotal - discount + tax;
         const items = index === 0 ? [
-          { goodId: goods[0].id, name: goods[0].name, code: goods[0].code, barcode: goods[0].barcode, unit: 'متر', qty: 2, price: 5000000, taxId: goods[0].taxId, taxUnitCode: goods[0].taxUnitCode },
-          { goodId: goods[1].id, name: goods[1].name, code: goods[1].code, barcode: goods[1].barcode, unit: 'متر', qty: 2, price: 3000000, taxId: goods[1].taxId, taxUnitCode: goods[1].taxUnitCode },
-          { goodId: goods[2].id, name: goods[2].name, code: goods[2].code, barcode: goods[2].barcode, unit: 'متر', qty: 2, price: 1000000, taxId: goods[2].taxId, taxUnitCode: goods[2].taxUnitCode },
-          { goodId: goods[3].id, name: goods[3].name, code: goods[3].code, barcode: goods[3].barcode, unit: 'عدد', qty: 2, price: 1000000, taxId: goods[3].taxId, taxUnitCode: goods[3].taxUnitCode }
+          { goodId: goods[0].id, name: goods[0].name, code: goods[0].code, barcode: goods[0].barcode, unit: 'متر', qty: 2, price: 50000000, taxId: goods[0].taxId, taxUnitCode: goods[0].taxUnitCode },
+          { goodId: goods[1].id, name: goods[1].name, code: goods[1].code, barcode: goods[1].barcode, unit: 'متر', qty: 2, price: 30000000, taxId: goods[1].taxId, taxUnitCode: goods[1].taxUnitCode },
+          { goodId: goods[2].id, name: goods[2].name, code: goods[2].code, barcode: goods[2].barcode, unit: 'متر', qty: 2, price: 10000000, taxId: goods[2].taxId, taxUnitCode: goods[2].taxUnitCode },
+          { goodId: goods[3].id, name: goods[3].name, code: goods[3].code, barcode: goods[3].barcode, unit: 'عدد', qty: 2, price: 10000000, taxId: goods[3].taxId, taxUnitCode: goods[3].taxUnitCode }
         ] : [{ goodId: goods[index % goods.length].id, name: goods[index % goods.length].name, code: goods[index % goods.length].code, barcode: goods[index % goods.length].barcode, unit: goods[index % goods.length].unit, qty: 1, price: subtotal, taxId: goods[index % goods.length].taxId, taxUnitCode: goods[index % goods.length].taxUnitCode }];
+        if (Math.abs(items.reduce((sum, item) => sum + Number(item.qty || 0) * Number(item.price || 0), 0) - subtotal) > 0.01 || Math.abs(total - (subtotal - discount + tax)) > 0.02) {
+          throw new Error('Sample invoice fixture totals do not reconcile with its line items: ' + number);
+        }
         const doc = {
           id, number, type: 'sales', date: dates[index], personId: person.id, personName: person.displayName,
           warehouse: 'انبار اصلی', items, subtotal, lineDiscount: 0, globalDiscount: discount, discount,
