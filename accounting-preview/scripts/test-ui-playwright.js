@@ -773,8 +773,16 @@ function serve() {
       mimeType: 'application/json',
       buffer: Buffer.from(JSON.stringify(restoreEnvelope))
     });
-    restorePage.once('dialog', dialog => dialog.accept());
+    restorePage.on('dialog', async dialog => { await dialog.accept(); });
     await restorePage.locator('#backupRestore').click();
+    await restorePage.waitForFunction(() => {
+      const message = document.getElementById('backupMessage')?.textContent || '';
+      return message.includes('بازیابی انجام شد') || message.includes('بازیابی انجام نشد');
+    }, null, { timeout: 15000 });
+    const restoreMessage = await restorePage.locator('#backupMessage').textContent();
+    if (!restoreMessage.includes('بازیابی انجام شد')) {
+      throw new Error('Backup restore flow rejected the fixture: ' + restoreMessage);
+    }
     await restorePage.waitForFunction(() =>
       window.__kargozarAccountingReady === true &&
       document.getElementById('dashBusinessName')?.textContent === 'بازیابی آزمون',
