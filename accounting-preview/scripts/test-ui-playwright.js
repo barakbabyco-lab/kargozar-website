@@ -682,8 +682,8 @@ function serve() {
     const personReportPath = path.join(artifactDir, 'kargozar-sample-person-report.pdf');
     fs.writeFileSync(personReportPath, personReportPdf);
     const personReportInfo = execFileSync('pdfinfo', [personReportPath], { encoding: 'utf8' });
-    const personReportPages = Number(/Pages:\\s+(\\d+)/.exec(personReportInfo)?.[1] || 0);
-    const personReportText = execFileSync('pdftotext', [personReportPath, '-'], { encoding: 'utf8' }).replace(/[\\u200e\\u200f\\u202a-\\u202e\\u2066-\\u2069]/g, '').replace(/\\s+/g, ' ');
+    const personReportPages = Number(/Pages:\s+(\d+)/.exec(personReportInfo)?.[1] || 0);
+    const personReportText = execFileSync('pdftotext', [personReportPath, '-'], { encoding: 'utf8' }).replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, '').replace(/\s+/g, ' ');
     if (personReportPages !== 1 || !personReportText.includes('احمد اسدی') || !personReportText.includes('شروع همکاری') ||
         !personReportText.includes('اطلاعات هویتی') || !personReportText.includes('نشانی و راه‌های ارتباطی')) {
       throw new Error('Person report PDF must be one readable A4 page with core identity and contact fields: ' +
