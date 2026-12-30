@@ -182,6 +182,9 @@ function serve() {
       throw new Error('Product list search must remain available on the goods page.');
     }
 
+    await page.locator('#homeBack').click();
+    await page.waitForSelector('#mainGrid .tile[data-id="sales"]', { state: 'visible' });
+
     await page.locator('#mainGrid .tile[data-id="sales"]').click();
     await page.waitForSelector('#addRecord', { state: 'visible' });
     await page.locator('#addRecord').click();
