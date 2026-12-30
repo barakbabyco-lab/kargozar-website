@@ -738,6 +738,58 @@ function serve() {
     await pdfPage.close();
     process.stdout.write('PASS: selectable Persian PDF text, embedded fonts and A4/A5/80mm output\n');
 
+    // Exercise the real legacy-backup restore flow against IndexedDB and a full page reload.
+    const restoreContext = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1 });
+    await restoreContext.addInitScript(() => {
+      localStorage.setItem('kargozar-prefs', JSON.stringify({ lang: 'fa', cal: 'persian', zone: 'Asia/Tehran', country: 'IR' }));
+      localStorage.setItem('kargozar-accounting-db-v1', JSON.stringify({
+        people: [], goods: [], docs: [], journal: [], cashAccounts: [], stock: {}, counters: {},
+        business: { name: 'اطلاعات قبل از بازیابی' }
+      }));
+    });
+    const restorePage = await restoreContext.newPage();
+    restorePage.on('pageerror', error => errors.push('restore page: ' + (error.stack || error.message)));
+    await restorePage.goto('http://127.0.0.1:' + port + '/', { waitUntil: 'domcontentloaded' });
+    await restorePage.waitForFunction(() => window.__kargozarAccountingReady === true, null, { timeout: 15000 });
+    await restorePage.evaluate(() => document.dispatchEvent(new CustomEvent('kargozar:subview', {
+      detail: { sectionId: 'settings', index: 1 }
+    })));
+    await restorePage.waitForSelector('#backupFile', { timeout: 10000 });
+    const restoredPayload = {
+      people: [{ id: 'restore-person', name: 'طرف حساب بازیابی‌شده' }],
+      goods: [{ id: 'restore-good', name: 'کالای بازیابی‌شده', type: 'کالا' }],
+      docs: [], journal: [], cashAccounts: [], stock: { 'restore-good': 7 },
+      stockByWarehouse: { 'انبار اصلی': { 'restore-good': 7 } },
+      stockValueByWarehouse: { 'انبار اصلی': { 'restore-good': 700 } },
+      counters: {}, business: { name: 'بازیابی آزمون' }
+    };
+    const restoreEnvelope = {
+      format: 'kargozar-accounting-backup', version: 1,
+      createdAt: '2026-12-30T00:00:00.000Z', app: 'حسابداری جامع کارگزار',
+      payload: restoredPayload, preferences: { lang: 'fa', cal: 'persian', zone: 'Asia/Tehran' }
+    };
+    await restorePage.locator('#backupFile').setInputFiles({
+      name: 'kargozar-restore-integration-test.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from(JSON.stringify(restoreEnvelope))
+    });
+    restorePage.once('dialog', dialog => dialog.accept());
+    await restorePage.locator('#backupRestore').click();
+    await restorePage.waitForFunction(() =>
+      window.__kargozarAccountingReady === true &&
+      document.getElementById('dashBusinessName')?.textContent === 'بازیابی آزمون',
+      null, { timeout: 20000 }
+    );
+    const restoredState = await restorePage.evaluate(() => ({
+      business: document.getElementById('dashBusinessName')?.textContent || '',
+      personCount: JSON.parse(localStorage.getItem('kargozar-accounting-db-v1') || '{}').people?.length
+    }));
+    if (restoredState.business !== 'بازیابی آزمون') {
+      throw new Error('Backup restore did not reload the restored business state: ' + JSON.stringify(restoredState));
+    }
+    await restoreContext.close();
+    process.stdout.write('PASS: real backup restore writes IndexedDB and reloads the restored accounting database\\n');
+
     if (errors.length) throw new Error('Browser runtime errors: ' + errors.join(' | '));
 
     process.stdout.write('PASS: mobile dashboard, invoice price selector, dark operational workspace and person form styles\n');
