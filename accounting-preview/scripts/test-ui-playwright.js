@@ -160,6 +160,28 @@ function serve() {
       throw new Error('Dashboard identity, placeholder removal, card styling or typography assertion failed: ' + JSON.stringify(dashboard));
     }
 
+    // Verify people navigation only exposes people-specific filters, never product/list search controls.
+    await page.evaluate(() => openSection('people'));
+    const peopleSearchUi = await page.evaluate(() => ({
+      peoplePage: document.getElementById('sectionPage').classList.contains('people-page'),
+      peopleSearchVisible: getComputedStyle(document.getElementById('peopleSearch')).display !== 'none',
+      genericSearchVisible: getComputedStyle(document.getElementById('quickSearch')).display !== 'none',
+      productListSearchVisible: getComputedStyle(document.getElementById('listFilterSearch')).display !== 'none',
+      reportSearchVisible: getComputedStyle(document.getElementById('filterText')).display !== 'none'
+    }));
+    if (!peopleSearchUi.peoplePage || !peopleSearchUi.peopleSearchVisible ||
+        peopleSearchUi.genericSearchVisible || peopleSearchUi.productListSearchVisible ||
+        peopleSearchUi.reportSearchVisible) {
+      throw new Error('People page exposes unrelated product/list search controls: ' + JSON.stringify(peopleSearchUi));
+    }
+    await page.evaluate(() => openSection('goods'));
+    const goodsSearchUi = await page.evaluate(() => ({
+      productListSearchVisible: getComputedStyle(document.getElementById('listFilterSearch')).display !== 'none'
+    }));
+    if (!goodsSearchUi.productListSearchVisible) {
+      throw new Error('Product list search must remain available on the goods page.');
+    }
+
     await page.locator('#mainGrid .tile[data-id="sales"]').click();
     await page.waitForSelector('#addRecord', { state: 'visible' });
     await page.locator('#addRecord').click();
