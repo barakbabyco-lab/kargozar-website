@@ -5279,3 +5279,42 @@ html body.kg-theme #kg-service-page-title * {
   color:#202124!important;
   -webkit-text-fill-color:#202124!important;
 }
+
+
+/* Module cards: white product-name panels, compact labels, no adjacent brand mark. */
+html body.kg-theme .kg-reference-page .kg-modules-page .kg-module-card-demo .kg-module-product-name {
+  background:#FFFFFF!important;
+  background-color:#FFFFFF!important;
+  color:#202124!important;
+  border:1px solid #E5E7EB!important;
+  border-radius:0 0 12px 12px!important;
+  box-shadow:none!important;
+  padding:8px 10px!important;
+  min-height:42px!important;
+  display:flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  gap:0!important;
+}
+html body.kg-theme .kg-reference-page .kg-modules-page .kg-module-card-demo .kg-module-product-title,
+html body.kg-theme .kg-reference-page .kg-modules-page .kg-module-card-demo .kg-module-product-title-link {
+  color:#202124!important;
+  -webkit-text-fill-color:#202124!important;
+  font-size:12px!important;
+  line-height:1.55!important;
+  font-weight:600!important;
+  text-align:center!important;
+}
+html body.kg-theme .kg-reference-page .kg-modules-page .kg-module-card-demo .kg-module-brand {
+  display:none!important;
+}
+@media (max-width:600px) {
+  html body.kg-theme .kg-reference-page .kg-modules-page .kg-module-card-demo .kg-module-product-name {
+    padding:7px 8px!important;
+    min-height:38px!important;
+  }
+  html body.kg-theme .kg-reference-page .kg-modules-page .kg-module-card-demo .kg-module-product-title,
+  html body.kg-theme .kg-reference-page .kg-modules-page .kg-module-card-demo .kg-module-product-title-link {
+    font-size:11px!important;
+  }
+}
