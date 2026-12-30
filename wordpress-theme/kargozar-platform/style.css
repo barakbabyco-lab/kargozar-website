@@ -5561,3 +5561,41 @@ html body.kg-theme main.kg-reference-page .kg-modules-page .kg-module-card-demo 
   overflow:hidden!important;
   visibility:hidden!important;
 }
+
+
+/* Inquiry gateways: place each heading inside its own main card and reclaim the removed outer-heading space. */
+html body.kg-theme main.kg-reference-page #kg-identity-gateways .kg-identity-item > .kg-identity-card-title {
+  display:none!important;
+}
+html body.kg-theme main.kg-reference-page #kg-identity-gateways .kg-identity-card > .kg-identity-card-prompt {
+  display:block!important;
+  min-height:24px!important;
+  margin:0 0 12px!important;
+  padding:0!important;
+  color:inherit!important;
+  font-size:14px!important;
+  font-weight:800!important;
+  line-height:1.6!important;
+  text-align:center!important;
+  transition:opacity .15s ease, transform .15s ease!important;
+}
+html body.kg-theme main.kg-reference-page #kg-identity-gateways .kg-identity-card.kg-gateway-active > .kg-identity-card-prompt,
+html body.kg-theme main.kg-reference-page #kg-identity-gateways .kg-identity-card.kg-gateway-has-entry > .kg-identity-card-prompt {
+  display:none!important;
+}
+html body.kg-theme main.kg-reference-page #kg-identity-gateways .kg-identity-card,
+html body.kg-theme main.kg-reference-page #kg-identity-gateways .kg-identity-postal-card {
+  min-height:calc(100% + 28px)!important;
+  padding-top:14px!important;
+}
+@media(max-width:600px){
+  html body.kg-theme main.kg-reference-page #kg-identity-gateways .kg-identity-card,
+  html body.kg-theme main.kg-reference-page #kg-identity-gateways .kg-identity-postal-card {
+    min-height:238px!important;
+  }
+  html body.kg-theme main.kg-reference-page #kg-identity-gateways .kg-identity-card > .kg-identity-card-prompt {
+    min-height:22px!important;
+    margin-bottom:10px!important;
+    font-size:11px!important;
+  }
+}
