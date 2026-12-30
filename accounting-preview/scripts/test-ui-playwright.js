@@ -310,12 +310,12 @@ function serve() {
     const invoiceLandscape = !!invoicePageSize && Number(invoicePageSize[1]) > Number(invoicePageSize[2]) && Number(invoicePageSize[1]) > 800 && Number(invoicePageSize[2]) > 580;
     const invoicePdfFonts = execFileSync('pdffonts', [invoicePdfPath], { encoding: 'utf8' });
     fs.rmSync(invoicePdfPath, { force: true });
-    const invoicePdfChecks = { pages: invoicePdfPages === 2, landscape: invoiceLandscape, invoiceTitle: invoicePdfText.includes('صورتحساب') || invoicePdfText.includes('فاکتور'), invoiceItem: invoicePdfText.includes('کالای') || invoicePdfText.includes('کاالی'), seller: invoicePdfText.includes('فروشگاه'), buyerEmail: invoicePdfText.includes('customer@example.test'), buyerCopy: invoicePdfText.includes('نسخه خریدار'), sellerCopy: invoicePdfText.includes('نسخه بایگانی فروشنده'), persianFont: /IranianSans/i.test(invoicePdfFonts), embeddedFonts: /yes\s+yes\s+yes/.test(invoicePdfFonts) };
+    const invoicePdfChecks = { pages: invoicePdfPages === 1, landscape: invoiceLandscape, invoiceTitle: invoicePdfText.includes('صورتحساب') || invoicePdfText.includes('فاکتور'), invoiceItem: invoicePdfText.includes('کالای') || invoicePdfText.includes('کاالی'), seller: invoicePdfText.includes('فروشگاه'), buyerEmail: invoicePdfText.includes('customer@example.test'), noDuplicateCopyLabels: !invoicePdfText.includes('نسخه خریدار') && !invoicePdfText.includes('نسخه بایگانی فروشنده'), persianFont: /IranianSans/i.test(invoicePdfFonts), embeddedFonts: /yes\s+yes\s+yes/.test(invoicePdfFonts) };
     if (Object.values(invoicePdfChecks).some(value => !value)) {
-      throw new Error('Actual saved-invoice PDF must preserve selectable Persian text, embedded fonts and both labeled copies: ' +
+      throw new Error('Actual saved-invoice PDF must preserve selectable Persian text, embedded fonts and exactly one default copy: ' +
         JSON.stringify({ invoicePdfChecks, invoicePdfInfo, invoicePdfText: invoicePdfText.slice(0, 1200), invoicePdfFonts, invoicePrintDiagnostics }));
     }
-    process.stdout.write('PASS: actual saved invoice PDF contains selectable Persian text, embedded font and two labeled copies\\n');
+    process.stdout.write('PASS: actual saved invoice PDF contains selectable Persian text, embedded font and one default copy\\n');
     await invoicePrint.close();
     await page.locator('#wclose').click();
     await page.locator('#homeBack').click();
@@ -340,7 +340,7 @@ function serve() {
     const longPopupPromise = page.waitForEvent('popup');
     await page.locator('#wprint').click();
     const longPrint = await longPopupPromise;
-    await longPrint.waitForFunction(() => document.querySelectorAll('.print-page').length >= 4, { timeout: 20000 });
+    await longPrint.waitForFunction(() => document.querySelectorAll('.print-page').length >= 1, { timeout: 20000 });
     await longPrint.evaluate(() => document.fonts.ready);
     await longPrint.emulateMedia({ media: 'print' });
     const longPages = await longPrint.evaluate(() => [...document.querySelectorAll('.print-page')].map((page, index) => {
@@ -357,7 +357,7 @@ function serve() {
       };
     }));
     const paginatedTables = longPages.filter(page => page.hasTable);
-    if (longPages.length < 4 || paginatedTables.length < 2 ||
+    if (longPages.length < 2 || paginatedTables.length < 2 ||
         paginatedTables.some(page => page.headerCount !== 1 || page.colCount !== 13 || page.tableLayout !== 'fixed') ||
         paginatedTables.some(page => JSON.stringify(page.colWidths) !== JSON.stringify(paginatedTables[0].colWidths))) {
       throw new Error('Long invoice pagination must repeat table headers and preserve identical fixed column widths on every page: ' +
@@ -373,10 +373,10 @@ function serve() {
       .replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, '').replace(/\s+/g, ' ');
     const longPdfFonts = execFileSync('pdffonts', [longPdfPath], { encoding: 'utf8' });
     fs.rmSync(longPdfPath, { force: true });
-    if (longPdfPages < 4 || !longPdfText.includes('6260000000036') ||
-        !longPdfText.includes('نسخه خریدار') || !longPdfText.includes('نسخه بایگانی فروشنده') ||
+    if (longPdfPages < 2 || !longPdfText.includes('6260000000036') ||
+        longPdfText.includes('نسخه خریدار') || longPdfText.includes('نسخه بایگانی فروشنده') ||
         !/IranianSans/i.test(longPdfFonts) || !/yes\s+yes\s+yes/.test(longPdfFonts)) {
-      throw new Error('Long invoice PDF must contain all pages, selectable item codes, both copies and embedded Persian fonts: ' +
+      throw new Error('Long invoice PDF must contain all pages, selectable item codes, one default copy and embedded Persian fonts: ' +
         JSON.stringify({ longPdfPages, longPdfText: longPdfText.slice(0, 1200), longPdfFonts }));
     }
     process.stdout.write('PASS: long invoice PDF repeats table headers and preserves column widths across page breaks\\n');
@@ -629,13 +629,12 @@ function serve() {
     const sampleInvoicePopupPromise = samplePage.waitForEvent('popup');
     await samplePage.locator('#wprint').click();
     const sampleInvoicePopup = await sampleInvoicePopupPromise;
-    await sampleInvoicePopup.waitForFunction(() => document.querySelectorAll('.print-page').length >= 2, { timeout: 20000 });
+    await sampleInvoicePopup.waitForFunction(() => document.querySelectorAll('.print-page').length >= 1, { timeout: 20000 });
     const sampleInvoiceHtml = await sampleInvoicePopup.content();
     const requiredInvoiceColumns = ['شناسه کالا / خدمت','شرح کالا یا خدمت','واحد','مقدار / تعداد','مبلغ واحد','مبلغ قبل از تخفیف','مبلغ تخفیف','مبلغ پس از تخفیف','نرخ مالیات بر ارزش افزوده','مبلغ مالیات و عوارض','سایر مالیات، عوارض و وجوه قانونی','مبلغ نهایی قلم']
     if (!requiredInvoiceColumns.every(label => sampleInvoiceHtml.includes(label)) ||
         !sampleInvoiceHtml.includes('فاکتور فروش کالا و خدمات') || !sampleInvoiceHtml.includes('فروشگاه باران') || !sampleInvoiceHtml.includes('آقای احمد اسدی') || !sampleInvoiceHtml.includes('right:8px;left:auto') ||
-        !sampleInvoiceHtml.includes('پارچه کرپ مشکی') || !sampleInvoiceHtml.includes('نسخه خریدار') ||
-        !sampleInvoiceHtml.includes('نسخه بایگانی فروشنده')) {
+        !sampleInvoiceHtml.includes('پارچه کرپ مشکی') || sampleInvoiceHtml.includes('نسخه خریدار') || sampleInvoiceHtml.includes('نسخه بایگانی فروشنده')) {
       throw new Error('The sample invoice generated by the accounting app is missing required tax columns, seller/buyer identity or invoice items.');
     }
     await sampleInvoicePopup.evaluate(() => document.fonts.ready);
@@ -651,10 +650,10 @@ function serve() {
     const sampleInvoiceText = execFileSync('pdftotext', [sampleInvoicePath, '-'], { encoding: 'utf8' }).replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, '').replace(/\s+/g, ' ');
     const taxAndChargeText = /مالیات.{0,40}عوارض|عوارض.{0,40}مالیات/.test(sampleInvoiceText);
     const itemText = sampleInvoiceText.includes('پارچه کرپ') && /مش(?:کی|یک)/.test(sampleInvoiceText);
-    if (sampleInvoicePages !== 2 || !sampleInvoiceLandscape || Number(sampleInvoiceLandscape[1]) <= Number(sampleInvoiceLandscape[2]) ||
+    if (sampleInvoicePages !== 1 || !sampleInvoiceLandscape || Number(sampleInvoiceLandscape[1]) <= Number(sampleInvoiceLandscape[2]) ||
         !sampleInvoiceText.includes('فروشگاه باران') || !taxAndChargeText || !sampleInvoiceText.includes('مبلغ نهایی') ||
         !itemText || !sampleInvoiceText.includes('1234567890123') || !sampleInvoiceText.includes('ریال')) {
-      throw new Error('Generated app invoice PDF failed text extraction, A4 landscape, two-copy pagination or tax line checks: ' + JSON.stringify({sampleInvoicePages,sampleInvoiceInfo,taxAndChargeText,itemText,text:sampleInvoiceText.slice(0,1600)}));
+      throw new Error('Generated app invoice PDF failed text extraction, A4 landscape, single-copy pagination or tax line checks: ' + JSON.stringify({sampleInvoicePages,sampleInvoiceInfo,taxAndChargeText,itemText,text:sampleInvoiceText.slice(0,1600)}));
     }
     await sampleInvoicePopup.close();
     await samplePage.locator('#wclose').click();
