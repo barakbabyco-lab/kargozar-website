@@ -628,22 +628,22 @@ $kg_sections['modules'] = '<section class="kg-modules-page" aria-label="ماژو
   <h2 class="kg-inline-identity-heading" id="kg-identity-gateways-title">درگاه‌های استعلام</h2>
   <div class="kg-identity-grid kg-inline-identity-grid" aria-label="هشت درگاه استعلام">
    <section class="kg-identity-item">
+    <h2 class="kg-identity-card-title">درگاه استعلام کدپستی</h2>
     <article class="kg-identity-card kg-identity-postal-card" data-postal-gateway>
-     <h2 class="kg-identity-card-title kg-identity-card-prompt">درگاه استعلام کدپستی</h2>
      <form class="kg-postal-form" novalidate>
-      <label class="kg-identity-field"><span>کدپستی ۱۰ رقمی</span><input id="kgPostalCode" class="kg-postal-input" name="postal_code" type="text" inputmode="numeric" pattern="[0-9]{10}" maxlength="10" autocomplete="off" dir="ltr" data-numeric-width="10" placeholder="کدپستی را وارد کنید"></label>
+      <label class="kg-identity-field"><span class="kg-field-sr-label">کدپستی ۱۰ رقمی</span><input id="kgPostalCode" class="kg-postal-input" name="postal_code" type="text" inputmode="numeric" pattern="[0-9]{10}" maxlength="10" autocomplete="off" dir="ltr" data-numeric-width="10" placeholder="کدپستی ۱۰ رقمی" aria-label="کدپستی ۱۰ رقمی"></label>
       <button class="kg-postal-submit" type="submit">استعلام</button>
      </form>
      <div class="kg-postal-result" role="status" aria-live="polite"></div>
     </article>
    </section>
    <section class="kg-identity-item">
+    <h2 class="kg-identity-card-title">درگاه احراز شماره موبایل از طریق شاهکار</h2>
     <article class="kg-identity-card" data-unconnected-gateway>
-     <h2 class="kg-identity-card-title kg-identity-card-prompt">درگاه احراز شماره موبایل از طریق شاهکار</h2>
      <form class="kg-identity-gateway-form">
       <div class="kg-identity-fields">
-       <label class="kg-identity-field"><span>شماره تلفن همراه</span><input type="text" name="mobile" inputmode="numeric" maxlength="11" data-numeric-width="11" placeholder="09xxxxxxxxx" dir="ltr"></label>
-       <label class="kg-identity-field"><span>کد ملی صاحب سیم‌کارت</span><input type="text" name="national_code" inputmode="numeric" maxlength="10" data-numeric-width="10" placeholder="کد ملی ۱۰ رقمی" dir="ltr"></label>
+       <label class="kg-identity-field"><span class="kg-field-sr-label">شماره تلفن همراه</span><input type="text" name="mobile" inputmode="numeric" maxlength="11" data-numeric-width="11" dir="ltr" placeholder="شماره تلفن همراه" aria-label="شماره تلفن همراه"></label>
+       <label class="kg-identity-field"><span class="kg-field-sr-label">کد ملی صاحب سیم‌کارت</span><input type="text" name="national_code" inputmode="numeric" maxlength="10" data-numeric-width="10" dir="ltr" placeholder="کد ملی صاحب سیم‌کارت" aria-label="کد ملی صاحب سیم‌کارت"></label>
       </div>
       <button class="kg-identity-submit" type="submit">استعلام</button>
      </form>
@@ -651,11 +651,11 @@ $kg_sections['modules'] = '<section class="kg-modules-page" aria-label="ماژو
     </article>
    </section>
    <section class="kg-identity-item">
+    <h2 class="kg-identity-card-title">درگاه استعلام کارت بانکی</h2>
     <article class="kg-identity-card" data-unconnected-gateway>
-     <h2 class="kg-identity-card-title kg-identity-card-prompt">درگاه استعلام کارت بانکی</h2>
      <form class="kg-identity-gateway-form">
       <div class="kg-identity-fields">
-       <label class="kg-identity-field kg-field-wide"><span>شماره ۱۶ رقمی کارت بانکی</span><input type="text" name="card_number" inputmode="numeric" maxlength="16" data-numeric-width="16" placeholder="شماره کارت بانکی" dir="ltr"></label>
+       <label class="kg-identity-field kg-field-wide"><span class="kg-field-sr-label">شماره ۱۶ رقمی کارت بانکی</span><input type="text" name="card_number" inputmode="numeric" maxlength="16" data-numeric-width="16" dir="ltr" placeholder="شماره ۱۶ رقمی کارت بانکی" aria-label="شماره ۱۶ رقمی کارت بانکی"></label>
       </div>
       <button class="kg-identity-submit" type="submit">استعلام</button>
      </form>
@@ -663,12 +663,12 @@ $kg_sections['modules'] = '<section class="kg-modules-page" aria-label="ماژو
     </article>
    </section>
    <section class="kg-identity-item">
+    <h2 class="kg-identity-card-title">درگاه استعلام اطلاعات هویتی اشخاص حقیقی</h2>
     <article class="kg-identity-card" data-unconnected-gateway>
-     <h2 class="kg-identity-card-title kg-identity-card-prompt">درگاه استعلام اطلاعات هویتی اشخاص حقیقی</h2>
      <form class="kg-identity-gateway-form">
       <div class="kg-identity-fields">
-       <label class="kg-identity-field"><span>کد ملی</span><input type="text" name="national_code" inputmode="numeric" maxlength="10" data-numeric-width="10" placeholder="کد ملی ۱۰ رقمی" dir="ltr"></label>
-       <label class="kg-identity-field"><span>تاریخ تولد</span><input type="text" name="birth_date" maxlength="10" placeholder="YYYY/MM/DD" dir="ltr"></label>
+       <label class="kg-identity-field"><span class="kg-field-sr-label">کد ملی</span><input type="text" name="national_code" inputmode="numeric" maxlength="10" data-numeric-width="10" dir="ltr" placeholder="کد ملی" aria-label="کد ملی"></label>
+       <label class="kg-identity-field"><span class="kg-field-sr-label">تاریخ تولد</span><input type="text" name="birth_date" maxlength="10" dir="ltr" placeholder="تاریخ تولد" aria-label="تاریخ تولد"></label>
       </div>
       <button class="kg-identity-submit" type="submit">استعلام</button>
      </form>
@@ -676,11 +676,11 @@ $kg_sections['modules'] = '<section class="kg-modules-page" aria-label="ماژو
     </article>
    </section>
    <section class="kg-identity-item">
+    <h2 class="kg-identity-card-title">درگاه استعلام اطلاعات ثبتی شرکت</h2>
     <article class="kg-identity-card" data-unconnected-gateway>
-     <h2 class="kg-identity-card-title kg-identity-card-prompt">درگاه استعلام اطلاعات ثبتی شرکت</h2>
      <form class="kg-identity-gateway-form">
       <div class="kg-identity-fields">
-       <label class="kg-identity-field kg-field-wide"><span>شناسه ملی شرکت (۱۱ رقم)</span><input type="text" name="national_id" inputmode="numeric" maxlength="11" data-numeric-width="11" placeholder="شناسه ملی شرکت" dir="ltr"></label>
+       <label class="kg-identity-field kg-field-wide"><span class="kg-field-sr-label">شناسه ملی شرکت (۱۱ رقم)</span><input type="text" name="national_id" inputmode="numeric" maxlength="11" data-numeric-width="11" dir="ltr" placeholder="شناسه ملی شرکت (۱۱ رقم)" aria-label="شناسه ملی شرکت (۱۱ رقم)"></label>
       </div>
       <button class="kg-identity-submit" type="submit">استعلام</button>
      </form>
@@ -688,16 +688,16 @@ $kg_sections['modules'] = '<section class="kg-modules-page" aria-label="ماژو
     </article>
    </section>
    <section class="kg-identity-item">
+    <h2 class="kg-identity-card-title">درگاه احراز هویت ویدیویی و زنده‌بودن</h2>
     <article class="kg-identity-card" data-unconnected-gateway>
-     <h2 class="kg-identity-card-title kg-identity-card-prompt">درگاه احراز هویت ویدیویی و زنده‌بودن</h2>
      <form class="kg-identity-gateway-form">
       <div class="kg-identity-fields">
-       <label class="kg-identity-field"><span>نوع رسانه</span><input type="text" name="type" dir="ltr"></label>
-       <label class="kg-identity-field"><span>نشانی فایل رسانه</span><input type="url" name="file" placeholder="https://..." dir="ltr"></label>
-       <label class="kg-identity-field"><span>کد ملی</span><input type="text" name="national_code" inputmode="numeric" maxlength="10" data-numeric-width="10" placeholder="کد ملی ۱۰ رقمی" dir="ltr"></label>
-       <label class="kg-identity-field"><span>تاریخ تولد</span><input type="text" name="birth_date" maxlength="10" placeholder="YYYY/MM/DD" dir="ltr"></label>
-       <label class="kg-identity-field"><span>سریال کارت ملی</span><input type="text" name="national_card_serial" inputmode="numeric" maxlength="10" data-numeric-width="10" dir="ltr"></label>
-       <label class="kg-identity-field"><span>جنسیت</span><input type="text" name="gender" dir="ltr"></label>
+       <label class="kg-identity-field"><span class="kg-field-sr-label">نوع رسانه</span><input type="text" name="type" dir="ltr" placeholder="نوع رسانه" aria-label="نوع رسانه"></label>
+       <label class="kg-identity-field"><span class="kg-field-sr-label">نشانی فایل رسانه</span><input type="url" name="file" dir="ltr" placeholder="نشانی فایل رسانه" aria-label="نشانی فایل رسانه"></label>
+       <label class="kg-identity-field"><span class="kg-field-sr-label">کد ملی</span><input type="text" name="national_code" inputmode="numeric" maxlength="10" data-numeric-width="10" dir="ltr" placeholder="کد ملی" aria-label="کد ملی"></label>
+       <label class="kg-identity-field"><span class="kg-field-sr-label">تاریخ تولد</span><input type="text" name="birth_date" maxlength="10" dir="ltr" placeholder="تاریخ تولد" aria-label="تاریخ تولد"></label>
+       <label class="kg-identity-field"><span class="kg-field-sr-label">سریال کارت ملی</span><input type="text" name="national_card_serial" inputmode="numeric" maxlength="10" data-numeric-width="10" dir="ltr" placeholder="سریال کارت ملی" aria-label="سریال کارت ملی"></label>
+       <label class="kg-identity-field"><span class="kg-field-sr-label">جنسیت</span><input type="text" name="gender" dir="ltr" placeholder="جنسیت" aria-label="جنسیت"></label>
       </div>
       <button class="kg-identity-submit" type="submit">استعلام</button>
      </form>
@@ -705,12 +705,12 @@ $kg_sections['modules'] = '<section class="kg-modules-page" aria-label="ماژو
     </article>
    </section>
    <section class="kg-identity-item">
+    <h2 class="kg-identity-card-title">درگاه استعلام اعتبارسنجی بانکی</h2>
     <article class="kg-identity-card" data-unconnected-gateway>
-     <h2 class="kg-identity-card-title kg-identity-card-prompt">درگاه استعلام اعتبارسنجی بانکی</h2>
      <form class="kg-identity-gateway-form">
       <div class="kg-identity-fields">
-       <label class="kg-identity-field"><span>کد ملی</span><input type="text" name="national_code" inputmode="numeric" maxlength="10" data-numeric-width="10" dir="ltr"></label>
-       <label class="kg-identity-field"><span>شماره تلفن همراه</span><input type="text" name="mobile" inputmode="numeric" maxlength="11" data-numeric-width="11" dir="ltr"></label>
+       <label class="kg-identity-field"><span class="kg-field-sr-label">کد ملی</span><input type="text" name="national_code" inputmode="numeric" maxlength="10" data-numeric-width="10" dir="ltr" placeholder="کد ملی" aria-label="کد ملی"></label>
+       <label class="kg-identity-field"><span class="kg-field-sr-label">شماره تلفن همراه</span><input type="text" name="mobile" inputmode="numeric" maxlength="11" data-numeric-width="11" dir="ltr" placeholder="شماره تلفن همراه" aria-label="شماره تلفن همراه"></label>
       </div>
       <button class="kg-identity-submit" type="submit">استعلام</button>
      </form>
@@ -718,13 +718,13 @@ $kg_sections['modules'] = '<section class="kg-modules-page" aria-label="ماژو
     </article>
    </section>
    <section class="kg-identity-item">
+    <h2 class="kg-identity-card-title">درگاه تطبیق شماره ملی با کارت بانکی</h2>
     <article class="kg-identity-card" data-unconnected-gateway>
-     <h2 class="kg-identity-card-title kg-identity-card-prompt">درگاه تطبیق شماره ملی با کارت بانکی</h2>
      <form class="kg-identity-gateway-form">
       <div class="kg-identity-fields">
-       <label class="kg-identity-field"><span>کد ملی</span><input type="text" name="national_code" inputmode="numeric" maxlength="10" data-numeric-width="10" dir="ltr"></label>
-       <label class="kg-identity-field"><span>تاریخ تولد</span><input type="text" name="birth_date" maxlength="10" placeholder="YYYY/MM/DD" dir="ltr"></label>
-       <label class="kg-identity-field kg-field-wide"><span>شماره ۱۶ رقمی کارت بانکی</span><input type="text" name="card_number" inputmode="numeric" maxlength="16" data-numeric-width="16" dir="ltr"></label>
+       <label class="kg-identity-field"><span class="kg-field-sr-label">کد ملی</span><input type="text" name="national_code" inputmode="numeric" maxlength="10" data-numeric-width="10" dir="ltr" placeholder="کد ملی" aria-label="کد ملی"></label>
+       <label class="kg-identity-field"><span class="kg-field-sr-label">تاریخ تولد</span><input type="text" name="birth_date" maxlength="10" dir="ltr" placeholder="تاریخ تولد" aria-label="تاریخ تولد"></label>
+       <label class="kg-identity-field kg-field-wide"><span class="kg-field-sr-label">شماره ۱۶ رقمی کارت بانکی</span><input type="text" name="card_number" inputmode="numeric" maxlength="16" data-numeric-width="16" dir="ltr" placeholder="شماره ۱۶ رقمی کارت بانکی" aria-label="شماره ۱۶ رقمی کارت بانکی"></label>
       </div>
       <button class="kg-identity-submit" type="submit">استعلام</button>
      </form>
@@ -733,30 +733,7 @@ $kg_sections['modules'] = '<section class="kg-modules-page" aria-label="ماژو
    </section>
   </div>
  </section>
-<script>
-(function(){
- const root=document.getElementById("kg-identity-gateways");
- if(!root||root.dataset.gatewayPromptBound==="1")return;
- root.dataset.gatewayPromptBound="1";
- root.querySelectorAll(".kg-identity-item > .kg-identity-card, .kg-identity-item > .kg-identity-postal-card").forEach(card=>{
-  const hasValue=()=>Array.from(card.querySelectorAll("input,select,textarea")).some(field=>String(field.value||"").trim()!=="");
-  card.addEventListener("focusin",()=>card.classList.add("kg-gateway-active"));
-  card.addEventListener("focusout",()=>{
-   window.setTimeout(()=>{
-    card.classList.toggle("kg-gateway-active",card.contains(document.activeElement));
-    card.classList.toggle("kg-gateway-has-entry",hasValue());
-   },0);
-  });
-  card.addEventListener("input",()=>card.classList.toggle("kg-gateway-has-entry",hasValue()));
-  card.addEventListener("change",()=>card.classList.toggle("kg-gateway-has-entry",hasValue()));
-  card.addEventListener("pointerdown",event=>{
-   if(event.target.closest("button,a,input,select,textarea,label"))return;
-   const field=card.querySelector("input,select,textarea");
-   if(field&&!hasValue())field.focus();
-  });
- });
-})();
-</script>
+
 
  <div class="kg-tool-section kg-knowledge-section" id="kg-knowledge-media" aria-labelledby="kg-knowledge-title">
   <h2 class="kg-tool-section-title" id="kg-knowledge-title">دانش، آموزش و رسانه</h2>
