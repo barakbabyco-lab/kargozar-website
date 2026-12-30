@@ -5690,3 +5690,23 @@ html body.kg-theme main.kg-reference-page section#kg-identity-gateways .kg-ident
   color:#FFFFFF!important;
   -webkit-text-fill-color:#FFFFFF!important;
 }
+
+
+/* Knowledge, education and media cards: light-gray card surfaces with readable text. */
+html body.kg-theme main.kg-reference-page .kg-knowledge-section .kg-knowledge-card,
+html body.kg-theme main.kg-reference-page .kg-knowledge-section .kg-knowledge-card:hover,
+html body.kg-theme main.kg-reference-page .kg-knowledge-section .kg-knowledge-card:focus-visible,
+html body.kg-theme main.kg-reference-page .kg-knowledge-section .kg-wiki-card {
+  background:#F0F1F3!important;
+  background-color:#F0F1F3!important;
+  border-color:#D9DCE1!important;
+  color:#202124!important;
+  box-shadow:0 3px 10px rgba(0,0,0,.045)!important;
+}
+html body.kg-theme main.kg-reference-page .kg-knowledge-section .kg-knowledge-card-title,
+html body.kg-theme main.kg-reference-page .kg-knowledge-section .kg-knowledge-card-copy,
+html body.kg-theme main.kg-reference-page .kg-knowledge-section .kg-knowledge-card-link,
+html body.kg-theme main.kg-reference-page .kg-knowledge-section .kg-wiki-card .kg-knowledge-card-link {
+  color:#202124!important;
+  -webkit-text-fill-color:#202124!important;
+}
