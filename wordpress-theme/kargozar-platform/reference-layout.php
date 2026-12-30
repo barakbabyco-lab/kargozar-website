@@ -733,6 +733,30 @@ $kg_sections['modules'] = '<section class="kg-modules-page" aria-label="ماژو
    </section>
   </div>
  </section>
+<script>
+(function(){
+ const root=document.getElementById('kg-identity-gateways');
+ if(!root||root.dataset.gatewayPromptBound==='1')return;
+ root.dataset.gatewayPromptBound='1';
+ root.querySelectorAll('.kg-identity-item > .kg-identity-card, .kg-identity-item > .kg-identity-postal-card').forEach(card=>{
+  const hasValue=()=>Array.from(card.querySelectorAll('input,select,textarea')).some(field=>String(field.value||'').trim()!=='');
+  card.addEventListener('focusin',()=>card.classList.add('kg-gateway-active'));
+  card.addEventListener('focusout',()=>{
+   window.setTimeout(()=>{
+    card.classList.toggle('kg-gateway-active',card.contains(document.activeElement));
+    card.classList.toggle('kg-gateway-has-entry',hasValue());
+   },0);
+  });
+  card.addEventListener('input',()=>card.classList.toggle('kg-gateway-has-entry',hasValue()));
+  card.addEventListener('change',()=>card.classList.toggle('kg-gateway-has-entry',hasValue()));
+  card.addEventListener('pointerdown',event=>{
+   if(event.target.closest('button,a,input,select,textarea,label'))return;
+   const field=card.querySelector('input,select,textarea');
+   if(field&&!hasValue())field.focus();
+  });
+ });
+})();
+</script>
 
  <div class="kg-tool-section kg-knowledge-section" id="kg-knowledge-media" aria-labelledby="kg-knowledge-title">
   <h2 class="kg-tool-section-title" id="kg-knowledge-title">دانش، آموزش و رسانه</h2>
