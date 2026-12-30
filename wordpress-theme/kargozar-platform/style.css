@@ -5318,3 +5318,31 @@ html body.kg-theme .kg-reference-page .kg-modules-page .kg-module-card-demo .kg-
     font-size:11px!important;
   }
 }
+
+
+/* Final site canvas correction: keep the global page body and content canvas white. */
+html,
+body,
+html body,
+html body.kg-theme {
+  background:#FFFFFF!important;
+  background-color:#FFFFFF!important;
+  color:#202124!important;
+  color-scheme:light!important;
+}
+html body.kg-theme .kg-reference-page,
+html body.kg-theme .kg-reference-page-documents,
+html body.kg-theme .kg-content,
+html body.kg-theme #content,
+html body.kg-theme .site-content,
+html body.kg-theme .site-main,
+html body.kg-theme main.wrap,
+html body.kg-theme .kg-modules-page,
+html body.kg-theme .kg-page,
+html body.kg-theme .kg-main,
+html body.kg-theme .kg-main-content,
+html body.kg-theme .kg-page-content {
+  background:#FFFFFF!important;
+  background-color:#FFFFFF!important;
+  color:#202124!important;
+}
