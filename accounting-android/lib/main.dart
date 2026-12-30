@@ -62,6 +62,7 @@ class _AccountingHomeState extends State<AccountingHome> with WidgetsBindingObse
   String? _error;
   bool _ready = false;
   DateTime? _lastBackPress;
+  bool _backHandling = false;
   static const _exitBackWindow = Duration(seconds: 2);
   static const _localPort = 17654;
   static const _assetFiles = <String, String>{
@@ -170,8 +171,12 @@ class _AccountingHomeState extends State<AccountingHome> with WidgetsBindingObse
         window.__kargozarAndroidBack = () => {
           const workbench = document.getElementById('workbench');
           if (workbench && !workbench.hidden) {
-            if (workbench.children.length > 1) workbench.lastElementChild.remove();
-            else workbench.querySelector('#wclose')?.click();
+            // The workbench is a full-screen layer over the current module.
+            // Its own Back control restores that underlying screen; never
+            // remove arbitrary DOM children, which can destroy the active form.
+            const backButton = workbench.querySelector('#wclose');
+            if (backButton) backButton.click();
+            else { workbench.hidden = true; workbench.replaceChildren(); }
             return true;
           }
           const wizard = document.getElementById('wizard');
@@ -269,39 +274,46 @@ class _AccountingHomeState extends State<AccountingHome> with WidgetsBindingObse
   }
 
   Future<bool> _handleBack() async {
-    final controller = _webView;
-    if (controller != null) {
-      try {
-        final handled = await controller.runJavaScriptReturningResult(
-          'window.__kargozarAndroidBack ? window.__kargozarAndroidBack() : false');
-        if (handled == true || handled.toString() == 'true') {
-          _lastBackPress = null;
-          if (mounted) ScaffoldMessenger.of(context).hideCurrentSnackBar();
-          return false;
+    // Prevent overlapping asynchronous WebView bridge calls from consuming
+    // one physical Back press more than once.
+    if (_backHandling) return false;
+    _backHandling = true;
+    try {
+      final controller = _webView;
+      if (controller != null) {
+        try {
+          final handled = await controller.runJavaScriptReturningResult(
+            'window.__kargozarAndroidBack ? window.__kargozarAndroidBack() : false');
+          if (handled == true || handled.toString() == 'true') {
+            _lastBackPress = null;
+            if (mounted) ScaffoldMessenger.of(context).hideCurrentSnackBar();
+            return false;
+          }
+        } catch (_) {
+          // A failed bridge must never fall through to WebView/browser history:
+          // this app has a single local page and history navigation can close it.
         }
-      } catch (_) {}
-      // This app is a single-page local WebView. Browser-history fallback can
-      // navigate away from the app shell and make the app appear to close.
-      // Let the app's own back handler manage in-app navigation; otherwise
-      // require the explicit double-press exit confirmation below.
+      }
+      if (!mounted) return false;
+      final now = DateTime.now();
+      final last = _lastBackPress;
+      if (last != null && now.difference(last) <= _exitBackWindow) {
+        _lastBackPress = null;
+        ScaffoldMessenger.of(context).hideCurrentSnackBar();
+        return true;
+      }
+      _lastBackPress = now;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(const SnackBar(
+          content: Text('برای خروج از برنامه، کلید بازگشت را دوباره فشار دهید.'),
+          duration: _exitBackWindow,
+          behavior: SnackBarBehavior.floating,
+        ));
+      return false;
+    } finally {
+      _backHandling = false;
     }
-    if (!mounted) return false;
-    final now = DateTime.now();
-    final last = _lastBackPress;
-    if (last != null && now.difference(last) <= _exitBackWindow) {
-      _lastBackPress = null;
-      ScaffoldMessenger.of(context).hideCurrentSnackBar();
-      return true;
-    }
-    _lastBackPress = now;
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(const SnackBar(
-        content: Text('برای خروج از برنامه، دوباره کلید بازگشت را فشار دهید.'),
-        duration: _exitBackWindow,
-        behavior: SnackBarBehavior.floating,
-      ));
-    return false;
   }
   @override void dispose() { WidgetsBinding.instance.removeObserver(this); _server?.close(force: true); super.dispose(); }
 
