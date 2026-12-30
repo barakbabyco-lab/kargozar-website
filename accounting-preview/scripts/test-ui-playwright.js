@@ -662,6 +662,34 @@ function serve() {
     await samplePage.locator('#mainGrid .tile[data-id="people"]').click();
     await samplePage.locator('[data-person-print="person-asadi"]').waitFor({ timeout: 10000 });
     await samplePage.locator('[data-person-print="person-asadi"]').click();
+    const personReportPopupPromise = samplePage.waitForEvent('popup');
+    await samplePage.locator('#printPersonNow').click();
+    const personReportPopup = await personReportPopupPromise;
+    await personReportPopup.waitForFunction(() => document.querySelectorAll('.print-page').length === 1, { timeout: 20000 });
+    const personReportHtml = await personReportPopup.content();
+    const personReportChecks = {
+      singleCopy: (personReportHtml.match(/نسخه طرف معامله/g) || []).length === 1 && !personReportHtml.includes('نسخه بایگانی فروشگاه'),
+      groupedSections: ['اطلاعات هویتی و حسابداری','مشخصات کسب‌وکار','اطلاعات ثبتی','نشانی و راه‌های ارتباطی'].every(label => personReportHtml.includes(label)),
+      personName: personReportHtml.includes('احمد اسدی'),
+      signArea: personReportHtml.includes('امضای صاحب پرونده')
+    };
+    if (Object.values(personReportChecks).some(value => !value)) {
+      throw new Error('Person profile report must be a single, structured, branded copy: ' + JSON.stringify(personReportChecks));
+    }
+    await personReportPopup.evaluate(() => document.fonts.ready);
+    await personReportPopup.emulateMedia({ media: 'print' });
+    const personReportPdf = await personReportPopup.pdf({ format: 'A4', printBackground: true, preferCSSPageSize: true });
+    const personReportPath = path.join(artifactDir, 'kargozar-sample-person-report.pdf');
+    fs.writeFileSync(personReportPath, personReportPdf);
+    const personReportInfo = execFileSync('pdfinfo', [personReportPath], { encoding: 'utf8' });
+    const personReportPages = Number(/Pages:\\s+(\\d+)/.exec(personReportInfo)?.[1] || 0);
+    const personReportText = execFileSync('pdftotext', [personReportPath, '-'], { encoding: 'utf8' }).replace(/[\\u200e\\u200f\\u202a-\\u202e\\u2066-\\u2069]/g, '').replace(/\\s+/g, ' ');
+    if (personReportPages !== 1 || !personReportText.includes('احمد اسدی') || !personReportText.includes('شروع همکاری') ||
+        !personReportText.includes('اطلاعات هویتی') || !personReportText.includes('نشانی و راه‌های ارتباطی')) {
+      throw new Error('Person report PDF must be one readable A4 page with core identity and contact fields: ' +
+        JSON.stringify({ personReportPages, info: personReportInfo, text: personReportText.slice(0, 1800) }));
+    }
+    await personReportPopup.close();
     await samplePage.locator('#printPersonStatement').click();
     await samplePage.locator('#personStatementPaper').waitFor({ timeout: 10000 });
     const statementCheck = await samplePage.evaluate(() => {
