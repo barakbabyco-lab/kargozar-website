@@ -1,0 +1,80 @@
+name: Configure Barakmod mail routing on cPanel
+
+on:
+  push:
+    paths:
+      - ".github/workflows/configure-barakmod-mail-routing.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  mail-routing:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - name: Add and verify Barakmod MX record
+        shell: bash
+        env:
+          CPANEL_HOST: wphost2.unitedhost.org
+          CPANEL_USERNAME: onnusrbl
+          CPANEL_API_TOKEN: ${{ secrets.CPANEL_API_TOKEN1 }}
+        run: |
+          set -euo pipefail
+          [[ -n "$CPANEL_API_TOKEN" ]] || {
+            echo "::error::Repository secret CPANEL_API_TOKEN1 is missing or empty."
+            exit 1
+          }
+          api="https://${CPANEL_HOST}:2083/execute"
+          auth="cpanel ${CPANEL_USERNAME}:${CPANEL_API_TOKEN}"
+          response="$RUNNER_TEMP/mx-response.json"
+          domain="barakmod.kargozarr.ir"
+          exchanger="mail.kargozarr.ir"
+
+          code="$(curl --silent --show-error --connect-timeout 15 --max-time 45 \
+            --get --output "$response" --write-out "%{http_code}" \
+            --header "Authorization: $auth" "${api}/Email/add_mx" \
+            --data-urlencode "domain=${domain}" \
+            --data-urlencode "exchanger=${exchanger}" \
+            --data-urlencode "priority=0")"
+          [[ "$code" == "200" ]] || {
+            echo "::error::cPanel returned HTTP $code while adding the MX record."
+            cat "$response"
+            exit 1
+          }
+          python3 - "$response" <<'PY'
+          import json, sys
+          obj=json.load(open(sys.argv[1]))
+          result=obj.get("result", {})
+          if result.get("status") != 1:
+              errors=result.get("errors") or result.get("messages") or obj
+              print(errors)
+              raise SystemExit("cPanel did not confirm MX record creation")
+          print("MX_CREATE_CONFIRMED")
+          PY
+
+          code="$(curl --silent --show-error --connect-timeout 15 --max-time 45 \
+            --get --output "$response" --write-out "%{http_code}" \
+            --header "Authorization: $auth" "${api}/Email/list_mxs" \
+            --data-urlencode "domain=${domain}")"
+          [[ "$code" == "200" ]] || {
+            echo "::error::cPanel returned HTTP $code while verifying MX records."
+            cat "$response"
+            exit 1
+          }
+          python3 - "$response" "$domain" "$exchanger" <<'PY'
+          import json, sys
+          obj=json.load(open(sys.argv[1]))
+          result=obj.get("result", {})
+          if result.get("status") != 1:
+              print(result.get("errors") or obj)
+              raise SystemExit("cPanel MX read-back failed")
+          data=result.get("data") or []
+          text=json.dumps(data, sort_keys=True)
+          if sys.argv[3] not in text:
+              print(data)
+              raise SystemExit("Expected MX exchanger not found in cPanel read-back")
+          print("MX_READBACK_VERIFIED")
+          print("DOMAIN=" + sys.argv[2])
+          print("EXCHANGER=" + sys.argv[3])
+          PY
