@@ -5497,3 +5497,27 @@ html body.kg-theme .kg-reference-page .kg-modules-page .kg-module-card-demo .kg-
   row-gap:10px!important;
   column-gap:10px!important;
 }
+
+
+/* Collapse the invisible reserved module headings; they were adding extra height before rows 2 and 3. */
+html body.kg-theme main.kg-reference-page .kg-modules-page .kg-module-card-demo .kg-inline-identity-grid > .kg-module-item > .kg-identity-card-title {
+  display:block!important;
+  height:0!important;
+  min-height:0!important;
+  margin:0!important;
+  padding:0!important;
+  line-height:0!important;
+  font-size:0!important;
+  overflow:hidden!important;
+  visibility:hidden!important;
+}
+html body.kg-theme main.kg-reference-page .kg-modules-page .kg-module-card-demo .kg-inline-identity-grid > .kg-module-item {
+  gap:0!important;
+  margin:0!important;
+  padding:0!important;
+}
+html body.kg-theme main.kg-reference-page .kg-modules-page .kg-module-card-demo .kg-inline-identity-grid {
+  row-gap:10px!important;
+  grid-row-gap:10px!important;
+  align-content:start!important;
+}
