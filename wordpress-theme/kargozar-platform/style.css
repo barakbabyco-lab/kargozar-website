@@ -5680,3 +5680,13 @@ html body.kg-theme main.kg-reference-page #kg-identity-gateways .kg-postal-submi
   -webkit-text-fill-color:#FFFFFF!important;
   border-color:#BD0711!important;
 }
+
+
+/* Force the inquiry action label to remain white over the red gateway button. */
+html body.kg-theme main.kg-reference-page section#kg-identity-gateways .kg-identity-card button.kg-identity-submit,
+html body.kg-theme main.kg-reference-page section#kg-identity-gateways .kg-identity-postal-card button.kg-postal-submit,
+html body.kg-theme main.kg-reference-page section#kg-identity-gateways .kg-identity-card button.kg-identity-submit *,
+html body.kg-theme main.kg-reference-page section#kg-identity-gateways .kg-identity-postal-card button.kg-postal-submit * {
+  color:#FFFFFF!important;
+  -webkit-text-fill-color:#FFFFFF!important;
+}
