@@ -35,7 +35,7 @@ jobs:
           obj=json.load(open(sys.argv[1]))
           cp=obj.get("cpanelresult",{})
           if cp.get("event",{}).get("result") != 1:
-              print(cp.get("error") or cp.get("data") or obj)
+              print(json.dumps(obj, ensure_ascii=False))
               raise SystemExit("cPanel ZoneEdit API reported failure")
           print(json.dumps(cp.get("data") or [], ensure_ascii=False))
           PY
