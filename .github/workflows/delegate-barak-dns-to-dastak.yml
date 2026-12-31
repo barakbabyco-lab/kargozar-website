@@ -1,0 +1,81 @@
+name: Delegate Barak subdomain DNS to Dastak
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/delegate-barak-dns-to-dastak.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  delegate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Add and verify NS delegation for barak.kargozarr.ir only
+        shell: bash
+        env:
+          CPANEL_HOST: wphost2.unitedhost.org
+          CPANEL_USERNAME: onnusrbl
+          CPANEL_API_TOKEN: ${{ secrets.CPANEL_API_TOKEN1 }}
+        run: |
+          set -euo pipefail
+          [[ -n "$CPANEL_API_TOKEN" ]] || { echo "::error::CPANEL_API_TOKEN1 is missing"; exit 1; }
+          api="https://${CPANEL_HOST}:2083/json-api/cpanel"
+          auth="cpanel ${CPANEL_USERNAME}:${CPANEL_API_TOKEN}"
+          response="$RUNNER_TEMP/cpanel-zone.json"
+          call_api() {
+            local func="$1"; shift
+            local code
+            code="$(curl --silent --show-error --connect-timeout 15 --max-time 45 --get --output "$response" --write-out "%{http_code}" --header "Authorization: $auth" "$api" --data-urlencode "cpanel_jsonapi_user=${CPANEL_USERNAME}" --data-urlencode "cpanel_jsonapi_apiversion=2" --data-urlencode "cpanel_jsonapi_module=ZoneEdit" --data-urlencode "cpanel_jsonapi_func=${func}" "$@")"
+            [[ "$code" == "200" ]] || { echo "::error::cPanel HTTP $code for ZoneEdit/$func"; cat "$response"; exit 1; }
+            python3 - "$response" <<'PY'
+          import json,sys
+          obj=json.load(open(sys.argv[1]))
+          cp=obj.get("cpanelresult",{})
+          if cp.get("event",{}).get("result") != 1:
+              print(cp.get("error") or cp.get("data") or obj)
+              raise SystemExit("cPanel ZoneEdit API reported failure")
+          print(json.dumps(cp.get("data") or [], ensure_ascii=False))
+          PY
+          }
+          # Read the parent zone only; never alter the root domain's nameservers.
+          call_api list_zone_records --data-urlencode "domain=kargozarr.ir" > "$RUNNER_TEMP/records.json"
+          python3 - "$RUNNER_TEMP/records.json" <<'PY'
+          import json,sys
+          data=json.load(open(sys.argv[1]))
+          wanted={"ns1.dastak.shop.","ns2.dastak.shop."}
+          found=set()
+          for x in data:
+              if isinstance(x,dict) and x.get("type")=="NS" and str(x.get("name","")).rstrip(".")=="barak.kargozarr.ir":
+                  found.add(str(x.get("record",x.get("nsdname",x.get("address","")))).lower().rstrip("."))
+          print("EXISTING_BARAK_NS="+",".join(sorted(found)))
+          open(sys.argv[1]+".found","w").write("\\n".join(sorted(found)))
+          PY
+          while IFS= read -r ns; do
+            [[ -n "$ns" ]] || continue
+            if ! grep -Fxq "$ns" "$RUNNER_TEMP/records.json.found"; then
+              call_api add_zone_record --data-urlencode "domain=kargozarr.ir" --data-urlencode "name=barak.kargozarr.ir." --data-urlencode "type=NS" --data-urlencode "nsdname=$ns" > /dev/null
+              echo "ADDED_NS=$ns"
+            else
+              echo "NS_ALREADY_PRESENT=$ns"
+            fi
+          done <<'EOF'
+          ns1.dastak.shop.
+          ns2.dastak.shop.
+          EOF
+          call_api list_zone_records --data-urlencode "domain=kargozarr.ir" > "$RUNNER_TEMP/verify.json"
+          python3 - "$RUNNER_TEMP/verify.json" <<'PY'
+          import json,sys
+          data=json.load(open(sys.argv[1]))
+          wanted={"ns1.dastak.shop","ns2.dastak.shop"}
+          found=set()
+          for x in data:
+              if isinstance(x,dict) and x.get("type")=="NS" and str(x.get("name","")).rstrip(".")=="barak.kargozarr.ir":
+                  found.add(str(x.get("record",x.get("nsdname",x.get("address","")))).lower().rstrip("."))
+          print("VERIFIED_BARAK_NS="+",".join(sorted(found)))
+          if not wanted.issubset(found):
+              raise SystemExit("Both Dastak NS records were not verified in parent zone")
+          print("BARAK_DNS_DELEGATION_CONFIRMED")
+          PY
