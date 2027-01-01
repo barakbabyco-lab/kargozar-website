@@ -225,6 +225,105 @@ add_action('wp_head', function () {
             body.blog .exir-shared-footer { padding: 28px 0 20px !important; }
             body.blog .exir-shared-footer .exir-footer-logos { gap: 12px !important; padding-bottom: 20px !important; }
         }
+    
+
+        /* Individual article pages use the same contact and footer presentation as the blog archive. */
+        body.single-post .exir-shared-page-menu {
+            box-sizing: border-box !important; width: 100% !important; margin: 0 !important;
+            padding: 14px 20px !important; display: flex !important; flex-direction: row !important;
+            align-items: center !important; justify-content: center !important; flex-wrap: wrap !important;
+            gap: 0 !important; direction: rtl !important; background: #29163c !important; color: #fff !important;
+            border-top: 1px solid rgba(255,255,255,.15) !important;
+            border-bottom: 1px solid rgba(255,255,255,.15) !important;
+            font-family: Tahoma, Vazirmatn, sans-serif !important;
+        }
+        body.single-post .exir-shared-page-menu a {
+            box-sizing: border-box !important; display: inline-flex !important; flex: 0 0 auto !important;
+            width: auto !important; min-height: 0 !important; align-items: center !important; justify-content: center !important;
+            padding: 7px 20px !important; margin: 0 !important; color: #fff !important;
+            font-family: inherit !important; font-size: 14px !important; font-weight: 600 !important;
+            line-height: 1.6 !important; text-decoration: none !important; white-space: nowrap !important;
+            background: transparent !important; border: 0 !important; box-shadow: none !important;
+        }
+        body.single-post .exir-shared-page-menu a + a { border-right: 1px solid rgba(255,255,255,.35) !important; }
+        body.single-post .exir-shared-footer-wrap {
+            display: block !important; box-sizing: border-box !important; width: 100vw !important;
+            max-width: 100vw !important; position: relative !important; left: 50% !important; right: 50% !important;
+            margin-left: -50vw !important; margin-right: -50vw !important; clear: both !important;
+        }
+        body.single-post .exir-shared-contact-card {
+            box-sizing: border-box !important; width: min(1120px, calc(100% - 38px)) !important;
+            margin: 0 auto 22px !important; padding: 20px !important; display: flex !important;
+            flex-direction: column !important; gap: 14px !important; direction: rtl !important;
+            background: #f0f1f3 !important; color: #29252c !important;
+            border: 1px solid #dedfe3 !important; border-radius: 18px !important;
+            font-family: Tahoma, Vazirmatn, sans-serif !important;
+        }
+        body.single-post .exir-shared-contact-title {
+            display: block !important; width: 100% !important; margin: 0 !important; padding: 0 0 10px !important;
+            color: #29163c !important; border-bottom: 1px solid rgba(41,22,60,.15) !important;
+            font-size: 19px !important; font-weight: 800 !important; line-height: 1.7 !important; text-align: right !important;
+        }
+        body.single-post .exir-shared-contact-row {
+            display: grid !important; grid-template-columns: repeat(2,minmax(0,1fr)) !important; gap: 12px !important;
+        }
+        body.single-post .exir-shared-contact-action {
+            box-sizing: border-box !important; min-width: 0 !important; min-height: 56px !important;
+            width: auto !important; margin: 0 !important; padding: 12px 10px !important;
+            display: flex !important; align-items: center !important; justify-content: center !important;
+            text-align: center !important; direction: rtl !important; background: #1d102b !important;
+            color: #fff !important; border: 1px solid rgba(255,255,255,.34) !important;
+            border-radius: 12px !important; font-size: 15px !important; font-weight: 700 !important;
+            line-height: 1.8 !important; text-decoration: none !important; overflow-wrap: anywhere !important;
+            box-shadow: none !important;
+        }
+        body.single-post .exir-shared-contact-address { width: calc(100% - 24px) !important; align-self: center !important; min-height: 62px !important; }
+        body.single-post .exir-shared-footer {
+            display: block !important; box-sizing: border-box !important; width: 100% !important;
+            margin: 0 !important; padding: 35px 0 24px !important; background: #f4f4f6 !important;
+            background-image: none !important; color: #29252c !important; border-top: 1px solid #e2e0e5 !important;
+            font-family: Tahoma, Vazirmatn, sans-serif !important; line-height: 2 !important;
+        }
+        body.single-post .exir-shared-footer .exir-shared-footer-inner {
+            box-sizing: border-box !important; display: block !important; width: min(1120px, calc(100% - 38px)) !important;
+            max-width: 1120px !important; margin: 0 auto !important; padding: 0 !important;
+        }
+        body.single-post .exir-shared-footer .exir-footer-logos {
+            box-sizing: border-box !important; width: 100% !important; margin: 0 auto !important;
+            padding: 6px 0 26px !important; display: flex !important; flex-direction: row !important;
+            align-items: center !important; justify-content: center !important; flex-wrap: wrap !important; gap: 22px !important;
+        }
+        body.single-post .exir-shared-footer .exir-footer-logos img {
+            box-sizing: border-box !important; display: block !important; flex: 0 0 76px !important;
+            width: 76px !important; min-width: 76px !important; max-width: 76px !important;
+            height: 64px !important; min-height: 64px !important; max-height: 64px !important;
+            object-fit: contain !important; background: #fff !important; border-radius: 10px !important;
+            padding: 6px !important; margin: 0 !important;
+        }
+        body.single-post .exir-shared-footer .exir-legal {
+            display: block !important; width: 100% !important; box-sizing: border-box !important;
+            text-align: center !important; border-top: 1px solid rgba(41,37,44,.15) !important;
+            padding-top: 20px !important; font-size: 13px !important; color: #29252c !important;
+        }
+        body.single-post .exir-shared-footer .exir-credit { margin: 8px 0 16px !important; }
+        body.single-post .exir-shared-footer .exir-credit a { color: #4b0082 !important; text-decoration: none !important; }
+        body.single-post .exir-shared-footer .exir-domain {
+            display: block !important; width: 100% !important; text-align: center !important;
+            color: #29252c !important; letter-spacing: .13em !important; font-weight: 900 !important;
+            font-size: 13px !important; direction: ltr !important;
+        }
+        @media (max-width: 600px) {
+            body.single-post .exir-shared-page-menu { padding: 10px 8px !important; row-gap: 2px !important; }
+            body.single-post .exir-shared-page-menu a { padding: 7px 12px !important; font-size: 13px !important; }
+            body.single-post .exir-shared-contact-card { width: calc(100% - 24px) !important; margin-bottom: 16px !important; padding: 14px !important; gap: 12px !important; border-radius: 14px !important; }
+            body.single-post .exir-shared-contact-title { font-size: 17px !important; }
+            body.single-post .exir-shared-contact-row { gap: 9px !important; }
+            body.single-post .exir-shared-contact-action { min-height: 54px !important; padding: 10px 7px !important; font-size: 13px !important; border-radius: 10px !important; }
+            body.single-post .exir-shared-contact-address { width: calc(100% - 14px) !important; min-height: 60px !important; }
+            body.single-post .exir-shared-footer { padding: 28px 0 20px !important; }
+            body.single-post .exir-shared-footer .exir-footer-logos { gap: 12px !important; padding-bottom: 20px !important; }
+        }
+    
     </style>
     <?php
 }, 100);
@@ -673,7 +772,7 @@ add_action('wp_head', function () {
 
 
 add_action('wp_footer', function () {
-    if ((!is_page() && !is_home()) || is_page(51)) {
+    if ((!is_page() && !is_home() && !is_single()) || is_page(51)) {
         return;
     }
     ?>
