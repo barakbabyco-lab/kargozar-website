@@ -695,7 +695,7 @@ add_action('wp_footer', function () {
             <a href="https://exir.kargozarr.ir/?page_id=118">آلبینو</a>
             <a href="https://exir.kargozarr.ir/?page_id=117">پریما</a>
             <a href="https://exir.kargozarr.ir/?page_id=116">پروواش</a>
-            <a href="https://exir.kargozarr.ir/#laboratory">آزمایشگاه</a>
+            <a href="https://exir.kargozarr.ir/?page_id=172">آزمایشگاه</a>
             <a href="https://exir.kargozarr.ir/?page_id=56">وبلاگ</a>
         </nav>
         <footer class="exir-shared-footer">
@@ -858,7 +858,7 @@ add_action('wp_footer', function () {
             var lab = document.querySelector('body.page-id-51 .exir-wide.exir-lab');
             if (lab) {
                 var labPhoto = lab.querySelector('.exir-feature-photo');
-                var labUrl = 'https://exir.kargozarr.ir/?page_id=56';
+                var labUrl = 'https://exir.kargozarr.ir/?page_id=172';
                 if (labPhoto) {
                     linkElement(lab, '.exir-feature-photo', labUrl, 'exir-section-image-link');
                     if (!lab.querySelector('.exir-section-click-caption')) {
@@ -1327,13 +1327,14 @@ add_action('wp_footer', function () {
 
 /* Unified glass navigation for homepage, brand pages and the blog. */
 add_action('wp_head', function () {
-    if (!is_front_page() && !is_page(51) && !is_page(array(116, 117, 118)) && !is_home()) {
+    if (!is_front_page() && !is_page(51) && !is_page(array(116, 117, 118, 172)) && !is_home()) {
         return;
     }
     ?>
     <style id="exir-global-glass-navigation-v1">
         body.page-id-116 header.header,
         body.page-id-117 header.header,
+        body.page-id-172 header.header,
         body.page-id-118 header.header,
         body.blog header.header {
             display: none !important;
@@ -1361,6 +1362,7 @@ add_action('wp_head', function () {
         }
         body.page-id-116 .exir-global-glass-nav,
         body.page-id-117 .exir-global-glass-nav,
+        body.page-id-172 .exir-global-glass-nav,
         body.page-id-118 .exir-global-glass-nav,
         body.blog .exir-global-glass-nav {
             position: fixed !important;
@@ -1448,6 +1450,7 @@ add_action('wp_head', function () {
         }
         body.page-id-116 #primary.page-header.header-small .container,
         body.page-id-117 #primary.page-header.header-small .container,
+        body.page-id-172 #primary.page-header.header-small .container,
         body.page-id-118 #primary.page-header.header-small .container,
         body.blog #primary.page-header.header-small .container {
             padding-top: 84px !important;
@@ -1455,6 +1458,7 @@ add_action('wp_head', function () {
         }
         body.page-id-116 #primary.page-header.header-small,
         body.page-id-117 #primary.page-header.header-small,
+        body.page-id-172 #primary.page-header.header-small,
         body.page-id-118 #primary.page-header.header-small,
         body.blog #primary.page-header.header-small {
             min-height: 0 !important;
@@ -1561,7 +1565,7 @@ add_action('wp_footer', function () {
                 ['آلبینو', 'https://exir.kargozarr.ir/?page_id=118'],
                 ['پریما', 'https://exir.kargozarr.ir/?page_id=117'],
                 ['پروواش', 'https://exir.kargozarr.ir/?page_id=116'],
-                ['آزمایشگاه', 'https://exir.kargozarr.ir/#laboratory'],
+                ['آزمایشگاه', 'https://exir.kargozarr.ir/?page_id=172'],
                 ['وبلاگ', 'https://exir.kargozarr.ir/?page_id=56']
             ];
             links.forEach(function (item) {
@@ -1961,12 +1965,28 @@ add_action('wp_footer', function () {
         function makeLaboratoryLayout() {
             var lab = document.querySelector('body.page-id-51 .exir-wide.exir-lab');
             if (!lab) return;
-            /* Keep the homepage laboratory title card and its photo; only the long copy lives on the dedicated page. */
-            var imageLink = lab.querySelector('a.exir-section-image-link');
+            /* Keep the homepage title card and photo; link the photo to the dedicated laboratory page. */
             var photo = lab.querySelector('img.exir-feature-photo');
-            if (imageLink && photo) imageLink.replaceWith(photo);
+            if (!photo) return;
+            var labUrl = 'https://exir.kargozarr.ir/?page_id=172';
+            var imageLink = photo.closest('a.exir-section-image-link');
+            if (!imageLink) {
+                imageLink = document.createElement('a');
+                imageLink.href = labUrl;
+                imageLink.className = 'exir-section-image-link';
+                imageLink.setAttribute('aria-label', 'مشاهده صفحه آزمایشگاه');
+                photo.parentNode.insertBefore(imageLink, photo);
+                imageLink.appendChild(photo);
+            } else {
+                imageLink.href = labUrl;
+            }
             var caption = lab.querySelector('.exir-section-click-caption');
-            if (caption) caption.remove();
+            if (!caption) {
+                caption = document.createElement('p');
+                caption.className = 'exir-section-click-caption';
+                imageLink.insertAdjacentElement('afterend', caption);
+            }
+            caption.textContent = 'برای تماشای محتوای مربوط به آزمایشگاه روی عکس کلیک نمایید .';
             var description = lab.querySelector('.exir-lab-description');
             if (description) description.remove();
         }
@@ -2211,7 +2231,8 @@ add_action('wp_head', function () {
     $id = (int) $lab->ID;
     ?>
     <style id="exir-standalone-laboratory-page-v1">
-        body.page-id-<?php echo $id; ?> .page-header { display:none !important; }
+        body.page-id-<?php echo $id; ?> .page-header,
+        body.page-id-<?php echo $id; ?> header.header { display:none !important; }
         body.page-id-<?php echo $id; ?> .main-raised { margin-top:0 !important; background:#fff !important; }
         body.page-id-<?php echo $id; ?> article.page { margin:0 !important; padding:0 !important; }
         body.page-id-<?php echo $id; ?> .entry-content { margin:0 !important; padding:0 !important; }
