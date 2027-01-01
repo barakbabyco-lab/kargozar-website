@@ -1036,7 +1036,7 @@ add_action('wp_footer', function () {
                 { label: 'آلبینو', url: 'https://exir.kargozarr.ir/?page_id=118' },
                 { label: 'پریما', url: 'https://exir.kargozarr.ir/?page_id=117' },
                 { label: 'پروواش', url: 'https://exir.kargozarr.ir/?page_id=116' },
-                { label: 'آزمایشگاه', url: 'https://exir.kargozarr.ir/?page_id=56' },
+                { label: 'آزمایشگاه', url: 'https://exir.kargozarr.ir/#laboratory' },
                 { label: 'وبلاگ', url: 'https://exir.kargozarr.ir/?page_id=56' }
             ];
             pages.forEach(function (page) {
