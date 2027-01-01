@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Exir Homepage White Background Continuity
  * Description: Keeps the ProWash ending and following laboratory section uniformly white on the Exir homepage.
- * Version: 1.4.2
+ * Version: 1.4.3
  */
 if (!defined('ABSPATH')) {
     exit;
@@ -22,8 +22,8 @@ add_action('wp_head', function () {
         /* Give the laboratory content a wider canvas while retaining safe side gutters. */
         body.page-id-51 .exir-wide.exir-lab .exir-wrap {
             box-sizing: border-box !important;
-            width: min(96%, 1600px) !important;
-            max-width: 1600px !important;
+            width: 100% !important;
+            max-width: 100% !important;
             margin-left: auto !important;
             margin-right: auto !important;
         }
@@ -100,7 +100,8 @@ add_action('wp_head', function () {
         }
         body.page-id-51 .exir-office-heading-bar {
             box-sizing: border-box;
-            width: min(96%, 1600px);
+            width: 100%;
+            max-width: 100%;
             min-height: 50px;
             margin: 0 0 10px !important;
             padding: 0 22px;
@@ -318,13 +319,42 @@ add_action('wp_footer', function () {
                 }
             });
             var lab = document.querySelector('body.page-id-51 .exir-wide.exir-lab');
-            if (lab && !lab.querySelector('.exir-section-click-caption')) {
-                var photo = lab.querySelector('.exir-feature-photo');
-                if (photo) {
-                    var caption = document.createElement('p');
-                    caption.className = 'exir-section-click-caption';
-                    caption.textContent = 'برای تماشای محتوای مربوط به آزمایشگاه روی عکس کلیک نمایید .';
-                    photo.insertAdjacentElement('afterend', caption);
+            if (lab) {
+                var labPhoto = lab.querySelector('.exir-feature-photo');
+                var labUrl = 'https://exir.kargozarr.ir/?page_id=56';
+                if (labPhoto) {
+                    linkElement(lab, '.exir-feature-photo', labUrl, 'exir-section-image-link');
+                    if (!lab.querySelector('.exir-section-click-caption')) {
+                        var labCaption = document.createElement('p');
+                        labCaption.className = 'exir-section-click-caption';
+                        labCaption.textContent = 'برای تماشای محتوای مربوط به آزمایشگاه روی عکس کلیک نمایید .';
+                        var labLink = lab.querySelector('.exir-feature-photo');
+                        (labLink && labLink.parentElement && labLink.parentElement.tagName === 'A' ? labLink.parentElement : labPhoto).insertAdjacentElement('afterend', labCaption);
+                    }
+                }
+            }
+            var blog = document.querySelector('body.page-id-51 .exir-wide.exir-contact#contact');
+            if (blog) {
+                var blogUrl = 'https://exir.kargozarr.ir/?page_id=56';
+                var blogPhoto = blog.querySelector('.exir-contact-photo');
+                if (blogPhoto) {
+                    linkElement(blog, '.exir-contact-photo', blogUrl, 'exir-section-image-link');
+                    if (!blog.querySelector('.exir-section-click-caption')) {
+                        var blogCaption = document.createElement('p');
+                        blogCaption.className = 'exir-section-click-caption';
+                        blogCaption.textContent = 'برای تماشای محتوای مربوط به وبلاگ روی عکس کلیک نمایید .';
+                        var blogLink = blog.querySelector('.exir-contact-photo');
+                        (blogLink && blogLink.parentElement && blogLink.parentElement.tagName === 'A' ? blogLink.parentElement : blogPhoto).insertAdjacentElement('afterend', blogCaption);
+                    }
+                }
+                var blogHeading = blog.querySelector('.exir-office-heading-bar');
+                if (blogHeading && !(blogHeading.parentElement && blogHeading.parentElement.tagName === 'A')) {
+                    var blogHeadingLink = document.createElement('a');
+                    blogHeadingLink.href = blogUrl;
+                    blogHeadingLink.className = 'exir-section-heading-link';
+                    blogHeadingLink.setAttribute('aria-label', 'مشاهده صفحه وبلاگ');
+                    blogHeading.parentNode.insertBefore(blogHeadingLink, blogHeading);
+                    blogHeadingLink.appendChild(blogHeading);
                 }
             }
         }
