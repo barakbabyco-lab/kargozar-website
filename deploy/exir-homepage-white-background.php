@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Exir Homepage White Background Continuity
  * Description: Keeps the ProWash ending and following laboratory section uniformly white on the Exir homepage.
- * Version: 1.5.5
+ * Version: 1.5.6
  */
 if (!defined('ABSPATH')) {
     exit;
@@ -330,6 +330,52 @@ add_action('wp_head', function () {
         /* Factory gallery: keep images unobstructed by captions layered over them. */
         body.page-id-51 .exir-wide.exir-gallery .exir-gallery-grid figure figcaption {
             display: none !important;
+        }
+
+        /* Factory gallery lightbox: every gallery image opens large on click. */
+        body.page-id-51 .exir-wide.exir-gallery .exir-gallery-grid figure img {
+            cursor: zoom-in !important;
+        }
+        body.page-id-51 .exir-gallery-lightbox {
+            position: fixed;
+            inset: 0;
+            z-index: 999999;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 56px 18px 24px;
+            background: rgba(8, 6, 12, .94);
+            -webkit-backdrop-filter: blur(5px);
+            backdrop-filter: blur(5px);
+        }
+        body.page-id-51 .exir-gallery-lightbox.is-open { display: flex; }
+        body.page-id-51 .exir-gallery-lightbox img {
+            display: block;
+            max-width: 96vw;
+            max-height: calc(100vh - 88px);
+            width: auto;
+            height: auto;
+            object-fit: contain;
+            border-radius: 8px;
+            box-shadow: 0 18px 60px rgba(0,0,0,.45);
+            cursor: zoom-out;
+        }
+        body.page-id-51 .exir-gallery-lightbox-close {
+            position: absolute;
+            top: 12px;
+            right: 16px;
+            width: 44px;
+            height: 44px;
+            border: 1px solid rgba(255,255,255,.55);
+            border-radius: 50%;
+            background: rgba(255,255,255,.12);
+            color: #fff;
+            font: 32px/1 Arial, sans-serif;
+            cursor: pointer;
+        }
+        @media (max-width: 600px) {
+            body.page-id-51 .exir-gallery-lightbox { padding: 58px 8px 18px; }
+            body.page-id-51 .exir-gallery-lightbox img { max-width: 98vw; max-height: calc(100vh - 82px); }
         }
         /* Light footer with page-access buttons below the logos. */
         body.page-id-51 .exir-wide.exir-footer {
@@ -686,6 +732,76 @@ add_action('wp_footer', function () {
     }());
     </script>
 
+
+    <script id="exir-factory-gallery-lightbox">
+    (function () {
+        function initFactoryGalleryLightbox() {
+            var gallery = document.querySelector('body.page-id-51 .exir-wide.exir-gallery .exir-gallery-grid');
+            if (!gallery || document.querySelector('.exir-gallery-lightbox')) return;
+            var overlay = document.createElement('div');
+            overlay.className = 'exir-gallery-lightbox';
+            overlay.setAttribute('role', 'dialog');
+            overlay.setAttribute('aria-modal', 'true');
+            overlay.setAttribute('aria-label', 'نمایش بزرگ تصویر کارخانه');
+            var close = document.createElement('button');
+            close.className = 'exir-gallery-lightbox-close';
+            close.type = 'button';
+            close.setAttribute('aria-label', 'بستن تصویر');
+            close.textContent = '×';
+            var large = document.createElement('img');
+            large.alt = '';
+            overlay.appendChild(close);
+            overlay.appendChild(large);
+            document.body.appendChild(overlay);
+            var previousFocus = null;
+            function closeLightbox() {
+                overlay.classList.remove('is-open');
+                large.removeAttribute('src');
+                document.body.style.removeProperty('overflow');
+                if (previousFocus && previousFocus.focus) previousFocus.focus();
+            }
+            function openLightbox(img) {
+                var source = img.currentSrc || img.src;
+                if (!source) return;
+                previousFocus = img;
+                large.src = source;
+                large.alt = img.alt || 'تصویر بزرگ کارخانه';
+                overlay.classList.add('is-open');
+                document.body.style.overflow = 'hidden';
+                close.focus();
+            }
+            gallery.addEventListener('click', function (event) {
+                var img = event.target.closest('figure img');
+                if (!img) return;
+                event.preventDefault();
+                openLightbox(img);
+            });
+            gallery.querySelectorAll('figure img').forEach(function (img) {
+                img.setAttribute('tabindex', '0');
+                img.setAttribute('role', 'button');
+                img.setAttribute('aria-label', (img.alt || 'تصویر کارخانه') + '؛ برای مشاهده بزرگ کلیک کنید');
+                img.addEventListener('keydown', function (event) {
+                    if (event.key === 'Enter' || event.key === ' ') {
+                        event.preventDefault();
+                        openLightbox(img);
+                    }
+                });
+            });
+            close.addEventListener('click', closeLightbox);
+            overlay.addEventListener('click', function (event) {
+                if (event.target === overlay || event.target === large) closeLightbox();
+            });
+            document.addEventListener('keydown', function (event) {
+                if (event.key === 'Escape' && overlay.classList.contains('is-open')) closeLightbox();
+            });
+        }
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', initFactoryGalleryLightbox);
+        } else {
+            initFactoryGalleryLightbox();
+        }
+    }());
+    </script>
     <script id="exir-footer-www-domain">
     (function () {
         function addWwwToFooterDomain() {
