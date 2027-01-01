@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Exir Homepage White Background Continuity
  * Description: Keeps the ProWash ending and following laboratory section uniformly white on the Exir homepage.
- * Version: 1.4.9
+ * Version: 1.5.0
  */
 if (!defined('ABSPATH')) {
     exit;
@@ -256,62 +256,56 @@ add_action('wp_head', function () {
         body.page-id-51 .exir-wide.exir-footer .exir-domain {
             color: #29252c !important;
         }
-        body.page-id-51 .exir-footer-quick-title {
-            width: 100%;
-            margin: 22px auto 10px;
-            color: #29252c !important;
-            text-align: center;
-            font-family: inherit;
-            font-size: 17px;
-            font-weight: 700;
-            line-height: 1.6;
-        }
+        /* Remove footer quick-access buttons; use a conventional page menu above the footer. */
+        body.page-id-51 .exir-footer-quick-title,
         body.page-id-51 .exir-footer-page-links {
-            width: 100%;
-            margin: 8px auto 22px;
-            display: grid;
-            grid-template-columns: repeat(5, minmax(0, 1fr));
-            gap: 12px;
-            direction: rtl;
+            display: none !important;
         }
-        body.page-id-51 .exir-footer-page-links a {
+        body.page-id-51 .exir-bottom-page-menu {
             box-sizing: border-box;
-            min-height: 38px;
-            padding: 7px 8px;
+            width: 100%;
+            margin: 0;
+            padding: 14px 20px;
             display: flex;
             align-items: center;
             justify-content: center;
-            text-align: center;
-            background: #dedee2;
-            color: #29252c !important;
-            border: 1px solid #d0cfd5;
-            border-radius: 9px;
+            flex-wrap: wrap;
+            gap: 0;
+            direction: rtl;
+            background: #29163c;
+            color: #fff;
+            border-top: 1px solid rgba(255,255,255,.15);
+            border-bottom: 1px solid rgba(255,255,255,.15);
+        }
+        body.page-id-51 .exir-bottom-page-menu a {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 7px 20px;
+            color: #fff !important;
             font-family: inherit;
-            font-size: 13px;
+            font-size: 14px;
             font-weight: 600;
-            line-height: 1.5;
+            line-height: 1.6;
             text-decoration: none !important;
-            transition: background-color .2s ease, transform .2s ease;
+            white-space: nowrap;
         }
-        body.page-id-51 .exir-footer-page-links a:hover {
-            background: #d0cfd5;
-            color: #29252c !important;
-            transform: translateY(-2px);
+        body.page-id-51 .exir-bottom-page-menu a + a {
+            border-right: 1px solid rgba(255,255,255,.35);
         }
-        @media (max-width: 700px) {
-            body.page-id-51 .exir-footer-quick-title {
-                margin: 18px auto 8px;
-                font-size: 15px;
+        body.page-id-51 .exir-bottom-page-menu a:hover {
+            color: #ddd5e8 !important;
+            text-decoration: underline !important;
+            text-underline-offset: 4px;
+        }
+        @media (max-width: 600px) {
+            body.page-id-51 .exir-bottom-page-menu {
+                padding: 10px 8px;
+                row-gap: 2px;
             }
-            body.page-id-51 .exir-footer-page-links {
-                grid-template-columns: repeat(2, minmax(0, 1fr));
-                gap: 8px;
-                margin: 8px auto 18px;
-            }
-            body.page-id-51 .exir-footer-page-links a {
-                min-height: 36px;
-                padding: 6px 7px;
-                font-size: 12px;
+            body.page-id-51 .exir-bottom-page-menu a {
+                padding: 7px 12px;
+                font-size: 13px;
             }
         }
 </style>
@@ -586,20 +580,16 @@ add_action('wp_footer', function () {
     }());
     </script>
 
-    <script id="exir-footer-page-access-links">
+    <script id="exir-bottom-page-menu">
     (function () {
-        function addFooterPageLinks() {
+        function addBottomPageMenu() {
             var footer = document.querySelector('body.page-id-51 .exir-wide.exir-footer');
-            if (!footer) return;
-            var logos = footer.querySelector('.exir-footer-logos');
-            if (!logos || footer.querySelector('.exir-footer-page-links')) return;
-            var title = document.createElement('h3');
-            title.className = 'exir-footer-quick-title';
-            title.textContent = 'دسترسی سریع';
+            if (!footer || document.querySelector('body.page-id-51 .exir-bottom-page-menu')) return;
             var nav = document.createElement('nav');
-            nav.className = 'exir-footer-page-links';
-            nav.setAttribute('aria-label', 'دسترسی سریع به صفحات');
+            nav.className = 'exir-bottom-page-menu';
+            nav.setAttribute('aria-label', 'منوی صفحات سایت');
             var pages = [
+                { label: 'صفحه اصلی', url: 'https://exir.kargozarr.ir/' },
                 { label: 'آلبینو', url: 'https://exir.kargozarr.ir/?page_id=118' },
                 { label: 'پریما', url: 'https://exir.kargozarr.ir/?page_id=117' },
                 { label: 'پروواش', url: 'https://exir.kargozarr.ir/?page_id=116' },
@@ -612,13 +602,12 @@ add_action('wp_footer', function () {
                 link.textContent = page.label;
                 nav.appendChild(link);
             });
-            logos.insertAdjacentElement('afterend', title);
-            title.insertAdjacentElement('afterend', nav);
+            footer.parentNode.insertBefore(nav, footer);
         }
         if (document.readyState === 'loading') {
-            document.addEventListener('DOMContentLoaded', addFooterPageLinks);
+            document.addEventListener('DOMContentLoaded', addBottomPageMenu);
         } else {
-            addFooterPageLinks();
+            addBottomPageMenu();
         }
     }());
     </script>
