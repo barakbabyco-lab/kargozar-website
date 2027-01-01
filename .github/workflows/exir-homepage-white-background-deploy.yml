@@ -30,9 +30,10 @@ jobs:
           print("\\n=== TEL / MAIL / MAP LINKS ===")
           for x in re.findall(r'href="([^"]+)"',html,re.I):
               if x.startswith(("tel:","mailto:")) or any(k in x.lower() for k in ("maps","map","geo:")): print(x)
-          print("\\n=== PHONE / EMAIL TEXT ===")
-          for x in re.findall(r'[+0-9۰-۹][+0-9۰-۹()\\- ]{7,}',html): print(x[:100])
-          for x in re.findall(r'[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}',html): print(x)
+          print("\\n=== CONTACT SECTION CSS AND WRAPPER ===")
+          for m in re.finditer(r'([^{}]*(?:exir-contact|exir-wrap|exir-brand-heading|exir-heading-bar)[^{}]*)\\{([^{}]*)\\}',html,re.I):
+              print(re.sub(r'\\s+',' ',m.group(1)).strip(),"{",re.sub(r'\\s+',' ',m.group(2)).strip(),"}")
+          for u in re.findall(r'href="([^"]+\\.css[^"]*)"',html,re.I): print("STYLESHEET",u)
           PY
       - name: Upload the narrowly scoped MU plugin to Exir cPanel
         shell: bash
