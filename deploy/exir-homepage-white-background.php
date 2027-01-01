@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Exir Homepage White Background Continuity
  * Description: Keeps the ProWash ending and following laboratory section uniformly white on the Exir homepage.
- * Version: 1.5.3
+ * Version: 1.5.4
  */
 if (!defined('ABSPATH')) {
     exit;
@@ -186,7 +186,7 @@ add_action('wp_head', function () {
             overflow: hidden !important;
             background-color: #29163c !important;
             background-image:
-                linear-gradient(rgba(22, 12, 32, .72), rgba(22, 12, 32, .72)),
+                linear-gradient(rgba(22, 12, 32, .54), rgba(22, 12, 32, .54)),
                 url("https://exir.kargozarr.ir/wp-content/uploads/2026/12/file_00000000e9b09210b65161b33be80812.png") !important;
             background-position: center center !important;
             background-size: cover !important;
@@ -202,6 +202,33 @@ add_action('wp_head', function () {
         body.page-id-51 .exir-wide.exir-blog-cta h3,
         body.page-id-51 .exir-wide.exir-blog-cta p {
             color: #fff !important;
+        }
+
+        /* Frosted-glass treatment for the Blog call-to-action button. */
+        body.page-id-51 .exir-wide.exir-blog-cta .exir-blog-btn {
+            display: inline-flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            padding: 13px 26px !important;
+            background: rgba(255, 255, 255, .17) !important;
+            color: #fff !important;
+            border: 1px solid rgba(255, 255, 255, .62) !important;
+            border-radius: 14px !important;
+            -webkit-backdrop-filter: blur(12px) saturate(145%) !important;
+            backdrop-filter: blur(12px) saturate(145%) !important;
+            box-shadow: 0 8px 24px rgba(12, 7, 20, .16), inset 0 1px 0 rgba(255, 255, 255, .28) !important;
+            text-decoration: none !important;
+            transition: background .2s ease, border-color .2s ease, transform .2s ease !important;
+        }
+        body.page-id-51 .exir-wide.exir-blog-cta .exir-blog-btn:hover {
+            background: rgba(255, 255, 255, .27) !important;
+            border-color: rgba(255, 255, 255, .82) !important;
+            transform: translateY(-1px);
+        }
+        @media (max-width: 600px) {
+            body.page-id-51 .exir-wide.exir-blog-cta .exir-blog-btn {
+                padding: 11px 18px !important;
+            }
         }
         body.page-id-51 .exir-contact-actions-card {
             box-sizing: border-box;
