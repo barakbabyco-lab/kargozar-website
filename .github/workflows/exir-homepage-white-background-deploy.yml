@@ -63,6 +63,13 @@ jobs:
               raise SystemExit("Uploaded MU plugin was not found in the live directory.")
           print("LIVE_MU_PLUGIN_FILE_CONFIRMED")
           PY
+          LEGACY_STATUS="$(curl --silent --show-error --connect-timeout 15 --max-time 30 --output /dev/null --write-out "%{http_code}" "https://exir.kargozarr.ir/?page_id=36")"
+          LEGACY_TARGET="$(curl --silent --show-error --connect-timeout 15 --max-time 30 --output /dev/null --write-out "%{redirect_url}" "https://exir.kargozarr.ir/?page_id=36")"
+          [[ "$LEGACY_STATUS" == "301" && "$LEGACY_TARGET" == "https://exir.kargozarr.ir/" ]] || {
+            echo "::error::Legacy page 36 did not permanently redirect to the current homepage (status=$LEGACY_STATUS target=$LEGACY_TARGET)."
+            exit 1
+          }
+          echo "LIVE_LEGACY_PAGE_36_PERMANENT_REDIRECT_CONFIRMED"
           PAGE="$RUNNER_TEMP/home.html"
           curl --fail --silent --show-error --location --connect-timeout 15 --max-time 60 \
             "https://exir.kargozarr.ir/?exir_white_bg_check=$(date +%s)" -o "$PAGE"
