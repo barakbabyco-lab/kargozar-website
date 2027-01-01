@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Exir Homepage White Background Continuity
  * Description: Keeps the ProWash ending and following laboratory section uniformly white on the Exir homepage.
- * Version: 1.3.3
+ * Version: 1.4.0
  */
 if (!defined('ABSPATH')) {
     exit;
@@ -96,8 +96,33 @@ add_action('wp_head', function () {
             display: flex !important;
             flex-direction: column !important;
             align-items: stretch !important;
-            gap: 22px !important;
+            gap: 90px !important;
         }
+        body.page-id-51 .exir-office-heading-bar {
+            box-sizing: border-box;
+            width: min(96%, 1600px);
+            min-height: 50px;
+            margin: 0 auto 10px !important;
+            padding: 0 22px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            direction: rtl;
+            background: #29163c;
+            color: #fff;
+            border-radius: 20px;
+            font-family: inherit;
+            font-size: 18px;
+            font-weight: 700;
+            line-height: 1.2;
+        }
+        body.page-id-51 .exir-office-heading-bar span { color: #fff !important; white-space: nowrap; }
+        body.page-id-51 .exir-office-heading-bar .exir-office-heading-en { direction: ltr; text-align: left; font-size: 16px; font-weight: 600; letter-spacing: .5px; }
+        body.page-id-51 .exir-wide.exir-contact .exir-contact-photo {
+            width: min(96%, 1600px) !important;
+            max-width: 1600px !important;
+        }
+        body.page-id-51 .exir-wide.exir-blog-cta { display: none !important; }
         body.page-id-51 .exir-contact-actions-card {
             box-sizing: border-box;
             width: 100%;
@@ -161,6 +186,8 @@ add_action('wp_head', function () {
                 gap: 12px;
                 border-radius: 14px;
             }
+            body.page-id-51 .exir-office-heading-bar { min-height: 50px; padding: 0 14px; font-size: 16px; }
+            body.page-id-51 .exir-office-heading-bar .exir-office-heading-en { font-size: 14px; }
             body.page-id-51 .exir-contact-action-row {
                 gap: 9px;
             }
@@ -281,6 +308,20 @@ add_action('wp_footer', function () {
                 grid.insertBefore(card, photo);
             } else {
                 grid.appendChild(card);
+            }
+            if (photo && !grid.querySelector('.exir-office-heading-bar')) {
+                var bar = document.createElement('div');
+                bar.className = 'exir-office-heading-bar';
+                bar.style.borderRadius = window.getComputedStyle(photo).borderRadius;
+                bar.setAttribute('aria-label', 'وبلاگ - Blog');
+                var fa = document.createElement('span');
+                fa.textContent = 'وبلاگ';
+                var en = document.createElement('span');
+                en.className = 'exir-office-heading-en';
+                en.textContent = 'BLOG';
+                bar.appendChild(fa);
+                bar.appendChild(en);
+                grid.insertBefore(bar, photo);
             }
         }
         if (document.readyState === 'loading') {
