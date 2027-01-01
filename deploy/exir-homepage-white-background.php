@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Exir Homepage White Background Continuity
  * Description: Exir brand, editorial and standalone laboratory page layout.
- * Version: 2.1.0
+ * Version: 2.1.1
  */
 if (!defined('ABSPATH')) {
     exit;
@@ -1863,29 +1863,15 @@ add_action('wp_footer', function () {
 
         function makeLaboratoryLayout() {
             var lab = document.querySelector('body.page-id-51 .exir-wide.exir-lab');
-            if (!lab || lab.querySelector('.exir-lab-description')) return;
+            if (!lab) return;
+            /* Keep the homepage laboratory title card and its photo; only the long copy lives on the dedicated page. */
             var imageLink = lab.querySelector('a.exir-section-image-link');
             var photo = lab.querySelector('img.exir-feature-photo');
             if (imageLink && photo) imageLink.replaceWith(photo);
             var caption = lab.querySelector('.exir-section-click-caption');
             if (caption) caption.remove();
-            var copy = document.createElement('div');
-            copy.className = 'exir-lab-description';
-            copy.setAttribute('aria-label', 'معرفی آزمایشگاه');
-            [
-                'آزمایشگاه شرکت یگانه اکسیر کهن یکی از بخش‌های مهم در پشتیبانی از فرآیند تولید و توسعه محصولات شوینده و بهداشتی این مجموعه است. توجه به بررسی مواد اولیه، انتخاب ترکیبات متناسب و ارزیابی ویژگی‌های محصول، بخشی از رویکرد شرکت برای حفظ کیفیت و پاسخ‌گویی به نیاز مصرف‌کنندگان به شمار می‌رود.',
-                'در این مجموعه، تدوین و بهبود فرمولاسیون تنها بر پایه ویژگی‌های ظاهری محصول انجام نمی‌شود. کارایی محصول، تناسب آن با نوع مصرف و توجه به تجربه مصرف‌کننده نیز در تصمیم‌گیری‌ها اهمیت دارد. به همین دلیل، انتخاب مواد اولیه و بررسی ترکیبات با دقت و نگاه تخصصی دنبال می‌شود.',
-                'توجه به سازگاری مواد مورد استفاده با شرایط مصرف، از ملاحظات مهم مجموعه است. برای نمونه، در انتخاب مواد اولیه صرفاً افزایش کف یا جلوه ظاهری محصول ملاک نیست؛ چنانچه ماده‌ای با ملاحظات مربوط به پوست دست مصرف‌کننده سازگار نباشد، استفاده از آن صرفاً برای ایجاد ظاهر یا کف بیشتر در اولویت قرار نمی‌گیرد.',
-                'آزمایشگاه در کنار تجربه تولیدی کارخانه و دانش تخصصی کارشناسان مجموعه، به بررسی و بهبود مستمر محصولات کمک می‌کند. این رویکرد، از انتخاب مواد اولیه و طراحی فرمولاسیون تا نظارت بر کیفیت محصول نهایی، در مسیر فعالیت شرکت یگانه اکسیر کهن دنبال می‌شود.'
-            ].forEach(function (copyText) {
-                var p = document.createElement('p');
-                p.textContent = copyText;
-                copy.appendChild(p);
-            });
-            var wrap = lab.querySelector('.exir-wrap') || lab;
-            var currentPhoto = wrap.querySelector('img.exir-feature-photo');
-            if (currentPhoto) currentPhoto.insertAdjacentElement('afterend', copy);
-            else wrap.appendChild(copy);
+            var description = lab.querySelector('.exir-lab-description');
+            if (description) description.remove();
         }
 
         function makeBlogOfficePhoto() {
@@ -2174,9 +2160,6 @@ add_action('wp_footer', function () {
     <script id="exir-standalone-laboratory-links-v1">
     (function () {
         var target = <?php echo wp_json_encode(esc_url(get_permalink((int) $lab->ID))); ?>;
-        if (document.body && document.body.classList.contains('page-id-51')) {
-            document.querySelectorAll('body.page-id-51 .exir-wide.exir-lab').forEach(function (section) { section.remove(); });
-        }
         document.querySelectorAll('a[href*="#laboratory"]').forEach(function (link) { link.href = target; });
     }());
     </script>
