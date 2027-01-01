@@ -1,8 +1,8 @@
 <?php
 /**
  * Plugin Name: Exir Homepage White Background Continuity
- * Description: Keeps the ProWash ending and following laboratory section uniformly white on the Exir homepage.
- * Version: 2.0.1
+ * Description: Exir brand, editorial and standalone laboratory page layout.
+ * Version: 2.1.0
  */
 if (!defined('ABSPATH')) {
     exit;
@@ -2073,3 +2073,98 @@ body.single-post .single-post-wrap.entry-content .exir-article-source{margin-top
 @media(max-width:700px){body.blog .blog-posts-wrap{padding:0 6px!important}body.blog .blog-posts-wrap .flex-row{grid-template-columns:1fr;gap:15px}body.blog .blog-posts-wrap article.card-blog{padding:19px 17px 16px!important;border-radius:13px!important}body.blog .blog-posts-wrap article.card-blog .card-title{min-height:0;font-size:16px!important}body.single-post .single-post-wrap.entry-content{font-size:13px;line-height:2.05}body.single-post .single-post-wrap.entry-content h2{font-size:18px;margin-top:25px}}
 </style>
 <?php },130);
+
+
+/**
+ * Move the complete laboratory section out of the homepage into its own page.
+ * Preserve the existing image and full Persian description verbatim.
+ */
+function exir_migrate_laboratory_to_standalone_page() {
+    if (get_option('exir_laboratory_page_migration_v1')) return;
+    $home = get_post(51);
+    if (!$home || $home->post_type !== 'page') return;
+    $content = (string) $home->post_content;
+    $pattern = "~<section\\s+class=[\"']exir-wide\\s+exir-lab[\"']\\s+id=[\"']laboratory[\"']>.*?</section>~s";
+    if (!preg_match($pattern, $content, $match)) {
+        $existing = get_page_by_path('laboratory', OBJECT, 'page');
+        if ($existing) update_option('exir_laboratory_page_migration_v1', (int) $existing->ID, false);
+        return;
+    }
+    $page = get_page_by_path('laboratory', OBJECT, 'page');
+    $data = array(
+        'post_type' => 'page',
+        'post_status' => 'publish',
+        'post_title' => 'آزمایشگاه',
+        'post_name' => 'laboratory',
+        'post_content' => $match[0],
+        'comment_status' => 'closed',
+    );
+    if ($page) $data['ID'] = (int) $page->ID;
+    $page_id = wp_insert_post($data, true);
+    if (is_wp_error($page_id) || !$page_id) return;
+    $home_content = preg_replace($pattern, '', $content, 1, $removed);
+    if ($removed !== 1) return;
+    $saved = wp_update_post(array('ID' => 51, 'post_content' => $home_content), true);
+    if (is_wp_error($saved) || !$saved) return;
+    update_option('exir_laboratory_page_migration_v1', (int) $page_id, false);
+}
+add_action('init', 'exir_migrate_laboratory_to_standalone_page', 35);
+
+/* Standalone laboratory page: same bilingual title bar, full-width photo and readable copy. */
+add_action('wp_head', function () {
+    $lab = get_page_by_path('laboratory', OBJECT, 'page');
+    if (!$lab || !is_page((int) $lab->ID)) return;
+    $id = (int) $lab->ID;
+    ?>
+    <style id="exir-standalone-laboratory-page-v1">
+        body.page-id-<?php echo $id; ?> .page-header { display:none !important; }
+        body.page-id-<?php echo $id; ?> .main-raised { margin-top:0 !important; background:#fff !important; }
+        body.page-id-<?php echo $id; ?> article.page { margin:0 !important; padding:0 !important; }
+        body.page-id-<?php echo $id; ?> .entry-content { margin:0 !important; padding:0 !important; }
+        body.page-id-<?php echo $id; ?> .exir-wide.exir-lab {
+            display:block !important; width:100% !important; margin:0 !important;
+            padding:90px 0 55px !important; background:#fff !important; background-image:none !important; color:#29252c !important;
+        }
+        body.page-id-<?php echo $id; ?> .exir-wide.exir-lab .exir-wrap {
+            box-sizing:border-box !important; width:min(96%,1600px) !important; max-width:1600px !important;
+            margin-left:auto !important; margin-right:auto !important;
+        }
+        body.page-id-<?php echo $id; ?> .exir-wide.exir-lab .exir-feature-photo {
+            display:block !important; width:100% !important; max-width:100% !important;
+            height:auto !important; margin:0 !important; object-fit:contain !important;
+        }
+        body.page-id-<?php echo $id; ?> .exir-lab-heading-bar {
+            box-sizing:border-box; width:100%; min-height:50px; margin:0 0 10px !important; padding:0 22px;
+            display:flex; align-items:center; justify-content:space-between; direction:rtl;
+            background:#29163c; color:#fff; border-radius:20px; font-size:18px; font-weight:700; line-height:1.2;
+        }
+        body.page-id-<?php echo $id; ?> .exir-lab-heading-bar span { color:#fff !important; white-space:nowrap; }
+        body.page-id-<?php echo $id; ?> .exir-lab-heading-en { direction:ltr; text-align:left; letter-spacing:.5px; font-size:16px; }
+        body.page-id-<?php echo $id; ?> .exir-lab-description {
+            margin:26px auto 0; direction:rtl; text-align:justify; color:#29252c;
+            font-family:Tahoma,Vazirmatn,sans-serif; font-size:15px; line-height:2.2;
+        }
+        body.page-id-<?php echo $id; ?> .exir-lab-description p { margin:0 0 18px; color:#29252c !important; }
+        @media(max-width:600px) {
+            body.page-id-<?php echo $id; ?> .exir-wide.exir-lab { padding-top:75px !important; }
+            body.page-id-<?php echo $id; ?> .exir-lab-heading-bar { min-height:50px; padding:0 14px; font-size:16px; }
+            body.page-id-<?php echo $id; ?> .exir-lab-heading-en { font-size:14px; }
+            body.page-id-<?php echo $id; ?> .exir-lab-description { margin-top:20px; font-size:13px; line-height:2.05; }
+        }
+    </style>
+    <?php
+}, 125);
+
+/* Redirect every existing laboratory menu/article anchor to the dedicated page. */
+add_action('wp_footer', function () {
+    $lab = get_page_by_path('laboratory', OBJECT, 'page');
+    if (!$lab) return;
+    ?>
+    <script id="exir-standalone-laboratory-links-v1">
+    (function () {
+        var target = <?php echo wp_json_encode(esc_url(get_permalink((int) $lab->ID))); ?>;
+        document.querySelectorAll('a[href*="#laboratory"]').forEach(function (link) { link.href = target; });
+    }());
+    </script>
+    <?php
+}, 120);
