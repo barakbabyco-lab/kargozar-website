@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Exir Homepage White Background Continuity
  * Description: Keeps the ProWash ending and following laboratory section uniformly white on the Exir homepage.
- * Version: 1.5.8
+ * Version: 1.5.9
  */
 if (!defined('ABSPATH')) {
     exit;
@@ -32,6 +32,33 @@ add_action('wp_head', function () {
         }
         body.page .exir-shared-page-menu a + a { border-right: 1px solid rgba(255,255,255,.35); }
         body.page .exir-shared-page-menu a:hover { color: #ddd5e8 !important; text-decoration: underline !important; text-underline-offset: 4px; }
+        body.page .exir-shared-contact-card {
+            box-sizing: border-box; width: min(1120px, 100% - 38px); margin: 0 auto 22px;
+            padding: 20px; display: flex; flex-direction: column; gap: 14px;
+            direction: rtl; background: #f0f1f3; color: #29252c;
+            border: 1px solid #dedfe3; border-radius: 18px;
+            font-family: Tahoma, Vazirmatn, sans-serif;
+        }
+        body.page .exir-shared-contact-title {
+            margin: 0; padding: 0 0 10px; color: #29163c;
+            border-bottom: 1px solid rgba(41,22,60,.15);
+            font-size: 19px; font-weight: 800; line-height: 1.7; text-align: right;
+        }
+        body.page .exir-shared-contact-row {
+            display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px;
+        }
+        body.page .exir-shared-contact-action {
+            box-sizing: border-box; min-width: 0; min-height: 56px; padding: 12px 10px;
+            display: flex; align-items: center; justify-content: center; text-align: center;
+            direction: rtl; background: #1d102b; color: #fff !important;
+            border: 1px solid rgba(255,255,255,.34); border-radius: 12px;
+            font-size: 15px; font-weight: 700; line-height: 1.8;
+            text-decoration: none !important; overflow-wrap: anywhere;
+        }
+        body.page .exir-shared-contact-address {
+            width: calc(100% - 24px); align-self: center; min-height: 62px; padding: 12px 18px;
+        }
+        body.page .exir-shared-contact-static { cursor: default; }
         body.page .exir-shared-footer {
             padding: 35px 0 24px; background: #f4f4f6 !important; background-image: none !important;
             color: #29252c !important; border-top: 1px solid #e2e0e5;
@@ -60,6 +87,11 @@ add_action('wp_head', function () {
         @media (max-width: 600px) {
             body.page .exir-shared-page-menu { padding: 10px 8px; row-gap: 2px; }
             body.page .exir-shared-page-menu a { padding: 7px 12px; font-size: 13px; }
+            body.page .exir-shared-contact-card { width: calc(100% - 24px); margin-bottom: 16px; padding: 14px; gap: 12px; border-radius: 14px; }
+            body.page .exir-shared-contact-title { font-size: 17px; }
+            body.page .exir-shared-contact-row { gap: 9px; }
+            body.page .exir-shared-contact-action { min-height: 54px; padding: 10px 7px; font-size: 13px; border-radius: 10px; }
+            body.page .exir-shared-contact-address { width: calc(100% - 14px); min-height: 60px; }
             body.page .exir-shared-footer { padding: 28px 0 20px; }
             body.page .exir-shared-footer .exir-footer-logos { gap: 12px; padding-bottom: 20px; }
         }
@@ -510,6 +542,18 @@ add_action('wp_footer', function () {
     }
     ?>
     <div class="exir-shared-footer-wrap">
+        <section class="exir-shared-contact-card" aria-label="راه‌های ارتباط با شرکت">
+            <h2 class="exir-shared-contact-title">راه‌های ارتباطی</h2>
+            <div class="exir-shared-contact-row">
+                <a class="exir-shared-contact-action" href="tel:09921531631">۰۹۹۲۱۵۳۱۶۳۱</a>
+                <a class="exir-shared-contact-action" href="tel:09388693669">۰۹۳۸۸۶۹۳۶۶۹</a>
+            </div>
+            <div class="exir-shared-contact-action exir-shared-contact-address">آدرس کارخانه: استان تهران شهرستان شهریار بلوار شهیدان مداحی بلوار آیت الله خامنه ای ابتدای بلوار پلاک ۳</div>
+            <div class="exir-shared-contact-row">
+                <a class="exir-shared-contact-action" href="mailto:info@exir.kargozarr.ir">info@exir.kargozarr.ir</a>
+                <span class="exir-shared-contact-action exir-shared-contact-static">تماس تصویری</span>
+            </div>
+        </section>
         <nav class="exir-shared-page-menu" aria-label="منوی صفحات سایت">
             <a href="https://exir.kargozarr.ir/">صفحه اصلی</a>
             <a href="https://exir.kargozarr.ir/?page_id=118">آلبینو</a>
