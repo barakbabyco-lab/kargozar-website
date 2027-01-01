@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Exir Homepage White Background Continuity
  * Description: Keeps the ProWash ending and following laboratory section uniformly white on the Exir homepage.
- * Version: 1.2.4
+ * Version: 1.2.5
  */
 if (!defined('ABSPATH')) {
     exit;
@@ -18,6 +18,21 @@ add_action('wp_head', function () {
         /* Match the approved 90px spacing used between the brand sections. */
         body.page-id-51 .exir-wide.exir-lab {
             padding-top: 90px !important;
+        }
+        /* Give the laboratory content a wider canvas while retaining safe side gutters. */
+        body.page-id-51 .exir-wide.exir-lab .exir-wrap {
+            box-sizing: border-box !important;
+            width: min(96%, 1600px) !important;
+            max-width: 1600px !important;
+            margin-left: auto !important;
+            margin-right: auto !important;
+        }
+        body.page-id-51 .exir-wide.exir-lab .exir-feature-photo {
+            display: block !important;
+            width: 100% !important;
+            max-width: 100% !important;
+            height: auto !important;
+            margin-top: 0 !important;
         }
         body.page-id-51 .exir-wide.exir-brand-section#prowash,
         body.page-id-51 .exir-wide.exir-lab {
@@ -42,7 +57,7 @@ add_action('wp_head', function () {
             box-sizing: border-box;
             width: 100%;
             min-height: 50px;
-            margin: 0 0 10px;
+            margin: 0 0 10px !important;
             padding: 0 22px;
             display: flex;
             align-items: center;
@@ -73,7 +88,7 @@ add_action('wp_head', function () {
             body.page-id-51 .exir-lab-heading-bar {
                 min-height: 50px;
                 padding: 0 14px;
-                margin-bottom: 10px;
+                margin-bottom: 10px !important;
                 font-size: 16px;
             }
             body.page-id-51 .exir-lab-heading-bar .exir-lab-heading-en {
