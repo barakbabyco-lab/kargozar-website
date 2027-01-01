@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Exir Homepage White Background Continuity
  * Description: Keeps the ProWash ending and following laboratory section uniformly white on the Exir homepage.
- * Version: 1.4.3
+ * Version: 1.4.4
  */
 if (!defined('ABSPATH')) {
     exit;
@@ -426,28 +426,35 @@ add_action('wp_footer', function () {
             } else {
                 grid.appendChild(card);
             }
-            if (photo && !grid.querySelector('.exir-office-heading-bar')) {
-                var bar = document.createElement('div');
-                bar.className = 'exir-office-heading-bar';
-                bar.style.borderRadius = window.getComputedStyle(photo).borderRadius;
-                bar.setAttribute('aria-label', 'وبلاگ - Blog');
-                var fa = document.createElement('span');
-                fa.textContent = 'وبلاگ';
-                var en = document.createElement('span');
-                en.className = 'exir-office-heading-en';
-                en.textContent = 'BLOG';
-                bar.appendChild(fa);
-                bar.appendChild(en);
-                grid.insertBefore(bar, photo);
-            }
-            var officeHeading = grid.querySelector('.exir-office-heading-bar');
-            if (officeHeading && !(officeHeading.parentElement && officeHeading.parentElement.tagName === 'A')) {
-                var officeHeadingLink = document.createElement('a');
-                officeHeadingLink.href = 'https://exir.kargozarr.ir/?page_id=56';
-                officeHeadingLink.className = 'exir-section-heading-link';
-                officeHeadingLink.setAttribute('aria-label', 'مشاهده صفحه وبلاگ');
-                officeHeading.parentNode.insertBefore(officeHeadingLink, officeHeading);
-                officeHeadingLink.appendChild(officeHeading);
+            if (photo) {
+                var officeHeading = grid.querySelector('.exir-office-heading-bar');
+                if (!officeHeading) {
+                    officeHeading = document.createElement('div');
+                    officeHeading.className = 'exir-office-heading-bar';
+                    officeHeading.setAttribute('aria-label', 'وبلاگ - Blog');
+                    var fa = document.createElement('span');
+                    fa.textContent = 'وبلاگ';
+                    var en = document.createElement('span');
+                    en.className = 'exir-office-heading-en';
+                    en.textContent = 'BLOG';
+                    officeHeading.appendChild(fa);
+                    officeHeading.appendChild(en);
+                }
+                var headingParent = officeHeading.parentElement;
+                if (headingParent && headingParent.tagName === 'A') {
+                    headingParent.href = 'https://exir.kargozarr.ir/?page_id=56';
+                    headingParent.classList.add('exir-section-heading-link');
+                    if (headingParent.parentElement !== grid || headingParent.nextElementSibling !== photo) {
+                        grid.insertBefore(headingParent, photo);
+                    }
+                } else {
+                    var officeHeadingLink = document.createElement('a');
+                    officeHeadingLink.href = 'https://exir.kargozarr.ir/?page_id=56';
+                    officeHeadingLink.className = 'exir-section-heading-link';
+                    officeHeadingLink.setAttribute('aria-label', 'مشاهده صفحه وبلاگ');
+                    officeHeadingLink.appendChild(officeHeading);
+                    grid.insertBefore(officeHeadingLink, photo);
+                }
             }
         }
         if (document.readyState === 'loading') {
