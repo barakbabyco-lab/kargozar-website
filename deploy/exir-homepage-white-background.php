@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Exir Homepage White Background Continuity
  * Description: Keeps the ProWash ending and following laboratory section uniformly white on the Exir homepage.
- * Version: 1.1.0
+ * Version: 1.2.0
  */
 if (!defined('ABSPATH')) {
     exit;
@@ -38,6 +38,81 @@ add_action('wp_head', function () {
             background: #fff !important;
             background-image: none !important;
         }
+        body.page-id-51 .exir-lab-heading-bar {
+            box-sizing: border-box;
+            width: 100%;
+            min-height: 50px;
+            margin: 0 0 28px;
+            padding: 0 22px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            direction: rtl;
+            background: #29163c;
+            color: #fff;
+            border-radius: 0;
+            font-family: inherit;
+            font-size: 18px;
+            font-weight: 700;
+            line-height: 1.2;
+        }
+        body.page-id-51 .exir-lab-heading-bar .exir-lab-heading-fa,
+        body.page-id-51 .exir-lab-heading-bar .exir-lab-heading-en {
+            display: block;
+            color: #fff !important;
+            white-space: nowrap;
+        }
+        body.page-id-51 .exir-lab-heading-bar .exir-lab-heading-en {
+            direction: ltr;
+            text-align: left;
+            letter-spacing: .5px;
+            font-size: 16px;
+            font-weight: 600;
+        }
+        @media (max-width: 600px) {
+            body.page-id-51 .exir-lab-heading-bar {
+                min-height: 50px;
+                padding: 0 14px;
+                margin-bottom: 22px;
+                font-size: 16px;
+            }
+            body.page-id-51 .exir-lab-heading-bar .exir-lab-heading-en {
+                font-size: 14px;
+            }
+        }
     </style>
+    <?php
+}, 99);
+
+add_action('wp_footer', function () {
+    if (!is_front_page() && !is_page(51)) {
+        return;
+    }
+    ?>
+    <script id="exir-laboratory-heading-bar">
+    (function () {
+        function addLaboratoryHeading() {
+            var section = document.querySelector('body.page-id-51 .exir-wide.exir-lab');
+            if (!section || section.querySelector('.exir-lab-heading-bar')) return;
+            var bar = document.createElement('div');
+            bar.className = 'exir-lab-heading-bar';
+            bar.setAttribute('aria-label', 'آزمایشگاه - Laboratory');
+            var fa = document.createElement('span');
+            fa.className = 'exir-lab-heading-fa';
+            fa.textContent = 'آزمایشگاه';
+            var en = document.createElement('span');
+            en.className = 'exir-lab-heading-en';
+            en.textContent = 'LABORATORY';
+            bar.appendChild(fa);
+            bar.appendChild(en);
+            section.insertBefore(bar, section.firstChild);
+        }
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', addLaboratoryHeading);
+        } else {
+            addLaboratoryHeading();
+        }
+    }());
+    </script>
     <?php
 }, 99);
