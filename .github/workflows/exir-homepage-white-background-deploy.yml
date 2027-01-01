@@ -70,3 +70,19 @@ jobs:
             exit 1
           }
           echo "LIVE_HOMEPAGE_WHITE_BACKGROUND_CSS_CONFIRMED"
+          BRAND="$RUNNER_TEMP/prowash.html"
+          curl --fail --silent --show-error --location --connect-timeout 15 --max-time 60 \
+            "https://exir.kargozarr.ir/?page_id=116&exir_brand_footer_check=$(date +%s)" -o "$BRAND"
+          grep -q 'exir-shared-page-footer-and-brand-cleanup' "$BRAND" || {
+            echo "::error::The ProWash page did not emit the shared footer and caption cleanup styles."
+            exit 1
+          }
+          grep -q 'exir-shared-page-menu' "$BRAND" || {
+            echo "::error::The ProWash page did not emit the shared page menu."
+            exit 1
+          }
+          grep -q 'exir-shared-footer' "$BRAND" || {
+            echo "::error::The ProWash page did not emit the shared footer."
+            exit 1
+          }
+          echo "LIVE_PROWASH_SHARED_FOOTER_AND_MENU_CONFIRMED"
