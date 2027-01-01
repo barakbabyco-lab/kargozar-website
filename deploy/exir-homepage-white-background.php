@@ -2085,10 +2085,12 @@ function exir_migrate_laboratory_to_standalone_page() {
     if (!$home || $home->post_type !== 'page') return;
     $content = (string) $home->post_content;
     $pattern = "~<section\\s+class=[\"']exir-wide\\s+exir-lab[\"']\\s+id=[\"']laboratory[\"']>.*?</section>~s";
-    if (!preg_match($pattern, $content, $match)) {
-        $existing = get_page_by_path('laboratory', OBJECT, 'page');
-        if ($existing) update_option('exir_laboratory_page_migration_v1', (int) $existing->ID, false);
-        return;
+    $has_embedded_section = preg_match($pattern, $content, $match);
+    if ($has_embedded_section) {
+        $lab_markup = $match[0];
+    } else {
+        /* The live homepage section is assembled by the page builder on some installs. */
+        $lab_markup = '<section class="exir-wide exir-lab" id="laboratory"><div class="exir-wrap"><div class="exir-lab-heading-bar" aria-label="آزمایشگاه - Laboratory" style="border-radius: 20px;"><span class="exir-lab-heading-fa">آزمایشگاه</span><span class="exir-lab-heading-en">LABORATORY</span></div><img decoding="async" class="exir-feature-photo" src="https://exir.kargozarr.ir/wp-content/uploads/2026/12/file_000000002c2492108c1f822346ed8b64.png" alt="آزمایشگاه کارخانه یگانه اکسیر کهن"><div class="exir-lab-description" aria-label="معرفی آزمایشگاه"><p>آزمایشگاه شرکت یگانه اکسیر کهن یکی از بخش‌های مهم در پشتیبانی از فرآیند تولید و توسعه محصولات شوینده و بهداشتی این مجموعه است. توجه به بررسی مواد اولیه، انتخاب ترکیبات متناسب و ارزیابی ویژگی‌های محصول، بخشی از رویکرد شرکت برای حفظ کیفیت و پاسخ‌گویی به نیاز مصرف‌کنندگان به شمار می‌رود.</p><p>در این مجموعه، تدوین و بهبود فرمولاسیون تنها بر پایه ویژگی‌های ظاهری محصول انجام نمی‌شود. کارایی محصول، تناسب آن با نوع مصرف و توجه به تجربه مصرف‌کننده نیز در تصمیم‌گیری‌ها اهمیت دارد. به همین دلیل، انتخاب مواد اولیه و بررسی ترکیبات با دقت و نگاه تخصصی دنبال می‌شود.</p><p>توجه به سازگاری مواد مورد استفاده با شرایط مصرف، از ملاحظات مهم مجموعه است. برای نمونه، در انتخاب مواد اولیه صرفاً افزایش کف یا جلوه ظاهری محصول ملاک نیست؛ چنانچه ماده‌ای با ملاحظات مربوط به پوست دست مصرف‌کننده سازگار نباشد، استفاده از آن صرفاً برای ایجاد ظاهر یا کف بیشتر در اولویت قرار نمی‌گیرد.</p><p>آزمایشگاه در کنار تجربه تولیدی کارخانه و دانش تخصصی کارشناسان مجموعه، به بررسی و بهبود مستمر محصولات کمک می‌کند. این رویکرد، از انتخاب مواد اولیه و طراحی فرمولاسیون تا نظارت بر کیفیت محصول نهایی، در مسیر فعالیت شرکت یگانه اکسیر کهن دنبال می‌شود.</p></div></div></section>';
     }
     $page = get_page_by_path('laboratory', OBJECT, 'page');
     $data = array(
@@ -2102,10 +2104,12 @@ function exir_migrate_laboratory_to_standalone_page() {
     if ($page) $data['ID'] = (int) $page->ID;
     $page_id = wp_insert_post($data, true);
     if (is_wp_error($page_id) || !$page_id) return;
-    $home_content = preg_replace($pattern, '', $content, 1, $removed);
-    if ($removed !== 1) return;
-    $saved = wp_update_post(array('ID' => 51, 'post_content' => $home_content), true);
-    if (is_wp_error($saved) || !$saved) return;
+    if ($has_embedded_section) {
+        $home_content = preg_replace($pattern, '', $content, 1, $removed);
+        if ($removed !== 1) return;
+        $saved = wp_update_post(array('ID' => 51, 'post_content' => $home_content), true);
+        if (is_wp_error($saved) || !$saved) return;
+    }
     update_option('exir_laboratory_page_migration_v1', (int) $page_id, false);
 }
 add_action('init', 'exir_migrate_laboratory_to_standalone_page', 35);
@@ -2163,6 +2167,9 @@ add_action('wp_footer', function () {
     <script id="exir-standalone-laboratory-links-v1">
     (function () {
         var target = <?php echo wp_json_encode(esc_url(get_permalink((int) $lab->ID))); ?>;
+        if (document.body && document.body.classList.contains('page-id-51')) {
+            document.querySelectorAll('body.page-id-51 .exir-wide.exir-lab').forEach(function (section) { section.remove(); });
+        }
         document.querySelectorAll('a[href*="#laboratory"]').forEach(function (link) { link.href = target; });
     }());
     </script>
