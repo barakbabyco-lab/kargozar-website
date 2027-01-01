@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Exir Homepage White Background Continuity
  * Description: Keeps the ProWash ending and following laboratory section uniformly white on the Exir homepage.
- * Version: 1.4.6
+ * Version: 1.4.7
  */
 if (!defined('ABSPATH')) {
     exit;
@@ -134,7 +134,16 @@ add_action('wp_head', function () {
             height: auto !important;
             margin-top: 0 !important;
         }
-        body.page-id-51 .exir-wide.exir-blog-cta { display: none !important; }
+        /* Remove the former Blog heading/photo/caption from the contact section. */
+        body.page-id-51 .exir-wide.exir-contact .exir-office-heading-bar,
+        body.page-id-51 .exir-wide.exir-contact .exir-contact-photo,
+        body.page-id-51 .exir-wide.exir-contact .exir-section-click-caption {
+            display: none !important;
+        }
+        /* Restore the original dark knowledge-and-awareness Blog callout. */
+        body.page-id-51 .exir-wide.exir-blog-cta {
+            display: block !important;
+        }
         body.page-id-51 .exir-contact-actions-card {
             box-sizing: border-box;
             width: 100%;
@@ -470,6 +479,35 @@ add_action('wp_footer', function () {
             document.addEventListener('DOMContentLoaded', buildContactCard);
         } else {
             buildContactCard();
+        }
+    }());
+    </script>
+    <script id="exir-restore-original-blog-cta">
+    (function () {
+        function restoreBlogCallout() {
+            var contact = document.querySelector('body.page-id-51 .exir-wide.exir-contact#contact');
+            if (contact) {
+                var heading = contact.querySelector('.exir-office-heading-bar');
+                if (heading) {
+                    var headingNode = heading.parentElement && heading.parentElement.tagName === 'A' ? heading.parentElement : heading;
+                    headingNode.remove();
+                }
+                var photo = contact.querySelector('.exir-contact-photo');
+                if (photo) {
+                    var photoNode = photo.parentElement && photo.parentElement.tagName === 'A' ? photo.parentElement : photo;
+                    photoNode.remove();
+                }
+                contact.querySelectorAll('.exir-section-click-caption').forEach(function (caption) {
+                    caption.remove();
+                });
+            }
+            var callout = document.querySelector('body.page-id-51 .exir-wide.exir-blog-cta');
+            if (callout) callout.style.setProperty('display', 'block', 'important');
+        }
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', restoreBlogCallout);
+        } else {
+            restoreBlogCallout();
         }
     }());
     </script>
