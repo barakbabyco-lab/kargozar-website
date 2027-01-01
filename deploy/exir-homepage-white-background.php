@@ -2,11 +2,70 @@
 /**
  * Plugin Name: Exir Homepage White Background Continuity
  * Description: Keeps the ProWash ending and following laboratory section uniformly white on the Exir homepage.
- * Version: 1.5.6
+ * Version: 1.5.7
  */
 if (!defined('ABSPATH')) {
     exit;
 }
+
+
+/* Shared Exir brand-page cleanup and homepage-matched footer. */
+add_action('wp_head', function () {
+    if (!is_page() || is_page(51)) {
+        return;
+    }
+    ?>
+    <style id="exir-shared-page-footer-and-brand-cleanup">
+        body.page footer.footer.footer-black.footer-big { display: none !important; }
+        body.page .exir-shared-footer-wrap { width: 100vw; position: relative; left: 50%; right: 50%; margin-left: -50vw; margin-right: -50vw; }
+        body.page .exir-shared-page-menu {
+            box-sizing: border-box; width: 100%; margin: 0; padding: 14px 20px;
+            display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 0;
+            direction: rtl; background: #29163c; color: #fff;
+            border-top: 1px solid rgba(255,255,255,.15); border-bottom: 1px solid rgba(255,255,255,.15);
+            font-family: Tahoma, Vazirmatn, sans-serif;
+        }
+        body.page .exir-shared-page-menu a {
+            display: inline-flex; align-items: center; justify-content: center; padding: 7px 20px;
+            color: #fff !important; font-family: inherit; font-size: 14px; font-weight: 600;
+            line-height: 1.6; text-decoration: none !important; white-space: nowrap;
+        }
+        body.page .exir-shared-page-menu a + a { border-right: 1px solid rgba(255,255,255,.35); }
+        body.page .exir-shared-page-menu a:hover { color: #ddd5e8 !important; text-decoration: underline !important; text-underline-offset: 4px; }
+        body.page .exir-shared-footer {
+            padding: 35px 0 24px; background: #f4f4f6 !important; background-image: none !important;
+            color: #29252c !important; border-top: 1px solid #e2e0e5;
+            font-family: Tahoma, Vazirmatn, sans-serif; line-height: 2;
+        }
+        body.page .exir-shared-footer .exir-shared-footer-inner { width: min(1120px, 100% - 38px); margin: 0 auto; }
+        body.page .exir-shared-footer .exir-footer-logos {
+            display: flex; justify-content: center; align-items: center; gap: 22px; flex-wrap: wrap; padding: 6px 0 26px;
+        }
+        body.page .exir-shared-footer .exir-footer-logos img {
+            width: 76px; height: 64px; object-fit: contain; background: #fff; border-radius: 10px; padding: 6px;
+        }
+        body.page .exir-shared-footer .exir-legal {
+            text-align: center; border-top: 1px solid rgba(41,37,44,.15); padding-top: 20px;
+            font-size: 13px; color: #29252c !important;
+        }
+        body.page .exir-shared-footer .exir-credit { margin: 8px 0 16px; }
+        body.page .exir-shared-footer .exir-credit a { color: #4b0082; text-decoration: none; }
+        body.page .exir-shared-footer .exir-domain {
+            text-align: center; color: #29252c !important; letter-spacing: .13em;
+            font-weight: 900; font-size: 13px; direction: ltr;
+        }
+        body.page-id-116 article#post-116 figure figcaption,
+        body.page-id-117 article#post-117 figure figcaption,
+        body.page-id-118 article#post-118 figure figcaption { display: none !important; }
+        @media (max-width: 600px) {
+            body.page .exir-shared-page-menu { padding: 10px 8px; row-gap: 2px; }
+            body.page .exir-shared-page-menu a { padding: 7px 12px; font-size: 13px; }
+            body.page .exir-shared-footer { padding: 28px 0 20px; }
+            body.page .exir-shared-footer .exir-footer-logos { gap: 12px; padding-bottom: 20px; }
+        }
+    </style>
+    <?php
+}, 100);
 
 add_action('wp_head', function () {
     if (!is_front_page() && !is_page(51)) {
@@ -443,6 +502,61 @@ add_action('wp_head', function () {
 </style>
     <?php
 }, 99);
+
+
+add_action('wp_footer', function () {
+    if (!is_page() || is_page(51)) {
+        return;
+    }
+    ?>
+    <div class="exir-shared-footer-wrap">
+        <nav class="exir-shared-page-menu" aria-label="منوی صفحات سایت">
+            <a href="https://exir.kargozarr.ir/">صفحه اصلی</a>
+            <a href="https://exir.kargozarr.ir/?page_id=118">آلبینو</a>
+            <a href="https://exir.kargozarr.ir/?page_id=117">پریما</a>
+            <a href="https://exir.kargozarr.ir/?page_id=116">پروواش</a>
+            <a href="https://exir.kargozarr.ir/?page_id=56">آزمایشگاه</a>
+            <a href="https://exir.kargozarr.ir/?page_id=56">وبلاگ</a>
+        </nav>
+        <footer class="exir-shared-footer">
+            <div class="exir-shared-footer-inner">
+                <div class="exir-footer-logos">
+                    <img decoding="async" src="https://exir.kargozarr.ir/wp-content/uploads/2026/12/Screenshot_%DB%B2%DB%B0%DB%B2%DB%B6%DB%B1%DB%B2%DB%B2%DB%B9-%DB%B1%DB%B3%DB%B0%DB%B7%DB%B5%DB%B9_Gallery-e1798538453555.jpg" alt="اکسیر">
+                    <img decoding="async" src="https://exir.kargozarr.ir/wp-content/uploads/2026/12/file_00000000b990921099268bd93528d88e.png" alt="آلبینو">
+                    <img decoding="async" src="https://exir.kargozarr.ir/wp-content/uploads/2026/12/file_00000000d99c9210a959c4467c19de8b.png" alt="پریما">
+                    <img decoding="async" src="https://exir.kargozarr.ir/wp-content/uploads/2026/12/Prowash.jpg" alt="پروواش">
+                </div>
+                <div class="exir-legal">تمامی حقوق مادی و معنوی این وب‌سایت متعلق به شرکت یگانه اکسیر کهن است.</div>
+                <div class="exir-legal exir-credit">ساخته‌شده توسط تیم فنی <a href="https://kargozarr.ir/" target="_blank" rel="noopener">کارگزار</a> | سرپرست تیم: حسین کشوری</div>
+                <div class="exir-domain">www.EXIR.KARGOZARR.IR</div>
+            </div>
+        </footer>
+    </div>
+    <script id="exir-clean-brand-page-extra-captions">
+    (function () {
+        function cleanBrandPageExtras() {
+            var body = document.body;
+            if (!body || !(/page-id-(116|117|118)/.test(body.className))) return;
+            var article = document.querySelector('article#post-116, article#post-117, article#post-118');
+            if (!article) return;
+            article.querySelectorAll('figure figcaption').forEach(function (caption) { caption.remove(); });
+            article.querySelectorAll('p').forEach(function (paragraph) {
+                var value = (paragraph.textContent || '').replace(/\\s+/g, ' ').trim();
+                if (value === 'برند محصولات شوینده شرکت یگانه اکسیر کهن' ||
+                    value.indexOf('در این بخش تصاویر رسمی برند و محصولات') === 0 ||
+                    value.indexOf('آلبینو؛ از برندهای شرکت یگانه اکسیر کهن') === 0 ||
+                    value.indexOf('پریما؛ از برندهای شرکت یگانه اکسیر کهن') === 0 ||
+                    value.indexOf('پروواش؛ از برندهای شرکت یگانه اکسیر کهن') === 0) {
+                    paragraph.remove();
+                }
+            });
+        }
+        if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', cleanBrandPageExtras);
+        else cleanBrandPageExtras();
+    }());
+    </script>
+    <?php
+}, 100);
 
 add_action('wp_footer', function () {
     if (!is_front_page() && !is_page(51)) {
