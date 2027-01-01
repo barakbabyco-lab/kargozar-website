@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Exir Homepage White Background Continuity
  * Description: Keeps the ProWash ending and following laboratory section uniformly white on the Exir homepage.
- * Version: 1.3.1
+ * Version: 1.3.2
  */
 if (!defined('ABSPATH')) {
     exit;
@@ -105,8 +105,9 @@ add_action('wp_head', function () {
             display: flex;
             flex-direction: column;
             gap: 14px;
-            background: #29163c;
-            color: #fff;
+            background: #F0F1F3;
+            color: #29252c;
+            border: 1px solid #dedfe3;
             border-radius: 18px;
         }
         body.page-id-51 .exir-contact-action-row {
