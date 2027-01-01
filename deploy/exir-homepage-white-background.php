@@ -2080,7 +2080,14 @@ body.single-post .single-post-wrap.entry-content .exir-article-source{margin-top
  * Preserve the existing image and full Persian description verbatim.
  */
 function exir_migrate_laboratory_to_standalone_page() {
-    if (get_option('exir_laboratory_page_migration_v1')) return;
+    if (get_option('exir_laboratory_page_migration_v1')) {
+        $existing_lab = get_page_by_path('laboratory', OBJECT, 'page');
+        if ($existing_lab && trim((string) $existing_lab->post_content) === '') {
+            $repair_markup = '<section class="exir-wide exir-lab" id="laboratory"><div class="exir-wrap"><div class="exir-lab-heading-bar" aria-label="آزمایشگاه - Laboratory" style="border-radius: 20px;"><span class="exir-lab-heading-fa">آزمایشگاه</span><span class="exir-lab-heading-en">LABORATORY</span></div><img decoding="async" class="exir-feature-photo" src="https://exir.kargozarr.ir/wp-content/uploads/2026/12/file_000000002c2492108c1f822346ed8b64.png" alt="آزمایشگاه کارخانه یگانه اکسیر کهن"><div class="exir-lab-description" aria-label="معرفی آزمایشگاه"><p>آزمایشگاه شرکت یگانه اکسیر کهن یکی از بخش‌های مهم در پشتیبانی از فرآیند تولید و توسعه محصولات شوینده و بهداشتی این مجموعه است. توجه به بررسی مواد اولیه، انتخاب ترکیبات متناسب و ارزیابی ویژگی‌های محصول، بخشی از رویکرد شرکت برای حفظ کیفیت و پاسخ‌گویی به نیاز مصرف‌کنندگان به شمار می‌رود.</p><p>در این مجموعه، تدوین و بهبود فرمولاسیون تنها بر پایه ویژگی‌های ظاهری محصول انجام نمی‌شود. کارایی محصول، تناسب آن با نوع مصرف و توجه به تجربه مصرف‌کننده نیز در تصمیم‌گیری‌ها اهمیت دارد. به همین دلیل، انتخاب مواد اولیه و بررسی ترکیبات با دقت و نگاه تخصصی دنبال می‌شود.</p><p>توجه به سازگاری مواد مورد استفاده با شرایط مصرف، از ملاحظات مهم مجموعه است. برای نمونه، در انتخاب مواد اولیه صرفاً افزایش کف یا جلوه ظاهری محصول ملاک نیست؛ چنانچه ماده‌ای با ملاحظات مربوط به پوست دست مصرف‌کننده سازگار نباشد، استفاده از آن صرفاً برای ایجاد ظاهر یا کف بیشتر در اولویت قرار نمی‌گیرد.</p><p>آزمایشگاه در کنار تجربه تولیدی کارخانه و دانش تخصصی کارشناسان مجموعه، به بررسی و بهبود مستمر محصولات کمک می‌کند. این رویکرد، از انتخاب مواد اولیه و طراحی فرمولاسیون تا نظارت بر کیفیت محصول نهایی، در مسیر فعالیت شرکت یگانه اکسیر کهن دنبال می‌شود.</p></div></div></section>';
+            wp_update_post(array('ID' => (int) $existing_lab->ID, 'post_content' => $repair_markup));
+        }
+        return;
+    }
     $home = get_post(51);
     if (!$home || $home->post_type !== 'page') return;
     $content = (string) $home->post_content;
@@ -2098,7 +2105,7 @@ function exir_migrate_laboratory_to_standalone_page() {
         'post_status' => 'publish',
         'post_title' => 'آزمایشگاه',
         'post_name' => 'laboratory',
-        'post_content' => $match[0],
+        'post_content' => $lab_markup,
         'comment_status' => 'closed',
     );
     if ($page) $data['ID'] = (int) $page->ID;
