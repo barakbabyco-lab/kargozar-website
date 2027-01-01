@@ -969,4 +969,156 @@ add_action('wp_footer', function () {
     }());
     </script>
     <?php
+
+/* Brand-specific introduction cards for Albino, Prima and ProWash. */
+add_action('wp_head', function () {
+    if (!is_page(array(116, 117, 118))) {
+        return;
+    }
+    ?>
+    <style id="exir-brand-introduction-cards">
+        body.page-id-116 article#post-116 .exir-brand-intro-card,
+        body.page-id-117 article#post-117 .exir-brand-intro-card,
+        body.page-id-118 article#post-118 .exir-brand-intro-card {
+            box-sizing: border-box;
+            position: relative;
+            width: 100%;
+            margin: 30px auto 42px;
+            padding: 25px 28px 26px;
+            direction: rtl;
+            text-align: right;
+            color: #29252c;
+            background: #f0f1f3;
+            border: 1px solid #dedfe3;
+            border-right: 5px solid #29163c;
+            border-radius: 18px;
+            box-shadow: 0 10px 28px rgba(41, 22, 60, .08);
+            font-family: Tahoma, Vazirmatn, sans-serif;
+        }
+        body.page-id-116 article#post-116 .exir-brand-intro-card h2,
+        body.page-id-117 article#post-117 .exir-brand-intro-card h2,
+        body.page-id-118 article#post-118 .exir-brand-intro-card h2 {
+            margin: 0 0 15px !important;
+            padding: 0 0 13px;
+            color: #29163c !important;
+            border-bottom: 1px solid rgba(41, 22, 60, .16);
+            font-size: 22px;
+            font-weight: 800;
+            line-height: 1.7;
+        }
+        body.page-id-116 article#post-116 .exir-brand-intro-card p,
+        body.page-id-117 article#post-117 .exir-brand-intro-card p,
+        body.page-id-118 article#post-118 .exir-brand-intro-card p {
+            margin: 0 0 12px !important;
+            color: #39343e !important;
+            font-size: 15px;
+            font-weight: 400;
+            line-height: 2.15;
+        }
+        body.page-id-116 article#post-116 .exir-brand-intro-card p:last-child,
+        body.page-id-117 article#post-117 .exir-brand-intro-card p:last-child,
+        body.page-id-118 article#post-118 .exir-brand-intro-card p:last-child {
+            margin-bottom: 0 !important;
+        }
+        @media (max-width: 600px) {
+            body.page-id-116 article#post-116 .exir-brand-intro-card,
+            body.page-id-117 article#post-117 .exir-brand-intro-card,
+            body.page-id-118 article#post-118 .exir-brand-intro-card {
+                margin: 22px auto 32px;
+                padding: 19px 17px 20px;
+                border-radius: 14px;
+                border-right-width: 4px;
+            }
+            body.page-id-116 article#post-116 .exir-brand-intro-card h2,
+            body.page-id-117 article#post-117 .exir-brand-intro-card h2,
+            body.page-id-118 article#post-118 .exir-brand-intro-card h2 {
+                margin-bottom: 12px !important;
+                padding-bottom: 10px;
+                font-size: 19px;
+            }
+            body.page-id-116 article#post-116 .exir-brand-intro-card p,
+            body.page-id-117 article#post-117 .exir-brand-intro-card p,
+            body.page-id-118 article#post-118 .exir-brand-intro-card p {
+                font-size: 14px;
+                line-height: 2.05;
+            }
+        }
+    </style>
+    <?php
+}, 100);
+
+add_action('wp_footer', function () {
+    if (!is_page(array(116, 117, 118))) {
+        return;
+    }
+    ?>
+    <script id="exir-brand-introduction-card-content">
+    (function () {
+        var brands = {
+            116: {
+                name: 'پروواش',
+                paragraphs: [
+                    'پروواش یکی از برندهای اقتصادی و کاربردی شرکت یگانه اکسیر کهن در حوزه محصولات شوینده و بهداشتی است؛ برندی که با تمرکز بر نیازهای روزمره خانه و محیط کار، تلاش می‌کند راهکاری قابل‌اعتماد و مقرون‌به‌صرفه برای نظافت و شست‌وشو ارائه دهد.',
+                    'رویکرد پروواش بر ایجاد تعادل میان کارایی، کیفیت متناسب با مصرف روزانه و قیمت اقتصادی استوار است. این برند برای خانواده‌ها و مصرف‌کنندگانی طراحی شده که در کنار توجه به نتیجه مطلوب شست‌وشو و پاکیزگی، ارزش خرید و مدیریت هزینه‌های روزمره را نیز مهم می‌دانند.',
+                    'محصولات پروواش بخشی از سبد تولیدی یگانه اکسیر کهن هستند و با نگاه به کاربردهای متنوع، سهولت استفاده و نیازهای واقعی مصرف‌کننده توسعه می‌یابند. هدف این برند، همراهی با مصرف روزانه و فراهم‌کردن انتخابی اقتصادی در گروه محصولات شوینده و بهداشتی است.'
+                ]
+            },
+            117: {
+                name: 'پریما',
+                paragraphs: [
+                    'پریما از برندهای شناخته‌شده و پرفروش سبد محصولات شرکت یگانه اکسیر کهن است؛ برندی با حضور مستمر در بازار محصولات شوینده و بهداشتی که به‌واسطه تنوع محصولات و تناسب با نیازهای تکرارشونده مصرف‌کنندگان، جایگاه مهمی در مجموعه برندهای شرکت دارد.',
+                    'تمرکز پریما بر پاسخ‌گویی به نیازهای روزمره و مستمر خانواده‌هاست؛ ازاین‌رو کاربردپذیری، تنوع انتخاب و کیفیت پایدار در تجربه مصرف، از ویژگی‌هایی هستند که در توسعه و عرضه محصولات این برند مورد توجه قرار می‌گیرند. پریما برای مصرف‌کنندگانی شکل گرفته که به دنبال محصولاتی قابل اتکا برای استفاده مداوم هستند.',
+                    'تداوم تولید و عرضه، شناخت سلیقه بازار و همراهی با نیازهای متنوع مصرف‌کنندگان، مسیر توسعه پریما را شکل می‌دهد. این برند در کنار آلبینو و پروواش، بخش مهمی از خانواده محصولات یگانه اکسیر کهن را تشکیل می‌دهد و با هدف حفظ رضایت مشتریان و تقویت انتخاب‌های روزمره آنان توسعه پیدا می‌کند.'
+                ]
+            },
+            118: {
+                name: 'آلبینو',
+                paragraphs: [
+                    'آلبینو برند ممتاز و لوکس شرکت یگانه اکسیر کهن در گروه محصولات شوینده و بهداشتی است؛ برندی که با نگاهی متمایز به کیفیت، زیبایی تجربه مصرف و توجه به جزئیات، برای مخاطبانی طراحی شده که در انتخاب محصولات نظافتی، سطح بالاتری از کیفیت و حس رضایت را انتظار دارند.',
+                    'هویت آلبینو بر ارائه تجربه‌ای ممتاز در نظافت و بهداشت روزمره استوار است. در توسعه این برند، تناسب کاربرد، انتخاب مواد اولیه و فرمولاسیون متناسب با هدف هر محصول و توجه به جزئیات تولید، در کنار ظاهر و هویت متمایز محصولات مورد توجه قرار می‌گیرد.',
+                    'آلبینو نماینده رویکرد ممتازتر در سبد برندهای یگانه اکسیر کهن است؛ انتخابی برای افرادی که علاوه بر کارایی، به کیفیت تجربه استفاده و تمایز محصول اهمیت می‌دهند. این برند با تکیه بر ظرفیت تولیدی مجموعه و نگاه به نیازهای رو‌به‌رشد بازار، مسیر توسعه محصولات خود را دنبال می‌کند.'
+                ]
+            }
+        };
+        function createBrandCard() {
+            var match = document.body && document.body.className.match(/page-id-(116|117|118)/);
+            if (!match) return;
+            var article = document.querySelector('article#post-' + match[1]);
+            var data = brands[match[1]];
+            if (!article || !data || article.querySelector('.exir-brand-intro-card')) return;
+            var headings = Array.prototype.slice.call(article.querySelectorAll('h2'));
+            var introHeading = headings.find(function (heading) {
+                return (heading.textContent || '').replace(/\s+/g, ' ').trim() === 'معرفی برند ' + data.name;
+            });
+            if (!introHeading) return;
+            var productHeading = headings.find(function (heading) {
+                return heading.compareDocumentPosition(introHeading) & Node.DOCUMENT_POSITION_PRECEDING;
+            });
+            var card = document.createElement('section');
+            card.className = 'exir-brand-intro-card';
+            card.setAttribute('aria-label', 'معرفی برند ' + data.name);
+            card.appendChild(introHeading);
+            data.paragraphs.forEach(function (copy) {
+                var paragraph = document.createElement('p');
+                paragraph.textContent = copy;
+                card.appendChild(paragraph);
+            });
+            introHeading.parentNode.insertBefore(card, introHeading);
+            var node = card.nextElementSibling;
+            while (node && node !== productHeading) {
+                var next = node.nextElementSibling;
+                node.remove();
+                node = next;
+            }
+        }
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', createBrandCard);
+        } else {
+            createBrandCard();
+        }
+    }());
+    </script>
+    <?php
+}, 100);
+
 }, 99);
