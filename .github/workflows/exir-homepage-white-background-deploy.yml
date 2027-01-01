@@ -97,3 +97,13 @@ jobs:
             }
           done
           echo "LIVE_BRAND_INTRODUCTION_CARD_SCRIPTS_CONFIRMED"
+          for PAGE_ID in 116 117 118 56; do
+            CONTACT_PAGE="$RUNNER_TEMP/contact-$PAGE_ID.html"
+            curl --fail --silent --show-error --location --connect-timeout 15 --max-time 60 \
+              "https://exir.kargozarr.ir/?page_id=$PAGE_ID&exir_contact_card_check=$(date +%s)" -o "$CONTACT_PAGE"
+            grep -q 'exir-shared-contact-card' "$CONTACT_PAGE" || {
+              echo "::error::Shared contact card missing on page $PAGE_ID."
+              exit 1
+            }
+          done
+          echo "LIVE_SHARED_CONTACT_CARDS_CONFIRMED"
