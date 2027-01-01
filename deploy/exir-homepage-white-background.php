@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Exir Homepage White Background Continuity
  * Description: Keeps the ProWash ending and following laboratory section uniformly white on the Exir homepage.
- * Version: 1.6.0
+ * Version: 1.6.1
  */
 if (!defined('ABSPATH')) {
     exit;
@@ -1037,6 +1037,7 @@ add_action('wp_footer', function () {
     }());
     </script>
     <?php
+}, 99);
 
 /* Brand-specific introduction cards for Albino, Prima and ProWash. */
 add_action('wp_head', function () {
@@ -1192,4 +1193,3 @@ add_action('wp_footer', function () {
     <?php
 }, 100);
 
-}, 99);
