@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Exir Homepage White Background Continuity
  * Description: Keeps the ProWash ending and following laboratory section uniformly white on the Exir homepage.
- * Version: 1.5.1
+ * Version: 1.5.2
  */
 if (!defined('ABSPATH')) {
     exit;
@@ -14,6 +14,45 @@ add_action('wp_head', function () {
     }
     ?>
     <style id="exir-homepage-continuous-white-background">
+
+        /* Glass identification strip over the top edge of the homepage hero image. */
+        body.page-id-51 .exir-wide.exir-hero {
+            position: relative !important;
+        }
+        body.page-id-51 .exir-hero-glass-title {
+            box-sizing: border-box;
+            position: absolute;
+            z-index: 5;
+            top: 0;
+            right: 0;
+            left: 0;
+            width: 100%;
+            height: 30px;
+            min-height: 30px;
+            padding: 0 18px;
+            display: flex;
+            align-items: center;
+            justify-content: flex-start;
+            direction: rtl;
+            background: rgba(255,255,255,.58);
+            -webkit-backdrop-filter: blur(9px);
+            backdrop-filter: blur(9px);
+            border-bottom: 1px solid rgba(255,255,255,.38);
+            color: #29163c;
+            font-family: inherit;
+            font-size: 14px;
+            font-weight: 700;
+            line-height: 30px;
+            text-align: right;
+            pointer-events: none;
+        }
+        @media (max-width: 600px) {
+            body.page-id-51 .exir-hero-glass-title {
+                padding: 0 12px;
+                font-size: 12px;
+            }
+        }
+
         /* The live homepage has no .exir-site wrapper; target its actual section classes. */
         /* Match the approved 90px spacing used between the brand sections. */
         body.page-id-51 .exir-wide.exir-lab {
@@ -317,6 +356,26 @@ add_action('wp_footer', function () {
         return;
     }
     ?>
+
+    <script id="exir-hero-glass-title">
+    (function () {
+        function addHeroGlassTitle() {
+            var hero = document.querySelector('body.page-id-51 .exir-wide.exir-hero');
+            if (!hero || hero.querySelector('.exir-hero-glass-title')) return;
+            var bar = document.createElement('div');
+            bar.className = 'exir-hero-glass-title';
+            bar.textContent = 'وبسایت رسمی شرکت یگانه اکسیر کهن';
+            bar.setAttribute('aria-label', 'وبسایت رسمی شرکت یگانه اکسیر کهن');
+            hero.insertBefore(bar, hero.firstChild);
+        }
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', addHeroGlassTitle);
+        } else {
+            addHeroGlassTitle();
+        }
+    }());
+    </script>
+
     <script id="exir-laboratory-heading-bar">
     (function () {
         function addLaboratoryHeading() {
