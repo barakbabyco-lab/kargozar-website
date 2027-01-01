@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Exir Homepage White Background Continuity
  * Description: Keeps the ProWash ending and following laboratory section uniformly white on the Exir homepage.
- * Version: 1.7.0
+ * Version: 1.8.0
  */
 if (!defined('ABSPATH')) {
     exit;
@@ -1521,3 +1521,397 @@ add_action('wp_footer', function () {
     </script>
     <?php
 }, 110);
+
+
+/* Unified content layout for the three brand pages, laboratory section and blog archive. */
+add_action('wp_head', function () {
+    if (!is_front_page() && !is_page(51) && !is_page(array(116, 117, 118)) && !is_home()) {
+        return;
+    }
+    ?>
+    <style id="exir-five-page-content-layout-v1">
+        body.page-id-116 article#post-116 .exir-brand-logo-pair,
+        body.page-id-117 article#post-117 .exir-brand-logo-pair,
+        body.page-id-118 article#post-118 .exir-brand-logo-pair {
+            box-sizing: border-box;
+            width: 100%;
+            margin: 22px auto 34px;
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            align-items: center;
+            gap: 18px;
+            direction: ltr;
+        }
+        .exir-brand-logo-pair .exir-brand-logo-cell {
+            box-sizing: border-box;
+            min-width: 0;
+            min-height: 170px;
+            padding: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #f4f4f6;
+            border: 1px solid #e3e0e8;
+            border-radius: 16px;
+            box-shadow: 0 7px 22px rgba(41,22,60,.07);
+        }
+        .exir-brand-logo-pair .exir-brand-logo-cell img {
+            display: block;
+            width: 100%;
+            max-width: 100%;
+            height: auto;
+            max-height: 150px;
+            object-fit: contain;
+            margin: 0 auto;
+        }
+        .exir-brand-layout-intro {
+            box-sizing: border-box;
+            width: 100%;
+            margin: 0 auto;
+            padding: 0;
+            direction: rtl;
+            color: #29252c;
+            text-align: justify;
+            font-family: Tahoma, Vazirmatn, sans-serif;
+        }
+        .exir-brand-layout-intro p {
+            margin: 0 0 14px !important;
+            color: #29252c !important;
+            font-size: 14px !important;
+            line-height: 2.15 !important;
+        }
+        .exir-brand-layout-gallery {
+            box-sizing: border-box;
+            width: 100%;
+            margin: 38px auto 30px;
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+        }
+        .exir-brand-layout-gallery figure {
+            box-sizing: border-box;
+            width: 100% !important;
+            max-width: 100% !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            display: block !important;
+        }
+        .exir-brand-layout-gallery figure img {
+            display: block !important;
+            width: 100% !important;
+            max-width: 100% !important;
+            height: auto !important;
+            max-height: none !important;
+            object-fit: contain !important;
+            margin: 0 auto !important;
+            border-radius: 14px;
+            cursor: zoom-in !important;
+        }
+        .exir-brand-layout-gallery figcaption { display: none !important; }
+
+        .exir-content-lightbox {
+            position: fixed;
+            inset: 0;
+            z-index: 1000000;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 58px 18px 24px;
+            background: rgba(8,6,12,.95);
+            -webkit-backdrop-filter: blur(6px);
+            backdrop-filter: blur(6px);
+        }
+        .exir-content-lightbox.is-open { display: flex; }
+        .exir-content-lightbox img {
+            display: block;
+            max-width: 96vw;
+            max-height: calc(100vh - 94px);
+            width: auto;
+            height: auto;
+            object-fit: contain;
+            border-radius: 8px;
+            box-shadow: 0 18px 60px rgba(0,0,0,.45);
+        }
+        .exir-content-lightbox-close {
+            position: absolute;
+            top: 12px;
+            right: 16px;
+            width: 44px;
+            height: 44px;
+            border: 1px solid rgba(255,255,255,.62);
+            border-radius: 50%;
+            background: rgba(255,255,255,.14);
+            color: #fff;
+            font: 32px/1 Arial, sans-serif;
+            cursor: pointer;
+        }
+
+        body.page-id-51 .exir-lab-description {
+            box-sizing: border-box;
+            width: 100%;
+            margin: 30px auto 0;
+            padding: 24px 26px;
+            direction: rtl;
+            text-align: justify;
+            background: #f4f4f6;
+            border: 1px solid #e5e2e9;
+            border-radius: 16px;
+            color: #29252c;
+            font-family: Tahoma, Vazirmatn, sans-serif;
+        }
+        body.page-id-51 .exir-lab-description p {
+            margin: 0 0 14px !important;
+            color: #29252c !important;
+            font-size: 14px !important;
+            line-height: 2.15 !important;
+        }
+        body.page-id-51 .exir-lab-description p:last-child { margin-bottom: 0 !important; }
+
+        body.blog .exir-blog-office-hero {
+            box-sizing: border-box;
+            width: min(1120px, calc(100% - 38px));
+            margin: 18px auto 36px;
+        }
+        body.blog .exir-blog-office-hero img {
+            display: block;
+            width: 100%;
+            max-width: 100%;
+            height: auto;
+            object-fit: cover;
+            border-radius: 16px;
+        }
+        @media (max-width: 600px) {
+            body.page-id-116 article#post-116 .exir-brand-logo-pair,
+            body.page-id-117 article#post-117 .exir-brand-logo-pair,
+            body.page-id-118 article#post-118 .exir-brand-logo-pair {
+                gap: 10px;
+                margin: 16px auto 26px;
+            }
+            .exir-brand-logo-pair .exir-brand-logo-cell {
+                min-height: 118px;
+                padding: 8px;
+                border-radius: 12px;
+            }
+            .exir-brand-logo-pair .exir-brand-logo-cell img { max-height: 105px; }
+            .exir-brand-layout-intro p,
+            body.page-id-51 .exir-lab-description p {
+                font-size: 12.5px !important;
+                line-height: 2.05 !important;
+            }
+            .exir-brand-layout-gallery { margin-top: 32px; gap: 18px; }
+            .exir-brand-layout-gallery figure img { border-radius: 10px; }
+            body.page-id-51 .exir-lab-description {
+                margin-top: 22px;
+                padding: 17px 14px;
+                border-radius: 13px;
+            }
+            body.blog .exir-blog-office-hero {
+                width: calc(100% - 24px);
+                margin: 14px auto 26px;
+            }
+            body.blog .exir-blog-office-hero img { border-radius: 12px; }
+            .exir-content-lightbox { padding: 58px 8px 18px; }
+            .exir-content-lightbox img { max-width: 98vw; max-height: calc(100vh - 82px); }
+        }
+    </style>
+    <?php
+}, 120);
+
+add_action('wp_footer', function () {
+    if (!is_front_page() && !is_page(51) && !is_page(array(116, 117, 118)) && !is_home()) {
+        return;
+    }
+    ?>
+    <script id="exir-five-page-content-layout-v1-script">
+    (function () {
+        var companyLogo = 'https://exir.kargozarr.ir/wp-content/uploads/2026/12/Screenshot_%DB%B2%DB%B0%DB%B2%DB%B6%DB%B1%DB%B2%DB%B2%DB%B9-%DB%B1%DB%B3%DB%B0%DB%B7%DB%B5%DB%B9_Gallery-e1798538453555.jpg';
+        var officePhoto = 'https://exir.kargozarr.ir/wp-content/uploads/2026/12/file_00000000e9b09210b65161b33be80812.png';
+        var brands = {
+            116: {
+                paragraphs: [
+                    'پروواش یکی از برندهای اقتصادی و کاربردی شرکت یگانه اکسیر کهن در حوزه محصولات شوینده و بهداشتی است؛ برندی که با شناخت نیازهای روزمره خانه، محل کار و فضاهای عمومی شکل گرفته و می‌کوشد نظافت و شست‌وشو را به تجربه‌ای ساده، قابل‌اعتماد و مقرون‌به‌صرفه تبدیل کند. در نگاه پروواش، پاکیزگی مطلوب باید در کنار دسترس‌پذیری و ارزش خرید قرار بگیرد تا مصرف‌کننده بتواند با اطمینان، محصولات موردنیاز خود را برای استفاده مداوم انتخاب کند.',
+                    'رویکرد این برند بر ایجاد تعادل میان کارایی، کیفیت متناسب با مصرف روزانه و قیمت اقتصادی استوار است. پروواش برای خانواده‌ها و مصرف‌کنندگانی در نظر گرفته شده که ضمن اهمیت‌دادن به نتیجه مطلوب شست‌وشو و پاکیزگی، به هزینه‌های جاری و مدیریت هوشمندانه خرید نیز توجه دارند. به همین دلیل، کاربرد آسان، تناسب محصول با نیاز مصرف‌کننده و فراهم‌کردن انتخابی اقتصادی، از محورهای اصلی هویت این برند به شمار می‌آیند.',
+                    'توسعه محصولات پروواش با توجه به موقعیت‌های متنوع مصرف و نیازهای واقعی مشتریان دنبال می‌شود؛ از نظافت روزمره محیط زندگی تا رسیدگی به فضاهای کاری. این نگاه کاربردمحور کمک می‌کند محصولات، بخشی مفید از برنامه همیشگی نظافت باشند و مصرف‌کننده برای نیازهای متداول خود انتخابی روشن و در دسترس داشته باشد.',
+                    'پروواش در کنار دیگر برندهای شرکت یگانه اکسیر کهن، بخشی از خانواده محصولات این مجموعه را تشکیل می‌دهد. هدف آن ارائه راهکارهایی اقتصادی و قابل اتکا برای مصرف روزانه است؛ راهکارهایی که میان کیفیت مورد انتظار، سهولت استفاده و هزینه مناسب تعادل برقرار می‌کنند و همراه نیازهای روزمره مصرف‌کنندگان باقی می‌مانند.'
+                ]
+            },
+            117: {
+                paragraphs: [
+                    'پریما از برندهای شناخته‌شده و پرفروش سبد محصولات شرکت یگانه اکسیر کهن است؛ برندی که با حضور مستمر در بازار محصولات شوینده و بهداشتی و همراهی با سلیقه مصرف‌کنندگان، جایگاه قابل‌توجهی در میان محصولات این مجموعه پیدا کرده است. آشنایی مشتریان با این نام و تنوع گروه‌های محصول، پریما را به یکی از انتخاب‌های آشنای خانواده‌ها برای تأمین بخشی از نیازهای روزمره تبدیل کرده است.',
+                    'تمرکز پریما بر پاسخ‌گویی به نیازهای همیشگی و تکرارشونده خانواده‌هاست؛ نیازهایی که در زندگی روزانه بارها مطرح می‌شوند و به محصولاتی کاربردی و قابل اتکا احتیاج دارند. ازاین‌رو، کاربردپذیری، تنوع انتخاب، سهولت استفاده و کیفیت متناسب با انتظار مصرف‌کننده، در مسیر توسعه و عرضه محصولات این برند مورد توجه قرار می‌گیرند.',
+                    'پریما تلاش می‌کند با درنظرگرفتن موقعیت‌های مختلف مصرف و سلیقه‌های گوناگون، انتخاب‌های متنوعی را در اختیار مشتریان قرار دهد. استمرار در عرضه و توجه به تجربه مصرف‌کننده، از عواملی هستند که به حفظ ارتباط این برند با بازار کمک می‌کنند؛ ارتباطی که بر شناخت نیازهای واقعی و پاسخ‌گویی به آن‌ها در زندگی روزمره تکیه دارد.',
+                    'این برند در کنار آلبینو و پروواش، بخش مهمی از خانواده محصولات یگانه اکسیر کهن را تشکیل می‌دهد. مسیر توسعه پریما با هدف حفظ رضایت مشتریان، تقویت تنوع محصولات و همراهی با تغییر نیازهای بازار دنبال می‌شود تا همچنان گزینه‌ای آشنا و قابل اعتماد برای مصرف‌کنندگان محصولات شوینده و بهداشتی باشد.'
+                ]
+            },
+            118: {
+                paragraphs: [
+                    'آلبینو برند ممتاز و لوکس شرکت یگانه اکسیر کهن در گروه محصولات شوینده و بهداشتی است؛ برندی با هویتی متمایز که برای مخاطبان علاقه‌مند به کیفیت بالاتر، تجربه مصرف دلپذیر و توجه به جزئیات طراحی شده است. در نگاه آلبینو، محصولات نظافتی تنها ابزاری برای پاکیزگی نیستند، بلکه بخشی از تجربه مراقبت از محیط زندگی و ایجاد حس رضایت و آرامش در فضای روزمره به شمار می‌آیند.',
+                    'هویت این برند بر ارائه تجربه‌ای ممتاز در نظافت و بهداشت روزانه استوار است. تناسب کاربرد هر محصول با نیاز مصرف‌کننده، توجه به کیفیت و جزئیات تولید، و هماهنگی میان کارایی و تجربه استفاده، از موضوعاتی هستند که در مسیر توسعه آلبینو اهمیت دارند. هدف، ارائه محصولاتی است که در کنار انجام وظیفه اصلی خود، حس انتخابی سنجیده و متمایز را نیز منتقل کنند.',
+                    'آلبینو مخاطبانی را در نظر دارد که هنگام انتخاب محصولات شوینده و بهداشتی، علاوه بر عملکرد و کارایی، به کیفیت کلی تجربه مصرف و هویت محصول نیز توجه می‌کنند. چنین نگاهی، این برند را در جایگاهی ممتاز در سبد محصولات شرکت قرار می‌دهد و مسیر طراحی و عرضه محصولات آن را با تأکید بر ظرافت، دقت و رضایت مصرف‌کننده هدایت می‌کند.',
+                    'آلبینو نماینده رویکرد لوکس‌تر در خانواده برندهای یگانه اکسیر کهن است و در کنار پریما و پروواش، تنوع این مجموعه را کامل می‌کند. این برند با تکیه بر توان تولیدی شرکت و توجه به نیازهای رو‌به‌رشد بازار، مسیر توسعه خود را دنبال می‌کند تا برای مشتریانی که به‌دنبال تجربه‌ای متمایزتر هستند، انتخابی شایسته و قابل توجه باشد.'
+                ]
+            }
+        };
+
+        function makeBrandLayout() {
+            var match = document.body.className.match(/page-id-(116|117|118)/);
+            if (!match) return;
+            var article = document.querySelector('#post-' + match[1]);
+            var data = brands[match[1]];
+            if (!article || !data || article.querySelector('.exir-brand-layout-gallery')) return;
+
+            var figures = Array.prototype.slice.call(article.querySelectorAll('figure'));
+            if (figures.length < 2) return;
+
+            /* Remove the old oversized first poster and rebuild the two-logo identity row. */
+            figures[0].remove();
+            var brandLogoFigure = figures[1];
+            if (!brandLogoFigure || !brandLogoFigure.querySelector('img')) return;
+            var brandLogo = brandLogoFigure.querySelector('img');
+            var pair = document.createElement('div');
+            pair.className = 'exir-brand-logo-pair';
+            pair.setAttribute('aria-label', 'نشان شرکت و برند');
+
+            function logoCell(src, alt) {
+                var cell = document.createElement('div');
+                cell.className = 'exir-brand-logo-cell';
+                var img = document.createElement('img');
+                img.src = src;
+                img.alt = alt;
+                img.loading = 'eager';
+                cell.appendChild(img);
+                return cell;
+            }
+            pair.appendChild(logoCell(companyLogo, 'لوگوی شرکت یگانه اکسیر کهن'));
+            pair.appendChild(logoCell(brandLogo.currentSrc || brandLogo.src, brandLogo.alt || 'لوگوی برند'));
+
+            var firstHeading = article.querySelector('h2');
+            var intro = document.createElement('section');
+            intro.className = 'exir-brand-layout-intro';
+            intro.setAttribute('aria-label', 'معرفی برند');
+            data.paragraphs.forEach(function (copy) {
+                var p = document.createElement('p');
+                p.textContent = copy;
+                intro.appendChild(p);
+            });
+
+            /* Keep only the brand gallery figures; headings/captions are intentionally omitted. */
+            var gallery = document.createElement('div');
+            gallery.className = 'exir-brand-layout-gallery';
+            gallery.setAttribute('aria-label', 'تصاویر برند');
+            var allFigures = Array.prototype.slice.call(article.querySelectorAll('figure'));
+            allFigures.forEach(function (figure) {
+                if (figure === brandLogoFigure) return;
+                if (figure.querySelector('img')) gallery.appendChild(figure);
+            });
+            article.querySelectorAll('h1,h2,h3,h4,h5,h6').forEach(function (heading) { heading.remove(); });
+            article.querySelectorAll('p').forEach(function (p) { p.remove(); });
+            brandLogoFigure.remove();
+            article.querySelectorAll('figure').forEach(function (figure) { figure.remove(); });
+
+            var contentWrap = article.querySelector('.page-content-wrap') || article;
+            contentWrap.appendChild(pair);
+            contentWrap.appendChild(intro);
+            if (gallery.children.length) contentWrap.appendChild(gallery);
+        }
+
+        function makeLaboratoryLayout() {
+            var lab = document.querySelector('body.page-id-51 .exir-wide.exir-lab');
+            if (!lab || lab.querySelector('.exir-lab-description')) return;
+            var imageLink = lab.querySelector('a.exir-section-image-link');
+            var photo = lab.querySelector('img.exir-feature-photo');
+            if (imageLink && photo) imageLink.replaceWith(photo);
+            var caption = lab.querySelector('.exir-section-click-caption');
+            if (caption) caption.remove();
+            var copy = document.createElement('div');
+            copy.className = 'exir-lab-description';
+            copy.setAttribute('aria-label', 'معرفی آزمایشگاه');
+            [
+                'آزمایشگاه شرکت یگانه اکسیر کهن یکی از بخش‌های مهم در پشتیبانی از فرآیند تولید و توسعه محصولات شوینده و بهداشتی این مجموعه است. توجه به بررسی مواد اولیه، انتخاب ترکیبات متناسب و ارزیابی ویژگی‌های محصول، بخشی از رویکرد شرکت برای حفظ کیفیت و پاسخ‌گویی به نیاز مصرف‌کنندگان به شمار می‌رود.',
+                'در این مجموعه، تدوین و بهبود فرمولاسیون تنها بر پایه ویژگی‌های ظاهری محصول انجام نمی‌شود. کارایی محصول، تناسب آن با نوع مصرف و توجه به تجربه مصرف‌کننده نیز در تصمیم‌گیری‌ها اهمیت دارد. به همین دلیل، انتخاب مواد اولیه و بررسی ترکیبات با دقت و نگاه تخصصی دنبال می‌شود.',
+                'توجه به سازگاری مواد مورد استفاده با شرایط مصرف، از ملاحظات مهم مجموعه است. برای نمونه، در انتخاب مواد اولیه صرفاً افزایش کف یا جلوه ظاهری محصول ملاک نیست؛ چنانچه ماده‌ای با ملاحظات مربوط به پوست دست مصرف‌کننده سازگار نباشد، استفاده از آن صرفاً برای ایجاد ظاهر یا کف بیشتر در اولویت قرار نمی‌گیرد.',
+                'آزمایشگاه در کنار تجربه تولیدی کارخانه و دانش تخصصی کارشناسان مجموعه، به بررسی و بهبود مستمر محصولات کمک می‌کند. این رویکرد، از انتخاب مواد اولیه و طراحی فرمولاسیون تا نظارت بر کیفیت محصول نهایی، در مسیر فعالیت شرکت یگانه اکسیر کهن دنبال می‌شود.'
+            ].forEach(function (copyText) {
+                var p = document.createElement('p');
+                p.textContent = copyText;
+                copy.appendChild(p);
+            });
+            var wrap = lab.querySelector('.exir-wrap') || lab;
+            var currentPhoto = wrap.querySelector('img.exir-feature-photo');
+            if (currentPhoto) currentPhoto.insertAdjacentElement('afterend', copy);
+            else wrap.appendChild(copy);
+        }
+
+        function makeBlogOfficePhoto() {
+            if (!document.body.classList.contains('blog') || document.querySelector('.exir-blog-office-hero')) return;
+            var posts = document.querySelector('.blog-posts-wrap');
+            if (!posts) return;
+            var hero = document.createElement('div');
+            hero.className = 'exir-blog-office-hero';
+            var img = document.createElement('img');
+            img.src = officePhoto;
+            img.alt = 'دفتر کارخانه شرکت یگانه اکسیر کهن';
+            img.loading = 'eager';
+            hero.appendChild(img);
+            posts.parentNode.insertBefore(hero, posts);
+        }
+
+        function initBrandLightbox() {
+            if (!document.querySelector('.exir-brand-layout-gallery')) return;
+            var overlay = document.createElement('div');
+            overlay.className = 'exir-content-lightbox';
+            overlay.setAttribute('role', 'dialog');
+            overlay.setAttribute('aria-modal', 'true');
+            overlay.setAttribute('aria-label', 'نمایش بزرگ تصویر');
+            var close = document.createElement('button');
+            close.type = 'button';
+            close.className = 'exir-content-lightbox-close';
+            close.setAttribute('aria-label', 'بستن تصویر');
+            close.textContent = '×';
+            var large = document.createElement('img');
+            large.alt = '';
+            overlay.appendChild(large);
+            overlay.appendChild(close);
+            document.body.appendChild(overlay);
+
+            function hide() {
+                overlay.classList.remove('is-open');
+                large.removeAttribute('src');
+                document.body.style.overflow = '';
+            }
+            function show(src, alt) {
+                large.src = src;
+                large.alt = alt || '';
+                overlay.classList.add('is-open');
+                document.body.style.overflow = 'hidden';
+            }
+            document.querySelectorAll('.exir-brand-layout-gallery img').forEach(function (img) {
+                img.setAttribute('tabindex', '0');
+                img.setAttribute('role', 'button');
+                img.setAttribute('aria-label', 'برای مشاهده بزرگ تصویر کلیک کنید');
+                img.addEventListener('click', function () { show(img.currentSrc || img.src, img.alt); });
+                img.addEventListener('keydown', function (event) {
+                    if (event.key === 'Enter' || event.key === ' ') {
+                        event.preventDefault();
+                        show(img.currentSrc || img.src, img.alt);
+                    }
+                });
+            });
+            close.addEventListener('click', hide);
+            overlay.addEventListener('click', function (event) { if (event.target === overlay) hide(); });
+            large.addEventListener('click', hide);
+            document.addEventListener('keydown', function (event) { if (event.key === 'Escape') hide(); });
+        }
+
+        function init() {
+            makeBrandLayout();
+            makeLaboratoryLayout();
+            makeBlogOfficePhoto();
+            initBrandLightbox();
+        }
+        if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+        else init();
+    }());
+    </script>
+    <?php
+}, 120);
