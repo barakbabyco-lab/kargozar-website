@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Exir Homepage White Background Continuity
  * Description: Keeps the ProWash ending and following laboratory section uniformly white on the Exir homepage.
- * Version: 1.8.0
+ * Version: 1.9.0
  */
 if (!defined('ABSPATH')) {
     exit;
@@ -51,7 +51,7 @@ add_action('wp_head', function () {
     <style id="exir-shared-page-footer-and-brand-cleanup">
         body:not(.page-id-51) footer.footer.footer-black.footer-big { display: none !important; }
         body:not(.page-id-51) .exir-shared-footer-wrap { width: 100vw; position: relative; left: 50%; right: 50%; margin-left: -50vw; margin-right: -50vw; }
-        body.page .exir-shared-page-menu {
+        .exir-shared-page-menu {
             box-sizing: border-box; width: 100%; margin: 0; padding: 14px 20px;
             display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 0;
             direction: rtl; background: #29163c; color: #fff;
@@ -576,7 +576,7 @@ add_action('wp_head', function () {
 
 
 add_action('wp_footer', function () {
-    if (!is_page() || is_page(51)) {
+    if ((!is_page() && !is_home()) || is_page(51)) {
         return;
     }
     ?>
@@ -598,7 +598,7 @@ add_action('wp_footer', function () {
             <a href="https://exir.kargozarr.ir/?page_id=118">آلبینو</a>
             <a href="https://exir.kargozarr.ir/?page_id=117">پریما</a>
             <a href="https://exir.kargozarr.ir/?page_id=116">پروواش</a>
-            <a href="https://exir.kargozarr.ir/?page_id=56">آزمایشگاه</a>
+            <a href="https://exir.kargozarr.ir/#laboratory">آزمایشگاه</a>
             <a href="https://exir.kargozarr.ir/?page_id=56">وبلاگ</a>
         </nav>
         <footer class="exir-shared-footer">
@@ -1580,6 +1580,35 @@ add_action('wp_head', function () {
             font-size: 14px !important;
             line-height: 2.15 !important;
         }
+        body.page-id-116 article#post-116 .page-content-wrap,
+        body.page-id-117 article#post-117 .page-content-wrap,
+        body.page-id-118 article#post-118 .page-content-wrap {
+            box-sizing: border-box;
+            float: none !important;
+            width: 100% !important;
+            max-width: 100% !important;
+            margin-left: 0 !important;
+            margin-right: 0 !important;
+            padding-left: 0 !important;
+            padding-right: 0 !important;
+        }
+        .exir-brand-hero {
+            box-sizing: border-box;
+            width: 100%;
+            margin: 22px auto 30px;
+            padding: 0;
+        }
+        .exir-brand-hero img {
+            display: block !important;
+            width: 100% !important;
+            max-width: 100% !important;
+            height: auto !important;
+            max-height: none !important;
+            object-fit: contain !important;
+            margin: 0 auto !important;
+            border-radius: 14px;
+            cursor: zoom-in !important;
+        }
         .exir-brand-layout-gallery {
             box-sizing: border-box;
             width: 100%;
@@ -1698,7 +1727,7 @@ add_action('wp_head', function () {
                 font-size: 12.5px !important;
                 line-height: 2.05 !important;
             }
-            .exir-brand-layout-gallery { margin-top: 32px; gap: 18px; }
+            .exir-brand-hero { margin: 16px auto 24px; }\n            .exir-brand-hero img { border-radius: 10px; }\n            .exir-brand-layout-gallery { margin-top: 32px; gap: 18px; }
             .exir-brand-layout-gallery figure img { border-radius: 10px; }
             body.page-id-51 .exir-lab-description {
                 margin-top: 22px;
@@ -1758,16 +1787,34 @@ add_action('wp_footer', function () {
             if (!match) return;
             var article = document.querySelector('#post-' + match[1]);
             var data = brands[match[1]];
-            if (!article || !data || article.querySelector('.exir-brand-layout-gallery')) return;
+            if (!article || !data || article.querySelector('.exir-brand-hero')) return;
 
             var figures = Array.prototype.slice.call(article.querySelectorAll('figure'));
-            if (figures.length < 2) return;
+            if (figures.length < 3) return;
 
-            /* Remove the old oversized first poster and rebuild the two-logo identity row. */
+            /* Retain the original logo figure, promote the first product image to the hero. */
             figures[0].remove();
             var brandLogoFigure = figures[1];
             if (!brandLogoFigure || !brandLogoFigure.querySelector('img')) return;
             var brandLogo = brandLogoFigure.querySelector('img');
+            var remainingFigures = Array.prototype.slice.call(article.querySelectorAll('figure'))
+                .filter(function (figure) { return figure !== brandLogoFigure && figure.querySelector('img'); });
+            if (!remainingFigures.length) return;
+
+            var brandName = ({116:'پروواش',117:'پریما',118:'آلبینو'})[match[1]];
+            var heroFigure = remainingFigures.shift();
+            var heroSource = heroFigure.querySelector('img');
+            var hero = document.createElement('div');
+            hero.className = 'exir-brand-hero';
+            hero.setAttribute('aria-label', 'تصویر معرفی برند ' + brandName);
+            var heroImage = heroSource.cloneNode(true);
+            heroImage.alt = 'تصویر محصولات برند ' + brandName;
+            heroImage.loading = 'eager';
+            heroImage.setAttribute('tabindex', '0');
+            heroImage.setAttribute('role', 'button');
+            heroImage.setAttribute('aria-label', 'برای مشاهده بزرگ تصویر کلیک کنید');
+            hero.appendChild(heroImage);
+
             var pair = document.createElement('div');
             pair.className = 'exir-brand-logo-pair';
             pair.setAttribute('aria-label', 'نشان شرکت و برند');
@@ -1783,35 +1830,34 @@ add_action('wp_footer', function () {
                 return cell;
             }
             pair.appendChild(logoCell(companyLogo, 'لوگوی شرکت یگانه اکسیر کهن'));
-            pair.appendChild(logoCell(brandLogo.currentSrc || brandLogo.src, brandLogo.alt || 'لوگوی برند'));
+            pair.appendChild(logoCell(brandLogo.currentSrc || brandLogo.src, brandLogo.alt || 'لوگوی برند ' + brandName));
 
-            var firstHeading = article.querySelector('h2');
-            var intro = document.createElement('section');
-            intro.className = 'exir-brand-layout-intro';
-            intro.setAttribute('aria-label', 'معرفی برند');
-            data.paragraphs.forEach(function (copy) {
-                var p = document.createElement('p');
-                p.textContent = copy;
-                intro.appendChild(p);
-            });
+            function makeIntro(paragraphs, label) {
+                var intro = document.createElement('section');
+                intro.className = 'exir-brand-layout-intro';
+                intro.setAttribute('aria-label', label);
+                paragraphs.forEach(function (copy) {
+                    var p = document.createElement('p');
+                    p.textContent = copy;
+                    intro.appendChild(p);
+                });
+                return intro;
+            }
+            var introTop = makeIntro(data.paragraphs.slice(0, 2), 'معرفی برند');
+            var introBottom = makeIntro(data.paragraphs.slice(2), 'ادامه معرفی برند');
 
-            /* Keep only the brand gallery figures; headings/captions are intentionally omitted. */
             var gallery = document.createElement('div');
             gallery.className = 'exir-brand-layout-gallery';
             gallery.setAttribute('aria-label', 'تصاویر برند');
-            var allFigures = Array.prototype.slice.call(article.querySelectorAll('figure'));
-            allFigures.forEach(function (figure) {
-                if (figure === brandLogoFigure) return;
-                if (figure.querySelector('img')) gallery.appendChild(figure);
-            });
-            article.querySelectorAll('h1,h2,h3,h4,h5,h6').forEach(function (heading) { heading.remove(); });
-            article.querySelectorAll('p').forEach(function (p) { p.remove(); });
-            brandLogoFigure.remove();
-            article.querySelectorAll('figure').forEach(function (figure) { figure.remove(); });
+            remainingFigures.forEach(function (figure) { gallery.appendChild(figure); });
 
             var contentWrap = article.querySelector('.page-content-wrap') || article;
+            contentWrap.querySelectorAll('h1,h2,h3,h4,h5,h6,p,figure').forEach(function (node) { node.remove(); });
+            while (contentWrap.firstChild) contentWrap.removeChild(contentWrap.firstChild);
+            contentWrap.appendChild(hero);
+            contentWrap.appendChild(introTop);
             contentWrap.appendChild(pair);
-            contentWrap.appendChild(intro);
+            contentWrap.appendChild(introBottom);
             if (gallery.children.length) contentWrap.appendChild(gallery);
         }
 
@@ -1857,7 +1903,7 @@ add_action('wp_footer', function () {
         }
 
         function initBrandLightbox() {
-            if (!document.querySelector('.exir-brand-layout-gallery')) return;
+            if (!document.querySelector('.exir-brand-layout-gallery, .exir-brand-hero')) return;
             var overlay = document.createElement('div');
             overlay.className = 'exir-content-lightbox';
             overlay.setAttribute('role', 'dialog');
@@ -1885,7 +1931,7 @@ add_action('wp_footer', function () {
                 overlay.classList.add('is-open');
                 document.body.style.overflow = 'hidden';
             }
-            document.querySelectorAll('.exir-brand-layout-gallery img').forEach(function (img) {
+            document.querySelectorAll('.exir-brand-hero img, .exir-brand-layout-gallery img').forEach(function (img) {
                 img.setAttribute('tabindex', '0');
                 img.setAttribute('role', 'button');
                 img.setAttribute('aria-label', 'برای مشاهده بزرگ تصویر کلیک کنید');
