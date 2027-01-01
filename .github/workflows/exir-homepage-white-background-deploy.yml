@@ -97,13 +97,30 @@ jobs:
             }
           done
           echo "LIVE_BRAND_INTRODUCTION_CARD_SCRIPTS_CONFIRMED"
-          for PAGE_ID in 116 117 118 56; do
-            CONTACT_PAGE="$RUNNER_TEMP/contact-$PAGE_ID.html"
+          for PAGE_PATH in "?page_id=116" "?page_id=117" "?page_id=118" "?page_id=56" "?p=55"; do
+            SAFE_NAME="$(echo "$PAGE_PATH" | tr -cd '[:alnum:]')"
+            CONTACT_PAGE="$RUNNER_TEMP/contact-$SAFE_NAME.html"
             curl --fail --silent --show-error --location --connect-timeout 15 --max-time 60 \
-              "https://exir.kargozarr.ir/?page_id=$PAGE_ID&exir_contact_card_check=$(date +%s)" -o "$CONTACT_PAGE"
+              "https://exir.kargozarr.ir/$PAGE_PATH&exir_contact_card_check=$(date +%s)" -o "$CONTACT_PAGE"
             grep -q 'exir-shared-contact-card' "$CONTACT_PAGE" || {
-              echo "::error::Shared contact card missing on page $PAGE_ID."
+              echo "::error::Shared contact card missing on $PAGE_PATH."
+              exit 1
+            }
+            grep -q 'exir-shared-page-menu' "$CONTACT_PAGE" || {
+              echo "::error::Shared page menu missing on $PAGE_PATH."
+              exit 1
+            }
+            grep -q 'exir-shared-footer' "$CONTACT_PAGE" || {
+              echo "::error::Shared footer missing on $PAGE_PATH."
               exit 1
             }
           done
           echo "LIVE_SHARED_CONTACT_CARDS_CONFIRMED"
+          HOME_PAGE="$RUNNER_TEMP/home-contact.html"
+          curl --fail --silent --show-error --location --connect-timeout 15 --max-time 60 \
+            "https://exir.kargozarr.ir/?exir_home_contact_check=$(date +%s)" -o "$HOME_PAGE"
+          grep -q 'exir-contact-actions-card' "$HOME_PAGE" || {
+            echo "::error::Homepage contact card missing."
+            exit 1
+          }
+          echo "LIVE_HOMEPAGE_CONTACT_CARD_CONFIRMED"
