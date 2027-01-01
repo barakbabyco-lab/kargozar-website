@@ -86,3 +86,13 @@ jobs:
             exit 1
           }
           echo "LIVE_PROWASH_SHARED_FOOTER_AND_MENU_CONFIRMED"
+          for PAGE_ID in 116 117 118; do
+            BRAND_PAGE="$RUNNER_TEMP/brand-$PAGE_ID.html"
+            curl --fail --silent --show-error --location --connect-timeout 15 --max-time 60 \
+              "https://exir.kargozarr.ir/?page_id=$PAGE_ID&exir_brand_card_check=$(date +%s)" -o "$BRAND_PAGE"
+            grep -q 'exir-brand-introduction-card-content' "$BRAND_PAGE" || {
+              echo "::error::Brand introduction card script missing on page $PAGE_ID."
+              exit 1
+            }
+          done
+          echo "LIVE_BRAND_INTRODUCTION_CARD_SCRIPTS_CONFIRMED"
