@@ -42,7 +42,7 @@ add_action('wp_head', function () {
             box-sizing: border-box;
             width: 100%;
             min-height: 50px;
-            margin: 0 0 90px;
+            margin: 0 0 10px;
             padding: 0 22px;
             display: flex;
             align-items: center;
@@ -73,7 +73,7 @@ add_action('wp_head', function () {
             body.page-id-51 .exir-lab-heading-bar {
                 min-height: 50px;
                 padding: 0 14px;
-                margin-bottom: 90px;
+                margin-bottom: 10px;
                 font-size: 16px;
             }
             body.page-id-51 .exir-lab-heading-bar .exir-lab-heading-en {
