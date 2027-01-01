@@ -31,7 +31,7 @@ jobs:
           for m in re.finditer(r'([^{}]*(?:exir-brand|exir-lab|exir-wrap|feature-photo|heading-bar)[^{}]*)\\{([^{}]*)\\}',html,re.I):
               print(re.sub(r'\\s+',' ',m.group(1)).strip(),"{",re.sub(r'\\s+',' ',m.group(2)).strip(),"}")
           print("\\n=== STYLESHEET URLS ===")
-          for u in re.findall(r'<link[^>]+href=["\\']([^"\\']+\\.css[^"\\']*)',html,re.I): print(u)
+          for u in re.findall(r'href="([^"]+\\.css[^"]*)"',html,re.I): print(u)
           PY
       - name: Upload the narrowly scoped MU plugin to Exir cPanel
         shell: bash
