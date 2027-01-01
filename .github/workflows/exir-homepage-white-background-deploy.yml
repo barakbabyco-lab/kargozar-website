@@ -1,5 +1,6 @@
 name: Apply Exir homepage continuous white background
 on:
+  workflow_dispatch:
   push:
     paths:
       - ".github/workflows/exir-homepage-white-background-deploy.yml"
