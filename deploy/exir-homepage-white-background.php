@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Exir Homepage White Background Continuity
  * Description: Keeps the ProWash ending and following laboratory section uniformly white on the Exir homepage.
- * Version: 1.5.9
+ * Version: 1.6.0
  */
 if (!defined('ABSPATH')) {
     exit;
@@ -11,13 +11,13 @@ if (!defined('ABSPATH')) {
 
 /* Shared Exir brand-page cleanup and homepage-matched footer. */
 add_action('wp_head', function () {
-    if (!is_page() || is_page(51)) {
+    if (is_front_page() || is_page(51)) {
         return;
     }
     ?>
     <style id="exir-shared-page-footer-and-brand-cleanup">
-        body.page footer.footer.footer-black.footer-big { display: none !important; }
-        body.page .exir-shared-footer-wrap { width: 100vw; position: relative; left: 50%; right: 50%; margin-left: -50vw; margin-right: -50vw; }
+        body:not(.page-id-51) footer.footer.footer-black.footer-big { display: none !important; }
+        body:not(.page-id-51) .exir-shared-footer-wrap { width: 100vw; position: relative; left: 50%; right: 50%; margin-left: -50vw; margin-right: -50vw; }
         body.page .exir-shared-page-menu {
             box-sizing: border-box; width: 100%; margin: 0; padding: 14px 20px;
             display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 0;
@@ -333,6 +333,11 @@ add_action('wp_head', function () {
             border: 1px solid #dedfe3;
             border-radius: 18px;
         }
+        body.page-id-51 .exir-contact-card-title {
+            margin: 0 0 2px !important; padding: 0 0 10px;
+            color: #29163c !important; border-bottom: 1px solid rgba(41,22,60,.15);
+            font-size: 19px; font-weight: 800; line-height: 1.7; text-align: right;
+        }
         body.page-id-51 .exir-contact-action-row {
             width: 100%;
             display: grid;
@@ -392,6 +397,7 @@ add_action('wp_head', function () {
             }
             body.page-id-51 .exir-office-heading-bar { min-height: 50px; padding: 0 14px; font-size: 16px; }
             body.page-id-51 .exir-office-heading-bar .exir-office-heading-en { font-size: 14px; }
+            body.page-id-51 .exir-contact-card-title { font-size: 17px; }
             body.page-id-51 .exir-contact-action-row {
                 gap: 9px;
             }
@@ -780,6 +786,10 @@ add_action('wp_footer', function () {
             var card = document.createElement('div');
             card.className = 'exir-contact-actions-card';
             card.setAttribute('aria-label', 'راه‌های ارتباط با شرکت');
+            var title = document.createElement('h2');
+            title.className = 'exir-contact-card-title';
+            title.textContent = 'راه‌های ارتباطی';
+            card.appendChild(title);
 
             function makeAction(label, href, extraClass) {
                 var el = href ? document.createElement('a') : document.createElement('span');
@@ -803,8 +813,7 @@ add_action('wp_footer', function () {
             phones.appendChild(makeAction('۰۹۳۸۸۶۹۳۶۶۹', 'tel:09388693669'));
 
             var address = 'آدرس کارخانه: استان تهران شهرستان شهریار بلوار شهیدان مداحی بلوار آیت الله خامنه ای ابتدای بلوار پلاک ۳';
-            var mapUrl = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(address);
-            var map = makeAction(address, mapUrl, 'exir-contact-action-address');
+            var map = makeAction(address, null, 'exir-contact-action-address');
 
             var lower = document.createElement('div');
             lower.className = 'exir-contact-action-row';
@@ -1010,6 +1019,21 @@ add_action('wp_footer', function () {
         } else {
             addBottomPageMenu();
         }
+    }());
+    </script>
+    <script id="exir-move-contact-card-above-footer">
+    (function () {
+        function moveContactCard() {
+            var card = document.querySelector('body.page-id-51 .exir-contact-actions-card');
+            var nav = document.querySelector('body.page-id-51 .exir-bottom-page-menu');
+            if (!card || !nav || card.dataset.exirMoved === '1') return;
+            card.dataset.exirMoved = '1';
+            nav.parentNode.insertBefore(card, nav);
+            var section = card.closest('.exir-wide.exir-contact');
+            if (section) section.style.setProperty('display', 'none', 'important');
+        }
+        if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', moveContactCard);
+        else moveContactCard();
     }());
     </script>
     <?php
