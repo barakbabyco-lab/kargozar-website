@@ -2,11 +2,44 @@
 /**
  * Plugin Name: Exir Homepage White Background Continuity
  * Description: Keeps the ProWash ending and following laboratory section uniformly white on the Exir homepage.
- * Version: 1.6.1
+ * Version: 1.6.2
  */
 if (!defined('ABSPATH')) {
     exit;
 }
+
+/**
+ * Retire the old homepage-preview page (ID 36) without deleting its content.
+ * A permanent redirect consolidates search signals on the current homepage.
+ */
+add_action('template_redirect', function () {
+    if (is_page(36)) {
+        wp_safe_redirect(home_url('/'), 301, 'Exir retired homepage preview');
+        exit;
+    }
+}, 1);
+
+/* Keep the retired page out of WordPress core and common SEO-plugin sitemaps. */
+add_filter('wp_sitemaps_posts_query_args', function ($args, $post_type) {
+    if ($post_type === 'page') {
+        $excluded = isset($args['post__not_in']) ? (array) $args['post__not_in'] : array();
+        $excluded[] = 36;
+        $args['post__not_in'] = array_values(array_unique(array_map('intval', $excluded)));
+    }
+    return $args;
+}, 10, 2);
+
+add_filter('rank_math/sitemap/exclude_post_ids', function ($excluded) {
+    $excluded = is_array($excluded) ? $excluded : array();
+    $excluded[] = 36;
+    return array_values(array_unique(array_map('intval', $excluded)));
+});
+
+add_filter('wpseo_exclude_from_sitemap_by_post_ids', function ($excluded) {
+    $excluded = is_array($excluded) ? $excluded : array();
+    $excluded[] = 36;
+    return array_values(array_unique(array_map('intval', $excluded)));
+});
 
 
 /* Shared Exir brand-page cleanup and homepage-matched footer. */
