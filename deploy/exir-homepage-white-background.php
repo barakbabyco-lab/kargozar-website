@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Exir Homepage White Background Continuity
  * Description: Keeps the ProWash ending and following laboratory section uniformly white on the Exir homepage.
- * Version: 1.4.5
+ * Version: 1.4.6
  */
 if (!defined('ABSPATH')) {
     exit;
@@ -19,11 +19,11 @@ add_action('wp_head', function () {
         body.page-id-51 .exir-wide.exir-lab {
             padding-top: 90px !important;
         }
-        /* Give the laboratory content a wider canvas while retaining safe side gutters. */
+        /* Laboratory and blog use the same content canvas and image width. */
         body.page-id-51 .exir-wide.exir-lab .exir-wrap {
             box-sizing: border-box !important;
-            width: 100% !important;
-            max-width: 100% !important;
+            width: min(96%, 1600px) !important;
+            max-width: 1600px !important;
             margin-left: auto !important;
             margin-right: auto !important;
         }
@@ -129,8 +129,8 @@ add_action('wp_head', function () {
         body.page-id-51 .exir-office-heading-bar .exir-office-heading-en { direction: ltr; text-align: left; font-size: 16px; font-weight: 600; letter-spacing: .5px; }
         body.page-id-51 .exir-wide.exir-contact .exir-contact-photo {
             display: block !important;
-            width: min(96%, 1600px) !important;
-            max-width: 1600px !important;
+            width: 100% !important;
+            max-width: 100% !important;
             height: auto !important;
             margin-top: 0 !important;
         }
@@ -430,7 +430,7 @@ add_action('wp_footer', function () {
 
             var photo = grid.querySelector('.exir-contact-photo');
             if (photo) {
-                grid.insertBefore(card, photo);
+                grid.insertBefore(card, photo.parentElement && photo.parentElement.tagName === 'A' ? photo.parentElement : photo);
             } else {
                 grid.appendChild(card);
             }
@@ -448,12 +448,13 @@ add_action('wp_footer', function () {
                     officeHeading.appendChild(fa);
                     officeHeading.appendChild(en);
                 }
+                var photoNode = photo.parentElement && photo.parentElement.tagName === 'A' ? photo.parentElement : photo;
                 var headingParent = officeHeading.parentElement;
                 if (headingParent && headingParent.tagName === 'A') {
                     headingParent.href = 'https://exir.kargozarr.ir/?page_id=56';
                     headingParent.classList.add('exir-section-heading-link');
-                    if (headingParent.parentElement !== grid || headingParent.nextElementSibling !== photo) {
-                        grid.insertBefore(headingParent, photo);
+                    if (headingParent.parentElement !== grid || headingParent.nextElementSibling !== photoNode) {
+                        grid.insertBefore(headingParent, photoNode);
                     }
                 } else {
                     var officeHeadingLink = document.createElement('a');
@@ -461,7 +462,7 @@ add_action('wp_footer', function () {
                     officeHeadingLink.className = 'exir-section-heading-link';
                     officeHeadingLink.setAttribute('aria-label', 'مشاهده صفحه وبلاگ');
                     officeHeadingLink.appendChild(officeHeading);
-                    grid.insertBefore(officeHeadingLink, photo);
+                    grid.insertBefore(officeHeadingLink, photoNode);
                 }
             }
         }
