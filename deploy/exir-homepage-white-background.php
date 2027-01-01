@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Exir Homepage White Background Continuity
  * Description: Keeps the ProWash ending and following laboratory section uniformly white on the Exir homepage.
- * Version: 1.4.8
+ * Version: 1.4.9
  */
 if (!defined('ABSPATH')) {
     exit;
@@ -256,9 +256,19 @@ add_action('wp_head', function () {
         body.page-id-51 .exir-wide.exir-footer .exir-domain {
             color: #29252c !important;
         }
+        body.page-id-51 .exir-footer-quick-title {
+            width: 100%;
+            margin: 22px auto 10px;
+            color: #29252c !important;
+            text-align: center;
+            font-family: inherit;
+            font-size: 17px;
+            font-weight: 700;
+            line-height: 1.6;
+        }
         body.page-id-51 .exir-footer-page-links {
             width: 100%;
-            margin: 24px auto 26px;
+            margin: 8px auto 22px;
             display: grid;
             grid-template-columns: repeat(5, minmax(0, 1fr));
             gap: 12px;
@@ -266,37 +276,42 @@ add_action('wp_head', function () {
         }
         body.page-id-51 .exir-footer-page-links a {
             box-sizing: border-box;
-            min-height: 48px;
-            padding: 11px 10px;
+            min-height: 38px;
+            padding: 7px 8px;
             display: flex;
             align-items: center;
             justify-content: center;
             text-align: center;
-            background: #29163c;
-            color: #fff !important;
-            border: 1px solid #29163c;
-            border-radius: 11px;
+            background: #dedee2;
+            color: #29252c !important;
+            border: 1px solid #d0cfd5;
+            border-radius: 9px;
             font-family: inherit;
-            font-size: 15px;
-            font-weight: 700;
+            font-size: 13px;
+            font-weight: 600;
             line-height: 1.5;
             text-decoration: none !important;
             transition: background-color .2s ease, transform .2s ease;
         }
         body.page-id-51 .exir-footer-page-links a:hover {
-            background: #43245e;
-            color: #fff !important;
+            background: #d0cfd5;
+            color: #29252c !important;
             transform: translateY(-2px);
         }
         @media (max-width: 700px) {
+            body.page-id-51 .exir-footer-quick-title {
+                margin: 18px auto 8px;
+                font-size: 15px;
+            }
             body.page-id-51 .exir-footer-page-links {
                 grid-template-columns: repeat(2, minmax(0, 1fr));
-                gap: 9px;
-                margin: 18px auto 22px;
+                gap: 8px;
+                margin: 8px auto 18px;
             }
             body.page-id-51 .exir-footer-page-links a {
-                min-height: 46px;
-                font-size: 14px;
+                min-height: 36px;
+                padding: 6px 7px;
+                font-size: 12px;
             }
         }
 </style>
@@ -578,6 +593,9 @@ add_action('wp_footer', function () {
             if (!footer) return;
             var logos = footer.querySelector('.exir-footer-logos');
             if (!logos || footer.querySelector('.exir-footer-page-links')) return;
+            var title = document.createElement('h3');
+            title.className = 'exir-footer-quick-title';
+            title.textContent = 'دسترسی سریع';
             var nav = document.createElement('nav');
             nav.className = 'exir-footer-page-links';
             nav.setAttribute('aria-label', 'دسترسی سریع به صفحات');
@@ -594,7 +612,8 @@ add_action('wp_footer', function () {
                 link.textContent = page.label;
                 nav.appendChild(link);
             });
-            logos.insertAdjacentElement('afterend', nav);
+            logos.insertAdjacentElement('afterend', title);
+            title.insertAdjacentElement('afterend', nav);
         }
         if (document.readyState === 'loading') {
             document.addEventListener('DOMContentLoaded', addFooterPageLinks);
