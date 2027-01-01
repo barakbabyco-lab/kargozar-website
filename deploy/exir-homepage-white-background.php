@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Exir Homepage White Background Continuity
  * Description: Keeps the ProWash ending and following laboratory section uniformly white on the Exir homepage.
- * Version: 1.2.5
+ * Version: 1.3.0
  */
 if (!defined('ABSPATH')) {
     exit;
@@ -84,6 +84,96 @@ add_action('wp_head', function () {
             font-size: 16px;
             font-weight: 600;
         }
+        /* Contact panel: align its canvas with the laboratory heading bar. */
+        body.page-id-51 .exir-wide.exir-contact .exir-wrap {
+            box-sizing: border-box !important;
+            width: min(96%, 1600px) !important;
+            max-width: 1600px !important;
+            margin-left: auto !important;
+            margin-right: auto !important;
+        }
+        body.page-id-51 .exir-wide.exir-contact .exir-contact-grid {
+            display: flex !important;
+            flex-direction: column !important;
+            align-items: stretch !important;
+            gap: 22px !important;
+        }
+        body.page-id-51 .exir-contact-actions-card {
+            box-sizing: border-box;
+            width: 100%;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            background: #29163c;
+            color: #fff;
+            border-radius: 18px;
+        }
+        body.page-id-51 .exir-contact-action-row {
+            width: 100%;
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 12px;
+        }
+        body.page-id-51 .exir-contact-action {
+            box-sizing: border-box;
+            min-width: 0;
+            min-height: 56px;
+            padding: 12px 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            direction: rtl;
+            background: #1d102b;
+            color: #fff !important;
+            border: 1px solid rgba(255,255,255,.34);
+            border-radius: 12px;
+            font-family: inherit;
+            font-size: 16px;
+            font-weight: 700;
+            line-height: 1.5;
+            text-decoration: none !important;
+            overflow-wrap: anywhere;
+        }
+        body.page-id-51 .exir-contact-action-address {
+            width: calc(100% - 24px);
+            align-self: center;
+            min-height: 62px;
+            padding-left: 18px;
+            padding-right: 18px;
+        }
+        body.page-id-51 .exir-contact-action-static {
+            cursor: default;
+        }
+        body.page-id-51 .exir-wide.exir-contact .exir-contact-photo {
+            display: block;
+            width: min(100%, 560px) !important;
+            max-width: 100% !important;
+            height: auto !important;
+            margin: 0 auto !important;
+            border-radius: 18px;
+        }
+        @media (max-width: 600px) {
+            body.page-id-51 .exir-contact-actions-card {
+                padding: 14px;
+                gap: 12px;
+                border-radius: 14px;
+            }
+            body.page-id-51 .exir-contact-action-row {
+                gap: 9px;
+            }
+            body.page-id-51 .exir-contact-action {
+                min-height: 54px;
+                padding: 10px 7px;
+                font-size: 14px;
+                border-radius: 10px;
+            }
+            body.page-id-51 .exir-contact-action-address {
+                width: calc(100% - 14px);
+                min-height: 60px;
+            }
+        }
         @media (max-width: 600px) {
             body.page-id-51 .exir-lab-heading-bar {
                 min-height: 50px;
@@ -133,6 +223,69 @@ add_action('wp_footer', function () {
             document.addEventListener('DOMContentLoaded', addLaboratoryHeading);
         } else {
             addLaboratoryHeading();
+        }
+    }());
+    </script>
+    <script id="exir-company-contact-actions">
+    (function () {
+        function buildContactCard() {
+            var section = document.querySelector('body.page-id-51 .exir-wide.exir-contact#contact');
+            if (!section) return;
+            var grid = section.querySelector('.exir-contact-grid');
+            if (!grid || grid.querySelector('.exir-contact-actions-card')) return;
+
+            var oldContent = grid.querySelector(':scope > div');
+            if (oldContent) oldContent.remove();
+
+            var card = document.createElement('div');
+            card.className = 'exir-contact-actions-card';
+            card.setAttribute('aria-label', 'راه‌های ارتباط با شرکت');
+
+            function makeAction(label, href, extraClass) {
+                var el = href ? document.createElement('a') : document.createElement('span');
+                el.className = 'exir-contact-action' + (extraClass ? ' ' + extraClass : '');
+                el.textContent = label;
+                if (href) {
+                    el.href = href;
+                    if (href.indexOf('https://www.google.com/maps/') === 0) {
+                        el.target = '_blank';
+                        el.rel = 'noopener';
+                    }
+                } else {
+                    el.classList.add('exir-contact-action-static');
+                }
+                return el;
+            }
+
+            var phones = document.createElement('div');
+            phones.className = 'exir-contact-action-row';
+            phones.appendChild(makeAction('۰۹۹۲۱۵۳۱۶۳۱', 'tel:09921531631'));
+            phones.appendChild(makeAction('۰۹۳۸۸۶۹۳۶۶۹', 'tel:09388693669'));
+
+            var address = 'استان تهران، شهریار، بلوار شهیدان مداحی، بلوار آیت‌الله خامنه‌ای، پلاک ۳';
+            var mapUrl = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(address);
+            var map = makeAction(address, mapUrl, 'exir-contact-action-address');
+
+            var lower = document.createElement('div');
+            lower.className = 'exir-contact-action-row';
+            lower.appendChild(makeAction('ایمیل', 'mailto:info@exir.kargozarr.ir'));
+            lower.appendChild(makeAction('تماس تصویری', null));
+
+            card.appendChild(phones);
+            card.appendChild(map);
+            card.appendChild(lower);
+
+            var photo = grid.querySelector('.exir-contact-photo');
+            if (photo) {
+                grid.insertBefore(card, photo);
+            } else {
+                grid.appendChild(card);
+            }
+        }
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', buildContactCard);
+        } else {
+            buildContactCard();
         }
     }());
     </script>
