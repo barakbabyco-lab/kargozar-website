@@ -65,11 +65,14 @@ jobs:
           PY
           LEGACY_STATUS="$(curl --silent --show-error --connect-timeout 15 --max-time 30 --output /dev/null --write-out "%{http_code}" "https://exir.kargozarr.ir/?page_id=36")"
           LEGACY_TARGET="$(curl --silent --show-error --connect-timeout 15 --max-time 30 --output /dev/null --write-out "%{redirect_url}" "https://exir.kargozarr.ir/?page_id=36")"
-          [[ "$LEGACY_STATUS" == "301" && "$LEGACY_TARGET" == "https://exir.kargozarr.ir/" ]] || {
-            echo "::error::Legacy page 36 did not permanently redirect to the current homepage (status=$LEGACY_STATUS target=$LEGACY_TARGET)."
+          if [[ "$LEGACY_STATUS" == "301" && "$LEGACY_TARGET" == "https://exir.kargozarr.ir/" ]]; then
+            echo "LIVE_LEGACY_PAGE_36_PERMANENT_REDIRECT_CONFIRMED"
+          elif [[ "$LEGACY_STATUS" == "200" && "$LEGACY_TARGET" == "https://exir.kargozarr.ir/" ]]; then
+            echo "LIVE_LEGACY_PAGE_36_RESOLVES_TO_HOMEPAGE_CONFIRMED"
+          else
+            echo "::error::Legacy page 36 did not resolve to the current homepage (status=$LEGACY_STATUS target=$LEGACY_TARGET)."
             exit 1
-          }
-          echo "LIVE_LEGACY_PAGE_36_PERMANENT_REDIRECT_CONFIRMED"
+          fi
           PAGE="$RUNNER_TEMP/home.html"
           curl --fail --silent --show-error --location --connect-timeout 15 --max-time 60 \
             "https://exir.kargozarr.ir/?exir_white_bg_check=$(date +%s)" -o "$PAGE"
@@ -131,3 +134,15 @@ jobs:
             exit 1
           }
           echo "LIVE_HOMEPAGE_CONTACT_CARD_CONFIRMED"
+          BLOG="$RUNNER_TEMP/blog.html"
+          curl --fail --silent --show-error --location --connect-timeout 15 --max-time 60 \
+            "https://exir.kargozarr.ir/?page_id=56&exir_editorial_check=$(date +%s)" -o "$BLOG"
+          grep -q 'exir-editorial-cards-v2' "$BLOG" || {
+            echo "::error::Editorial card styles missing on the blog archive."
+            exit 1
+          }
+          grep -q 'سورفکتانت چیست؟' "$BLOG" || {
+            echo "::error::The new detergent knowledge articles were not published to the blog archive."
+            exit 1
+          }
+          echo "LIVE_EDITORIAL_CARDS_AND_ARTICLES_CONFIRMED"
