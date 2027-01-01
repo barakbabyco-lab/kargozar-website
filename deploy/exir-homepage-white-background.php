@@ -541,7 +541,7 @@ add_action('wp_footer', function () {
             if (!article) return;
             article.querySelectorAll('figure figcaption').forEach(function (caption) { caption.remove(); });
             article.querySelectorAll('p').forEach(function (paragraph) {
-                var value = (paragraph.textContent || '').replace(/\\s+/g, ' ').trim();
+                var value = (paragraph.textContent || '').replace(/\s+/g, ' ').trim();
                 if (value === 'برند محصولات شوینده شرکت یگانه اکسیر کهن' ||
                     value.indexOf('در این بخش تصاویر رسمی برند و محصولات') === 0 ||
                     value.indexOf('آلبینو؛ از برندهای شرکت یگانه اکسیر کهن') === 0 ||
