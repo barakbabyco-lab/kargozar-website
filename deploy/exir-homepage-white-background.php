@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Exir Homepage White Background Continuity
  * Description: Keeps the ProWash ending and following laboratory section uniformly white on the Exir homepage.
- * Version: 1.4.7
+ * Version: 1.4.8
  */
 if (!defined('ABSPATH')) {
     exit;
@@ -240,7 +240,66 @@ add_action('wp_head', function () {
                 font-size: 14px;
             }
         }
-    </style>
+    
+        /* Factory gallery: keep images unobstructed by captions layered over them. */
+        body.page-id-51 .exir-wide.exir-gallery .exir-gallery-grid figure figcaption {
+            display: none !important;
+        }
+        /* Light footer with page-access buttons below the logos. */
+        body.page-id-51 .exir-wide.exir-footer {
+            background: #f4f4f6 !important;
+            background-image: none !important;
+            color: #29252c !important;
+            border-top: 1px solid #e2e0e5;
+        }
+        body.page-id-51 .exir-wide.exir-footer .exir-legal,
+        body.page-id-51 .exir-wide.exir-footer .exir-domain {
+            color: #29252c !important;
+        }
+        body.page-id-51 .exir-footer-page-links {
+            width: 100%;
+            margin: 24px auto 26px;
+            display: grid;
+            grid-template-columns: repeat(5, minmax(0, 1fr));
+            gap: 12px;
+            direction: rtl;
+        }
+        body.page-id-51 .exir-footer-page-links a {
+            box-sizing: border-box;
+            min-height: 48px;
+            padding: 11px 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            background: #29163c;
+            color: #fff !important;
+            border: 1px solid #29163c;
+            border-radius: 11px;
+            font-family: inherit;
+            font-size: 15px;
+            font-weight: 700;
+            line-height: 1.5;
+            text-decoration: none !important;
+            transition: background-color .2s ease, transform .2s ease;
+        }
+        body.page-id-51 .exir-footer-page-links a:hover {
+            background: #43245e;
+            color: #fff !important;
+            transform: translateY(-2px);
+        }
+        @media (max-width: 700px) {
+            body.page-id-51 .exir-footer-page-links {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 9px;
+                margin: 18px auto 22px;
+            }
+            body.page-id-51 .exir-footer-page-links a {
+                min-height: 46px;
+                font-size: 14px;
+            }
+        }
+</style>
     <?php
 }, 99);
 
@@ -508,6 +567,39 @@ add_action('wp_footer', function () {
             document.addEventListener('DOMContentLoaded', restoreBlogCallout);
         } else {
             restoreBlogCallout();
+        }
+    }());
+    </script>
+
+    <script id="exir-footer-page-access-links">
+    (function () {
+        function addFooterPageLinks() {
+            var footer = document.querySelector('body.page-id-51 .exir-wide.exir-footer');
+            if (!footer) return;
+            var logos = footer.querySelector('.exir-footer-logos');
+            if (!logos || footer.querySelector('.exir-footer-page-links')) return;
+            var nav = document.createElement('nav');
+            nav.className = 'exir-footer-page-links';
+            nav.setAttribute('aria-label', 'دسترسی سریع به صفحات');
+            var pages = [
+                { label: 'آلبینو', url: 'https://exir.kargozarr.ir/?page_id=118' },
+                { label: 'پریما', url: 'https://exir.kargozarr.ir/?page_id=117' },
+                { label: 'پروواش', url: 'https://exir.kargozarr.ir/?page_id=116' },
+                { label: 'آزمایشگاه', url: 'https://exir.kargozarr.ir/?page_id=56' },
+                { label: 'وبلاگ', url: 'https://exir.kargozarr.ir/?page_id=56' }
+            ];
+            pages.forEach(function (page) {
+                var link = document.createElement('a');
+                link.href = page.url;
+                link.textContent = page.label;
+                nav.appendChild(link);
+            });
+            logos.insertAdjacentElement('afterend', nav);
+        }
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', addFooterPageLinks);
+        } else {
+            addFooterPageLinks();
         }
     }());
     </script>
