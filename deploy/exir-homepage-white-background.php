@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Exir Homepage White Background Continuity
  * Description: Exir brand, editorial and standalone laboratory page layout.
- * Version: 2.1.1
+ * Version: 2.1.2
  */
 if (!defined('ABSPATH')) {
     exit;
@@ -806,7 +806,7 @@ add_action('wp_footer', function () {
                     <img decoding="async" src="https://exir.kargozarr.ir/wp-content/uploads/2026/12/Prowash.jpg" alt="پروواش">
                 </div>
                 <div class="exir-legal">تمامی حقوق مادی و معنوی این وب‌سایت متعلق به شرکت یگانه اکسیر کهن است.</div>
-                <div class="exir-legal exir-credit">ساخته‌شده توسط تیم فنی <a href="https://kargozarr.ir/" target="_blank" rel="noopener">کارگزار</a> | سرپرست تیم: حسین کشوری</div>
+                <div class="exir-legal exir-credit">ساخته‌شده توسط تیم فنی <a href="https://kargozarr.ir/" target="_blank" rel="noopener">کارگزار</a> | سرپرست تیم: <a href="https://ho3in.barakmod.ir/" target="_blank" rel="noopener">حسین کشوری</a></div>
                 <div class="exir-domain">www.EXIR.KARGOZARR.IR</div>
             </div>
         </footer>
@@ -2382,3 +2382,23 @@ add_action('wp_footer', function () {
     </script>
     <?php
 }, 120);
+
+/* Ensure both footer credit names link correctly on the homepage, archives, pages and every article. */
+add_action('wp_footer', function () {
+    if (!is_front_page() && !is_page() && !is_home() && !is_single()) return;
+    ?>
+    <script id="exir-footer-credit-links-v1">
+    (function () {
+        function linkFooterCredits() {
+            document.querySelectorAll('.exir-credit').forEach(function (credit) {
+                var text = (credit.textContent || '').replace(/\\s+/g, ' ').trim();
+                if (text.indexOf('کارگزار') === -1 || text.indexOf('حسین کشوری') === -1) return;
+                credit.innerHTML = 'ساخته‌شده توسط تیم فنی <a href="https://kargozarr.ir/" target="_blank" rel="noopener">کارگزار</a> | سرپرست تیم: <a href="https://ho3in.barakmod.ir/" target="_blank" rel="noopener">حسین کشوری</a>';
+            });
+        }
+        if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', linkFooterCredits);
+        else linkFooterCredits();
+    }());
+    </script>
+    <?php
+}, 999);
