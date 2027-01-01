@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Exir Homepage White Background Continuity
  * Description: Keeps the ProWash ending and following laboratory section uniformly white on the Exir homepage.
- * Version: 1.4.0
+ * Version: 1.4.1
  */
 if (!defined('ABSPATH')) {
     exit;
@@ -251,6 +251,84 @@ add_action('wp_footer', function () {
             document.addEventListener('DOMContentLoaded', addLaboratoryHeading);
         } else {
             addLaboratoryHeading();
+        }
+    }());
+    </script>
+
+    <style id="exir-section-clickable-links">
+        body.page-id-51 .exir-section-heading-link,
+        body.page-id-51 .exir-section-image-link {
+            display: block !important;
+            color: inherit !important;
+            text-decoration: none !important;
+        }
+        body.page-id-51 .exir-section-heading-link:hover,
+        body.page-id-51 .exir-section-image-link:hover { text-decoration: none !important; }
+        body.page-id-51 .exir-section-click-caption {
+            display: block;
+            width: 100%;
+            margin: 10px auto 0 !important;
+            padding: 0 10px;
+            box-sizing: border-box;
+            color: #29163c !important;
+            text-align: center !important;
+            font-family: inherit;
+            font-size: 14px;
+            font-weight: 500;
+            line-height: 1.8;
+        }
+    </style>
+    <script id="exir-section-clickable-links-script">
+    (function () {
+        var destinations = [
+            { id: 'albino', url: 'https://exir.kargozarr.ir/?page_id=118', name: 'آلبینو' },
+            { id: 'prima', url: 'https://exir.kargozarr.ir/?page_id=117', name: 'پریما' },
+            { id: 'prowash', url: 'https://exir.kargozarr.ir/?page_id=116', name: 'پروواش' }
+        ];
+        function linkElement(parent, selector, url, className) {
+            var el = parent.querySelector(selector);
+            if (!el) return null;
+            if (el.parentElement && el.parentElement.tagName === 'A') {
+                el.parentElement.href = url;
+                el.parentElement.classList.add(className);
+                return el.parentElement;
+            }
+            var a = document.createElement('a');
+            a.href = url;
+            a.className = className;
+            a.setAttribute('aria-label', 'مشاهده صفحه ' + parent.id);
+            el.parentNode.insertBefore(a, el);
+            a.appendChild(el);
+            return a;
+        }
+        function applySectionLinks() {
+            destinations.forEach(function (item) {
+                var section = document.querySelector('body.page-id-51 .exir-brand-section#' + item.id);
+                if (!section) return;
+                linkElement(section, '.exir-brand-namebar', item.url, 'exir-section-heading-link');
+                var imageLink = linkElement(section, '.exir-poster', item.url, 'exir-section-image-link');
+                if (imageLink && !section.querySelector('.exir-section-click-caption')) {
+                    var caption = document.createElement('p');
+                    caption.className = 'exir-section-click-caption';
+                    caption.textContent = 'برای تماشای محتوای مربوط به ' + item.name + ' روی عکس کلیک نمایید .';
+                    imageLink.insertAdjacentElement('afterend', caption);
+                }
+            });
+            var lab = document.querySelector('body.page-id-51 .exir-wide.exir-lab');
+            if (lab && !lab.querySelector('.exir-section-click-caption')) {
+                var photo = lab.querySelector('.exir-feature-photo');
+                if (photo) {
+                    var caption = document.createElement('p');
+                    caption.className = 'exir-section-click-caption';
+                    caption.textContent = 'برای تماشای محتوای مربوط به آزمایشگاه روی عکس کلیک نمایید .';
+                    photo.insertAdjacentElement('afterend', caption);
+                }
+            }
+        }
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', applySectionLinks);
+        } else {
+            applySectionLinks();
         }
     }());
     </script>
