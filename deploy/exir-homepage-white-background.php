@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Exir Homepage White Background Continuity
  * Description: Keeps the ProWash ending and following laboratory section uniformly white on the Exir homepage.
- * Version: 1.6.2
+ * Version: 1.7.0
  */
 if (!defined('ABSPATH')) {
     exit;
@@ -1226,3 +1226,298 @@ add_action('wp_footer', function () {
     <?php
 }, 100);
 
+
+
+/* Unified glass navigation for homepage, brand pages and the blog. */
+add_action('wp_head', function () {
+    if (!is_front_page() && !is_page(51) && !is_page(array(116, 117, 118)) && !is_home()) {
+        return;
+    }
+    ?>
+    <style id="exir-global-glass-navigation-v1">
+        body.page-id-116 header.header,
+        body.page-id-117 header.header,
+        body.page-id-118 header.header,
+        body.blog header.header {
+            display: none !important;
+        }
+        .exir-global-glass-nav {
+            box-sizing: border-box !important;
+            z-index: 99999 !important;
+            width: 100% !important;
+            min-height: 40px !important;
+            height: 40px !important;
+            padding: 0 16px !important;
+            display: flex !important;
+            align-items: center !important;
+            justify-content: space-between !important;
+            gap: 12px !important;
+            direction: rtl !important;
+            background: rgba(255,255,255,.62) !important;
+            -webkit-backdrop-filter: blur(11px) saturate(135%) !important;
+            backdrop-filter: blur(11px) saturate(135%) !important;
+            border-bottom: 1px solid rgba(255,255,255,.5) !important;
+            box-shadow: 0 3px 16px rgba(25,18,35,.07) !important;
+            color: #29163c !important;
+            font-family: Tahoma, Vazirmatn, sans-serif !important;
+            line-height: 1.4 !important;
+        }
+        body.page-id-116 .exir-global-glass-nav,
+        body.page-id-117 .exir-global-glass-nav,
+        body.page-id-118 .exir-global-glass-nav,
+        body.blog .exir-global-glass-nav {
+            position: fixed !important;
+            top: 0 !important;
+            right: 0 !important;
+            left: 0 !important;
+        }
+        body.page-id-51 .exir-hero-glass-title.exir-global-glass-nav {
+            height: 40px !important;
+            min-height: 40px !important;
+            padding: 0 16px !important;
+            pointer-events: auto !important;
+        }
+        .exir-global-glass-nav-title {
+            min-width: 0;
+            overflow: hidden;
+            color: #29163c !important;
+            font-size: 13px;
+            font-weight: 800;
+            line-height: 1.4;
+            text-align: right;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            pointer-events: none;
+        }
+        .exir-global-menu-toggle {
+            flex: 0 0 34px;
+            width: 34px;
+            height: 32px;
+            padding: 6px 7px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            background: rgba(41,22,60,.08);
+            border: 1px solid rgba(41,22,60,.16);
+            border-radius: 9px;
+            color: #29163c;
+            cursor: pointer;
+        }
+        .exir-global-menu-toggle span {
+            display: block;
+            width: 17px;
+            height: 2px;
+            border-radius: 2px;
+            background: #29163c;
+        }
+        .exir-global-menu-panel {
+            position: absolute;
+            top: calc(100% + 8px);
+            left: 12px;
+            z-index: 100000;
+            box-sizing: border-box;
+            width: min(245px, calc(100vw - 24px));
+            padding: 8px;
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+            direction: rtl;
+            background: rgba(255,255,255,.96);
+            -webkit-backdrop-filter: blur(16px);
+            backdrop-filter: blur(16px);
+            border: 1px solid rgba(41,22,60,.12);
+            border-radius: 13px;
+            box-shadow: 0 12px 32px rgba(25,18,35,.18);
+        }
+        .exir-global-menu-panel[hidden] { display: none !important; }
+        .exir-global-menu-panel a {
+            display: flex;
+            align-items: center;
+            min-height: 40px;
+            padding: 7px 12px;
+            color: #29163c !important;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 700;
+            line-height: 1.6;
+            text-decoration: none !important;
+        }
+        .exir-global-menu-panel a:hover,
+        .exir-global-menu-panel a:focus {
+            background: rgba(41,22,60,.09);
+            outline: none;
+        }
+        body.page-id-116 #primary.page-header.header-small .container,
+        body.page-id-117 #primary.page-header.header-small .container,
+        body.page-id-118 #primary.page-header.header-small .container,
+        body.blog #primary.page-header.header-small .container {
+            padding-top: 84px !important;
+            padding-bottom: 18px !important;
+        }
+        body.page-id-116 #primary.page-header.header-small,
+        body.page-id-117 #primary.page-header.header-small,
+        body.page-id-118 #primary.page-header.header-small,
+        body.blog #primary.page-header.header-small {
+            min-height: 0 !important;
+            height: auto !important;
+            padding-bottom: 0 !important;
+        }
+        article#post-116 figure.exir-brand-logo-frame,
+        article#post-117 figure.exir-brand-logo-frame,
+        article#post-118 figure.exir-brand-logo-frame {
+            box-sizing: border-box !important;
+            width: min(50%, 250px) !important;
+            max-width: 250px !important;
+            margin: 20px auto 30px !important;
+            padding: 12px !important;
+            display: flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            background: #f4f4f6 !important;
+            border: 1px solid #e3e0e8 !important;
+            border-radius: 16px !important;
+            box-shadow: 0 7px 22px rgba(41,22,60,.08) !important;
+        }
+        article#post-116 figure.exir-brand-logo-frame img,
+        article#post-117 figure.exir-brand-logo-frame img,
+        article#post-118 figure.exir-brand-logo-frame img {
+            display: block !important;
+            width: 100% !important;
+            max-width: 100% !important;
+            height: auto !important;
+            max-height: 190px !important;
+            margin: 0 auto !important;
+            object-fit: contain !important;
+        }
+        @media (max-width: 600px) {
+            .exir-global-glass-nav { padding: 0 11px !important; }
+            .exir-global-glass-nav-title { font-size: 12px; }
+            body.page-id-116 #primary.page-header.header-small .container,
+            body.page-id-117 #primary.page-header.header-small .container,
+            body.page-id-118 #primary.page-header.header-small .container,
+            body.blog #primary.page-header.header-small .container {
+                padding-top: 76px !important;
+                padding-bottom: 14px !important;
+            }
+            article#post-116 figure.exir-brand-logo-frame,
+            article#post-117 figure.exir-brand-logo-frame,
+            article#post-118 figure.exir-brand-logo-frame {
+                width: min(52%, 205px) !important;
+                margin: 16px auto 24px !important;
+                padding: 10px !important;
+                border-radius: 13px !important;
+            }
+        }
+    </style>
+    <?php
+}, 110);
+
+add_action('wp_footer', function () {
+    if (!is_front_page() && !is_page(51) && !is_page(array(116, 117, 118)) && !is_home()) {
+        return;
+    }
+    ?>
+    <script id="exir-global-glass-navigation-v1-script">
+    (function () {
+        function initExirGlobalNavigation() {
+            var isHome = document.body.classList.contains('page-id-51') || document.body.classList.contains('home');
+            var bar = isHome ? document.querySelector('.exir-hero-glass-title') : null;
+            if (!bar) {
+                bar = document.createElement('div');
+                bar.className = 'exir-global-glass-nav';
+                bar.setAttribute('role', 'navigation');
+                bar.setAttribute('aria-label', 'ناوبری اصلی سایت');
+                bar.style.position = 'fixed';
+                bar.style.top = '0';
+                bar.style.right = '0';
+                bar.style.left = '0';
+                document.body.insertBefore(bar, document.body.firstChild);
+            } else {
+                bar.classList.add('exir-global-glass-nav');
+                bar.setAttribute('role', 'navigation');
+                bar.setAttribute('aria-label', 'ناوبری اصلی سایت');
+            }
+            if (bar.querySelector('.exir-global-menu-toggle')) return;
+
+            var title = document.createElement('span');
+            title.className = 'exir-global-glass-nav-title';
+            title.textContent = 'وبسایت رسمی شرکت یگانه اکسیر کهن';
+
+            var toggle = document.createElement('button');
+            toggle.type = 'button';
+            toggle.className = 'exir-global-menu-toggle';
+            toggle.setAttribute('aria-label', 'باز کردن منوی صفحات');
+            toggle.setAttribute('aria-expanded', 'false');
+            toggle.setAttribute('aria-controls', 'exir-global-menu-panel');
+            for (var i = 0; i < 3; i++) toggle.appendChild(document.createElement('span'));
+
+            var menu = document.createElement('nav');
+            menu.className = 'exir-global-menu-panel';
+            menu.id = 'exir-global-menu-panel';
+            menu.setAttribute('aria-label', 'صفحات وب‌سایت');
+            menu.hidden = true;
+
+            var links = [
+                ['صفحه اصلی', 'https://exir.kargozarr.ir/'],
+                ['آلبینو', 'https://exir.kargozarr.ir/?page_id=118'],
+                ['پریما', 'https://exir.kargozarr.ir/?page_id=117'],
+                ['پروواش', 'https://exir.kargozarr.ir/?page_id=116'],
+                ['آزمایشگاه', 'https://exir.kargozarr.ir/#laboratory'],
+                ['وبلاگ', 'https://exir.kargozarr.ir/?page_id=56']
+            ];
+            links.forEach(function (item) {
+                var link = document.createElement('a');
+                link.href = item[1];
+                link.textContent = item[0];
+                menu.appendChild(link);
+            });
+
+            toggle.addEventListener('click', function () {
+                var open = toggle.getAttribute('aria-expanded') !== 'true';
+                toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+                toggle.setAttribute('aria-label', open ? 'بستن منوی صفحات' : 'باز کردن منوی صفحات');
+                menu.hidden = !open;
+            });
+            document.addEventListener('click', function (event) {
+                if (!bar.contains(event.target)) {
+                    menu.hidden = true;
+                    toggle.setAttribute('aria-expanded', 'false');
+                    toggle.setAttribute('aria-label', 'باز کردن منوی صفحات');
+                }
+            });
+            document.addEventListener('keydown', function (event) {
+                if (event.key === 'Escape') {
+                    menu.hidden = true;
+                    toggle.setAttribute('aria-expanded', 'false');
+                    toggle.setAttribute('aria-label', 'باز کردن منوی صفحات');
+                }
+            });
+
+            bar.textContent = '';
+            bar.appendChild(title);
+            bar.appendChild(toggle);
+            bar.appendChild(menu);
+
+            var laboratory = document.querySelector('.exir-wide.exir-lab');
+            if (laboratory) laboratory.id = 'laboratory';
+
+            [116, 117, 118].forEach(function (id) {
+                var article = document.querySelector('#post-' + id);
+                if (!article) return;
+                article.querySelectorAll('img[alt*="لوگو"]').forEach(function (img) {
+                    var figure = img.closest('figure');
+                    if (figure) figure.classList.add('exir-brand-logo-frame');
+                });
+            });
+        }
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', initExirGlobalNavigation);
+        } else {
+            initExirGlobalNavigation();
+        }
+    }());
+    </script>
+    <?php
+}, 110);
